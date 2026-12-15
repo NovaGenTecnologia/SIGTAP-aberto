@@ -310,7 +310,9 @@ mod testes {
 
     #[test]
     fn manifesto_com_buraco_e_recusado() {
-        let t = BPA_TOML.replace("ini = 3\nfim = 9", "ini = 4\nfim = 9");
+        let t = BPA_TOML
+            .replace("\r\n", "\n")
+            .replace("ini = 3\nfim = 9", "ini = 4\nfim = 9");
         let e = Leiaute::de_toml(&t).unwrap_err();
         assert!(e.0.contains("não continua"), "{e}");
     }
