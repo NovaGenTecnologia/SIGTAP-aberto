@@ -400,6 +400,8 @@ export interface ResultadoDaConferencia {
   tipo: "bpa" | "apac";
   tamanho_bytes: number;
   cruzou_sigtap: boolean;
+  /** Falso quando nenhum CNES de UF foi importado (ou o SIGTAP da competência falta). */
+  cruzou_cnes?: boolean;
   texto: string;
   relatorio: RelatorioDaConferencia;
 }

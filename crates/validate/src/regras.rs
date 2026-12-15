@@ -293,6 +293,34 @@ pub const CATALOGO: &[Regra] = &[
         "A idade (calculada pela data de nascimento no fim da competência, ou a informada) está fora do mínimo e do máximo do SIGTAP; confira o cadastro e o procedimento.",
         "SIGTAP: tb_procedimento.vl_idade_minima e vl_idade_maxima (em meses)",
     ),
+    r(
+        "CNE-000",
+        Info,
+        "Cruzamento com o CNES não feito",
+        "Importe o CNES da UF do estabelecimento em Módulos e dados (CNES) e confira de novo; sem ele, o programa não cruza unidade, habilitação e CBO.",
+        "Cobertura desta versão do programa",
+    ),
+    r(
+        "CNE-001",
+        Adv,
+        "CNES do arquivo não consta no CNES carregado",
+        "O estabelecimento não aparece no cadastro do CNES importado; confira o código do CNES e se o CNES da UF certa foi importado.",
+        "CNES: cnes_st (estabelecimentos)",
+    ),
+    r(
+        "CNE-002",
+        Adv,
+        "Unidade sem a habilitação ou o serviço que o procedimento exige",
+        "O SIGTAP exige habilitação ou serviço/classificação que o CNES não mostra para a unidade na competência; confira o cadastro no CNES antes de enviar.",
+        "SIGTAP × CNES: habilitação e serviço/classificação (regra de aptidão não confirmada)",
+    ),
+    r(
+        "CNE-003",
+        Adv,
+        "CBO sem profissional cadastrado na unidade",
+        "Nenhum profissional da unidade consta no CNES com o CBO informado; confira o CBO lançado e o cadastro dos profissionais no CNES.",
+        "CNES: cnes_pf (profissionais por unidade)",
+    ),
 ];
 
 pub fn regra(id: &str) -> &'static Regra {

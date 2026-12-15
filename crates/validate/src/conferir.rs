@@ -3,6 +3,7 @@
 //! Lê bytes (os leiautes são de largura fixa em um byte por caractere). Nada do conteúdo
 //! dos campos vai para o relatório.
 
+use crate::cnes::{self, ReferenciaCnes};
 use crate::cruzamento;
 use crate::manifesto::{Campo, Leiaute, Obrigatorio, Registro, Tipo};
 use crate::regras::{Regra, regra};
@@ -121,7 +122,7 @@ pub fn competencia_do_cabecalho(leiaute: &Leiaute, dados: &[u8]) -> Option<Strin
 
 /// Confere `dados` contra `leiaute` e devolve o relatório (sem cruzar com o SIGTAP).
 pub fn conferir(leiaute: &Leiaute, dados: &[u8]) -> Relatorio {
-    conferir_interno(leiaute, dados, None)
+    conferir_interno(leiaute, dados, None, None)
 }
 
 /// Como [`conferir`], e cruza procedimento, instrumento, CBO, CID, sexo e idade com o SIGTAP.
@@ -132,13 +133,24 @@ pub fn conferir_com_sigtap(
     dados: &[u8],
     sigtap: Option<&ReferenciaSigtap>,
 ) -> Relatorio {
-    conferir_interno(leiaute, dados, Some(sigtap))
+    conferir_interno(leiaute, dados, Some(sigtap), None)
+}
+
+/// Confere e cruza com o SIGTAP e com o CNES. `cnes = None` = CNES não carregado (`CNE-000`).
+pub fn conferir_com_cnes(
+    leiaute: &Leiaute,
+    dados: &[u8],
+    sigtap: Option<&ReferenciaSigtap>,
+    cnes: Option<&ReferenciaCnes>,
+) -> Relatorio {
+    conferir_interno(leiaute, dados, Some(sigtap), Some(cnes))
 }
 
 fn conferir_interno(
     leiaute: &Leiaute,
     dados: &[u8],
     cruzar_sigtap: Option<Option<&ReferenciaSigtap>>,
+    cruzar_cnes: Option<Option<&ReferenciaCnes>>,
 ) -> Relatorio {
     let mut ac = Acum::default();
     let mut partes: Vec<&[u8]> = dados.split(|b| *b == b'\n').collect();
@@ -206,6 +218,15 @@ fn conferir_interno(
         (None, _) => None,
     };
 
+    let ref_cnes = match cruzar_cnes {
+        Some(Some(c)) => Some(c),
+        Some(None) => {
+            ac.marcar("CNE-000", None, None, None, None);
+            None
+        }
+        None => None,
+    };
+
     // Acúmulos para controle, contagem e vínculo.
     let mut soma: u128 = 0;
     let mut contadas = 0usize;
@@ -266,6 +287,9 @@ fn conferir_interno(
         conferir_campos(leiaute, reg, linha, n, competencia.as_deref(), &mut ac);
         if let (Some(s), Some(c)) = (sigtap, competencia.as_deref()) {
             cruzamento::cruzar(reg, linha, n, c, s, &mut ac);
+        }
+        if let Some(c) = ref_cnes {
+            cnes::cruzar(reg, linha, n, c, &mut ac);
         }
 
         for p in &leiaute.controle.parcelas {
@@ -1010,5 +1034,69 @@ mod testes {
         let rel = conferir_com_sigtap(&l, &b, Some(&r));
         assert_eq!(ids(&rel), ["SIG-006"]);
         assert!(!rel.texto().contains("225"));
+    }
+
+    fn ref_cnes(l: &Leiaute, b: &[u8]) -> ReferenciaCnes {
+        let (cnes, pares) = crate::cnes::pares_do_arquivo(l, b);
+        assert!(!cnes.is_empty() && !pares.is_empty());
+        let mut r = ReferenciaCnes {
+            competencia: "202608".into(),
+            ..Default::default()
+        };
+        for c in cnes {
+            let mut u = crate::cnes::UnidadeCnes::default();
+            for (pc, p) in &pares {
+                if *pc == c {
+                    u.aptidao.insert(p.clone(), true);
+                }
+            }
+            r.unidades.insert(c, u);
+        }
+        r
+    }
+
+    #[test]
+    fn cnes_correto_e_sem_cnes_avisa() {
+        let (l, b) = bpa_ok();
+        let r = conferir_com_cnes(&l, &b, Some(&referencia()), Some(&ref_cnes(&l, &b)));
+        assert!(r.achados.is_empty(), "{}", r.texto());
+        let r = conferir_com_cnes(&l, &b, Some(&referencia()), None);
+        assert_eq!(ids(&r), ["CNE-000"]);
+        // As funções antigas nunca falam de CNES.
+        assert!(
+            conferir_com_sigtap(&l, &b, Some(&referencia()))
+                .achados
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn cnes_ausente_inapto_e_cbo_sem_profissional() {
+        let (l, b) = bpa_ok();
+        let mut rc = ref_cnes(&l, &b);
+        let cnes: Vec<String> = rc.unidades.keys().cloned().collect();
+        // Unidade inapta a todos os procedimentos e com profissionais de outro CBO.
+        for u in rc.unidades.values_mut() {
+            for v in u.aptidao.values_mut() {
+                *v = false;
+            }
+            u.cbos = Some(["999999".to_string()].into());
+        }
+        let r = conferir_com_cnes(&l, &b, Some(&referencia()), Some(&rc));
+        for id in ["CNE-002", "CNE-003"] {
+            assert!(ids(&r).contains(&id), "{id}\n{}", r.texto());
+        }
+        // Profissionais não carregados: nada a dizer do CBO.
+        for u in rc.unidades.values_mut() {
+            u.cbos = None;
+        }
+        let r = conferir_com_cnes(&l, &b, Some(&referencia()), Some(&rc));
+        assert!(!ids(&r).contains(&"CNE-003"));
+        // CNES que não consta no banco.
+        for c in cnes {
+            rc.unidades.remove(&c);
+        }
+        let r = conferir_com_cnes(&l, &b, Some(&referencia()), Some(&rc));
+        assert!(!ids(&r).is_empty() && ids(&r).iter().all(|i| *i == "CNE-001"));
     }
 }

@@ -62,6 +62,14 @@ test("avisa quando o SIGTAP da competência não está carregado", async () => {
   await screen.findByText(/cruzamento com o SIGTAP não foi feito/);
 });
 
+test("avisa quando nenhum CNES de UF foi importado", async () => {
+  m.escolherArquivoRemessa.mockResolvedValue("D:/x.txt");
+  m.conferirArquivo.mockResolvedValue(resultado({ cruzou_cnes: false }));
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
+  await screen.findByText(/cruzamento com o CNES não foi feito/);
+});
+
 test("desistir da janela de arquivo não confere nem mostra erro", async () => {
   m.escolherArquivoRemessa.mockResolvedValue(null);
   abrir();

@@ -1113,6 +1113,39 @@ impl ConsultaCnes {
                 .any(|(_, hs)| hs.iter().all(|h| tem.contains(h)))
     }
 
+    /// O CNES consta no cadastro de estabelecimentos deste banco?
+    pub fn tem_estabelecimento(&self, cnes: &str) -> bool {
+        self.tem("cnes_st")
+            && self
+                .conn()
+                .query_row(
+                    "SELECT count(*) > 0 FROM cnes_st WHERE cnes = ?1",
+                    [cnes],
+                    |r| r.get(0),
+                )
+                .unwrap_or(false)
+    }
+
+    /// Competência (`AAAAMM`) do cadastro de estabelecimentos; vazio se desconhecida.
+    pub fn competencia_dos_estabelecimentos(&self) -> String {
+        self.competencia_de("ST")
+    }
+
+    /// CBOs dos profissionais da unidade. `None`: os profissionais da unidade não foram
+    /// carregados (nada se pode dizer do CBO).
+    pub fn cbos_da_unidade(&self, cnes: &str) -> Result<Option<BTreeSet<String>>, ErroConsulta> {
+        if !self.tem("cnes_pf") {
+            return Ok(None);
+        }
+        let mut st = self
+            .conn()
+            .prepare("SELECT DISTINCT cbo FROM cnes_pf WHERE cnes = ?1")?;
+        let v = st
+            .query_map([cnes], |r| r.get::<_, String>(0))?
+            .collect::<Result<BTreeSet<_>, _>>()?;
+        Ok((!v.is_empty()).then_some(v))
+    }
+
     /// A unidade está apta ao procedimento? `None` se o CNES não está no banco.
     pub fn aptidao(
         &self,
@@ -1938,6 +1971,37 @@ impl ConsultaCnes {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn estabelecimento_e_cbos_da_unidade() {
+        let b = BancoCnes::em_memoria().unwrap();
+        let sem = ConsultaCnes::de_banco(BancoCnes::em_memoria().unwrap());
+        assert!(!sem.tem_estabelecimento("1"));
+        assert_eq!(sem.cbos_da_unidade("1").unwrap(), None);
+        b.conexao()
+            .execute_batch(
+                "CREATE TABLE cnes_st(cnes TEXT);
+                 INSERT INTO cnes_st VALUES ('1'), ('2');
+                 CREATE TABLE cnes_pf(cnes TEXT, cbo TEXT);
+                 INSERT INTO cnes_pf VALUES ('1', '225125'), ('1', '225125'), ('1', '223505');",
+            )
+            .unwrap();
+        let q = ConsultaCnes::de_banco(b);
+        assert!(q.tem_estabelecimento("2") && !q.tem_estabelecimento("3"));
+        assert_eq!(
+            q.cbos_da_unidade("1")
+                .unwrap()
+                .unwrap()
+                .into_iter()
+                .collect::<Vec<_>>(),
+            ["223505", "225125"]
+        );
+        assert_eq!(
+            q.cbos_da_unidade("2").unwrap(),
+            None,
+            "sem profissionais carregados"
+        );
+    }
 
     #[test]
     fn marcas_da_unidade_trazem_descricao_vigencia_e_regra_sem_credito() {

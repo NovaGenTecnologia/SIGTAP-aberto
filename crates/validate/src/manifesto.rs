@@ -40,6 +40,8 @@ pub enum Papel {
     Nascimento,
     /// Idade em anos completos.
     IdadeAnos,
+    /// Código CNES (7 dígitos) da unidade que executou o procedimento.
+    Cnes,
 }
 
 /// Obrigatoriedade de um campo.

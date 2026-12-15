@@ -208,6 +208,7 @@ ini = 24
 fim = 30
 tipo = "num"
 obrigatorio = "sim"
+papel = "cnes"
 descricao = "CNES da unidade prestadora, com dígito verificador"
 
 [[registro.campo]]

@@ -70,6 +70,16 @@ Onde: `crates/validate` (`sa-validate`) e o comando `conferir-remessa bpa|apac <
 - Prova: vitest (modelo e tela com os comandos simulados, contrato dos comandos), tela conferida em 1366x768 sem rolagem horizontal da página (captura com `window.__TAURI__` simulado, nesta nuvem). **Não** feito: teste axe nesta tela, e2e contra a ponte e execução do app no Windows com arquivo real (precisa da máquina do cliente).
 - AIH segue sem conferência (leiaute real do hospital desconhecido); a aba diz isso.
 
+## 5c-2 — Cruzamento com o CNES (15/12/2026)
+
+- Manifesto: `papel = "cnes"` em `prd-cnes` (BPA 02 e 03) e `apa-codcnes` (APAC 14). Código em `crates/validate/src/cnes.rs`; leitura em `crates/query/src/conferencia.rs` (`conferir_remessa_com_cnes`), `ConsultaCnes::{tem_estabelecimento, cbos_da_unidade, aptidao}`. O aplicativo abre os bancos de CNES por UF já importados; o CNES do arquivo é procurado em cada um.
+- Regras (todas não confirmadas, advertência): `CNE-000` (informação: nenhum CNES importado, nada cruzado), `CNE-001` CNES que não consta no cadastro carregado, `CNE-002` unidade sem a habilitação ou o serviço/classificação que o procedimento exige (usa a regra de aptidão do `ConsultaCnes::aptidao`, também não confirmada; leito não entra), `CNE-003` CBO informado sem nenhum profissional da unidade com ele (só quando os profissionais da unidade foram carregados).
+- Aptidão não avaliada (habilitações ou serviços do CNES não carregados) não gera `CNE-002`. O CNES só é cruzado com o SIGTAP da competência do arquivo carregado (a aptidão precisa dele). A competência do CNES importado pode diferir da do arquivo: o CNES é um retrato; confira a data do CNES em Módulos e dados.
+- Serviço terceirizado não está no arquivo público do CNES (aviso já existente em `aptidao`): `CNE-002` pode ser falso alerta em unidade que terceiriza o serviço.
+- Tela: aviso "cruzamento com o CNES não foi feito" quando `cruzou_cnes` é falso. A CLI `conferir-remessa` ainda não cruza com o CNES.
+- CID: o cruzamento com o CID por competência já está no SIGTAP (`SIG-004`); a APAC ainda não cruza CID.
+- Prova: testes sintéticos (validate: cruzamento correto, CNE-000/001/002/003; query: helpers de CNES com banco em memória; vitest do aviso). **Não** rodado em arquivo real nem com banco CNES real (Windows do cliente): ficam como risco, sobretudo `CNE-002` e `CNE-003`.
+
 ## Próximos passos
 
 - 5c: cruzamento com o SIGTAP (procedimento existe e está vigente, CBO, CID, serviço/classificação, idade e sexo, instrumento de registro) e dígitos verificadores (CNES, CNS, CPF, procedimento).
