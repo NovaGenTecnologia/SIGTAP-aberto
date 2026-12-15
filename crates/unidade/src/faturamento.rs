@@ -13,7 +13,8 @@ use sa_query::Consulta;
 use sa_query::cnes::{CriterioPar, Estado, EstadoDetalhado};
 use sa_query::faturamento::{
     ItemAbc, JANELA_LONGA_MESES, JANELA_MESES, classificar_procedimento, curva_abc, dias_no_mes,
-    janela, mediana, mesmo_mes_do_ano_anterior, percentil_abaixo, por_100_aih, tendencia,
+    janela, mediana, mes_incompleto_da_unidade, mesmo_mes_do_ano_anterior, percentil_abaixo,
+    por_100_aih, sazonalidade, tendencia,
 };
 use sa_query::producao::{ConsultaProducao, Origem};
 use serde_json::{Value, json};
@@ -685,7 +686,7 @@ fn pares_json(
     geral["nome_tipo"] = json!(nome_tipo);
     geral["grupos"] = json!(grupos);
     geral["aviso"] = json!(
-        "Comparação com os estabelecimentos do mesmo tipo (CNES) na UF que produziram no período. Percentil = % dos pares com valor menor. Os grupos mais estreitos separam por natureza jurídica, filantropia (arquivo EF) e atividade de ensino ou pesquisa (campo ATIVIDAD do CNES)."
+        "Comparação com os estabelecimentos do mesmo tipo (CNES) na UF que produziram no período. Percentil = % dos pares com valor menor. Os grupos mais estreitos separam por natureza jurídica, filantropia (arquivo EF) e atividade de ensino ou pesquisa (campo ATIVIDAD do CNES: 01 universitária, 02 escola superior isolada, 03 auxiliar de ensino, 05 hospital de ensino; 04 é sem atividade de ensino)."
     );
     geral
 }
@@ -862,6 +863,31 @@ pub fn faturamento_da_unidade(
             .collect();
         mesmo_mes_do_ano_anterior(&v, &c)
     };
+    let por_sistema = |campo: fn(&sa_query::faturamento::MesUnidade) -> i64, completos: &Value| {
+        let c: Vec<String> = completos
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let v: Vec<(String, i64)> = serie
+            .iter()
+            .map(|m| (m.competencia.clone(), campo(m)))
+            .collect();
+        (v, c)
+    };
+    let (v_sia, c_sia) = por_sistema(|m| m.sia_valor_centavos, &saida["meses_completos"]["sia"]);
+    let (v_sih, c_sih) = por_sistema(|m| m.sih_valor_centavos, &saida["meses_completos"]["sih"]);
+    saida["mes_incompleto_da_unidade"] = json!({
+        "sia": mes_incompleto_da_unidade(&v_sia, &c_sia),
+        "sih": mes_incompleto_da_unidade(&v_sih, &c_sih),
+    });
+    saida["sazonalidade"] = json!({
+        "sia": sazonalidade(&v_sia, &c_sia),
+        "sih": sazonalidade(&v_sih, &c_sih),
+    });
     saida["ano_anterior"] = json!({
         "sia": anual(|m| m.sia_valor_centavos, &saida["meses_completos"]["sia"]),
         "sih": anual(|m| m.sih_valor_centavos, &saida["meses_completos"]["sih"]),
@@ -2105,6 +2131,7 @@ fn titulo_da_pendencia(tipo: &str, sistema: Option<&str>) -> String {
         "regra_sem_geracao_de_credito" => "Regra sem geração de crédito".into(),
         "habilitacao_sem_producao" => "Habilitação sem produção".into(),
         "mes_incompleto" => "Mês incompleto na fonte".into(),
+        "mes_incompleto_da_unidade" => format!("Mês incompleto da unidade no {nome_sistema}"),
         "baixar_de_novo" => "Produção a baixar de novo".into(),
         outro => outro.replace('_', " "),
     }
@@ -2504,6 +2531,30 @@ pub fn painel_do_faturista(p: &Pastas, sig: &Consulta, comp: Competencia) -> Res
             if let Some(ultimo) = alertas.borrow_mut().last_mut() {
                 ultimo["sistema"] = json!(s);
             }
+        }
+    }
+    // A fonte fechou o mês, a unidade não: sem linha ou muito abaixo da própria mediana.
+    for (nome, s) in [("SIA", "sia"), ("SIH", "sih")] {
+        let m = &f["mes_incompleto_da_unidade"][s];
+        if m.is_null() {
+            continue;
+        }
+        let comp = rotulo(m["competencia"].as_str().unwrap_or(""));
+        let texto = if m["ausente"] == json!(true) {
+            format!(
+                "O {nome} de {comp} está completo na UF, mas a sua unidade não tem produção nele (costuma ter cerca de {}). Confira se o faturamento do mês foi enviado.",
+                reais_br(m["mediana_centavos"].as_i64().unwrap_or(0))
+            )
+        } else {
+            format!(
+                "No {nome} de {comp}, a sua unidade aprovou {}, menos da metade do que costuma (mediana de {}). Confira se todo o faturamento do mês foi enviado.",
+                reais_br(m["valor_centavos"].as_i64().unwrap_or(0)),
+                reais_br(m["mediana_centavos"].as_i64().unwrap_or(0))
+            )
+        };
+        alerta("mes_incompleto_da_unidade", "atencao", texto);
+        if let Some(ultimo) = alertas.borrow_mut().last_mut() {
+            ultimo["sistema"] = json!(s);
         }
     }
     if !f["sem_campos_novos"].as_array().is_none_or(Vec::is_empty) {
@@ -3010,6 +3061,7 @@ mod testes {
             alerta("regra_sem_geracao_de_credito", "info"),
             alerta("habilitacao_sem_producao", "atencao"),
             alerta("mes_incompleto", "info"),
+            alerta("mes_incompleto_da_unidade", "atencao"),
             alerta("baixar_de_novo", "info"),
         ];
         for p in montar_pendencias(&a, &json!({}), None) {

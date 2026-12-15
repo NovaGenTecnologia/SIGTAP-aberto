@@ -320,6 +320,8 @@ export interface FaturamentoUnidade {
   meses: MesDaUnidade[];
   sem_campos_novos: string[]; tem_rejeicoes: boolean;
   ano_anterior: { sia: unknown; sih: unknown };
+  mes_incompleto_da_unidade?: { sia: unknown; sih: unknown };
+  sazonalidade?: { sia: unknown; sih: unknown };
   tendencia: { sia_valor: TendenciaDoValor | null; sih_valor: TendenciaDoValor | null; criterio: string };
   rejeicoes: {
     janela_rejeicoes: number; janela_aih: number; por_100_aih: number | null; por_mes: MesDeRejeicao[];

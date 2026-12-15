@@ -50,6 +50,7 @@ export const DESTINO_NA_UNIDADE: Record<string, { rotulo: string; caminho: strin
   quantidade_atipica: { rotulo: "Ver em Fora do padrão", caminho: ["producao", "fora-do-padrao?bloco=quantidade"] },
   permanencia_fora_do_previsto: { rotulo: "Ver em Fora do padrão", caminho: ["producao", "fora-do-padrao?bloco=permanencia"] },
   mes_incompleto: { rotulo: "Ver na Produção", caminho: ["producao"] },
+  mes_incompleto_da_unidade: { rotulo: "Ver na Produção", caminho: ["producao"] },
 };
 
 function AreaChip({ p }: { p: Pendencia }) {
