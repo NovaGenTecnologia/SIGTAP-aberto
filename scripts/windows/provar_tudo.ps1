@@ -109,6 +109,10 @@ Etapa "cli-remover" "CLI remover e reconstruir uma competência (F1)" "F1: remov
   $x = PrecisaCompilado; if ($x) { return $x }
   $db = Join-Path $Prova "carga.db"
   if (-not (Test-Path $db)) { return @{ Ok = $false; Pulou = $true; Nota = "depende da etapa carga" } }
+  # Trabalha numa cópia: remover tira a 202609 do banco, e a etapa desempenho precisa do carga.db completo.
+  $copia = Join-Path $Prova "remover.db"
+  Copy-Item $db $copia -Force
+  $db = $copia
   $saida = Join-Path $Prova "reconstruida"
   $c1 = Rodar "`"$Cli`" reconstruir --competencia 202609 --saida `"$saida`" --banco `"$db`""
   $c2 = Rodar "`"$Cli`" remover --competencia 202609 --banco `"$db`""
@@ -152,20 +156,24 @@ foreach ($uf in $Ufs) {
   }
 }
 
-Etapa "desempenho" "Medir 'o que mudou' (meta 300 ms) e painel da maior unidade (meta 2 s)" "F2: o que mudou ~460 ms; F4.5: painel SP" @("tudo-lento") {
+Etapa "desempenho" "Medir 'o que mudou' (par fixo 202608 para 202609, meta 300 ms)" "F2: o que mudou; F4.5: painel SP" @("tudo-lento") {
   $x = PrecisaCompilado; if ($x) { return $x }
+  # O custo é proporcional ao volume de mudança: o par é fixo e o banco precisa ser o completo (com 202609). Sem isso a medida não é comparável.
   $db = Join-Path $Prova "carga.db"
   if (-not (Test-Path $db)) { $db = Join-Path $Raiz "saida\prova_fase1\sigtap.db" }
-  if (-not (Test-Path $db)) { return @{ Ok = $false; Pulou = $true; Nota = "sem banco do SIGTAP" } }
+  if (-not (Test-Path $db)) { return @{ Ok = $false; Pulou = $true; Nota = "sem banco completo do SIGTAP (225 competências, com 202609)" } }
   $tempos = @()
-  # Saída para nul: a CLI imprime ~113 mil linhas de JSON e gravá-las no log inflaria a medida (1.096.100 ms na 1ª rodada, contra ~620 ms reais).
+  $arq = Join-Path $Prova "mudou_saida.tmp"
+  # Saída para arquivo temporário (só para medir o tamanho; apagado depois): gravar ~113 mil linhas no log inflaria a medida.
   1..5 | ForEach-Object {
     $sw = [Diagnostics.Stopwatch]::StartNew()
-    & cmd.exe /d /c "`"$Cli`" mudou --banco `"$db`" > nul 2>&1"
+    & cmd.exe /d /c "`"$Cli`" mudou --de 202608 --competencia 202609 --banco `"$db`" > `"$arq`" 2>&1"
     $sw.Stop(); $tempos += [math]::Round($sw.Elapsed.TotalMilliseconds)
   }
+  $bytes = if (Test-Path $arq) { (Get-Item $arq).Length } else { 0 }
+  Remove-Item $arq -Force -ErrorAction SilentlyContinue
   $med = ($tempos | Sort-Object)[2]
-  Saida ($med -le 300) "mediana de 5 execuções de 'mudou' (inclui abrir o banco): $med ms; meta 300 ms. O painel de SP é medido pela etapa janela."
+  Saida (($med -le 300) -and ($bytes -gt 0)) "mediana de 5 de 'mudou --de 202608 --competencia 202609': $med ms (todas: $($tempos -join ', ')); saída $bytes bytes; meta 300 ms. A 1ª execução pode ser fria. O painel de SP é medido pela etapa janela."
 }
 
 Etapa "janela" "Interface nova: build, testes e Playwright sobre dados reais (parte da Q19)" "F4.5: Q19" @("janela", "tudo-lento") {
