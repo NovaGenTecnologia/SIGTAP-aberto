@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Ponte de desenvolvimento: serve a interface (crates/app/ui) num navegador comum, simulando
+"""Ponte de desenvolvimento: serve a interface (crates/app/web/dist) num navegador comum, simulando
 o window.__TAURI__ com chamadas à linha de comando (sigtap-aberto-cli). Só para testar telas;
 o programa de verdade usa os comandos do Tauri.
 
@@ -11,7 +11,7 @@ nem apagado): servem só para ver as telas. A prova real está nos testes do sa-
 """
 import argparse, json, os, subprocess, sqlite3, http.server, pathlib, urllib.parse, threading, time, re
 
-RAIZ = pathlib.Path(__file__).resolve().parents[2] / "crates" / "app" / "ui"
+RAIZ = pathlib.Path(__file__).resolve().parents[2] / "crates" / "app" / "web" / "dist"
 SHIM = r"""<script>
 window.__TAURI__ = {
   core: { invoke: async (cmd, args) => {
@@ -30,7 +30,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cli", required=True); ap.add_argument("--banco", required=True)
     ap.add_argument("--porta", type=int, default=8765)
-    ap.add_argument("--raiz", help="pasta da interface a servir (padrão: crates/app/ui; para a interface nova: crates/app/web/dist)")
+    ap.add_argument("--raiz", help="pasta da interface a servir (padrão: crates/app/web/dist, gerada por npm run build)")
     ap.add_argument("--zips", help="pasta com ZIPs oficiais (só para listar nomes e tamanhos na simulação)")
     ap.add_argument("--primeira", action="store_true", help="simula a primeira execução")
     ap.add_argument("--novidade", action="store_true", help="simula dados novos no servidor")

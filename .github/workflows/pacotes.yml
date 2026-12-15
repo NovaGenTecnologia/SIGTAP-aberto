@@ -34,11 +34,6 @@ jobs:
           - { arq: arm64, alvo: aarch64-pc-windows-msvc, maquina: "AA64" }
     steps:
       - uses: actions/checkout@v7
-      - name: Top 10 de contribuidores (tela Sobre)
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash scripts/pacote/contribuidores.sh
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
@@ -99,11 +94,6 @@ jobs:
       APPIMAGE_EXTRACT_AND_RUN: "1"
     steps:
       - uses: actions/checkout@v7
-      - name: Top 10 de contribuidores (tela Sobre)
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash scripts/pacote/contribuidores.sh
       - name: Dependências do WebKitGTK e do AppImage
         run: |
           sudo apt-get update
@@ -146,11 +136,6 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Top 10 de contribuidores (tela Sobre)
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash scripts/pacote/contribuidores.sh
       - name: Rust e alvos das duas arquiteturas
         run: |
           rustup show

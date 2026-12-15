@@ -1,7 +1,7 @@
 import type { LinhaOficial, RelacaoOficial } from "../../../api/tipos";
 import { textoDoCampo } from "../../../util/campos";
 
-// Rótulos de apresentação (não são dados): portados de crates/app/ui/app.js (NOME_COLUNA).
+// Rótulos de apresentação (não são dados): portados da interface antiga (removida na v0.3.5; ver histórico do git) (NOME_COLUNA).
 const ROTULOS: Record<string, string> = {
   co_cid: "CID", st_principal: "Principal", co_ocupacao: "CBO", co_habilitacao: "Habilitação",
   nu_grupo_habilitacao: "Grupo", co_servico: "Serviço", co_classificacao: "Classificação", co_tipo_leito: "Leito",
