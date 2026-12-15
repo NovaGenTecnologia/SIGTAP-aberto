@@ -1,10 +1,23 @@
-# Integração contínua do SIGTAP Aberto: testes e auditoria de licenças nos três sistemas.
+# Integração contínua do SIGTAP Aberto: testes e auditoria de licenças.
+# Em PR e push no main roda Windows e Linux. O macOS (fila longa no GitHub) roda só antes de lançamento
+# (release.yml chama este arquivo com com_macos) e pelo botão "Run workflow", que já vem com ele ligado.
 name: ci
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      com_macos:
+        description: "Incluir o macOS"
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      com_macos:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -18,7 +31,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        # inputs só existe em workflow_dispatch/workflow_call; em push e PR é vazio e o macOS fica de fora.
+        os: ${{ fromJSON(inputs.com_macos && '["windows-latest","ubuntu-latest","macos-latest"]' || '["windows-latest","ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
