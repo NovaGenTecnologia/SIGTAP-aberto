@@ -1,3 +1,8 @@
 .tela { display: flex; flex-direction: column; gap: var(--esp-4); max-width: var(--largura-pagina); }
 .tela__unidade { font-size: var(--texto-16); font-weight: 600; color: var(--cor-texto-2); }
 .tela__codigo { font-size: var(--texto-18); font-weight: 700; }
+
+.ver__acoes, .ver__paginas { display: flex; gap: var(--espaco-2, 8px); align-items: center; margin: 12px 0; }
+.ver__traducao { color: var(--texto-suave, #5b6572); }
+.ver__nota { color: var(--texto-suave, #5b6572); font-size: 0.9em; }
+.ver__avisos, .ver__cobertura { margin: 8px 0; }

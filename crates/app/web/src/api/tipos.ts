@@ -350,3 +350,17 @@ export interface ProcedimentosDaUnidade {
   total_geral: number; total: number; resumo: ResumoDaCurva; valor_total_centavos: number;
   itens: ItemDeProducao[]; desde: number; itens_omitidos: number;
 }
+
+// ---- Ver arquivo (DBF/DBC com tradução pelo CNV do TabWin) ----
+export interface ColunaVer { nome: string; tipo: string; tamanho: number; decimais: number; traduzida: boolean }
+export interface CelulaVer { valor: string; traducao: string | null }
+export interface PaginaVer { deslocamento: number; linhas: CelulaVer[][] }
+export interface CoberturaVer {
+  campo: string; variavel: string; tabela: string;
+  traduzidos: number; sem_traducao: number; vazios: number;
+  exemplos_sem_traducao: [string, number][];
+}
+export interface ResumoVer {
+  nome: string; formato: "dbf" | "dbc"; total: number; colunas: ColunaVer[];
+  cobertura: CoberturaVer[]; avisos: string[]; definicao: string | null; primeira: PaginaVer;
+}

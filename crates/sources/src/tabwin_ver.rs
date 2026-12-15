@@ -1,0 +1,453 @@
+//! "Ver arquivo": visualização de um DBF/DBC com os códigos traduzidos pelas tabelas `.CNV`
+//! indicadas no `.DEF` do TabWin (ver `docs/fontes/tabwin.md`).
+//!
+//! Semântica usada (manual do TabWin, págs. 86–91, e defcnv.htm): na variável `L/C/S/D/T Descrição,
+//! CAMPO, POSIÇÃO, ARQ.CNV`, o código comparado são `T` caracteres do campo a partir da posição
+//! inicial (base 1); `T` vem da 1ª linha do CNV. Nada é presumido além disso: código sem
+//! categoria aparece como "sem tradução" e entra na cobertura. A tradução **não foi comparada com
+//! uma tabulação do TabWin real**; a interface avisa isso.
+
+use crate::dbc;
+use crate::dbf::{Cabecalho, Dbf};
+use crate::latin1;
+use crate::tabwin_cnv::{Cnv, ModoCnv};
+use crate::tabwin_def::{Def, Traducao};
+use serde::Serialize;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+/// Limite do DBF descomprimido aberto na tela (a tela guarda o arquivo inteiro em memória).
+pub const LIMITE_BYTES: usize = 1024 * 1024 * 1024;
+
+struct TraducaoDoCampo {
+    variavel: String,
+    arquivo_cnv: String,
+    /// Posição inicial (base 1) e quantidade de caracteres comparados.
+    posicao: usize,
+    tamanho: usize,
+    modo: ModoCnv,
+    mapa: BTreeMap<String, u32>,
+    descricoes: BTreeMap<u32, String>,
+    faixas: Vec<(f64, u32)>,
+}
+
+/// Tradutor montado a partir de um DEF e das tabelas CNV que ele cita.
+#[derive(Default)]
+pub struct Tradutor {
+    por_campo: BTreeMap<String, TraducaoDoCampo>,
+    /// O que não pôde ser aplicado (CNV não encontrado, tradução por outro DBF, etc.).
+    pub avisos: Vec<String>,
+}
+
+impl Tradutor {
+    /// `ler_cnv(arquivo)` devolve o texto já decodificado do CNV citado pelo DEF, se existir.
+    pub fn de_def(def: &Def, ler_cnv: impl Fn(&str) -> Option<String>) -> Self {
+        let mut t = Tradutor::default();
+        let mut cache: BTreeMap<String, Option<Cnv>> = BTreeMap::new();
+        for v in def.variaveis() {
+            let campo = v.campo.trim().to_ascii_uppercase();
+            let (posicao, arquivo) = match &v.traducao {
+                Traducao::Cnv {
+                    posicao_inicial,
+                    arquivo,
+                } => (*posicao_inicial as usize, arquivo.clone()),
+                Traducao::Dbf { arquivo, .. } => {
+                    t.aviso_unico(format!(
+                        "Campo {campo} ({}): a tradução por outro DBF ({arquivo}) ainda não é aplicada.",
+                        v.descricao
+                    ));
+                    continue;
+                }
+                Traducao::CnvComCampo { arquivo, .. } => {
+                    t.aviso_unico(format!(
+                        "Campo {campo} ({}): combinação do DEF não documentada ({arquivo}); não traduzido.",
+                        v.descricao
+                    ));
+                    continue;
+                }
+            };
+            if let Some(ja) = t.por_campo.get(&campo) {
+                if !ja.arquivo_cnv.eq_ignore_ascii_case(&arquivo) {
+                    t.aviso_unico(format!(
+                        "Campo {campo} tem mais de uma tabela no DEF; usada a de «{}» ({}).",
+                        ja.variavel, ja.arquivo_cnv
+                    ));
+                }
+                continue;
+            }
+            let chave = arquivo.to_ascii_uppercase();
+            let cnv = cache
+                .entry(chave)
+                .or_insert_with(|| {
+                    ler_cnv(&arquivo).and_then(|txt| crate::tabwin_cnv::ler(&txt).ok())
+                })
+                .as_ref();
+            let Some(cnv) = cnv else {
+                t.aviso_unico(format!(
+                    "Campo {campo} ({}): tabela {arquivo} não encontrada ou ilegível; sem tradução.",
+                    v.descricao
+                ));
+                continue;
+            };
+            t.por_campo.insert(
+                campo,
+                TraducaoDoCampo {
+                    variavel: v.descricao.clone(),
+                    arquivo_cnv: arquivo,
+                    posicao: posicao.max(1),
+                    tamanho: cnv.tamanho_codigo,
+                    modo: cnv.modo,
+                    mapa: cnv.mapa_codigos(),
+                    descricoes: cnv.descricoes(),
+                    faixas: cnv.faixas(),
+                },
+            );
+        }
+        t
+    }
+
+    fn aviso_unico(&mut self, a: String) {
+        if !self.avisos.contains(&a) {
+            self.avisos.push(a);
+        }
+    }
+
+    /// Descrição da categoria do `valor` (texto cru do campo, sem cortar espaços), se houver.
+    fn traduzir(&self, campo: &str, valor: &str) -> Option<&str> {
+        let t = self.por_campo.get(&campo.to_ascii_uppercase())?;
+        let cat = if t.modo == ModoCnv::Faixas {
+            let n: f64 = valor.trim().parse().ok()?;
+            t.faixas.iter().find(|(lim, _)| n <= *lim)?.1
+        } else {
+            let sub: String = valor.chars().skip(t.posicao - 1).take(t.tamanho).collect();
+            *t.mapa.get(&sub).or_else(|| t.mapa.get(sub.trim()))?
+        };
+        t.descricoes.get(&cat).map(String::as_str)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Formato {
+    Dbf,
+    Dbc,
+}
+
+/// Resumo de um campo traduzido, sobre o arquivo inteiro.
+#[derive(Debug, Clone, Serialize)]
+pub struct Cobertura {
+    pub campo: String,
+    pub variavel: String,
+    pub tabela: String,
+    pub traduzidos: usize,
+    pub sem_traducao: usize,
+    pub vazios: usize,
+    /// Até 5 códigos sem tradução, com a contagem.
+    pub exemplos_sem_traducao: Vec<(String, usize)>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ColunaVer {
+    pub nome: String,
+    pub tipo: String,
+    pub tamanho: usize,
+    pub decimais: u8,
+    pub traduzida: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Celula {
+    pub valor: String,
+    pub traducao: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Pagina {
+    pub deslocamento: usize,
+    pub linhas: Vec<Vec<Celula>>,
+}
+
+/// Arquivo aberto, com cobertura calculada.
+pub struct ArquivoVer {
+    dbf: Vec<u8>,
+    cabecalho: Cabecalho,
+    tradutor: Tradutor,
+    pub formato: Formato,
+    /// Registros não excluídos.
+    pub total: usize,
+    pub cobertura: Vec<Cobertura>,
+}
+
+impl ArquivoVer {
+    /// `bytes` = conteúdo do arquivo; `formato` = DBF ou DBC (pela extensão).
+    pub fn abrir(bytes: Vec<u8>, formato: Formato, tradutor: Tradutor) -> Result<Self, String> {
+        let dbf = match formato {
+            Formato::Dbf => bytes,
+            Formato::Dbc => dbc::para_dbf(&bytes, LIMITE_BYTES).map_err(|e| {
+                format!("Não foi possível descomprimir o DBC: {e}. Confira se o arquivo veio completo do DATASUS.")
+            })?,
+        };
+        let aberto = Dbf::abrir(&dbf)
+            .map_err(|e| format!("Arquivo de dados inválido: {e}. Baixe o arquivo de novo."))?;
+        let cabecalho = aberto.cabecalho.clone();
+        let nomes: Vec<Option<usize>> = cabecalho
+            .campos
+            .iter()
+            .map(|c| {
+                tradutor
+                    .por_campo
+                    .contains_key(&c.nome.to_ascii_uppercase())
+                    .then_some(0)
+            })
+            .collect();
+        let mut total = 0usize;
+        // por campo traduzido: (traduzidos, vazios, sem tradução por código)
+        let mut acum: Vec<(usize, usize, BTreeMap<String, usize>)> =
+            vec![(0, 0, BTreeMap::new()); cabecalho.campos.len()];
+        for r in aberto.registros() {
+            total += 1;
+            for (i, c) in cabecalho.campos.iter().enumerate() {
+                if nomes[i].is_none() {
+                    continue;
+                }
+                let bruto = latin1::decodificar(&r.bytes()[c.inicio..c.inicio + c.tamanho]);
+                if bruto.trim().is_empty() {
+                    acum[i].1 += 1;
+                } else if tradutor.traduzir(&c.nome, &bruto).is_some() {
+                    acum[i].0 += 1;
+                } else {
+                    *acum[i].2.entry(bruto.trim().to_string()).or_default() += 1;
+                }
+            }
+        }
+        let cobertura = cabecalho
+            .campos
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| nomes[*i].is_some())
+            .map(|(i, c)| {
+                let t = &tradutor.por_campo[&c.nome.to_ascii_uppercase()];
+                let (ok, vazios, sem) = &acum[i];
+                let mut ex: Vec<(String, usize)> =
+                    sem.iter().map(|(k, v)| (k.clone(), *v)).collect();
+                ex.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+                ex.truncate(5);
+                Cobertura {
+                    campo: c.nome.clone(),
+                    variavel: t.variavel.clone(),
+                    tabela: t.arquivo_cnv.clone(),
+                    traduzidos: *ok,
+                    sem_traducao: sem.values().sum(),
+                    vazios: *vazios,
+                    exemplos_sem_traducao: ex,
+                }
+            })
+            .collect();
+        drop(aberto);
+        Ok(Self {
+            dbf,
+            cabecalho,
+            tradutor,
+            formato,
+            total,
+            cobertura,
+        })
+    }
+
+    pub fn colunas(&self) -> Vec<ColunaVer> {
+        self.cabecalho
+            .campos
+            .iter()
+            .map(|c| ColunaVer {
+                nome: c.nome.clone(),
+                tipo: c.tipo.to_string(),
+                tamanho: c.tamanho,
+                decimais: c.decimais,
+                traduzida: self
+                    .tradutor
+                    .por_campo
+                    .contains_key(&c.nome.to_ascii_uppercase()),
+            })
+            .collect()
+    }
+
+    pub fn avisos(&self) -> &[String] {
+        &self.tradutor.avisos
+    }
+
+    /// Até `limite` registros a partir do `deslocamento` (registros excluídos não contam).
+    pub fn pagina(&self, deslocamento: usize, limite: usize) -> Pagina {
+        let aberto = Dbf::abrir(&self.dbf).expect("já validado em abrir");
+        let linhas = aberto
+            .registros()
+            .skip(deslocamento)
+            .take(limite)
+            .map(|r| {
+                self.cabecalho
+                    .campos
+                    .iter()
+                    .map(|c| {
+                        let bruto = latin1::decodificar(&r.bytes()[c.inicio..c.inicio + c.tamanho]);
+                        let traducao = if bruto.trim().is_empty() {
+                            None
+                        } else {
+                            self.tradutor.traduzir(&c.nome, &bruto).map(str::to_string)
+                        };
+                        Celula {
+                            valor: bruto.trim().to_string(),
+                            traducao,
+                        }
+                    })
+                    .collect()
+            })
+            .collect();
+        Pagina {
+            deslocamento,
+            linhas,
+        }
+    }
+}
+
+/// Acha, sem diferenciar maiúsculas, o arquivo `relativo` (com `\` ou `/`) a partir de `base`; se
+/// não achar, procura só o nome em `base`, `base/CNV` e `base/DBF`.
+pub fn achar_arquivo(base: &Path, relativo: &str) -> Option<PathBuf> {
+    let partes: Vec<&str> = relativo
+        .split(['\\', '/'])
+        .filter(|p| !p.is_empty() && *p != "." && *p != "..")
+        .collect();
+    let por_nome = |dir: &Path, nome: &str| -> Option<PathBuf> {
+        std::fs::read_dir(dir)
+            .ok()?
+            .flatten()
+            .find(|e| e.file_name().to_string_lossy().eq_ignore_ascii_case(nome))
+            .map(|e| e.path())
+    };
+    let mut atual = base.to_path_buf();
+    let mut ok = !partes.is_empty();
+    for p in &partes {
+        match por_nome(&atual, p) {
+            Some(n) => atual = n,
+            None => {
+                ok = false;
+                break;
+            }
+        }
+    }
+    if ok && atual.is_file() {
+        return Some(atual);
+    }
+    let nome = partes.last()?;
+    let mut dirs = vec![base.to_path_buf()];
+    dirs.extend(["CNV", "DBF"].iter().filter_map(|s| por_nome(base, s)));
+    dirs.iter()
+        .filter_map(|d| por_nome(d, nome))
+        .find(|p| p.is_file())
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    use crate::dbf::testes::montar;
+
+    fn l(seq: u32, desc: &str, cods: &str) -> String {
+        format!("{:>3}{seq:>4}  {desc:<50} {cods}", "")
+    }
+
+    fn tradutor(def: &str, cnv: &str) -> Tradutor {
+        let d = crate::tabwin_def::ler(def).unwrap();
+        Tradutor::de_def(&d, |n| {
+            n.eq_ignore_ascii_case("SEXO.CNV").then(|| cnv.to_string())
+        })
+    }
+
+    fn cnv_sexo() -> String {
+        format!(
+            "3 1\n{}\n{}\n{}\n",
+            l(1, "Masculino", "M"),
+            l(2, "Feminino", "F"),
+            l(3, "Ignorado", "I")
+        )
+    }
+
+    #[test]
+    fn traduz_pagina_e_calcula_cobertura() {
+        let dbf = montar(
+            &[("SEXO", 'C', 1), ("UF", 'C', 2)],
+            &[&["M", "MS"], &["F", "SP"], &["X", "RJ"], &["", "MG"]],
+            0x0D,
+        );
+        let t = tradutor(
+            "; teste\nLSexo, SEXO, 1, SEXO.CNV\nLUF, UF, 1, SEXO.CNV\n",
+            &cnv_sexo(),
+        );
+        let a = ArquivoVer::abrir(dbf, Formato::Dbf, t).unwrap();
+        assert_eq!(a.total, 4);
+        let p = a.pagina(0, 10);
+        assert_eq!(p.linhas[0][0].traducao.as_deref(), Some("Masculino"));
+        assert_eq!(p.linhas[1][0].traducao.as_deref(), Some("Feminino"));
+        assert_eq!(p.linhas[2][0].traducao, None);
+        assert_eq!(p.linhas[3][0].valor, "");
+        let c = a.cobertura.iter().find(|c| c.campo == "SEXO").unwrap();
+        assert_eq!((c.traduzidos, c.sem_traducao, c.vazios), (2, 1, 1));
+        assert_eq!(c.exemplos_sem_traducao, vec![("X".to_string(), 1)]);
+        assert!(a.colunas()[0].traduzida);
+        // UF usa a mesma tabela e não casa: "M" ≠ "MS"? o código é o 1º caractere ("M"), então casa.
+        assert_eq!(p.linhas[0][1].traducao.as_deref(), Some("Masculino"));
+        assert_eq!(a.pagina(2, 1).linhas.len(), 1);
+    }
+
+    #[test]
+    fn posicao_inicial_recorta_o_codigo() {
+        let dbf = montar(&[("MUN", 'C', 6)], &[&["500830"]], 0x0D);
+        let cnv = format!(
+            "2 2\n{}\n{}\n",
+            l(1, "Campo Grande", "08"),
+            l(2, "Outro", "00")
+        );
+        let d = crate::tabwin_def::ler("; t\nLMun, MUN, 3, SEXO.CNV\n").unwrap();
+        let t = Tradutor::de_def(&d, |_| Some(cnv.clone()));
+        let a = ArquivoVer::abrir(dbf, Formato::Dbf, t).unwrap();
+        assert_eq!(
+            a.pagina(0, 1).linhas[0][0].traducao.as_deref(),
+            Some("Campo Grande")
+        );
+    }
+
+    #[test]
+    fn dbc_e_avisos_de_tabela_ausente() {
+        let dbf = montar(&[("SEXO", 'C', 1)], &[&["M"]], 0x0D);
+        let dbc = crate::dbc::de_dbf_sintetico(&dbf);
+        let d = crate::tabwin_def::ler(
+            "; t\nLSexo, SEXO, 1, SEXO.CNV\nLX, Y, 1, FALTA.CNV\nLHosp, H, N, HOSP.DBF\n",
+        )
+        .unwrap();
+        let t = Tradutor::de_def(&d, |n| n.eq_ignore_ascii_case("SEXO.CNV").then(cnv_sexo));
+        assert_eq!(t.avisos.len(), 2, "{:?}", t.avisos);
+        let a = ArquivoVer::abrir(dbc, Formato::Dbc, t).unwrap();
+        assert_eq!(a.formato, Formato::Dbc);
+        assert_eq!(
+            a.pagina(0, 5).linhas[0][0].traducao.as_deref(),
+            Some("Masculino")
+        );
+    }
+
+    #[test]
+    fn arquivo_invalido_da_mensagem_com_orientacao() {
+        let e = ArquivoVer::abrir(vec![1, 2, 3], Formato::Dbf, Tradutor::default())
+            .err()
+            .unwrap();
+        assert!(e.contains("Baixe o arquivo de novo"), "{e}");
+    }
+
+    #[test]
+    fn acha_arquivo_sem_diferenciar_maiusculas() {
+        let base = std::env::temp_dir().join(format!("sa_ver_{}", std::process::id()));
+        std::fs::create_dir_all(base.join("cnv")).unwrap();
+        std::fs::write(base.join("cnv").join("Sexo.cnv"), "x").unwrap();
+        assert!(achar_arquivo(&base, "CNV\\SEXO.CNV").is_some());
+        assert!(achar_arquivo(&base, "SEXO.CNV").is_some());
+        assert!(achar_arquivo(&base, "../SEXO.CNV").is_some());
+        assert!(achar_arquivo(&base, "NADA.CNV").is_none());
+        std::fs::remove_dir_all(&base).unwrap();
+    }
+}

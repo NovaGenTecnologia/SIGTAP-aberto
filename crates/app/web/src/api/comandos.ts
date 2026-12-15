@@ -2,6 +2,7 @@ import { chamar } from "./tauri";
 import type {
   AtualizacaoDoPrograma, Busca, BuscaPaginada, FiltrosDaBusca, ItemMarcado, Marcado, Planilha, Ficha, Historico, ItemProcedimento, NoDeArvore, NoDeCid, Estabelecimento, Fonte, InfoPrograma, Ofertas, Quando, PedidoDownload, PedidoProducao, PlanoProducao,
   Situacao, SituacaoCnesCompleta, SituacaoProducao, Painel, Impacto, Mudancas,
+  ResumoVer, PaginaVer,
   UnidadeCompleta, AptidaoUnidade, GrupoDeAptidao, UnidadeComNome, FaturamentoUnidade, FaturamentoIndisponivel, ProcedimentosDaUnidade,
 } from "./tipos";
 
@@ -104,3 +105,10 @@ export const terceiroAdicionar = (uf: string, cnes: string, terceiroUf: string, 
 export const terceiroRemover = (uf: string, cnes: string, terceiroUf: string, terceiroCnes: string) =>
   chamar<void>("terceiro_remover", { uf, cnes, terceiroUf, terceiroCnes });
 export const unidadesBuscar = (texto: string) => chamar<(UnidadeComNome & { municipio_nome: string; tipo_nome: string | null })[]>("unidades_buscar", { texto });
+
+/** "Ver arquivo": janela de escolha (dados .dbf/.dbc, ou a definição .def); devolve o caminho ou null. */
+export const verEscolher = (definicao: boolean) => chamar<string | null>("ver_escolher", { definicao });
+export const verAbrir = (caminho: string, definicao?: string) =>
+  chamar<ResumoVer>("ver_abrir", { caminho, definicao: definicao ?? null });
+export const verPagina = (deslocamento: number) => chamar<PaginaVer>("ver_pagina", { deslocamento });
+export const verFechar = () => chamar<void>("ver_fechar");
