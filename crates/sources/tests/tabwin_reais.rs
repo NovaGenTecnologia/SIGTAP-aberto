@@ -64,10 +64,14 @@ fn cnv_e_def_reais_sao_lidos_sem_erro() {
                     Ok(d) => {
                         def_ok += 1;
                         println!(
-                            "DEF {nome}: {} linhas, {} variáveis",
+                            "DEF {nome}: {} linhas, {} variáveis, {} avisos",
                             d.linhas.len(),
-                            d.variaveis().count()
+                            d.variaveis().count(),
+                            d.avisos.len()
                         );
+                        for (l, m) in &d.avisos {
+                            println!("  AVISO {nome} linha {l}: {m}");
+                        }
                     }
                     Err(e) => falhas.push(format!("DEF {nome}: linha {} {}", e.linha, e.mensagem)),
                 }
