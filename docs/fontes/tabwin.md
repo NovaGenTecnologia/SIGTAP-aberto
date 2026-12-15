@@ -43,6 +43,12 @@ Primeira prova com 1.991 CNV e 32 DEF reais falhou em 388 arquivos; os leitores 
 - **DEF com erro de digitação** (campos a menos ou a mais, arquivo `…DBFRA`): a linha vira aviso e o resto do arquivo continua sendo lido.
 - Codificação dos arquivos: ISO-8859-1 com CRLF.
 
+### Resultado da prova com arquivos reais (commit e3d6f64, Windows, 15/12/2026)
+2.361 CNV e 31 DEF (TAB_CNES, TAB_SIA, TAB_SIH extraídos) lidos, **0 falhas**; teste `crates/sources/tests/tabwin_reais.rs` com `SA_TABWIN_DIR` (só nomes e contagens na saída). Pendências medidas:
+- **32 avisos em 8 DEF**: 27 linhas com mais de 4 campos (os 3 últimos repetidos, ex.: `…, CD_DESCR, DBF/S_CID.DBF, CD_DESCR, DBF/S_CID.DBF`), 4 linhas **sem a vírgula** entre descrição e campo (`SMicro IBGE Atendimento   AP_UFMUN , 1, CNV/BR_MICIBGE.CNV`; ignoradas, ou seja, variáveis perdidas: confirmar no TabWin real se ele as aceita) e 1 erro de digitação (`DBFRA`).
+- **CNV com categorias declaradas ≠ distintas** (7 arquivos únicos): BR/DF_micibgemun (+1), SUBGRUPOG (+7), SUBGRUPOC (−1), CBO2002 (−1), CID10GRUPO (−15, linhas de continuação), SAIDAPERMc (−2). O leitor não rejeita; a conferência deve tratar como advertência.
+- Não provado: a **semântica** (tradução de códigos) contra uma tabulação do TabWin; só a leitura estrutural.
+
 ## DBC e CRC
 Manual (págs. 104–116, 136): DBC = DBF compactado pelo programa "CompDBF" do DATASUS; o CRC é criado na compactação e "Testar CRC" verifica a integridade (aumenta ~50% o tempo). **O manual não descreve o algoritmo nem a posição do CRC no arquivo**: a conferência de CRC continua dependendo do leitor DBC existente (já valida o CRC) e de teste com arquivo real.
 
