@@ -1,0 +1,91 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ProvedorDeAvisos } from "../../componentes/base/Avisos";
+import * as comandos from "../../api/comandos";
+import type { ResultadoDaConferencia } from "../../api/tipos";
+import { ConferirRemessa } from "./ConferirRemessa";
+
+vi.mock("../../api/comandos");
+const m = vi.mocked(comandos);
+
+const resultado = (over: Partial<ResultadoDaConferencia> = {}): ResultadoDaConferencia => ({
+  arquivo: "x.txt", tipo: "bpa", tamanho_bytes: 1000, cruzou_sigtap: true, texto: "RELATORIO",
+  relatorio: { leiaute: "BPA (Boletim de Produção Ambulatorial)", competencia: "202608", linhas: 120, achados: [
+    { regra: "SIG-002", severidade: "erro", estado: "nao_confirmada", titulo: "Procedimento não admitido neste instrumento de registro", orientacao: "Registre-o pelo instrumento correto.",
+      moterro: null, registro: "03", campo: "prd-pa (27-36)", ocorrencias: 12, exemplos: [5, 9], detalhe: null },
+    { regra: "SIG-003", severidade: "advertencia", estado: "nao_confirmada", titulo: "CBO do profissional não habilitado", orientacao: "Confira o profissional.",
+      moterro: null, registro: "02", campo: "prd-cbo (16-21)", ocorrencias: 3, exemplos: [2], detalhe: null },
+  ] },
+  ...over,
+});
+
+function abrir() {
+  return render(<ProvedorDeAvisos><ConferirRemessa /></ProvedorDeAvisos>);
+}
+beforeEach(() => vi.resetAllMocks());
+
+test("sem arquivo, explica o que fazer e não confere nada", () => {
+  abrir();
+  expect(screen.getByText("Não confirmada")).toBeInTheDocument();
+  expect(screen.getByText(/Nenhum arquivo conferido ainda/)).toBeInTheDocument();
+  expect(m.conferirArquivo).not.toHaveBeenCalled();
+});
+
+test("mostra o relatório com gravidade, onde e o que fazer, e sinaliza regra não confirmada", async () => {
+  m.escolherArquivoRemessa.mockResolvedValue("D:/hospital/BPA.TXT");
+  m.conferirArquivo.mockResolvedValue(resultado());
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
+  await screen.findByText("SIG-002");
+  expect(m.conferirArquivo).toHaveBeenCalledWith("D:/hospital/BPA.TXT", "auto");
+  expect(screen.getByText("linha tipo 03 · campo prd-pa (27-36)")).toBeInTheDocument();
+  expect(screen.getByText(/12 ocorrências · linhas 5, 9 e outras/)).toBeInTheDocument();
+  expect(screen.getByText("Registre-o pelo instrumento correto.")).toBeInTheDocument();
+  expect(screen.getAllByText("regra não confirmada")).toHaveLength(2);
+  expect(screen.getByText(/12 erro\(s\) para corrigir/)).toBeInTheDocument();
+});
+
+test("sem erros diz que não achou nada pelas regras desta versão", async () => {
+  m.escolherArquivoRemessa.mockResolvedValue("D:/x.txt");
+  m.conferirArquivo.mockResolvedValue(resultado({ relatorio: { leiaute: "APAC", competencia: "202608", linhas: 5, achados: [] } }));
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
+  await screen.findByText(/Nenhum erro pelas regras desta versão/);
+  expect(screen.getByText("Nada a mostrar neste filtro.")).toBeInTheDocument();
+});
+
+test("avisa quando o SIGTAP da competência não está carregado", async () => {
+  m.escolherArquivoRemessa.mockResolvedValue("D:/x.txt");
+  m.conferirArquivo.mockResolvedValue(resultado({ cruzou_sigtap: false }));
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
+  await screen.findByText(/cruzamento com o SIGTAP não foi feito/);
+});
+
+test("desistir da janela de arquivo não confere nem mostra erro", async () => {
+  m.escolherArquivoRemessa.mockResolvedValue(null);
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
+  await waitFor(() => expect(m.escolherArquivoRemessa).toHaveBeenCalled());
+  expect(m.conferirArquivo).not.toHaveBeenCalled();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("erro do programa aparece com a orientação", async () => {
+  m.escolherArquivoRemessa.mockResolvedValue("D:/x.txt");
+  m.conferirArquivo.mockRejectedValue(new Error("Não reconheci o arquivo: confira se é o arquivo certo."));
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Não reconheci o arquivo");
+});
+
+test("salvar relatório manda o texto do programa e usa nome sem o do arquivo original", async () => {
+  m.escolherArquivoRemessa.mockResolvedValue("D:/PACIENTES_JOAO.txt");
+  m.conferirArquivo.mockResolvedValue(resultado());
+  m.salvarRelatorio.mockResolvedValue("D:/rel.txt");
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
+  await screen.findByText("SIG-002");
+  await userEvent.click(screen.getByRole("button", { name: "Salvar relatório (.txt)" }));
+  expect(m.salvarRelatorio).toHaveBeenCalledWith("conferencia-bpa-202608", "RELATORIO");
+});

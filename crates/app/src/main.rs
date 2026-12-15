@@ -1235,6 +1235,121 @@ async fn ver_fechar(v: tauri::State<'_, Arc<ver::Ver>>) -> Result<(), String> {
     Ok(())
 }
 
+/// Janela do Windows para escolher o arquivo de remessa (BPA ou APAC) a conferir.
+#[tauri::command]
+async fn escolher_arquivo_remessa(app: AppHandle) -> Option<String> {
+    use tauri_plugin_dialog::DialogExt;
+    app.dialog()
+        .file()
+        .set_title("Escolha o arquivo de faturamento (BPA ou APAC) para conferir")
+        .add_filter(
+            "Arquivo de remessa",
+            &["txt", "TXT", "bpa", "apac", "BPA", "APAC"],
+        )
+        .add_filter("Todos os arquivos", &["*"])
+        .blocking_pick_file()
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.display().to_string())
+}
+
+/// Maior arquivo de remessa aceito (um BPA de hospital grande tem poucas dezenas de MB).
+const MAX_REMESSA: u64 = 256 * 1024 * 1024;
+
+/// Confere um arquivo BPA ou APAC antes do envio. O arquivo é lido só na máquina; o relatório
+/// traz linha, campo e regra, nunca o conteúdo de um campo. Com o SIGTAP da competência do
+/// arquivo carregado, cruza com ele.
+#[tauri::command]
+async fn conferir_arquivo(
+    s: Estado<'_>,
+    caminho: String,
+    tipo: Option<String>,
+) -> Result<serde_json::Value, String> {
+    use sa_query::conferencia::{TipoRemessa, conferir_remessa};
+    let s = s.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let caminho = PathBuf::from(caminho);
+        let meta = std::fs::metadata(&caminho).map_err(|e| {
+            format!("Não consegui abrir o arquivo ({e}). Escolha o arquivo de novo.")
+        })?;
+        if !meta.is_file() {
+            return Err("O caminho escolhido não é um arquivo. Escolha o arquivo BPA ou APAC.".into());
+        }
+        if meta.len() > MAX_REMESSA {
+            return Err(format!(
+                "O arquivo tem {} MB, mais do que o programa confere ({} MB). Confira se é mesmo uma remessa BPA ou APAC.",
+                meta.len() / 1_048_576,
+                MAX_REMESSA / 1_048_576
+            ));
+        }
+        let dados = std::fs::read(&caminho)
+            .map_err(|e| format!("Não consegui ler o arquivo ({e}). Feche-o em outro programa e tente de novo."))?;
+        let tipo = match tipo.as_deref().filter(|t| !t.is_empty() && *t != "auto") {
+            Some(t) => TipoRemessa::de_texto(t)
+                .ok_or_else(|| format!("Tipo \"{t}\" não reconhecido: use BPA ou APAC."))?,
+            None => TipoRemessa::detectar(&dados).ok_or_else(|| {
+                "Não reconheci o arquivo: a primeira linha deveria começar com o cabeçalho BPA (#BPA#) ou APAC (#APAC). Escolha o tipo na lista ou confira se é o arquivo certo.".to_string()
+            })?,
+        };
+        // Sem SIGTAP carregado a conferência segue só pelo leiaute (o relatório avisa).
+        let rel = s.com_consulta(|q| Ok(conferir_remessa(Some(q), tipo, &dados)))
+            .unwrap_or_else(|_| conferir_remessa(None, tipo, &dados));
+        let cruzou = !rel.achados.iter().any(|a| a.regra == "SIG-000");
+        let nome = caminho
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        json(serde_json::json!({
+            "arquivo": nome,
+            "tipo": if tipo == TipoRemessa::Bpa { "bpa" } else { "apac" },
+            "tamanho_bytes": meta.len(),
+            "cruzou_sigtap": cruzou,
+            "texto": rel.texto(),
+            "relatorio": rel,
+        }))
+    })
+    .await
+    .map_err(|e| format!("falha interna ao conferir o arquivo ({e})"))?
+}
+
+/// Salva o relatório da conferência em texto (janela "Salvar como"). Devolve `null` se desistir.
+#[tauri::command]
+async fn salvar_relatorio(
+    app: AppHandle,
+    nome: String,
+    texto: String,
+) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let limpo: String = nome
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || "-_ .".contains(c) {
+                c
+            } else {
+                '_'
+            }
+        })
+        .take(80)
+        .collect();
+    let Some(destino) = app
+        .dialog()
+        .file()
+        .set_title("Salvar relatório")
+        .set_file_name(format!("{limpo}.txt"))
+        .add_filter("Texto (.txt)", &["txt"])
+        .blocking_save_file()
+        .and_then(|p| p.into_path().ok())
+    else {
+        return Ok(None);
+    };
+    std::fs::write(&destino, texto.as_bytes()).map_err(|e| {
+        format!(
+            "Não consegui gravar {} ({e}). Escolha outra pasta.",
+            destino.display()
+        )
+    })?;
+    Ok(Some(destino.display().to_string()))
+}
+
 /// Pasta onde o programa guarda tudo o que grava: ao lado do executável (Windows), do arquivo
 /// `.AppImage` (Linux) ou do `SIGTAP Aberto.app` (macOS). Nada vai para pastas do sistema.
 fn pasta_do_programa() -> Result<PathBuf, String> {
@@ -1334,6 +1449,9 @@ fn main() {
         .manage(Arc::new(ver::Ver::default()))
         .invoke_handler(tauri::generate_handler![
             situacao,
+            escolher_arquivo_remessa,
+            conferir_arquivo,
+            salvar_relatorio,
             arvore,
             arvore_cid,
             verificar_bancos,
