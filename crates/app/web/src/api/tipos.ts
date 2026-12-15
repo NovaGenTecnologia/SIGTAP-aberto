@@ -312,6 +312,8 @@ export interface ComparacaoComPares {
 }
 export interface GrupoDePares extends ComparacaoComPares { criterio: string; rotulo: string }
 export interface Pares extends ComparacaoComPares { aviso: string; tipo: string; nome_tipo: string | null; grupos: GrupoDePares[] }
+/** Índice de um mês do calendário: 100 = igual à média mensal do ano; `anos` = anos completos na média. */
+export interface IndiceSazonal { mes: number; indice: number; anos: number }
 export interface FaturamentoUnidade {
   disponivel: true; uf: string; cnes: string; aviso: string;
   cobertura: { sia: MesDeCobertura[]; sih: MesDeCobertura[] };
@@ -321,7 +323,7 @@ export interface FaturamentoUnidade {
   sem_campos_novos: string[]; tem_rejeicoes: boolean;
   ano_anterior: { sia: unknown; sih: unknown };
   mes_incompleto_da_unidade?: { sia: unknown; sih: unknown };
-  sazonalidade?: { sia: unknown; sih: unknown };
+  sazonalidade?: { sia: IndiceSazonal[] | null; sih: IndiceSazonal[] | null };
   tendencia: { sia_valor: TendenciaDoValor | null; sih_valor: TendenciaDoValor | null; criterio: string };
   rejeicoes: {
     janela_rejeicoes: number; janela_aih: number; por_100_aih: number | null; por_mes: MesDeRejeicao[];
