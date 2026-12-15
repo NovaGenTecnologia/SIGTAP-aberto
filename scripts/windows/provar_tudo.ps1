@@ -172,6 +172,8 @@ Etapa "janela" "Interface nova: build, testes e Playwright sobre dados reais (pa
   Push-Location (Join-Path $Raiz "crates\app\web")
   try {
     $c0 = Rodar "npm ci"
+    # A rota /#/galeria só existe com VITE_GALERIA=1 (Telas.tsx); sem a flag os 4 testes da galeria caem no Painel.
+    $env:VITE_GALERIA = "1"
     $c1 = Rodar "npm run build"
     $c2 = Rodar "npm test"
     # O e2e fala com a ponte de desenvolvimento (scripts\dev\ponte_ui.py) sobre dados reais locais; sem as variáveis, não roda.
@@ -180,7 +182,7 @@ Etapa "janela" "Interface nova: build, testes e Playwright sobre dados reais (pa
     if (-not $env:SA_PONTE_DADOS -and (Test-Path $dev)) { $env:SA_PONTE_DADOS = $dev }
     if (-not $env:SA_PONTE_BANCO -and (Test-Path (Join-Path $dev "sigtap.db"))) { $env:SA_PONTE_BANCO = Join-Path $dev "sigtap.db" }
     if (-not ($env:SA_PONTE_BANCO -and $env:SA_PONTE_DADOS)) {
-      return Saida $false "build=$c1 testes=$c2; e2e não rodou: defina SA_PONTE_BANCO e SA_PONTE_DADOS (ver playwright.config.ts)"
+      return Saida $false "build=$c1 testes=$c2; e2e não rodou: defina SA_PONTE_BANCO e SA_PONTE_DADOS (ver playwright.config.ts). A pasta de dados precisa ter o CNES de MS importado (cnes-importar MS) e uma unidade escolhida (unidade-definir MS <CNES>), senão ~39 testes falham por ambiente"
     }
     $c3 = Rodar "npx playwright test --trace off"
     Saida (($c0 -eq 0) -and ($c1 -eq 0) -and ($c2 -eq 0) -and ($c3 -eq 0)) "npm ci=$c0 build=$c1 testes=$c2 e2e=$c3. Prova na ponte de desenvolvimento com dados reais; a prova na janela Tauri com produção de MS e SP (Q19) segue pendente."
