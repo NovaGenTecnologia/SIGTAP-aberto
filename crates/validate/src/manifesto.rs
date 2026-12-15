@@ -3,6 +3,7 @@
 //! As posições vêm dos PDFs oficiais do DATASUS (`Layout_Exportacao_*.pdf`). Contadas a
 //! partir de 1, inclusivas, sem o CR+LF final.
 
+use crate::verificadores::Verificador;
 use serde::Deserialize;
 use std::fmt;
 
@@ -54,6 +55,8 @@ pub struct Campo {
     /// Campo numérico que aceita brancos nas pontas (completado com branco, não com zero).
     #[serde(default)]
     pub brancos_nas_pontas: bool,
+    /// Documento (CPF ou CNS) cujo dígito verificador é conferido.
+    pub verificador: Option<Verificador>,
 }
 
 impl Campo {

@@ -356,6 +356,7 @@ fim = 281
 tipo = "num"
 obrigatorio = "sim"
 descricao = "CNS do paciente"
+verificador = "cns"
 
 [[registro.campo]]
 nome = "apa-cnsres"
@@ -364,6 +365,7 @@ fim = 296
 tipo = "num"
 obrigatorio = "sim"
 descricao = "CNS do médico responsável"
+verificador = "cns"
 
 [[registro.campo]]
 nome = "apa-cnsdir"
@@ -372,6 +374,7 @@ fim = 311
 tipo = "num"
 obrigatorio = "sim"
 descricao = "CNS do autorizador responsável"
+verificador = "cns"
 
 [[registro.campo]]
 nome = "apa-cidca"
@@ -520,6 +523,7 @@ fim = 511
 tipo = "num"
 obrigatorio = "nao"
 descricao = "CNS do médico executante do procedimento principal (opcional até portaria)"
+verificador = "cns"
 
 [[registro.campo]]
 nome = "apa-cpfpcnte"
@@ -528,6 +532,7 @@ fim = 522
 tipo = "num"
 obrigatorio = "nao"
 descricao = "CPF do paciente"
+verificador = "cpf"
 
 [[registro.campo]]
 nome = "apa-ine"

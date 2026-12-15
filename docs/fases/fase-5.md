@@ -39,6 +39,14 @@ Onde: `crates/validate` (`sa-validate`) e o comando `conferir-remessa bpa|apac <
 6. Folhas do BPA: o cabeçalho informa 119; o arquivo tem 32 números de folha distintos (33 por tipo de linha). A
    divergência segue **sem explicação**; por isso não há regra de contagem de folhas.
 
+## 5b-1 — Dígitos verificadores de CPF e CNS (15/12/2026)
+
+- `verificador = "cpf"|"cns"` no manifesto marca os campos (BPA: `prd-cnspac`, `prd-cnsmed`, `prd-cpf-pcnte`; APAC: `apa-cnspct`, `apa-cnsres`, `apa-cnsdir`, `apa-cnsexec`, `apa-cpfpcnte`). Código em `verificadores.rs`.
+- Regras `DVR-001` (CPF, módulo 11 da Receita) e `DVR-002` (CNS: 1/2 por PIS com sufixo 000/001; 7/8/9 por soma ponderada múltipla de 11). Advertência, não confirmadas; o relatório nunca traz o número.
+- Prova: testes sintéticos (CPFs públicos de teste; CNS gerados pelo algoritmo, exercitando os dois ramos do definitivo). **Não** rodado ainda nos arquivos reais do hospital (esperado: contar quantos documentos falham, só contagem).
+- **CNES**: o PDF fala em "dígito verificador", mas nenhuma fonte oficial lida traz o algoritmo; não conferido. Pendência: achar a fonte (Manual do CNES/dicionário) ou deduzir dos dados reais com registro.
+- **Partes variáveis 07 a 12 e 17**: bloqueadas até ler o `Layout_Exportacao_APAC.pdf` (a nuvem não alcança o servidor do DATASUS; precisa do computador do cliente).
+
 ## Próximos passos
 
 - 5b: partes variáveis da APAC (07 quimioterapia, 08 radioterapia, 09 nefrologia, 10 medicamentos, 11/17 bariátrica, 12 prótese).

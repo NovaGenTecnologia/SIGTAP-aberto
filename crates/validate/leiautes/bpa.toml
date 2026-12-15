@@ -277,6 +277,7 @@ fim = 30
 tipo = "num"
 obrigatorio = "sim"
 descricao = "CNS do profissional com dígito verificador válido"
+verificador = "cns"
 
 [[registro.campo]]
 nome = "prd-cbo"
@@ -325,6 +326,7 @@ fim = 74
 tipo = "num"
 obrigatorio = "nao"
 descricao = "CNS do paciente (obrigatório quando o procedimento exigir; use CPF ou CNS, nunca os dois)"
+verificador = "cns"
 
 [[registro.campo]]
 nome = "prd-sexo"
@@ -555,6 +557,7 @@ fim = 349
 tipo = "num"
 obrigatorio = "nao"
 descricao = "CPF do paciente (use CPF ou CNS, nunca os dois)"
+verificador = "cpf"
 
 [[registro.campo]]
 nome = "prd-situacao-rua"

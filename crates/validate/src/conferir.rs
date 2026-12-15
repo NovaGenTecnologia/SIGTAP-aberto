@@ -6,6 +6,7 @@
 use crate::manifesto::{Campo, Leiaute, Obrigatorio, Registro, Tipo};
 use crate::regras::{Regra, regra};
 use crate::relatorio::{Achado, Relatorio};
+use crate::verificadores::Verificador;
 use std::collections::{HashMap, HashSet};
 
 const MAX_EXEMPLOS: usize = 5;
@@ -399,6 +400,17 @@ fn conferir_campos(
                 ac.marcar("LEI-006", Some(reg), Some(c), Some(n), None);
             }
         }
+        if let Some(ver) = c.verificador {
+            let t = aparar(v);
+            // Só confere documento com todos os dígitos; zeros e tamanho errado também falham.
+            if so_digitos(t) && !ver.valido(t) {
+                let id = match ver {
+                    Verificador::Cpf => "DVR-001",
+                    Verificador::Cns => "DVR-002",
+                };
+                ac.marcar(id, Some(reg), Some(c), Some(n), None);
+            }
+        }
         if let (Some(vig), Some(comp)) = (&c.vigencia_ini, competencia)
             && comp < vig.as_str()
         {
@@ -424,6 +436,16 @@ mod testes {
                 format!("{:<tam$}", c.dominio[0])
             } else {
                 match c.tipo {
+                    _ if c.verificador == Some(Verificador::Cns)
+                        && c.obrigatorio != Obrigatorio::Nao =>
+                    {
+                        "700000000000005".to_string()
+                    }
+                    _ if c.verificador == Some(Verificador::Cpf)
+                        && c.obrigatorio != Obrigatorio::Nao =>
+                    {
+                        "52998224725".to_string()
+                    }
                     Tipo::Competencia => comp.to_string(),
                     Tipo::Data => "20260115".to_string(),
                     Tipo::Num if c.obrigatorio != Obrigatorio::Nao => format!("{:0>tam$}", "1"),
@@ -453,7 +475,7 @@ mod testes {
         let c = linha(&l, "02", "202608", &[("prd-pa", &pa), ("prd-qt", &qt)]);
         let pa3 = zeros(&l, "03", "prd-pa", 301010030);
         let qt3 = zeros(&l, "03", "prd-qt", 2);
-        let cns = "700000000000001";
+        let cns = "700000000000005";
         let i = linha(
             &l,
             "03",
@@ -539,6 +561,31 @@ mod testes {
         curto.drain(fim - 5..fim);
         let rel2 = conferir(&l, &curto);
         assert!(ids(&rel2).contains(&"LEI-001"));
+    }
+
+    #[test]
+    fn digito_verificador_de_cpf_e_cns() {
+        let (l, b) = bpa_ok();
+        let r = l.registro("03").unwrap();
+        let ini = b.len() - (351 + 2);
+        let mut ruim = b.clone();
+        let cns = r.campo("prd-cnspac").unwrap();
+        ruim[ini + cns.ini - 1..ini + cns.fim].copy_from_slice(b"700000000000001");
+        let rel = conferir(&l, &ruim);
+        assert!(ids(&rel).contains(&"DVR-002"), "{}", rel.texto());
+        assert!(!ids(&rel).contains(&"DVR-001"));
+        // CPF válido aceito; inválido apontado, sem o valor no relatório.
+        let mut cpf = b.clone();
+        let c = r.campo("prd-cpf-pcnte").unwrap();
+        cpf[ini + c.ini - 1..ini + c.fim].copy_from_slice(b"52998224725");
+        let rel = conferir(&l, &cpf);
+        assert!(!ids(&rel).contains(&"DVR-001"));
+        cpf[ini + c.ini - 1..ini + c.fim].copy_from_slice(b"52998224726");
+        let rel = conferir(&l, &cpf);
+        assert!(ids(&rel).contains(&"DVR-001"));
+        assert!(!rel.texto().contains("52998224726"));
+        // A remessa sintética correta não gera DVR.
+        assert!(!ids(&conferir(&l, &b)).iter().any(|i| i.starts_with("DVR")));
     }
 
     #[test]
