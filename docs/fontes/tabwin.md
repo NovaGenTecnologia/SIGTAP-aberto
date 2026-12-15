@@ -32,6 +32,17 @@ Arquivo texto ASCII. A 1ª linha é a descrição e começa com `;`. As demais l
 Divergência entre fontes oficiais: o manual diz que a descrição de **coluna** no CNV tem até 10 posições; o defcnv.htm diz até 50. O leitor aceita as duas (não trunca).
 Códigos longos (> 4 caracteres) no CNV: só vírgulas, sem faixas, e **vale a primeira referência**; códigos curtos: última ocorrência vence (manual págs. 90–91). Implementado.
 
+## Variações medidas nos arquivos reais (TAB_CNES/TAB_SIA/TAB_SIH, 15/12/2026)
+Primeira prova com 1.991 CNV e 32 DEF reais falhou em 388 arquivos; os leitores passaram a tolerar o que segue (cada item foi visto em arquivo real; o manual não os descreve, salvo o N, que está no `HISTORIA.TXT` do TabWin 3.7a):
+- **CNV, `0x1A`** (Ctrl-Z do DOS) no fim: encerra o arquivo.
+- **CNV formato `N`** (primeira linha `N <categorias> <código> [L]`): subtotal e sequencial nas colunas 1–11, descrição nas 12–111, códigos da 112 em diante; lista pode terminar em vírgula e ter códigos curinga (`-zzzz`).
+- **CNV com cabeçalho antigo e rótulo** no 3º campo (ex.: `64  6 ... 35X091`): 3º campo que não é L/F é ignorado.
+- **CNV com linha só de códigos** (começa com TAB ou espaços, sem sequencial): continuação da categoria anterior.
+- **DEF com linha de título de seção** (`L* RAZAO SOCIAL *, TITULO, comentário`): guardada como título, não variável.
+- **DEF com 3º campo nome de campo e arquivo .CNV** (RD2008, RJ2008): combinação não documentada, guardada à parte.
+- **DEF com erro de digitação** (campos a menos ou a mais, arquivo `…DBFRA`): a linha vira aviso e o resto do arquivo continua sendo lido.
+- Codificação dos arquivos: ISO-8859-1 com CRLF.
+
 ## DBC e CRC
 Manual (págs. 104–116, 136): DBC = DBF compactado pelo programa "CompDBF" do DATASUS; o CRC é criado na compactação e "Testar CRC" verifica a integridade (aumenta ~50% o tempo). **O manual não descreve o algoritmo nem a posição do CRC no arquivo**: a conferência de CRC continua dependendo do leitor DBC existente (já valida o CRC) e de teste com arquivo real.
 

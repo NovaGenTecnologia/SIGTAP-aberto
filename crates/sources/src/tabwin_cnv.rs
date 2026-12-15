@@ -37,6 +37,8 @@ pub struct Cnv {
     pub categorias: u32,
     pub tamanho_codigo: usize,
     pub modo: ModoCnv,
+    /// Primeira linha começava com `N` (leiaute novo: 4 posições de subtotal, 100 de descrição).
+    pub formato_n: bool,
     pub linhas: Vec<LinhaCnv>,
 }
 
@@ -60,9 +62,19 @@ fn fatia(l: &str, ini: usize, fim: Option<usize>) -> String {
 }
 
 /// Lê o texto de um `.CNV`.
+///
+/// Além do leiaute do `defcnv.htm`, aceita variações **medidas nos arquivos reais** do DATASUS
+/// (TAB_CNES, TAB_SIA, TAB_SIH, 15/12/2026):
+/// - `0x1A` (Ctrl-Z do DOS) encerra o arquivo;
+/// - formato `N` (`HISTORIA.TXT` do TabWin 3.7a): primeira linha começa com `N`; subtotal e
+///   sequencial nas colunas 1–11, descrição nas colunas 12–111 e códigos da coluna 112 em diante;
+/// - terceiro campo do cabeçalho que não é `L`/`F`: ignorado (há arquivos com rótulo ali);
+/// - linha sem sequencial, só com códigos (TAB ou espaços na frente): continua a categoria anterior.
 pub fn ler(texto: &str) -> Result<Cnv, ErroCnv> {
+    let texto = texto.split('\u{1a}').next().unwrap_or("");
     let mut cab: Option<(u32, usize, ModoCnv)> = None;
-    let mut linhas = Vec::new();
+    let mut formato_n = false;
+    let mut linhas: Vec<LinhaCnv> = Vec::new();
     for (i, bruta) in texto.lines().enumerate() {
         let n = i + 1;
         let l = bruta.trim_end_matches(['\r', '\n']);
@@ -70,12 +82,16 @@ pub fn ler(texto: &str) -> Result<Cnv, ErroCnv> {
         if tira_comentario(l).trim().is_empty() {
             continue;
         }
+        let err = |m: &str| ErroCnv {
+            linha: n,
+            mensagem: m.to_string(),
+        };
         if cab.is_none() {
-            let partes: Vec<&str> = tira_comentario(l).split_whitespace().collect();
-            let err = |m: &str| ErroCnv {
-                linha: n,
-                mensagem: m.to_string(),
-            };
+            let mut partes: Vec<&str> = tira_comentario(l).split_whitespace().collect();
+            if partes.first().is_some_and(|p| p.eq_ignore_ascii_case("N")) {
+                formato_n = true;
+                partes.remove(0);
+            }
             if partes.len() < 2 {
                 return Err(err(
                     "a primeira linha útil deve ter o nº de categorias e o tamanho do código (ex.: \"5 4\")",
@@ -88,36 +104,69 @@ pub fn ler(texto: &str) -> Result<Cnv, ErroCnv> {
                 .parse()
                 .map_err(|_| err("tamanho do código inválido na primeira linha"))?;
             let modo = match partes.get(2).map(|s| s.to_ascii_uppercase()) {
-                None => ModoCnv::Normal,
                 Some(m) if m == "L" => ModoCnv::Literal,
                 Some(m) if m == "F" || m == "FAIXAS" => ModoCnv::Faixas,
-                Some(_) => {
-                    return Err(err(
-                        "terceiro campo da primeira linha deve ser L ou F (Faixas)",
-                    ));
-                }
+                _ => ModoCnv::Normal,
             };
             cab = Some((c, t, modo));
             continue;
         }
         let sem = tira_comentario(l);
-        let sub = fatia(sem, 1, Some(3));
-        let seq = fatia(sem, 4, Some(7));
-        let desc = fatia(sem, 10, Some(59));
-        let cods = fatia(sem, 61, None);
-        let erro = |m: &str| ErroCnv {
-            linha: n,
-            mensagem: m.to_string(),
+        let (sub, seq, desc, cods) = if formato_n {
+            (
+                fatia(sem, 1, Some(4)),
+                fatia(sem, 5, Some(9)),
+                fatia(sem, 12, Some(111)),
+                fatia(sem, 112, None),
+            )
+        } else {
+            (
+                fatia(sem, 1, Some(3)),
+                fatia(sem, 4, Some(7)),
+                fatia(sem, 10, Some(59)),
+                fatia(sem, 61, None),
+            )
         };
-        let categoria: u32 = seq
-            .trim()
-            .parse()
-            .map_err(|_| erro("sequencial da categoria (colunas 4 a 7) ausente ou inválido"))?;
+        let (sub, seq) = if formato_n {
+            // Nos arquivos reais o subtotal às vezes invade a coluna 5; lê os números do prefixo.
+            let prefixo = fatia(sem, 1, Some(11));
+            let nums: Vec<&str> = prefixo.split_whitespace().collect();
+            match nums.as_slice() {
+                [s] => (String::new(), (*s).to_string()),
+                [a, b] => ((*a).to_string(), (*b).to_string()),
+                _ => (sub, seq),
+            }
+        } else {
+            (sub, seq)
+        };
+        let inicio = sem.chars().take_while(|c| *c == ' ').count();
+        let continuacao = sem.starts_with('\t')
+            || seq.trim().is_empty()
+            || inicio >= if formato_n { 9 } else { 8 };
+        if continuacao {
+            // Continuação de categoria: só há códigos.
+            let Some(ultima) = linhas.last() else {
+                return Err(err(
+                    "linha sem sequencial da categoria antes de qualquer categoria",
+                ));
+            };
+            let extra = sem.trim();
+            linhas.push(LinhaCnv {
+                subtotal_de: ultima.subtotal_de,
+                categoria: ultima.categoria,
+                descricao: ultima.descricao.clone(),
+                codigos: extra.to_string(),
+            });
+            continue;
+        }
+        let categoria: u32 = seq.trim().parse().map_err(|_| {
+            err("sequencial da categoria ausente ou inválido (colunas 4 a 7; no formato N, colunas 5 a 9)")
+        })?;
         let subtotal_de = match sub.trim() {
             "" => None,
             s => Some(
                 s.parse()
-                    .map_err(|_| erro("indicador de subtotal (colunas 1 a 3) inválido"))?,
+                    .map_err(|_| err("indicador de subtotal inválido"))?,
             ),
         };
         linhas.push(LinhaCnv {
@@ -135,6 +184,7 @@ pub fn ler(texto: &str) -> Result<Cnv, ErroCnv> {
         categorias,
         tamanho_codigo,
         modo,
+        formato_n,
         linhas,
     })
 }
@@ -330,5 +380,57 @@ mod testes {
     fn faixa_absurda_e_ignorada() {
         let t = format!("1 9\n{}\n", l("", 1, "X", "000000000-999999999"));
         assert!(ler(&t).unwrap().mapa_codigos().is_empty());
+    }
+
+    #[test]
+    fn ctrl_z_encerra_o_arquivo() {
+        let t = format!("1 2\n{}\n\u{1a}\r\n\n", l("", 1, "Único", "00"));
+        let c = ler(&t).unwrap();
+        assert_eq!(c.linhas.len(), 1);
+    }
+
+    #[test]
+    fn terceiro_campo_desconhecido_e_ignorado() {
+        let t = format!(
+            "64  6                {:>40}\n{}\n",
+            "35X091",
+            l("", 1, "SP Adamantina", "350010")
+        );
+        let c = ler(&t).unwrap();
+        assert_eq!(c.modo, ModoCnv::Normal);
+        assert_eq!(c.mapa_codigos()["350010"], 1);
+    }
+
+    #[test]
+    fn linha_so_de_codigos_continua_a_categoria() {
+        let t = format!(
+            "2 6\n{}\n\t   011110\n{}\n",
+            l("", 1, "Geral", "001101"),
+            l("", 2, "Outro", "111111")
+        );
+        let m = ler(&t).unwrap().mapa_codigos();
+        assert_eq!(m["011110"], 1);
+        assert_eq!(m["111111"], 2);
+        assert!(ler("1 2\n\t99\n").is_err());
+    }
+
+    #[test]
+    fn formato_n_com_subtotal_e_sequencial_largos() {
+        // colunas: subtotal 1–4, sequencial 5–9, descrição 12–111, códigos 112+
+        let n = |sub: &str, seq: u32, d: &str, c: &str| format!("{sub:>4}{seq:>5}  {d:<100}{c}");
+        let t = format!(
+            "N 3 4\n{}\n{}\n{}\n",
+            n("", 103, "--- Não especificado", "-zzzz,"),
+            n("", 1, "1. Administração Pública", "1000-1999,"),
+            n("1", 2, "101-5 Órgão Público", "1015")
+        );
+        let c = ler(&t).unwrap();
+        assert!(c.formato_n);
+        assert_eq!(c.categorias, 3);
+        assert_eq!(c.subtotais()[&2], 1);
+        let m = c.mapa_codigos();
+        assert_eq!(m["1015"], 2);
+        assert_eq!(m["1500"], 1);
+        assert_eq!(c.descricoes()[&2], "101-5 Órgão Público");
     }
 }

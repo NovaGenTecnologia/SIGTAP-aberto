@@ -18,6 +18,9 @@ pub enum LinhaDef {
     Incremento { descricao: String, campo: String },
     /// `G`: dados grupados; o campo traz a quantidade de ocorrências do registro.
     Grupado(String),
+    /// Linha S/L/C/D/T de **título de seção** do menu (2º campo literal `TITULO`, vista nos DEF
+    /// reais do CNES e do SIA; não está no manual).
+    Titulo { descricao: String },
 }
 
 /// Destino da variável no painel de tabulação.
@@ -46,6 +49,12 @@ pub enum Traducao {
         campo_descricao: String,
         arquivo: String,
     },
+    /// Combinação **não documentada** vista nos DEF reais (RD2008, RJ2008): o 3º campo é nome de
+    /// campo de descrição, mas o arquivo é `.CNV`. Guardada como veio, sem interpretar.
+    CnvComCampo {
+        campo_descricao: String,
+        arquivo: String,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,6 +72,8 @@ pub struct Def {
     /// Descrição da 1ª linha (sem o `;`).
     pub descricao: String,
     pub linhas: Vec<LinhaDef>,
+    /// Linhas toleradas mas fora do leiaute (linha base 1, motivo): ficam fora de `linhas`.
+    pub avisos: Vec<(usize, String)>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -75,6 +86,8 @@ pub struct ErroDef {
 pub fn ler(texto: &str) -> Result<Def, ErroDef> {
     let mut descricao = String::new();
     let mut linhas = Vec::new();
+    let mut avisos = Vec::new();
+    let texto = texto.split('\u{1a}').next().unwrap_or("");
     for (i, bruta) in texto.lines().enumerate() {
         let n = i + 1;
         let l = bruta.trim_end_matches(['\r', '\n']);
@@ -107,11 +120,6 @@ pub fn ler(texto: &str) -> Result<Def, ErroDef> {
                 });
             }
             c @ ('S' | 'L' | 'C' | 'Q' | 'D' | 'T') => {
-                if campos.len() < 4 {
-                    return Err(erro(
-                        "linha S/L/C/D/T precisa de 4 campos: descrição, campo do DBF, posição (ou campo de descrição) e arquivo .CNV (ou .DBF)",
-                    ));
-                }
                 let funcao = match c {
                     'S' => FuncaoVariavel::Selecao,
                     'L' => FuncaoVariavel::Linha,
@@ -120,22 +128,53 @@ pub fn ler(texto: &str) -> Result<Def, ErroDef> {
                     'D' => FuncaoVariavel::Dupla,
                     _ => FuncaoVariavel::Tripla,
                 };
+                if campos.len() >= 2 && campos[1].eq_ignore_ascii_case("TITULO") {
+                    linhas.push(LinhaDef::Titulo {
+                        descricao: campos[0].clone(),
+                    });
+                    continue;
+                }
+                if campos.len() < 4 {
+                    avisos.push((
+                        n,
+                        "linha S/L/C/D/T com menos de 4 campos (descrição, campo, posição ou campo de descrição, arquivo); ignorada"
+                            .to_string(),
+                    ));
+                    continue;
+                }
                 let arquivo = campos[3].clone();
+                let maiusc = arquivo.to_ascii_uppercase();
                 // Manual: o TabWin identifica DBF relacionado pela extensão do nome do arquivo.
-                let traducao = if arquivo.to_ascii_uppercase().ends_with(".DBF") {
+                let traducao = if maiusc.ends_with(".DBF") {
                     Traducao::Dbf {
                         campo_descricao: campos[2].clone(),
                         arquivo,
                     }
-                } else {
-                    let posicao_inicial = campos[2].parse().map_err(|_| {
-                        erro("o 3º campo deve ser a posição inicial (número) quando o arquivo é .CNV")
-                    })?;
+                } else if let Ok(posicao_inicial) = campos[2].parse() {
                     Traducao::Cnv {
                         posicao_inicial,
                         arquivo,
                     }
+                } else if maiusc.ends_with(".CNV") {
+                    Traducao::CnvComCampo {
+                        campo_descricao: campos[2].clone(),
+                        arquivo,
+                    }
+                } else {
+                    avisos.push((
+                        n,
+                        format!(
+                            "arquivo \"{arquivo}\" não termina em .CNV nem .DBF; linha ignorada"
+                        ),
+                    ));
+                    continue;
                 };
+                if campos.len() > 4 {
+                    avisos.push((
+                        n,
+                        "linha com mais de 4 campos; os extras foram ignorados".to_string(),
+                    ));
+                }
                 linhas.push(LinhaDef::Variavel(VariavelDef {
                     funcao,
                     descricao: campos[0].clone(),
@@ -147,7 +186,11 @@ pub fn ler(texto: &str) -> Result<Def, ErroDef> {
             _ => {}
         }
     }
-    Ok(Def { descricao, linhas })
+    Ok(Def {
+        descricao,
+        linhas,
+        avisos,
+    })
 }
 
 impl Def {
@@ -215,12 +258,26 @@ GQUANTIDADE\r\n";
     }
 
     #[test]
+    fn variacoes_reais_toleradas() {
+        let t = "; x\r\n\
+L* RAZAO SOCIAL  *, TITULO   , COMENTARIO_REFERENTE_A_CNES\r\n\
+SES Nome, CNES, NOMEFANT,  DBF\\HUF_FILIAL.DBFRA,   DBF\\HUF_FILIAL.DBF\r\n\
+LSubTp FAEC, FAEC_TP, DS_TPFIN, CNV\\TP_FINAN.CNV\r\n\
+LRegião CODUFMUN,1 , CNV\\br_regiaouf.cnv\r\n\
+SOk, CAMPO, 1, X.CNV\r\n\
+\x1a\r\n";
+        let d = ler(t).unwrap();
+        assert!(matches!(d.linhas[0], LinhaDef::Titulo { .. }));
+        let v: Vec<_> = d.variaveis().collect();
+        assert_eq!(v.len(), 2);
+        assert!(matches!(v[0].traducao, Traducao::CnvComCampo { .. }));
+        assert!(matches!(v[1].traducao, Traducao::Cnv { .. }));
+        // linha "DBFRA" (arquivo inválido) e a de 3 campos viram avisos
+        assert_eq!(d.avisos.len(), 2);
+    }
+
+    #[test]
     fn erros_com_orientacao() {
-        let e = ler("; x\nLApenas,CAMPO\n").unwrap_err();
-        assert_eq!(e.linha, 2);
-        assert!(e.mensagem.contains("4 campos"));
-        let e = ler("; x\nLMês,DATA,abc,MESES.CNV\n").unwrap_err();
-        assert!(e.mensagem.contains("posição inicial"));
         assert!(ler("; x\nI Só\n").is_err());
     }
 }
