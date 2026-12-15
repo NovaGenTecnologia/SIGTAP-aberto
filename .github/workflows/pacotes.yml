@@ -39,11 +39,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/pacote/contribuidores.sh
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: crates/app/web/package-lock.json
+      - name: Interface nova (crates/app/web/dist)
+        working-directory: crates/app/web
+        run: |
+          npm ci
+          npm run build
       - name: Rust e alvo ${{ matrix.alvo }}
         run: |
           rustup show
           rustup target add ${{ matrix.alvo }}
       - name: Compilar
+        env:
+          TAURI_CONFIG: '{"build":{"frontendDist":"web/dist"}}'
         run: cargo build --release --locked -p sa-app --target ${{ matrix.alvo }}
       - name: Conferir a arquitetura e empacotar
         shell: pwsh
@@ -101,9 +113,16 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
+          cache: npm
+          cache-dependency-path: crates/app/web/package-lock.json
+      - name: Interface nova (crates/app/web/dist)
+        working-directory: crates/app/web
+        run: |
+          npm ci
+          npm run build
       - name: Compilar e montar o AppImage
         working-directory: crates/app
-        run: npx --yes @tauri-apps/cli@2 build --bundles appimage --config '{"bundle":{"active":true}}'
+        run: npx --yes @tauri-apps/cli@2 build --bundles appimage --config '{"build":{"frontendDist":"web/dist"},"bundle":{"active":true}}'
       - name: Conferir e renomear
         run: |
           v=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
@@ -139,9 +158,16 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
+          cache: npm
+          cache-dependency-path: crates/app/web/package-lock.json
+      - name: Interface nova (crates/app/web/dist)
+        working-directory: crates/app/web
+        run: |
+          npm ci
+          npm run build
       - name: Compilar e montar o app universal
         working-directory: crates/app
-        run: npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles app --config '{"bundle":{"active":true}}'
+        run: npx --yes @tauri-apps/cli@2 build --target universal-apple-darwin --bundles app --config '{"build":{"frontendDist":"web/dist"},"bundle":{"active":true}}'
       - name: Conferir e empacotar
         run: |
           v=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
