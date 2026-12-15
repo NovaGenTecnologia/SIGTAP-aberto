@@ -1,0 +1,758 @@
+# Leiaute de exportação da APAC (Autorização de Procedimentos de Alta Complexidade), como dado.
+# Fonte: Layout_Exportacao_APAC.pdf (DATASUS, edição de 08/07/2026).
+# Posições 1-based, inclusivas, SEM o CR+LF final (que o PDF numera à parte).
+# Cobertos nesta versão: 01 (cabeçalho), 14 (corpo), 13 (ações) e 06 (laudo geral).
+# Partes variáveis 07 a 12 e 17 existem no PDF e ainda não são conferidas campo a campo.
+
+[leiaute]
+id = "apac"
+nome = "APAC (Autorização de Procedimentos de Alta Complexidade)"
+fonte = "Layout_Exportacao_APAC.pdf"
+cabecalho = "01"
+tipos_oficiais = ["01", "06", "07", "08", "09", "10", "11", "12", "13", "14", "17"]
+campo_competencia = "cbc-cmp"
+
+[controle]
+# PDF: somar o código de todos os procedimentos + quantidade + número da APAC; resto da
+# divisão por 1111; somar 1111 ao resto. Procedimentos e quantidades vêm das linhas 13 e o
+# número da APAC, do corpo 14 (conferido no arquivo real).
+campo = "cbc-smt-vrf"
+modulo = 1111
+dominio_min = 1111
+dominio_max = 2221
+parcelas = [
+  { registro = "13", campo = "pap-codproc" },
+  { registro = "13", campo = "pap-qtdprod" },
+  { registro = "14", campo = "apa-num" },
+]
+evidencia = "Reproduzido no arquivo real do hospital (CMPT 202608): controle 1714. Sem retorno oficial de rejeição."
+
+[contagem]
+# O PDF diz "quantidade de APAC gravadas", mas no arquivo real o campo é igual ao total de
+# linhas depois do cabeçalho (14 + 13 + 06): 108 para 36 APAC. A regra segue o arquivo real
+# e fica não confirmada.
+campo = "cbc-lin"
+registros = ["*"]
+evidencia = "No arquivo real (CMPT 202608): 36 corpos 14, 36 linhas 13, 36 linhas 06 e cbc-lin = 108."
+
+[vinculo]
+# Toda linha 13 e 06 precisa de um corpo 14 com o mesmo número de APAC.
+corpo = { registro = "14", campo = "apa-num", exige_filho = "13" }
+filhos = [
+  { registro = "13", campo = "pap-num" },
+  { registro = "06", campo = "apa-num" },
+]
+
+[[registro]]
+id = "01"
+nome = "Cabeçalho"
+tamanho = 137
+tamanhos_observados = [138]
+
+[[registro.campo]]
+nome = "cbc-hdr"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Indicador de linha do cabeçalho"
+dominio = ["01"]
+
+[[registro.campo]]
+nome = "cbc-hdr-marca"
+ini = 3
+fim = 7
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Indicador de início do cabeçalho"
+dominio = ["#APAC"]
+
+[[registro.campo]]
+nome = "cbc-cmp"
+ini = 8
+fim = 13
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Ano e mês da produção (AAAAMM)"
+
+[[registro.campo]]
+nome = "cbc-lin"
+ini = 14
+fim = 19
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Quantidade de linhas gravadas"
+
+[[registro.campo]]
+nome = "cbc-smt-vrf"
+ini = 20
+fim = 23
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Campo de controle, domínio 1111 a 2221"
+
+[[registro.campo]]
+nome = "cbc-rsp"
+ini = 24
+fim = 53
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Nome do órgão de origem responsável pela informação"
+
+[[registro.campo]]
+nome = "cbc-sgl"
+ini = 54
+fim = 59
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Sigla ou código do órgão responsável pela digitação"
+
+[[registro.campo]]
+nome = "cbc-cgccpf"
+ini = 60
+fim = 73
+tipo = "num"
+obrigatorio = "sim"
+descricao = "CGC do prestador ou do órgão público responsável"
+
+[[registro.campo]]
+nome = "cbc-dst"
+ini = 74
+fim = 113
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Nome do órgão de destino do arquivo"
+
+[[registro.campo]]
+nome = "cbc-dst-in"
+ini = 114
+fim = 114
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Indicador do órgão destino (E estadual, M municipal)"
+dominio = ["E", "M"]
+
+[[registro.campo]]
+nome = "cbc-dtger"
+ini = 115
+fim = 122
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data de geração da remessa (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "cbc-versao"
+ini = 123
+fim = 137
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Versão (livre)"
+
+[[registro]]
+id = "14"
+nome = "Corpo da APAC"
+tamanho = 537
+tamanhos_observados = [533]
+
+[[registro.campo]]
+nome = "apa-corpo"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Identificação do corpo da APAC"
+dominio = ["14"]
+
+[[registro.campo]]
+nome = "apa-cmp"
+ini = 3
+fim = 8
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Ano e mês da produção (AAAAMM)"
+
+[[registro.campo]]
+nome = "apa-num"
+ini = 9
+fim = 21
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Número da APAC (12 dígitos de sequência e 1 verificador)"
+
+[[registro.campo]]
+nome = "apa-coduf"
+ini = 22
+fim = 23
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Código da UF (IBGE)"
+
+[[registro.campo]]
+nome = "apa-codcnes"
+ini = 24
+fim = 30
+tipo = "num"
+obrigatorio = "sim"
+descricao = "CNES da unidade prestadora, com dígito verificador"
+
+[[registro.campo]]
+nome = "apa-pr"
+ini = 31
+fim = 38
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data de processamento da APAC (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-dtiinval"
+ini = 39
+fim = 46
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data inicial de validade (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-dtfimval"
+ini = 47
+fim = 54
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data final de validade (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-tipate"
+ini = 55
+fim = 56
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Tipo de atendimento"
+
+[[registro.campo]]
+nome = "apa-tipapac"
+ini = 57
+fim = 57
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Tipo de APAC: 1 inicial, 2 continuidade, 3 única"
+dominio = ["1", "2", "3"]
+
+[[registro.campo]]
+nome = "apa-nomepcnte"
+ini = 58
+fim = 87
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Nome do paciente"
+
+[[registro.campo]]
+nome = "apa-nomemae"
+ini = 88
+fim = 117
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Nome da mãe do paciente"
+
+[[registro.campo]]
+nome = "apa-logpcnte"
+ini = 118
+fim = 147
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Logradouro de residência do paciente"
+
+[[registro.campo]]
+nome = "apa-numpcnte"
+ini = 148
+fim = 152
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Número da residência do paciente"
+
+[[registro.campo]]
+nome = "apa-cplpcnte"
+ini = 153
+fim = 162
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Complemento do logradouro"
+
+[[registro.campo]]
+nome = "apa-ceppcnte"
+ini = 163
+fim = 170
+tipo = "num"
+obrigatorio = "sim"
+descricao = "CEP do logradouro do paciente"
+
+[[registro.campo]]
+nome = "apa-munpcnte"
+ini = 171
+fim = 177
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Município de residência (IBGE; sem dígito, deixar espaço na última posição)"
+
+[[registro.campo]]
+nome = "apa-datanascim"
+ini = 178
+fim = 185
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data de nascimento (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-sexopcnte"
+ini = 186
+fim = 186
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Sexo do paciente"
+dominio = ["M", "F"]
+
+[[registro.campo]]
+nome = "apa-nomeresp-medico"
+ini = 187
+fim = 216
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Nome do médico responsável"
+
+[[registro.campo]]
+nome = "apa-codprinc"
+ini = 217
+fim = 226
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Procedimento principal (ou primeiro de medicamentos)"
+
+[[registro.campo]]
+nome = "apa-motsaida"
+ini = 227
+fim = 228
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Motivo de saída/permanência (Portaria 719/2007)"
+
+[[registro.campo]]
+nome = "apa-dtobitoalta"
+ini = 229
+fim = 236
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Data da ocorrência de alta, transferência ou óbito (formato do PDF: AAMMDD em 8 posições)"
+
+[[registro.campo]]
+nome = "apa-nomediretor"
+ini = 237
+fim = 266
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Nome do profissional autorizador"
+
+[[registro.campo]]
+nome = "apa-cnspct"
+ini = 267
+fim = 281
+tipo = "num"
+obrigatorio = "sim"
+descricao = "CNS do paciente"
+
+[[registro.campo]]
+nome = "apa-cnsres"
+ini = 282
+fim = 296
+tipo = "num"
+obrigatorio = "sim"
+descricao = "CNS do médico responsável"
+
+[[registro.campo]]
+nome = "apa-cnsdir"
+ini = 297
+fim = 311
+tipo = "num"
+obrigatorio = "sim"
+descricao = "CNS do autorizador responsável"
+
+[[registro.campo]]
+nome = "apa-cidca"
+ini = 312
+fim = 315
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID de causas associadas"
+
+[[registro.campo]]
+nome = "apa-npront"
+ini = 316
+fim = 325
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Número do prontuário"
+
+[[registro.campo]]
+nome = "apa-codsol"
+ini = 326
+fim = 332
+tipo = "num"
+obrigatorio = "nao"
+descricao = "CNES do solicitante"
+
+[[registro.campo]]
+nome = "apa-datsol"
+ini = 333
+fim = 340
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data da solicitação (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-dataut"
+ini = 341
+fim = 348
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data da autorização (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-codemis"
+ini = 349
+fim = 358
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Código do emissor (Portaria 637/2005)"
+
+[[registro.campo]]
+nome = "apa-carate"
+ini = 359
+fim = 360
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Caráter do atendimento (Portaria 719/2007)"
+dominio = ["01", "02", "03", "04", "05", "06"]
+
+[[registro.campo]]
+nome = "apa-apacant"
+ini = 361
+fim = 373
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Número da APAC anterior"
+
+[[registro.campo]]
+nome = "apa-raca"
+ini = 374
+fim = 375
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Raça/cor do usuário"
+dominio = ["01", "02", "03", "04", "05", "99"]
+
+[[registro.campo]]
+nome = "apa-nomeresp-pcnte"
+ini = 376
+fim = 405
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Nome do responsável pelo paciente"
+
+[[registro.campo]]
+nome = "apa-nascpcnte"
+ini = 406
+fim = 408
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Nacionalidade (tabela da Portaria SAS 205/96)"
+
+[[registro.campo]]
+nome = "apa-etnia"
+ini = 409
+fim = 412
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Etnia (somente se raça/cor for 05)"
+
+[[registro.campo]]
+nome = "apa-cdlogr"
+ini = 413
+fim = 415
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código do logradouro (opcional desde 03/2013)"
+
+[[registro.campo]]
+nome = "apa-bairro"
+ini = 416
+fim = 445
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Bairro do paciente (opcional desde 03/2013)"
+
+[[registro.campo]]
+nome = "apa-dddtelcontato"
+ini = 446
+fim = 447
+tipo = "num"
+obrigatorio = "nao"
+descricao = "DDD do telefone de contato"
+
+[[registro.campo]]
+nome = "apa-telcontato"
+ini = 448
+fim = 456
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Telefone de contato"
+brancos_nas_pontas = true
+nota = "Visto em arquivo real: telefone de 8 dígitos alinhado à direita com branco à esquerda (PDF pede só números)."
+
+[[registro.campo]]
+nome = "apa-email"
+ini = 457
+fim = 496
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "E-mail do paciente"
+
+[[registro.campo]]
+nome = "apa-cnsexec"
+ini = 497
+fim = 511
+tipo = "num"
+obrigatorio = "nao"
+descricao = "CNS do médico executante do procedimento principal (opcional até portaria)"
+
+[[registro.campo]]
+nome = "apa-cpfpcnte"
+ini = 512
+fim = 522
+tipo = "num"
+obrigatorio = "nao"
+descricao = "CPF do paciente"
+
+[[registro.campo]]
+nome = "apa-ine"
+ini = 523
+fim = 532
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Identificação nacional de equipes"
+
+[[registro.campo]]
+nome = "apa-strua"
+ini = 533
+fim = 533
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Pessoa em situação de rua (N ou S; em branco se sem informação)"
+dominio = ["N", "S"]
+vigencia_ini = "202412"
+
+[[registro.campo]]
+nome = "apa-fntorca"
+ini = 534
+fim = 535
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Fonte orçamentária (01 a 04)"
+dominio = ["01", "02", "03", "04"]
+
+[[registro.campo]]
+nome = "apa-emenpar"
+ini = 536
+fim = 536
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Emendas parlamentares (N ou S)"
+dominio = ["N", "S"]
+
+[[registro.campo]]
+nome = "apa-semcpf"
+ini = 537
+fim = 537
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Pessoa sem CPF/Registro Civil (N ou S; em branco se sem informação)"
+dominio = ["N", "S"]
+vigencia_ini = "202607"
+
+[[registro]]
+id = "13"
+nome = "Ações da APAC (procedimentos)"
+tamanho = 97
+tamanhos_observados = [90]
+
+[[registro.campo]]
+nome = "pap-corpo"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Identificação de ações da APAC"
+dominio = ["13"]
+
+[[registro.campo]]
+nome = "pap-cmp"
+ini = 3
+fim = 8
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Ano e mês da produção (AAAAMM)"
+
+[[registro.campo]]
+nome = "pap-num"
+ini = 9
+fim = 21
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Número da APAC"
+
+[[registro.campo]]
+nome = "pap-codproc"
+ini = 22
+fim = 31
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Código do procedimento (com dígito verificador)"
+
+[[registro.campo]]
+nome = "pap-cbo"
+ini = 32
+fim = 37
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Código CBO"
+
+[[registro.campo]]
+nome = "pap-qtdprod"
+ini = 38
+fim = 44
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Quantidade de procedimentos"
+
+[[registro.campo]]
+nome = "pap-cgc"
+ini = 45
+fim = 58
+tipo = "num"
+obrigatorio = "nao"
+descricao = "CNPJ, no caso de cessão de crédito"
+
+[[registro.campo]]
+nome = "pap-nf"
+ini = 59
+fim = 64
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Número da nota fiscal (cessão)"
+
+[[registro.campo]]
+nome = "pap-cidp"
+ini = 65
+fim = 68
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID principal (somente procedimentos de laudo de medicamentos)"
+
+[[registro.campo]]
+nome = "pap-cids"
+ini = 69
+fim = 72
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID secundário (somente procedimentos de laudo de medicamentos)"
+
+[[registro.campo]]
+nome = "pap-srv"
+ini = 73
+fim = 75
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código do serviço"
+
+[[registro.campo]]
+nome = "pap-clf"
+ini = 76
+fim = 78
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código da classificação"
+
+[[registro.campo]]
+nome = "pap-equipe-seq"
+ini = 79
+fim = 86
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Sequência da equipe"
+
+[[registro.campo]]
+nome = "pap-equipe-area"
+ini = 87
+fim = 90
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Área da equipe"
+
+[[registro.campo]]
+nome = "pap-cnes-terc"
+ini = 91
+fim = 97
+tipo = "num"
+obrigatorio = "nao"
+descricao = "CNES da unidade prestadora terceira"
+
+[[registro]]
+id = "06"
+nome = "Laudo geral (parte variável)"
+tamanho = 37
+
+[[registro.campo]]
+nome = "apa-varia"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Identificação da parte variável do laudo geral"
+dominio = ["06"]
+
+[[registro.campo]]
+nome = "apa-cmp"
+ini = 3
+fim = 8
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Ano e mês da produção (AAAAMM)"
+
+[[registro.campo]]
+nome = "apa-num"
+ini = 9
+fim = 21
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Número da APAC"
+
+[[registro.campo]]
+nome = "apa-cidpri"
+ini = 22
+fim = 25
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "CID principal"
+
+[[registro.campo]]
+nome = "apa-cidsec"
+ini = 26
+fim = 29
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID secundário"
+
+[[registro.campo]]
+nome = "apa-dtiden"
+ini = 30
+fim = 37
+tipo = "data"
+obrigatorio = "nao"
+descricao = "Data da identificação patológica (obrigatória em casos do subgrupo 0901)"
+

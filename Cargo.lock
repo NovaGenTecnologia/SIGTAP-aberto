@@ -2837,6 +2837,7 @@ dependencies = [
  "sa-query",
  "sa-sources",
  "sa-unidade",
+ "sa-validate",
  "serde_json",
  "sha2 0.11.3",
 ]
@@ -2917,6 +2918,10 @@ dependencies = [
 [[package]]
 name = "sa-validate"
 version = "0.3.4"
+dependencies = [
+ "serde",
+ "toml 1.1.6+spec-1.1.0",
+]
 
 [[package]]
 name = "same-file"

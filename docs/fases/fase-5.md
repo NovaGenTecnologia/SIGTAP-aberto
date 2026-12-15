@@ -1,0 +1,47 @@
+# Fase 5 — Conferência pré-envio
+
+Estado em 15/12/2026: **5a feita (BPA e APAC, leiaute e controle)**. 5b em diante pendentes.
+
+O programa confere e orienta; não envia nada ao DATASUS. O arquivo do hospital é lido só na máquina local e
+o relatório nunca traz o conteúdo de um campo: só linha, posição, campo e regra.
+
+## 5a — Motor, manifestos e conferência estrutural de BPA e APAC
+
+Onde: `crates/validate` (`sa-validate`) e o comando `conferir-remessa bpa|apac <arquivo> [--saida arquivo.txt]` da CLI.
+
+- **Leiautes como dados**: `crates/validate/leiautes/bpa.toml` (cabeçalho 01, BPA-C 02 de 48 posições, BPA-I 03 de 351)
+  e `apac.toml` (cabeçalho 01, corpo 14 de 537, ações 13 de 97, laudo geral 06 de 37). Posições vêm de
+  `Layout_Exportacao_BPA.pdf` e `Layout_Exportacao_APAC.pdf` (08/07/2026). Datas de vigência de campo
+  (situação de rua 12/2024, sem CPF 07/2026) são dado do manifesto. Um teste recusa manifesto com buraco ou sobreposição.
+- **Regras em tabela** (`regras.rs`): id, severidade (erro, advertência, informação), orientação em português, origem.
+  Todas nascem **não confirmadas**; o relatório avisa. MOTERRO só entra com retorno oficial.
+- **O que confere**: cabeçalho na linha 1; tamanho de linha; tipo de linha; campos numéricos, datas, competências,
+  domínios e obrigatórios; vigência de campo; controle (soma mod 1111 + 1111, domínio 1111..2221); contagem de linhas
+  do cabeçalho; competência das linhas; folha 001..999 e sequência por tipo; CPF e CNS juntos; vínculo APAC
+  (linha 13/06 sem corpo 14, corpo sem procedimento); CR+LF.
+- **Prova**: 17 testes sintéticos (Linux, passando). Nos arquivos reais do hospital (Windows do cliente, executado
+  em máquina virtual Linux do dispositivo; só estrutura e contagens foram lidas): BPA CMPT 202608 e APAC CMPT 202608
+  passam com **0 erros**; controle 1917 (BPA) e 1714 (APAC) reproduzidos pelo código Rust. Mutação de 1 dígito na
+  quantidade de uma linha 13 gera `CTL-001` (calculado 1718, informado 1714). Não testado: compilação e execução
+  nativa no Windows; arquivo com rejeição conhecida + retorno oficial (por isso nenhuma regra é "confirmada").
+
+### Achados nos arquivos reais (registrar no documento-mestre)
+
+1. O campo de contagem de linhas da APAC (`cbc-lin`) vale o total de linhas depois do cabeçalho (14 + 13 + 06 = 108
+   para 36 APAC), não "quantidade de APAC" como diz o PDF. O do BPA é o total de linhas 02 + 03 (13.901), como no PDF.
+2. Tamanhos do arquivo real diferem do PDF: cabeçalho BPA 125 (PDF 130); cabeçalho APAC 138 (PDF 137); corpo APAC 533
+   (PDF 537, faltam fonte orçamentária, emendas e sem CPF); linha 13 com 90 (PDF 97, falta CNES terceiro). Viram
+   advertência `LEI-010`, não erro, até haver retorno oficial.
+3. `prd_ine` do BPA-I é obrigatório no PDF, mas está em branco nas 13.892 linhas reais: advertência `LEI-011`.
+4. Telefone aceita brancos nas pontas (BPA: 10 dígitos + branco; APAC: 8 dígitos com branco à esquerda).
+5. O PDF da APAC numera o fim do laudo 06 nas posições 30-31, que colidem com a data de identificação (30-37);
+   o arquivo real tem 37 posições. O manifesto segue o arquivo real.
+6. Folhas do BPA: o cabeçalho informa 119; o arquivo tem 32 números de folha distintos (33 por tipo de linha). A
+   divergência segue **sem explicação**; por isso não há regra de contagem de folhas.
+
+## Próximos passos
+
+- 5b: partes variáveis da APAC (07 quimioterapia, 08 radioterapia, 09 nefrologia, 10 medicamentos, 11/17 bariátrica, 12 prótese).
+- 5c: cruzamento com o SIGTAP (procedimento existe e está vigente, CBO, CID, serviço/classificação, idade e sexo, instrumento de registro) e dígitos verificadores (CNES, CNS, CPF, procedimento).
+- 5d: tela na interface nova com o relatório; AIH (depende do leiaute real do hospital), RAAS, CIHA e TISS XML.
+- Provar regras com arquivo rejeitado real + retorno oficial.

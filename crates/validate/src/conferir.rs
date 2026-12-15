@@ -1,0 +1,708 @@
+//! Aplica um [`Leiaute`] e o catálogo de regras a um arquivo de remessa.
+//!
+//! Lê bytes (os leiautes são de largura fixa em um byte por caractere). Nada do conteúdo
+//! dos campos vai para o relatório.
+
+use crate::manifesto::{Campo, Leiaute, Obrigatorio, Registro, Tipo};
+use crate::regras::{Regra, regra};
+use crate::relatorio::{Achado, Relatorio};
+use std::collections::{HashMap, HashSet};
+
+const MAX_EXEMPLOS: usize = 5;
+
+#[derive(Default)]
+struct Acum {
+    achados: Vec<Achado>,
+    indice: HashMap<(&'static str, String, String), usize>,
+}
+
+impl Acum {
+    fn marcar(
+        &mut self,
+        id: &'static str,
+        registro: Option<&Registro>,
+        campo: Option<&Campo>,
+        linha: Option<usize>,
+        detalhe: Option<String>,
+    ) {
+        let r: &'static Regra = regra(id);
+        let reg = registro.map(|r| r.id.clone());
+        let cam = campo.map(|c| format!("{} ({}-{})", c.nome, c.ini, c.fim));
+        let chave = (
+            r.id,
+            reg.clone().unwrap_or_default(),
+            cam.clone().unwrap_or_default(),
+        );
+        let i = *self.indice.entry(chave).or_insert_with(|| {
+            let mut a = Achado::novo(r);
+            a.registro = reg;
+            a.campo = cam;
+            self.achados.push(a);
+            self.achados.len() - 1
+        });
+        let a = &mut self.achados[i];
+        a.ocorrencias += 1;
+        if let Some(l) = linha
+            && a.exemplos.len() < MAX_EXEMPLOS
+        {
+            a.exemplos.push(l);
+        }
+        if detalhe.is_some() {
+            a.detalhe = detalhe;
+        }
+    }
+}
+
+fn valor<'a>(linha: &'a [u8], c: &Campo) -> &'a [u8] {
+    let ini = c.ini - 1;
+    if ini >= linha.len() {
+        return &[];
+    }
+    &linha[ini..c.fim.min(linha.len())]
+}
+
+fn em_branco(v: &[u8]) -> bool {
+    v.iter().all(|b| *b == b' ')
+}
+
+fn so_digitos(v: &[u8]) -> bool {
+    v.iter().all(u8::is_ascii_digit)
+}
+
+fn numero(v: &[u8]) -> Option<u64> {
+    if v.is_empty() || !so_digitos(v) {
+        return None;
+    }
+    std::str::from_utf8(v).ok()?.parse().ok()
+}
+
+fn aparar(v: &[u8]) -> &[u8] {
+    let ini = v.iter().position(|b| *b != b' ').unwrap_or(v.len());
+    let fim = v.iter().rposition(|b| *b != b' ').map_or(ini, |p| p + 1);
+    &v[ini..fim]
+}
+
+fn competencia_valida(v: &[u8]) -> bool {
+    v.len() == 6 && so_digitos(v) && matches!(numero(&v[4..6]), Some(1..=12))
+}
+
+fn data_valida(v: &[u8]) -> bool {
+    if v.len() != 8 || !so_digitos(v) {
+        return false;
+    }
+    let (Some(a), Some(m), Some(d)) = (numero(&v[0..4]), numero(&v[4..6]), numero(&v[6..8])) else {
+        return false;
+    };
+    let bissexto = (a % 4 == 0 && a % 100 != 0) || a % 400 == 0;
+    let dias = match m {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if bissexto => 29,
+        2 => 28,
+        _ => return false,
+    };
+    a >= 1900 && (1..=dias).contains(&d)
+}
+
+/// Confere `dados` contra `leiaute` e devolve o relatório.
+pub fn conferir(leiaute: &Leiaute, dados: &[u8]) -> Relatorio {
+    let mut ac = Acum::default();
+    let mut partes: Vec<&[u8]> = dados.split(|b| *b == b'\n').collect();
+    if partes.last().is_some_and(|l| l.is_empty()) {
+        partes.pop();
+    }
+    let mut sem_cr = 0usize;
+    let mut sem_cr_ex = Vec::new();
+    let linhas: Vec<&[u8]> = partes
+        .iter()
+        .enumerate()
+        .map(|(i, l)| match l.strip_suffix(b"\r") {
+            Some(s) => s,
+            None => {
+                sem_cr += 1;
+                if sem_cr_ex.len() < MAX_EXEMPLOS {
+                    sem_cr_ex.push(i + 1);
+                }
+                l
+            }
+        })
+        .collect();
+    if sem_cr > 0 {
+        let a = regra("LEI-008");
+        let mut x = Achado::novo(a);
+        x.ocorrencias = sem_cr;
+        x.exemplos = sem_cr_ex;
+        ac.achados.push(x);
+    }
+
+    let g = &leiaute.leiaute;
+    let cab = leiaute
+        .registro(&g.cabecalho)
+        .expect("verificado no manifesto");
+    let mut competencia: Option<String> = None;
+
+    if let Some(primeira) = linhas.first() {
+        if !primeira.starts_with(g.cabecalho.as_bytes()) {
+            ac.marcar("CAB-001", Some(cab), None, Some(1), None);
+        } else if let Some(c) = cab.campo(&g.campo_competencia) {
+            let v = valor(primeira, c);
+            if competencia_valida(v) {
+                competencia = Some(String::from_utf8_lossy(v).into_owned());
+            } else {
+                ac.marcar("CAB-003", Some(cab), Some(c), Some(1), None);
+            }
+        }
+    }
+
+    // Acúmulos para controle, contagem e vínculo.
+    let mut soma: u128 = 0;
+    let mut contadas = 0usize;
+    let mut cab_ok: Option<&[u8]> = None;
+    let contar_todas = leiaute.contagem.registros.iter().any(|r| r == "*");
+    let mut corpos: HashMap<Vec<u8>, usize> = HashMap::new();
+    let mut com_filho: HashSet<Vec<u8>> = HashSet::new();
+    let mut filhos: Vec<(Vec<u8>, usize)> = Vec::new();
+
+    for (i, linha) in linhas.iter().enumerate() {
+        let n = i + 1;
+        let id = linha.get(..2).unwrap_or(&[]);
+        let eh_cab = id == g.cabecalho.as_bytes();
+        if eh_cab && i > 0 {
+            ac.marcar("CAB-002", Some(cab), None, Some(n), None);
+            continue;
+        }
+        if i > 0 {
+            let conta = contar_todas
+                || leiaute
+                    .contagem
+                    .registros
+                    .iter()
+                    .any(|r| r.as_bytes() == id);
+            if conta {
+                contadas += 1;
+            }
+        }
+        let Some(reg) = leiaute.registros.iter().find(|r| r.id.as_bytes() == id) else {
+            let oficial = g.tipos_oficiais.iter().any(|t| t.as_bytes() == id);
+            if oficial {
+                let fantasma = Registro {
+                    id: String::from_utf8_lossy(id).into_owned(),
+                    nome: String::new(),
+                    tamanho: 0,
+                    tamanhos_observados: vec![],
+                    campos: vec![],
+                };
+                ac.marcar("LEI-003", Some(&fantasma), None, Some(n), None);
+            } else {
+                ac.marcar("LEI-002", None, None, Some(n), None);
+            }
+            continue;
+        };
+        let tam_ok = linha.len() == reg.tamanho;
+        if !tam_ok {
+            if reg.tamanhos_observados.contains(&linha.len()) {
+                ac.marcar("LEI-010", Some(reg), None, Some(n), None);
+            } else {
+                ac.marcar("LEI-001", Some(reg), None, Some(n), None);
+                continue;
+            }
+        }
+        if eh_cab {
+            cab_ok = Some(linha);
+        }
+        conferir_campos(leiaute, reg, linha, n, competencia.as_deref(), &mut ac);
+
+        for p in &leiaute.controle.parcelas {
+            if p.registro == reg.id
+                && let Some(c) = reg.campo(&p.campo)
+                && let Some(v) = numero(valor(linha, c))
+            {
+                soma += u128::from(v);
+            }
+        }
+        if let Some(f) = &leiaute.folha
+            && let Some(sm) = f.seq_max.iter().find(|s| s.registro == reg.id)
+        {
+            if let Some(c) = reg.campo(&f.campo_folha)
+                && let Some(v) = numero(valor(linha, c))
+                && !(f.folha_min..=f.folha_max).contains(&v)
+            {
+                ac.marcar("FOL-001", Some(reg), Some(c), Some(n), None);
+            }
+            if let Some(c) = reg.campo(&f.campo_seq)
+                && let Some(v) = numero(valor(linha, c))
+                && !(1..=sm.max).contains(&v)
+            {
+                ac.marcar("FOL-002", Some(reg), Some(c), Some(n), None);
+            }
+        }
+        if let Some(p) = &leiaute.paciente
+            && p.registro == reg.id
+        {
+            let preenchidos = p
+                .campos_exclusivos
+                .iter()
+                .filter_map(|nome| reg.campo(nome))
+                .filter(|c| !em_branco(valor(linha, c)))
+                .count();
+            if preenchidos > 1 {
+                ac.marcar("PAC-001", Some(reg), None, Some(n), None);
+            }
+        }
+        if let Some(v) = &leiaute.vinculo {
+            if v.corpo.registro == reg.id
+                && let Some(c) = reg.campo(&v.corpo.campo)
+            {
+                corpos.entry(aparar(valor(linha, c)).to_vec()).or_insert(n);
+            }
+            for f in &v.filhos {
+                if f.registro == reg.id
+                    && let Some(c) = reg.campo(&f.campo)
+                {
+                    let num = aparar(valor(linha, c)).to_vec();
+                    if v.corpo.exige_filho.as_deref() == Some(reg.id.as_str()) {
+                        com_filho.insert(num.clone());
+                    }
+                    filhos.push((num, n));
+                }
+            }
+        }
+    }
+
+    // Controle.
+    if let Some(linha) = cab_ok {
+        let ctl = &leiaute.controle;
+        if let Some(c) = cab.campo(&ctl.campo)
+            && let Some(informado) = numero(valor(linha, c))
+        {
+            let calculado = (soma % u128::from(ctl.modulo)) as u64 + ctl.modulo;
+            if !(ctl.dominio_min..=ctl.dominio_max).contains(&informado) {
+                ac.marcar(
+                    "CTL-002",
+                    Some(cab),
+                    Some(c),
+                    Some(1),
+                    Some(format!("informado {informado}")),
+                );
+            }
+            if informado != calculado {
+                ac.marcar(
+                    "CTL-001",
+                    Some(cab),
+                    Some(c),
+                    Some(1),
+                    Some(format!(
+                        "calculado {calculado}, informado no cabeçalho {informado}"
+                    )),
+                );
+            }
+        }
+        if let Some(c) = cab.campo(&leiaute.contagem.campo)
+            && let Some(informado) = numero(valor(linha, c))
+            && informado != contadas as u64
+        {
+            ac.marcar(
+                "CNT-001",
+                Some(cab),
+                Some(c),
+                Some(1),
+                Some(format!(
+                    "cabeçalho informa {informado}, o arquivo tem {contadas} linhas depois dele"
+                )),
+            );
+        }
+    }
+
+    // Vínculo corpo x filhos (APAC).
+    if let Some(v) = &leiaute.vinculo {
+        for (num, n) in &filhos {
+            if !corpos.contains_key(num) {
+                let reg = linhas.get(n - 1).and_then(|l| {
+                    leiaute
+                        .registros
+                        .iter()
+                        .find(|r| r.id.as_bytes() == l.get(..2).unwrap_or(&[]))
+                });
+                ac.marcar("APA-001", reg, None, Some(*n), None);
+            }
+        }
+        if v.corpo.exige_filho.is_some() {
+            let mut sem: Vec<(&Vec<u8>, &usize)> = corpos
+                .iter()
+                .filter(|(num, _)| !com_filho.contains(*num))
+                .collect();
+            sem.sort_by_key(|(_, n)| **n);
+            let corpo = leiaute.registro(&v.corpo.registro);
+            for (_, n) in sem {
+                ac.marcar("APA-002", corpo, None, Some(*n), None);
+            }
+        }
+    }
+
+    let mut achados = ac.achados;
+    achados.sort_by(|a, b| b.severidade.cmp(&a.severidade).then(a.regra.cmp(b.regra)));
+    Relatorio {
+        leiaute: g.nome.clone(),
+        competencia,
+        linhas: linhas.len(),
+        achados,
+    }
+}
+
+fn conferir_campos(
+    leiaute: &Leiaute,
+    reg: &Registro,
+    linha: &[u8],
+    n: usize,
+    competencia: Option<&str>,
+    ac: &mut Acum,
+) {
+    let eh_cab = reg.id == leiaute.leiaute.cabecalho;
+    for c in &reg.campos {
+        let v = valor(linha, c);
+        if em_branco(v) {
+            match c.obrigatorio {
+                Obrigatorio::Sim => ac.marcar("LEI-005", Some(reg), Some(c), Some(n), None),
+                Obrigatorio::Duvida => ac.marcar("LEI-011", Some(reg), Some(c), Some(n), None),
+                Obrigatorio::Nao => {}
+            }
+            continue;
+        }
+        match c.tipo {
+            Tipo::Num => {
+                let v = if c.brancos_nas_pontas { aparar(v) } else { v };
+                if !so_digitos(v) {
+                    ac.marcar("LEI-004", Some(reg), Some(c), Some(n), None);
+                    continue;
+                }
+            }
+            Tipo::Data => {
+                if !data_valida(v) {
+                    ac.marcar("LEI-009", Some(reg), Some(c), Some(n), None);
+                    continue;
+                }
+            }
+            Tipo::Competencia => {
+                if !competencia_valida(v) {
+                    ac.marcar("LEI-009", Some(reg), Some(c), Some(n), None);
+                    continue;
+                }
+                if !eh_cab && competencia.is_some_and(|k| k.as_bytes() != v) {
+                    ac.marcar("CMP-001", Some(reg), Some(c), Some(n), None);
+                }
+            }
+            Tipo::Alfa => {}
+        }
+        if !c.dominio.is_empty() {
+            let t = aparar(v);
+            if !c.dominio.iter().any(|d| d.as_bytes() == t) {
+                ac.marcar("LEI-006", Some(reg), Some(c), Some(n), None);
+            }
+        }
+        if let (Some(vig), Some(comp)) = (&c.vigencia_ini, competencia)
+            && comp < vig.as_str()
+        {
+            ac.marcar("LEI-007", Some(reg), Some(c), Some(n), None);
+        }
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    use crate::regras::Severidade;
+
+    /// Monta uma linha sintética (sem dado real) a partir do manifesto.
+    fn linha(l: &Leiaute, reg: &str, comp: &str, trocas: &[(&str, &str)]) -> Vec<u8> {
+        let r = l.registro(reg).unwrap();
+        let mut buf = vec![b' '; r.tamanho];
+        for c in &r.campos {
+            let tam = c.tamanho();
+            let v: String = if let Some(t) = trocas.iter().find(|(n, _)| *n == c.nome) {
+                format!("{:<tam$}", t.1)
+            } else if !c.dominio.is_empty() {
+                format!("{:<tam$}", c.dominio[0])
+            } else {
+                match c.tipo {
+                    Tipo::Competencia => comp.to_string(),
+                    Tipo::Data => "20260115".to_string(),
+                    Tipo::Num if c.obrigatorio != Obrigatorio::Nao => format!("{:0>tam$}", "1"),
+                    _ if c.obrigatorio != Obrigatorio::Nao => format!("{:<tam$}", "X"),
+                    _ => " ".repeat(tam),
+                }
+            };
+            buf[c.ini - 1..c.fim].copy_from_slice(v.as_bytes());
+        }
+        buf.extend_from_slice(b"\r\n");
+        buf
+    }
+
+    fn zeros(l: &Leiaute, reg: &str, campo: &str, v: u64) -> String {
+        let c = l.registro(reg).unwrap().campo(campo).unwrap();
+        format!("{:0>w$}", v, w = c.tamanho())
+    }
+
+    fn ids(r: &Relatorio) -> Vec<&'static str> {
+        r.achados.iter().map(|a| a.regra).collect()
+    }
+
+    fn bpa_ok() -> (Leiaute, Vec<u8>) {
+        let l = Leiaute::bpa();
+        let pa = zeros(&l, "02", "prd-pa", 301010072);
+        let qt = zeros(&l, "02", "prd-qt", 7);
+        let c = linha(&l, "02", "202608", &[("prd-pa", &pa), ("prd-qt", &qt)]);
+        let pa3 = zeros(&l, "03", "prd-pa", 301010030);
+        let qt3 = zeros(&l, "03", "prd-qt", 2);
+        let cns = "700000000000001";
+        let i = linha(
+            &l,
+            "03",
+            "202608",
+            &[("prd-pa", &pa3), ("prd-qt", &qt3), ("prd-cnspac", cns)],
+        );
+        // O cabeçalho precisa de zeros nos campos numéricos de contagem.
+        let n = zeros(&l, "01", "cbc-lin", 2);
+        let f = zeros(&l, "01", "cbc-flh", 1);
+        let corpo = vec![c, i];
+        let mut soma = 0u64;
+        soma += 301010072 + 7 + 301010030 + 2;
+        let ctl = (soma % 1111 + 1111).to_string();
+        let mut bytes = linha(
+            &l,
+            "01",
+            "202608",
+            &[("cbc-lin", &n), ("cbc-flh", &f), ("cbc-smt-vrf", &ctl)],
+        );
+        for lin in &corpo {
+            bytes.extend_from_slice(lin);
+        }
+        (l, bytes)
+    }
+
+    #[test]
+    fn bpa_sintetico_correto_nao_gera_erro() {
+        let (l, b) = bpa_ok();
+        let r = conferir(&l, &b);
+        assert_eq!(r.competencia.as_deref(), Some("202608"));
+        assert_eq!(r.linhas, 3);
+        assert!(r.sem_erros(), "{}", r.texto());
+        assert!(r.achados.is_empty(), "{}", r.texto());
+    }
+
+    #[test]
+    fn controle_errado_e_apontado_com_valores_de_controle_apenas() {
+        let (l, mut b) = bpa_ok();
+        // Altera um dígito da quantidade do BPA-C sem refazer o controle.
+        let c = l.registro("02").unwrap().campo("prd-qt").unwrap();
+        let off = 132 + c.fim - 1;
+        b[off] = b'9';
+        let r = conferir(&l, &b);
+        let a = r
+            .achados
+            .iter()
+            .find(|a| a.regra == "CTL-001")
+            .expect("CTL-001");
+        assert_eq!(a.severidade, Severidade::Erro);
+        assert!(a.detalhe.as_ref().unwrap().contains("calculado"));
+        assert!(!r.sem_erros());
+    }
+
+    #[test]
+    fn contagem_de_linhas_errada() {
+        let (l, b) = bpa_ok();
+        let mut b = b;
+        // Remove a última linha (BPA-I): contagem e controle deixam de bater.
+        let pos = b.len() - (351 + 2);
+        b.truncate(pos);
+        let r = conferir(&l, &b);
+        assert!(ids(&r).contains(&"CNT-001"), "{}", r.texto());
+        assert!(ids(&r).contains(&"CTL-001"));
+    }
+
+    #[test]
+    fn linha_curta_cpf_e_cns_juntos_e_dominio() {
+        let (l, b) = bpa_ok();
+        let mut b = b;
+        let r = l.registro("03").unwrap();
+        let ini_linha_i = b.len() - (351 + 2);
+        let cpf = r.campo("prd-cpf-pcnte").unwrap();
+        b[ini_linha_i + cpf.ini - 1..ini_linha_i + cpf.fim].copy_from_slice(b"12345678901");
+        let sexo = r.campo("prd-sexo").unwrap();
+        b[ini_linha_i + sexo.ini - 1] = b'X';
+        let rel = conferir(&l, &b);
+        let v = ids(&rel);
+        assert!(v.contains(&"PAC-001"), "{}", rel.texto());
+        assert!(v.contains(&"LEI-006"));
+        // Linha encurtada.
+        let mut curto = b.clone();
+        let fim = curto.len() - 2;
+        curto.drain(fim - 5..fim);
+        let rel2 = conferir(&l, &curto);
+        assert!(ids(&rel2).contains(&"LEI-001"));
+    }
+
+    #[test]
+    fn campos_obrigatorios_e_numericos() {
+        let (l, mut b) = bpa_ok();
+        let r = l.registro("03").unwrap();
+        let ini = b.len() - (351 + 2);
+        let cnes = r.campo("prd-cnes").unwrap();
+        b[ini + cnes.ini - 1..ini + cnes.fim].fill(b' ');
+        let qt = r.campo("prd-qt").unwrap();
+        b[ini + qt.ini - 1] = b'A';
+        let rel = conferir(&l, &b);
+        let v = ids(&rel);
+        assert!(v.contains(&"LEI-005"), "{}", rel.texto());
+        assert!(v.contains(&"LEI-004"));
+    }
+
+    #[test]
+    fn vigencia_de_campo_novo_e_dado_do_manifesto() {
+        let (l, mut b) = bpa_ok();
+        let r = l.registro("03").unwrap();
+        let ini = b.len() - (351 + 2);
+        let c = r.campo("prd-sem-cpf").unwrap();
+        b[ini + c.ini - 1] = b'S';
+        let rel = conferir(&l, &b); // competência 202608: campo vale desde 202607
+        assert!(!ids(&rel).contains(&"LEI-007"));
+        // Mesma linha em remessa de 202606: campo ainda não existia.
+        let mut antigo = b.clone();
+        let cmp = l.registro("01").unwrap().campo("cbc-mvm").unwrap();
+        antigo[cmp.ini - 1..cmp.fim].copy_from_slice(b"202606");
+        let rel = conferir(&l, &antigo);
+        assert!(ids(&rel).contains(&"LEI-007"), "{}", rel.texto());
+    }
+
+    #[test]
+    fn tipo_desconhecido_e_cabecalho_ausente() {
+        let (l, b) = bpa_ok();
+        let mut sem_cab = b[(130 + 2)..].to_vec();
+        let r = conferir(&l, &sem_cab);
+        assert!(ids(&r).contains(&"CAB-001"));
+        sem_cab[0] = b'9';
+        let r = conferir(&l, &sem_cab);
+        assert!(ids(&r).contains(&"LEI-002"));
+    }
+
+    #[test]
+    fn fim_de_linha_sem_cr_e_competencia_invalida() {
+        let (l, b) = bpa_ok();
+        let lf: Vec<u8> = b.iter().copied().filter(|x| *x != b'\r').collect();
+        assert!(ids(&conferir(&l, &lf)).contains(&"LEI-008"));
+        let mut ruim = b.clone();
+        let cmp = l.registro("01").unwrap().campo("cbc-mvm").unwrap();
+        ruim[cmp.ini - 1..cmp.fim].copy_from_slice(b"202613");
+        assert!(ids(&conferir(&l, &ruim)).contains(&"CAB-003"));
+    }
+
+    fn apac_ok(com_filho: bool, num_filho: &str) -> (Leiaute, Vec<u8>) {
+        let l = Leiaute::apac();
+        let num = "1234567890123";
+        let corpo = linha(&l, "14", "202608", &[("apa-num", num)]);
+        let proc = zeros(&l, "13", "pap-codproc", 304100010);
+        let qt = zeros(&l, "13", "pap-qtdprod", 3);
+        let mut linhas = vec![corpo];
+        if com_filho {
+            linhas.push(linha(
+                &l,
+                "13",
+                "202608",
+                &[
+                    ("pap-num", num_filho),
+                    ("pap-codproc", &proc),
+                    ("pap-qtdprod", &qt),
+                ],
+            ));
+        }
+        let soma: u64 = if com_filho { 304100010 + 3 } else { 0 } + 1234567890123u64;
+        let ctl = (soma % 1111 + 1111).to_string();
+        let n = zeros(&l, "01", "cbc-lin", linhas.len() as u64);
+        let mut bytes = linha(
+            &l,
+            "01",
+            "202608",
+            &[("cbc-lin", &n), ("cbc-smt-vrf", &ctl)],
+        );
+        for x in &linhas {
+            bytes.extend_from_slice(x);
+        }
+        (l, bytes)
+    }
+
+    #[test]
+    fn apac_sintetica_correta() {
+        let (l, b) = apac_ok(true, "1234567890123");
+        let r = conferir(&l, &b);
+        assert!(r.achados.is_empty(), "{}", r.texto());
+    }
+
+    #[test]
+    fn apac_filho_sem_corpo_e_corpo_sem_procedimento() {
+        let (l, b) = apac_ok(true, "9999999999999");
+        let r = conferir(&l, &b);
+        assert!(ids(&r).contains(&"APA-001"), "{}", r.texto());
+        assert!(ids(&r).contains(&"APA-002"));
+        let (l, b) = apac_ok(false, "");
+        let r = conferir(&l, &b);
+        assert!(ids(&r).contains(&"APA-002"), "{}", r.texto());
+        assert!(
+            !ids(&r).contains(&"CTL-001"),
+            "controle só com número da APAC deve bater"
+        );
+    }
+
+    #[test]
+    fn tamanho_observado_em_arquivo_real_vira_advertencia() {
+        // Corpo da APAC com 533 posições (sem os campos novos), como no arquivo real.
+        let (l, b) = apac_ok(true, "1234567890123");
+        let mut out = Vec::new();
+        for lin in b.split_inclusive(|x| *x == b'\n') {
+            if lin.starts_with(b"14") {
+                let mut c = lin[..533].to_vec();
+                c.extend_from_slice(b"\r\n");
+                out.extend_from_slice(&c);
+            } else {
+                out.extend_from_slice(lin);
+            }
+        }
+        let r = conferir(&l, &out);
+        let v = ids(&r);
+        assert!(v.contains(&"LEI-010"), "{}", r.texto());
+        assert!(!v.contains(&"LEI-001"));
+        assert!(r.sem_erros(), "{}", r.texto());
+    }
+
+    #[test]
+    fn relatorio_nunca_traz_conteudo_de_campo() {
+        let (l, mut b) = bpa_ok();
+        let r = l.registro("03").unwrap();
+        let ini = b.len() - (351 + 2);
+        let nm = r.campo("prd-nmpac").unwrap();
+        b[ini + nm.ini - 1..ini + nm.ini + 6].copy_from_slice(b"SEGREDO");
+        let qt = r.campo("prd-qt").unwrap();
+        b[ini + qt.ini - 1] = b'Z';
+        let t = conferir(&l, &b).texto();
+        assert!(!t.contains("SEGREDO"));
+    }
+
+    #[test]
+    fn telefone_com_branco_nas_pontas_e_aceito_mas_letra_nao() {
+        let (l, mut b) = bpa_ok();
+        let r = l.registro("03").unwrap();
+        let ini = b.len() - (351 + 2);
+        let t = r.campo("prd-ddtel-pcnte").unwrap();
+        b[ini + t.ini - 1..ini + t.fim].copy_from_slice(b"1199999999 ");
+        assert!(!ids(&conferir(&l, &b)).contains(&"LEI-004"));
+        b[ini + t.ini - 1] = b'A';
+        assert!(ids(&conferir(&l, &b)).contains(&"LEI-004"));
+    }
+
+    #[test]
+    fn datas_e_competencias() {
+        assert!(data_valida(b"20240229"));
+        assert!(!data_valida(b"20230229"));
+        assert!(!data_valida(b"20261301"));
+        assert!(competencia_valida(b"202612"));
+        assert!(!competencia_valida(b"202600"));
+    }
+}

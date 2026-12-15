@@ -1,6 +1,21 @@
 //! Conferência pré-envio.
 //!
-//! Fronteira: leiautes de remessa (BPA, APAC, AIH, RAAS, CIHA, TISS) como manifestos de
-//! dados e regras em tabela (severidade, mensagem, MOTERRO, estado "não confirmada"),
-//! aplicando as mesmas consultas de `sa-query`. Arquivo do hospital só na máquina local;
-//! nada de paciente em log. Conteúdo a partir da Fase 5.
+//! Fronteira: leiautes de remessa (BPA, APAC; depois AIH, RAAS, CIHA, TISS) como manifestos
+//! de dados e regras em tabela (severidade, mensagem, MOTERRO, estado "não confirmada").
+//! Arquivo do hospital só na máquina local; **nenhum valor de paciente entra em achado,
+//! relatório ou log**: o relatório cita linha, posição, campo e regra, nunca o conteúdo.
+//!
+//! Etapas:
+//! 1. [`manifesto`]: leiautes oficiais lidos de TOML (posições vêm do PDF do DATASUS).
+//! 2. [`regras`]: catálogo de regras com severidade, orientação e estado de prova.
+//! 3. [`conferir`]: aplica manifesto e regras a um arquivo e devolve um [`relatorio::Relatorio`].
+
+pub mod conferir;
+pub mod manifesto;
+pub mod regras;
+pub mod relatorio;
+
+pub use conferir::conferir;
+pub use manifesto::{Leiaute, ManifestoInvalido};
+pub use regras::{Estado, Regra, Severidade};
+pub use relatorio::{Achado, Relatorio};
