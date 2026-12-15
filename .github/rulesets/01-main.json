@@ -33,7 +33,6 @@
         "required_status_checks": [
           { "context": "testes (ubuntu-latest)" },
           { "context": "testes (windows-latest)" },
-          { "context": "testes (macos-latest)" },
           { "context": "licencas" },
           { "context": "autoria" }
         ]

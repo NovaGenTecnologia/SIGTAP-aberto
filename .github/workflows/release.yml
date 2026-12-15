@@ -1,4 +1,4 @@
-# Lançamento: ao publicar uma tag vX.Y.Z, testa, monta os pacotes de todos os sistemas
+# Lançamento: ao publicar uma tag vX.Y.Z, testa (inclusive no macOS, que o CI de PR não roda), monta os pacotes de todos os sistemas
 # (pacotes.yml) e publica o lançamento com:
 #   - os arquivos prontos para baixar e rodar (.exe, .zip, .AppImage, .zip do macOS);
 #   - SHA256SUMS.txt com o SHA-256 de cada arquivo (o atualizador do programa confere por ele);
@@ -31,8 +31,14 @@ jobs:
       - name: Testes
         run: cargo test --workspace --locked
 
+  ci:
+    name: Testes nos três sistemas (com macOS)
+    uses: ./.github/workflows/ci.yml
+    with:
+      com_macos: true
+
   pacotes:
-    needs: conferir
+    needs: [conferir, ci]
     uses: ./.github/workflows/pacotes.yml
 
   publicar:
