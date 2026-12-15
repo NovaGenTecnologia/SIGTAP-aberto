@@ -962,6 +962,46 @@ impl Consulta {
     }
 }
 
+/// Contagem mínima para mostrar um valor de CBO, CID ou crítica somado por UF (decisão de 15/12/2026).
+pub const PISO_PRIVACIDADE: i64 = 5;
+
+/// Um valor de campo categórico somado na UF.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ValorDoCampo {
+    pub codigo: String,
+    pub quantidade: i64,
+    pub valor_centavos: i64,
+}
+
+/// Resultado de [`ConsultaProducao::campo_da_uf`], já com o piso de privacidade aplicado.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CampoDaUf {
+    pub procedimento: String,
+    pub campo: String,
+    pub piso: i64,
+    /// Só valores com quantidade igual ou acima do piso.
+    pub valores: Vec<ValorDoCampo>,
+    /// Quantos valores ficaram ocultos por estarem abaixo do piso.
+    pub ocultos: usize,
+    /// Quantidade somada dos ocultos, só quando ela alcança o piso e junta dois ou mais valores.
+    pub quantidade_oculta: Option<i64>,
+}
+
+fn aplicar_piso(procedimento: &str, campo: &str, todos: Vec<ValorDoCampo>) -> CampoDaUf {
+    let (valores, abaixo): (Vec<_>, Vec<_>) = todos
+        .into_iter()
+        .partition(|v| v.quantidade >= PISO_PRIVACIDADE);
+    let soma: i64 = abaixo.iter().map(|v| v.quantidade).sum();
+    CampoDaUf {
+        procedimento: procedimento.to_string(),
+        campo: campo.to_string(),
+        piso: PISO_PRIVACIDADE,
+        valores,
+        ocultos: abaixo.len(),
+        quantidade_oculta: (abaixo.len() >= 2 && soma >= PISO_PRIVACIDADE).then_some(soma),
+    }
+}
+
 fn lista(comps: &[String]) -> Result<String, ErroConsulta> {
     if let Some(c) = comps
         .iter()
@@ -1718,6 +1758,34 @@ impl ConsultaProducao {
         Ok(st
             .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
             .collect::<Result<Vec<_>, _>>()?)
+    }
+
+    /// Total da UF de um procedimento por valor de um campo categórico (`prod_uf_dim`), nas competências dadas,
+    /// **com o piso de privacidade**: todo valor com quantidade abaixo de [`PISO_PRIVACIDADE`] sai da lista e só
+    /// entra na contagem de ocultos. A quantidade somada dos ocultos só aparece se ela mesma alcança o piso e
+    /// junta pelo menos dois valores (senão revelaria o único valor escondido). Toda tela ou exportação de
+    /// CBO, CID ou críticas por UF tem de passar por aqui.
+    pub fn campo_da_uf(
+        &self,
+        procedimento: &str,
+        campo: &str,
+        comps: &[String],
+    ) -> Result<CampoDaUf, ErroConsulta> {
+        let mut st = self.conn().prepare(&format!(
+            "SELECT cod, sum(qtd), sum(valor_cent) FROM prod_uf_dim
+             WHERE proc = ?1 AND dim = ?2 AND comp IN ({}) GROUP BY cod ORDER BY sum(qtd) DESC, cod",
+            lista(comps)?
+        ))?;
+        let todos = st
+            .query_map([procedimento, campo], |r| {
+                Ok(ValorDoCampo {
+                    codigo: r.get(0)?,
+                    quantidade: r.get(1)?,
+                    valor_centavos: r.get(2)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(aplicar_piso(procedimento, campo, todos))
     }
 
     /// Procedimentos em que a quantidade apresentada de um mês foge da série da própria unidade e do que
@@ -2518,6 +2586,79 @@ mod testes {
             "o total por instrumento é o total do PA"
         );
         assert!(uf.contains(&("0301010072".to_string(), "C".to_string(), 15, 15000)));
+    }
+
+    #[test]
+    fn campo_da_uf_esconde_o_que_fica_abaixo_do_piso() {
+        let mut b = BancoProducao::em_memoria().unwrap();
+        let m = Manifesto::carregar();
+        let campos = [
+            ("PA_CODUNI", 7),
+            ("PA_MVM", 6),
+            ("PA_PROC_ID", 10),
+            ("PA_QTDAPR", 8),
+            ("PA_VALAPR", 12),
+            ("PA_CBOCOD", 6),
+            ("PA_CIDPRI", 4),
+        ];
+        let linha = |u: &str, q: &str, cbo: &str, cid: &str| {
+            l(&[u, "202607", "0301010072", q, "10.00", cbo, cid])
+        };
+        b.carregar(
+            &m,
+            "PA",
+            &origem("PAMS2607a.dbc"),
+            &dbf(
+                &campos,
+                &[
+                    linha("1000001", "6", "225125", "I10"),
+                    linha("1000002", "4", "225125", "I10"),
+                    linha("1000001", "3", "223505", "E11"),
+                    linha("1000002", "1", "225142", "J45"),
+                    linha("1000003", "2", "225170", "J45"),
+                ],
+            ),
+        )
+        .unwrap();
+        let q = ConsultaProducao::de_banco(b);
+        let c = l(&["202607"]);
+
+        let cbo = q.campo_da_uf("0301010072", "PA_CBOCOD", &c).unwrap();
+        assert_eq!(cbo.piso, PISO_PRIVACIDADE);
+        let vistos: Vec<(&str, i64)> = cbo
+            .valores
+            .iter()
+            .map(|v| (v.codigo.as_str(), v.quantidade))
+            .collect();
+        assert_eq!(vistos, [("225125", 10)], "dois estabelecimentos somados");
+        assert_eq!(cbo.ocultos, 3, "3, 1 e 2 ficam abaixo de 5");
+        assert_eq!(cbo.quantidade_oculta, Some(6), "três ocultos somando 6");
+
+        let cid = q.campo_da_uf("0301010072", "PA_CIDPRI", &c).unwrap();
+        let vistos: Vec<&str> = cid.valores.iter().map(|v| v.codigo.as_str()).collect();
+        assert_eq!(vistos, ["I10"]);
+        assert_eq!(cid.ocultos, 2, "E11 (3) e J45 (1 + 2 = 3)");
+        assert_eq!(cid.quantidade_oculta, Some(6));
+    }
+
+    #[test]
+    fn piso_nao_revela_um_unico_oculto_nem_soma_pequena() {
+        let v = |c: &str, q: i64| ValorDoCampo {
+            codigo: c.into(),
+            quantidade: q,
+            valor_centavos: q * 100,
+        };
+        let um = aplicar_piso("p", "PA_CIDPRI", vec![v("A00", 50), v("B00", 4)]);
+        assert_eq!(um.ocultos, 1);
+        assert_eq!(
+            um.quantidade_oculta, None,
+            "a soma de um só oculto é o próprio valor"
+        );
+        let pequena = aplicar_piso("p", "PA_CIDPRI", vec![v("A00", 2), v("B00", 1)]);
+        assert!(pequena.valores.is_empty());
+        assert_eq!(pequena.quantidade_oculta, None, "soma 3, abaixo do piso");
+        let no_piso = aplicar_piso("p", "PA_CIDPRI", vec![v("A00", 5)]);
+        assert_eq!(no_piso.valores.len(), 1, "o próprio piso aparece");
     }
 
     #[test]

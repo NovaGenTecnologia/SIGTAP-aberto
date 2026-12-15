@@ -162,7 +162,7 @@ Q00 a Q18 feitas e testadas; **Q19 (prova na janela) e as telas novas não foram
 
 **Não provado.** Telas novas na janela (Q19); SP com os arquivos do esquema 3 (só MS tem); outras UFs; Excel e diálogos nativos; `faturamento_real` de MS com 12 meses roda, mas só estende o que já afirmava (os números novos estão em testes sintéticos e nesta tabela); `PA_VL_CRD`.
 
-**Decisões do cliente pendentes** (inalteradas): piso de privacidade para CBO e CID; casar `ER` e `RJ`; 38.xx; parecer sobre TUSS e TISS; e **se `HB`, `SR`, `LT` e `EQ` do CNES (que trazem `CPF_CNPJ`) também devem ser apagados depois da carga**. Hoje só `ST`, `CADGER`, `RC`, `IN`, `GM` e `EF` são apagados; o teste existente exige que `HB`/`SR`/`LT`/`EQ` fiquem, por decisão de 05/10.
+**Decisões do cliente pendentes**: casar `ER` e `RJ`; 38.xx; parecer sobre TUSS e TISS; e **se `HB`, `SR`, `LT` e `EQ` do CNES (que trazem `CPF_CNPJ`) também devem ser apagados depois da carga**. Hoje só `ST`, `CADGER`, `RC`, `IN`, `GM` e `EF` são apagados; o teste existente exige que `HB`/`SR`/`LT`/`EQ` fiquem, por decisão de 05/10.
 
 ## 7. Registro de fechamento do código (15/12/2026)
 
@@ -177,3 +177,28 @@ Pendências de código que sobraram da Fase 4.5, fechadas na nuvem (Linux). Nada
 | Q20 | Conferido contra o `DIARIO_DO_PROJETO.md` (entrada de 06 e 07/10/2026): Q00 a Q18 feitas, Q19 não provada, sem sazonalidade e sem capítulo do ato, as mesmas pendências do cliente, MS 07/2026 e desempenho de SP iguais. As 5 fontes novas do catálogo (`RC`, `IN`, `GM`, `EF`, `SP`) têm `fase = 4.5`. Nenhuma divergência | Leitura |
 
 **Segue fora:** o capítulo do ato (Q10), que exige CID e depende do piso de privacidade; a prova dos alertas novos com dado real.
+
+## 7. Decisão de 15/12/2026: CBO, CID e críticas por UF, com piso de privacidade
+
+O cliente decidiu manter `PA_FLIDADE`, `PA_FLER`, `PA_CBOCOD` e `PA_CIDPRI` em `dimensoes_uf` (total da UF por procedimento, sem
+estabelecimento e sem paciente), para medir o que as críticas de idade, CBO e CID da Fase 5 pegariam na produção real. **Piso de
+privacidade: 5.** Toda leitura passa por `ConsultaProducao::campo_da_uf`, que tira da lista os valores com quantidade abaixo de 5 e
+só informa quantos ficaram ocultos; a soma dos ocultos só sai quando junta dois ou mais valores e alcança 5. Linha de comando:
+`producao-campo-uf <UF> <código> <campo>`. Nenhuma tela usa esses campos ainda.
+
+**Medida (MS, `PAMS2607.dbc` real, release, Linux):**
+
+| Campo | Linhas em `prod_uf_dim` | Abaixo do piso |
+|---|---|---|
+| `PA_CIDPRI` | 37.663 | 28.048 (74%) |
+| `PA_CBOCOD` | 3.333 | 963 |
+| `PA_FLIDADE` | 1.828 | 354 |
+| `PA_FLER` | 1.499 | 280 |
+
+Banco de MS com 1 mês: 3,9 MB → 6,6 MB (+70%, quase tudo do CID). Tempo de carga: 9,9 s → 10,1 s.
+
+**Não medido: SP.** A cópia de SP em `dados_dev` não guarda os `.dbc` brutos e o FTP não respondeu na hora da medida. SP tem 23 vezes
+mais linhas estabelecimento × procedimento por mês que MS (305 mil × 13 mil); o CID deve crescer menos que isso (pares procedimento × CID
+se repetem). Estimativa grosseira: de 6 a 25 MB por mês, de 70 a 300 MB em 12 meses, sobre os 844 MB atuais. Medir com um mês real de SP
+antes de pôr esses campos em tela; se passar do aceitável, a saída é guardar o CID só por capítulo ou só nos procedimentos que o SIGTAP
+restringe por CID.
