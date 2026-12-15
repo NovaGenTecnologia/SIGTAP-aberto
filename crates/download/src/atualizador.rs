@@ -262,7 +262,10 @@ pub fn preparar_de_bytes(
         let e = z
             .by_index(i)
             .map_err(|e| ErroAtualizacao::Formato(e.to_string()))?;
-        let nome = e.name().to_string();
+        let nome = e
+            .name()
+            .map_err(|err| ErroAtualizacao::Formato(err.to_string()))?
+            .into_owned();
         if !e.is_dir() && nome.to_lowercase().ends_with(".exe") {
             candidatos.push((i, nome, e.size()));
         }

@@ -112,7 +112,10 @@ impl ZipSeguro {
             let e = arquivo
                 .by_index_raw(i)
                 .map_err(|e| ErroZip::Abrir(p.clone(), e.to_string()))?;
-            let nome = e.name().to_string();
+            let nome = e
+                .name()
+                .map_err(|err| ErroZip::Abrir(p.clone(), err.to_string()))?
+                .into_owned();
             if nome_perigoso(&nome) {
                 return Err(ErroZip::NomePerigoso(p, nome));
             }
