@@ -4,12 +4,15 @@
 //! Só lê o que o SIGTAP da competência diz; não interpreta. Tabela ou coluna ausente no ZIP
 //! da competência vira "o SIGTAP não restringe" (o cruzamento correspondente não é feito).
 
+use crate::cnes::ConsultaCnes;
 use crate::{Consulta, ErroConsulta, util};
 use rusqlite::{Connection, types::Value};
 use sa_core::Competencia;
+use sa_validate::cnes::pares_do_arquivo;
 use sa_validate::cruzamento::codigos_de_procedimento;
 use sa_validate::{
-    Leiaute, ReferenciaSigtap, Relatorio, competencia_do_cabecalho, conferir_com_sigtap,
+    Leiaute, ReferenciaCnes, ReferenciaSigtap, Relatorio, UnidadeCnes, competencia_do_cabecalho,
+    conferir_com_cnes,
 };
 use std::collections::BTreeSet;
 
@@ -151,6 +154,18 @@ impl TipoRemessa {
 /// Confere um arquivo de remessa e, havendo o SIGTAP da competência do arquivo carregado,
 /// cruza com ele. Sem consulta (ou sem a competência), o relatório avisa com `SIG-000`.
 pub fn conferir_remessa(q: Option<&Consulta>, tipo: TipoRemessa, dados: &[u8]) -> Relatorio {
+    conferir_remessa_com_cnes(q, &[], tipo, dados)
+}
+
+/// Como [`conferir_remessa`], cruzando também com os bancos do CNES (um por UF) em `cnes`.
+/// Sem banco de CNES, o relatório avisa com `CNE-000`. O CNES só é cruzado quando o SIGTAP da
+/// competência do arquivo está carregado (a aptidão depende dele).
+pub fn conferir_remessa_com_cnes(
+    q: Option<&Consulta>,
+    cnes: &[ConsultaCnes],
+    tipo: TipoRemessa,
+    dados: &[u8],
+) -> Relatorio {
     let leiaute = tipo.leiaute();
     let comp =
         competencia_do_cabecalho(&leiaute, dados).and_then(|c| Competencia::de_texto(&c).ok());
@@ -161,7 +176,54 @@ pub fn conferir_remessa(q: Option<&Consulta>, tipo: TipoRemessa, dados: &[u8]) -
         }
         _ => None,
     };
-    conferir_com_sigtap(&leiaute, dados, referencia.as_ref())
+    let ref_cnes = match (q, comp) {
+        (Some(q), Some(c)) if !cnes.is_empty() && q.tem_competencia(c) => {
+            Some(referencia_cnes(q, c, cnes, &leiaute, dados))
+        }
+        _ => None,
+    };
+    conferir_com_cnes(&leiaute, dados, referencia.as_ref(), ref_cnes.as_ref())
+}
+
+/// Procura cada CNES do arquivo nos bancos por UF e avalia a aptidão de cada par
+/// (CNES, procedimento). Aptidão não avaliada (CNES sem habilitações ou serviços carregados)
+/// fica de fora, para não gerar falso alerta.
+fn referencia_cnes(
+    q: &Consulta,
+    comp: Competencia,
+    bancos: &[ConsultaCnes],
+    leiaute: &Leiaute,
+    dados: &[u8],
+) -> ReferenciaCnes {
+    let (codigos, pares) = pares_do_arquivo(leiaute, dados);
+    let mut ref_ = ReferenciaCnes::default();
+    for c in &codigos {
+        for b in bancos {
+            if !b.tem_estabelecimento(c) {
+                continue;
+            }
+            let mut u = UnidadeCnes {
+                cbos: b.cbos_da_unidade(c).ok().flatten(),
+                ..Default::default()
+            };
+            for (pc, p) in &pares {
+                if pc != c {
+                    continue;
+                }
+                if let Ok(Some(a)) = b.aptidao(q, comp, p, c)
+                    && !a.avisos.iter().any(|v| v.contains("não foram carregad"))
+                {
+                    u.aptidao.insert(p.clone(), a.apta);
+                }
+            }
+            if ref_.competencia.is_empty() {
+                ref_.competencia = b.competencia_dos_estabelecimentos();
+            }
+            ref_.unidades.insert(c.clone(), u);
+            break;
+        }
+    }
+    ref_
 }
 
 impl Consulta {

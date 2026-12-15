@@ -94,6 +94,9 @@ export function ConferirRemessa() {
           {!res.cruzou_sigtap && (
             <AvisoDeLimite>O cruzamento com o SIGTAP não foi feito: a competência do arquivo não está carregada. Baixe-a em Módulos e dados e confira de novo.</AvisoDeLimite>
           )}
+          {res.cruzou_sigtap && res.cruzou_cnes === false && (
+            <AvisoDeLimite>O cruzamento com o CNES não foi feito: importe o CNES da UF do estabelecimento em Módulos e dados e confira de novo.</AvisoDeLimite>
+          )}
           <div className="conf__filtro">
             <Selecao rotulo="Mostrar" itens={FILTROS} selectedKey={filtro} onSelectionChange={(k) => setFiltro(k as FiltroDeSeveridade)} />
             <span className="conf__contagem">{achados.length} {achados.length === 1 ? "regra" : "regras"}</span>
