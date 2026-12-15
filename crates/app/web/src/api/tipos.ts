@@ -365,6 +365,15 @@ export interface ResumoVer {
   cobertura: CoberturaVer[]; avisos: string[]; definicao: string | null; primeira: PaginaVer;
 }
 
+export interface ConferenciaCampoVer {
+  campo: string; dominio: "procedimento" | "cnes"; conferidos: number; existentes: number;
+  inexistentes: number; vazios: number; exemplos_inexistentes: [string, number][];
+}
+export interface ConferenciaVer {
+  competencia: string | null; origem_competencia: "escolhida" | "do arquivo" | "mais recente";
+  sigtap_carregado: boolean; ufs_cnes: string[]; campos: ConferenciaCampoVer[];
+}
+
 /** Conferência pré-envio de BPA/APAC (`sa-validate`). O relatório nunca traz o conteúdo de um campo. */
 export type SeveridadeDaRegra = "erro" | "advertencia" | "informacao";
 export interface AchadoDaConferencia {

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { verAbrir, verEscolher, verPagina } from "../../api/comandos";
-import type { PaginaVer, ResumoVer } from "../../api/tipos";
+import { verAbrir, verConferir, verEscolher, verPagina } from "../../api/comandos";
+import type { ConferenciaVer, PaginaVer, ResumoVer } from "../../api/tipos";
 import { Botao } from "../../componentes/base/Botao";
 import { TabelaDeDados, type Coluna } from "../../componentes/base/TabelaDeDados";
 import { EstadoErro, EstadoVazio } from "../../componentes/dominio/Estados";
@@ -17,11 +17,13 @@ export function VerArquivo() {
   const [def, setDef] = useState<string | null>(null);
   const [resumo, setResumo] = useState<ResumoVer | null>(null);
   const [pagina, setPagina] = useState<PaginaVer | null>(null);
+  const [conf, setConf] = useState<ConferenciaVer | null>(null);
 
   const abrir = useMutation({
     mutationFn: ({ d, f }: { d: string; f: string | null }) => verAbrir(d, f ?? undefined),
-    onSuccess: (r) => { setResumo(r); setPagina(r.primeira); },
+    onSuccess: (r) => { setResumo(r); setPagina(r.primeira); setConf(null); },
   });
+  const conferir = useMutation({ mutationFn: () => verConferir(), onSuccess: setConf });
   const ir = useMutation({ mutationFn: (d: number) => verPagina(d), onSuccess: setPagina });
 
   async function escolher(definicao: boolean) {
@@ -72,6 +74,11 @@ export function VerArquivo() {
                   {c.exemplos_sem_traducao.length > 0 && <> · sem tradução: {c.exemplos_sem_traducao.map(([k, n]) => `${k} (${num(n)})`).join(", ")}</>}
                 </li>))}</ul></details>
           )}
+          <div className="ver__acoes">
+            <Botao onPress={() => conferir.mutate()} carregando={conferir.isPending}>Conferir códigos com SIGTAP e CNES</Botao>
+          </div>
+          {conferir.isError && <EstadoErro mensagem={conferir.error.message} aoTentar={() => conferir.mutate()} />}
+          {conf && <ConferenciaDosCodigos conf={conf} />}
           <TabelaDeDados rotulo="Registros do arquivo" colunas={colunas} linhas={linhas} altura={440} />
           <div className="ver__paginas">
             <Botao isDisabled={inicio === 0 || ir.isPending} onPress={() => ir.mutate(Math.max(0, inicio - POR_PAGINA))}>Anterior</Botao>
@@ -79,6 +86,26 @@ export function VerArquivo() {
             <Botao isDisabled={inicio + POR_PAGINA >= total || ir.isPending} onPress={() => ir.mutate(inicio + POR_PAGINA)}>Próxima</Botao>
           </div>
         </>
+      )}
+    </section>
+  );
+}
+
+function ConferenciaDosCodigos({ conf }: { conf: ConferenciaVer }) {
+  const origem = { "do arquivo": "lida do próprio arquivo", escolhida: "escolhida por você", "mais recente": "a mais recente carregada (o arquivo não informa a competência)" }[conf.origem_competencia];
+  return (
+    <section aria-label="Conferência dos códigos" className="ver__conferencia">
+      <h3>Conferência dos códigos</h3>
+      <SeloDeConfianca estado="nao-confirmada" />
+      <p className="ver__nota">
+        Procedimentos: {conf.sigtap_carregado ? `vigentes no SIGTAP ${conf.competencia} (${origem})` : "não conferidos, porque o SIGTAP dessa competência não está carregado (veja Módulos e dados)"}.
+        {" "}Estabelecimentos: {conf.ufs_cnes.length > 0 ? `procurados no CNES carregado de ${conf.ufs_cnes.join(", ")}; código de outra UF aparece como não encontrado` : "não conferidos, porque nenhum CNES está carregado (veja Módulos e dados)"}.
+      </p>
+      {conf.campos.length === 0 ? <p>Nenhum campo conferível neste arquivo ou nenhuma base carregada para conferir.</p> : (
+        <ul>{conf.campos.map((c) => (
+          <li key={c.campo}><strong>{c.campo}</strong> ({c.dominio === "cnes" ? "estabelecimento" : "procedimento"}): {num(c.existentes)} encontrados, {num(c.inexistentes)} não encontrados, {num(c.vazios)} vazios
+            {c.exemplos_inexistentes.length > 0 && <> · não encontrados: {c.exemplos_inexistentes.map(([k, n]) => `${k} (${num(n)})`).join(", ")}</>}
+          </li>))}</ul>
       )}
     </section>
   );

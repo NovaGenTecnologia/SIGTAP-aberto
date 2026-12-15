@@ -67,10 +67,18 @@ impl Ver {
                     )
                 })?;
                 let base = d.parent().unwrap_or(Path::new("."));
-                let mut t = Tradutor::de_def(&def, |rel| {
-                    let p = tabwin_ver::achar_arquivo(base, rel)?;
-                    std::fs::read(p).ok().map(|b| latin1::decodificar(&b))
-                });
+                let mut t = Tradutor::de_def_com_dbf(
+                    &def,
+                    |rel| {
+                        let p = tabwin_ver::achar_arquivo(base, rel)?;
+                        std::fs::read(p).ok().map(|b| latin1::decodificar(&b))
+                    },
+                    |rel| {
+                        let p = tabwin_ver::achar_arquivo(base, rel)?;
+                        // DBF relacionado é pequeno (tabelas de domínio): mesmo limite do arquivo.
+                        ler_limitado(&p).ok()
+                    },
+                );
                 for (linha, motivo) in &def.avisos {
                     t.avisos.push(format!("DEF, linha {linha}: {motivo}"));
                 }
@@ -104,6 +112,23 @@ impl Ver {
         let g = self.atual.lock().unwrap_or_else(|e| e.into_inner());
         g.as_ref()
             .map(|a| a.pagina(deslocamento, POR_PAGINA))
+            .ok_or_else(|| "Nenhum arquivo aberto. Escolha um arquivo .dbf ou .dbc.".to_string())
+    }
+
+    /// Competência do arquivo aberto (campos conhecidos), se houver.
+    pub fn competencia_do_arquivo(&self) -> Option<String> {
+        let g = self.atual.lock().unwrap_or_else(|e| e.into_inner());
+        g.as_ref().and_then(|a| a.competencia_do_arquivo())
+    }
+
+    /// Confere os códigos do arquivo aberto contra `referencia`.
+    pub fn conferir(
+        &self,
+        referencia: &dyn sa_sources::tabwin_conferir::Referencia,
+    ) -> Result<Vec<sa_sources::tabwin_conferir::ConferenciaCampo>, String> {
+        let g = self.atual.lock().unwrap_or_else(|e| e.into_inner());
+        g.as_ref()
+            .map(|a| a.conferir(referencia))
             .ok_or_else(|| "Nenhum arquivo aberto. Escolha um arquivo .dbf ou .dbc.".to_string())
     }
 

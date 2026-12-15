@@ -1,5 +1,6 @@
 import { chamar } from "./tauri";
 import type {
+  ConferenciaVer,
   AtualizacaoDoPrograma, Busca, BuscaPaginada, FiltrosDaBusca, ItemMarcado, Marcado, Planilha, Ficha, Historico, ItemProcedimento, NoDeArvore, NoDeCid, Estabelecimento, Fonte, InfoPrograma, Ofertas, Quando, PedidoDownload, PedidoProducao, PlanoProducao,
   Situacao, SituacaoCnesCompleta, SituacaoProducao, Painel, Impacto, Mudancas,
   ResumoVer, PaginaVer,
@@ -112,6 +113,8 @@ export const verEscolher = (definicao: boolean) => chamar<string | null>("ver_es
 export const verAbrir = (caminho: string, definicao?: string) =>
   chamar<ResumoVer>("ver_abrir", { caminho, definicao: definicao ?? null });
 export const verPagina = (deslocamento: number) => chamar<PaginaVer>("ver_pagina", { deslocamento });
+export const verConferir = (competencia?: string) =>
+  chamar<ConferenciaVer>("ver_conferir", { competencia: competencia ?? null });
 export const verFechar = () => chamar<void>("ver_fechar");
 
 /** Janela para escolher o arquivo BPA/APAC; `null` se a pessoa desistir. */

@@ -29,6 +29,34 @@ struct TraducaoDoCampo {
     mapa: BTreeMap<String, u32>,
     descricoes: BTreeMap<u32, String>,
     faixas: Vec<(f64, u32)>,
+    /// Tradução por outro DBF: valor do campo (sem espaços nas pontas) → descrição.
+    por_dbf: Option<BTreeMap<String, String>>,
+}
+
+/// Lê um DBF relacionado do DEF: chave = campo de mesmo nome que `campo` (ou o 1º campo, como
+/// diz o manual do TabWin, pág. 87) e descrição = `campo_descricao`. `None` se o arquivo não
+/// abre ou não tem o campo de descrição.
+fn mapa_do_dbf(
+    bytes: &[u8],
+    campo: &str,
+    campo_descricao: &str,
+) -> Result<BTreeMap<String, String>, String> {
+    let aberto = Dbf::abrir(bytes).map_err(|e| e.to_string())?;
+    let cab = &aberto.cabecalho;
+    let desc = cab
+        .indice(campo_descricao.trim())
+        .ok_or_else(|| format!("não tem o campo de descrição {}", campo_descricao.trim()))?;
+    let chave = cab.indice(campo).unwrap_or(0);
+    let mut m = BTreeMap::new();
+    for r in aberto.registros() {
+        let k = r.texto(chave).trim().to_string();
+        if !k.is_empty() {
+            // Primeira ocorrência vence, como nos códigos longos do CNV.
+            m.entry(k)
+                .or_insert_with(|| r.texto(desc).trim().to_string());
+        }
+    }
+    Ok(m)
 }
 
 /// Tradutor montado a partir de um DEF e das tabelas CNV que ele cita.
@@ -42,7 +70,19 @@ pub struct Tradutor {
 impl Tradutor {
     /// `ler_cnv(arquivo)` devolve o texto já decodificado do CNV citado pelo DEF, se existir.
     pub fn de_def(def: &Def, ler_cnv: impl Fn(&str) -> Option<String>) -> Self {
+        Self::de_def_com_dbf(def, ler_cnv, |_| None)
+    }
+
+    /// Como `de_def`, e também traduz pelos DBF que o DEF relaciona (`ler_dbf(arquivo)` devolve
+    /// os bytes do DBF citado, se existir).
+    pub fn de_def_com_dbf(
+        def: &Def,
+        ler_cnv: impl Fn(&str) -> Option<String>,
+        ler_dbf: impl Fn(&str) -> Option<Vec<u8>>,
+    ) -> Self {
         let mut t = Tradutor::default();
+        let mut cache_dbf: BTreeMap<String, Result<BTreeMap<String, String>, String>> =
+            BTreeMap::new();
         let mut cache: BTreeMap<String, Option<Cnv>> = BTreeMap::new();
         for v in def.variaveis() {
             let campo = v.campo.trim().to_ascii_uppercase();
@@ -51,11 +91,48 @@ impl Tradutor {
                     posicao_inicial,
                     arquivo,
                 } => (*posicao_inicial as usize, arquivo.clone()),
-                Traducao::Dbf { arquivo, .. } => {
-                    t.aviso_unico(format!(
-                        "Campo {campo} ({}): a tradução por outro DBF ({arquivo}) ainda não é aplicada.",
-                        v.descricao
-                    ));
+                Traducao::Dbf {
+                    campo_descricao,
+                    arquivo,
+                } => {
+                    if t.por_campo.contains_key(&campo) {
+                        t.aviso_unico(format!(
+                            "Campo {campo} tem mais de uma tabela no DEF; usada a primeira."
+                        ));
+                        continue;
+                    }
+                    let chave =
+                        format!("{}|{campo}|{campo_descricao}", arquivo.to_ascii_uppercase());
+                    let lido = cache_dbf.entry(chave).or_insert_with(|| {
+                        let bytes = ler_dbf(arquivo)
+                            .ok_or_else(|| "não foi encontrado ao lado do DEF".to_string())?;
+                        mapa_do_dbf(&bytes, &campo, campo_descricao)
+                    });
+                    match lido {
+                        Ok(mapa) => {
+                            t.por_campo.insert(
+                                campo,
+                                TraducaoDoCampo {
+                                    variavel: v.descricao.clone(),
+                                    arquivo_cnv: arquivo.clone(),
+                                    posicao: 1,
+                                    tamanho: 0,
+                                    modo: ModoCnv::Literal,
+                                    mapa: BTreeMap::new(),
+                                    descricoes: BTreeMap::new(),
+                                    faixas: Vec::new(),
+                                    por_dbf: Some(mapa.clone()),
+                                },
+                            );
+                        }
+                        Err(motivo) => {
+                            let m = format!(
+                                "Campo {campo} ({}): o DBF {arquivo} {motivo}; sem tradução.",
+                                v.descricao
+                            );
+                            t.aviso_unico(m);
+                        }
+                    }
                     continue;
                 }
                 Traducao::CnvComCampo { arquivo, .. } => {
@@ -100,6 +177,7 @@ impl Tradutor {
                     mapa: cnv.mapa_codigos(),
                     descricoes: cnv.descricoes(),
                     faixas: cnv.faixas(),
+                    por_dbf: None,
                 },
             );
         }
@@ -115,6 +193,9 @@ impl Tradutor {
     /// Descrição da categoria do `valor` (texto cru do campo, sem cortar espaços), se houver.
     fn traduzir(&self, campo: &str, valor: &str) -> Option<&str> {
         let t = self.por_campo.get(&campo.to_ascii_uppercase())?;
+        if let Some(m) = &t.por_dbf {
+            return m.get(valor.trim()).map(String::as_str);
+        }
         let cat = if t.modo == ModoCnv::Faixas {
             let n: f64 = valor.trim().parse().ok()?;
             t.faixas.iter().find(|(lim, _)| n <= *lim)?.1
@@ -169,8 +250,8 @@ pub struct Pagina {
 
 /// Arquivo aberto, com cobertura calculada.
 pub struct ArquivoVer {
-    dbf: Vec<u8>,
-    cabecalho: Cabecalho,
+    pub(crate) dbf: Vec<u8>,
+    pub(crate) cabecalho: Cabecalho,
     tradutor: Tradutor,
     pub formato: Formato,
     /// Registros não excluídos.
@@ -429,6 +510,43 @@ mod testes {
             a.pagina(0, 5).linhas[0][0].traducao.as_deref(),
             Some("Masculino")
         );
+    }
+
+    #[test]
+    fn traduz_por_outro_dbf_do_def() {
+        let dados = montar(
+            &[("PROC", 'C', 4), ("X", 'C', 1)],
+            &[&["0001", "a"], &["0009", "b"], &["", "c"]],
+            0x0D,
+        );
+        // Tabela relacionada: chave de mesmo nome (PROC) e descrição NOME; 2ª tabela sem o campo.
+        let tab = montar(
+            &[("COD", 'C', 4), ("PROC", 'C', 4), ("NOME", 'C', 10)],
+            &[&["zz", "0001", "Consulta"]],
+            0x0D,
+        );
+        let d = crate::tabwin_def::ler(
+            "; t
+LProc, PROC, NOME, TAB.DBF
+LOutro, X, NAO, TAB.DBF
+LAus, Y, NOME, FALTA.DBF
+",
+        )
+        .unwrap();
+        let t = Tradutor::de_def_com_dbf(
+            &d,
+            |_| None,
+            |n| n.eq_ignore_ascii_case("TAB.DBF").then(|| tab.clone()),
+        );
+        assert_eq!(t.avisos.len(), 2, "{:?}", t.avisos);
+        let a = ArquivoVer::abrir(dados, Formato::Dbf, t).unwrap();
+        assert_eq!(
+            a.pagina(0, 3).linhas[0][0].traducao.as_deref(),
+            Some("Consulta")
+        );
+        let c = a.cobertura.iter().find(|c| c.campo == "PROC").unwrap();
+        assert_eq!((c.traduzidos, c.sem_traducao, c.vazios), (1, 1, 1));
+        assert_eq!(c.exemplos_sem_traducao, vec![("0009".to_string(), 1)]);
     }
 
     #[test]

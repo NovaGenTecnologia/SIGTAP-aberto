@@ -61,3 +61,20 @@ test("erro ao abrir mostra a orientação do programa", async () => {
   await u.click(screen.getByRole("button", { name: "Escolher arquivo de dados" }));
   expect(await screen.findByText("Escolha um arquivo .dbf ou .dbc.")).toBeInTheDocument();
 });
+
+test("confere os códigos e diz o que não pôde conferir", async () => {
+  const u = userEvent.setup();
+  m.verEscolher.mockResolvedValue("D:/SPMS2607.dbc");
+  m.verAbrir.mockResolvedValue({ ...resumo, definicao: null });
+  m.verConferir.mockResolvedValue({
+    competencia: "202607", origem_competencia: "do arquivo", sigtap_carregado: true, ufs_cnes: [],
+    campos: [{ campo: "SP_PROCREA", dominio: "procedimento", conferidos: 100, existentes: 97, inexistentes: 3, vazios: 0, exemplos_inexistentes: [["0000000000", 3]] }],
+  });
+  tela();
+  await u.click(screen.getByRole("button", { name: "Escolher arquivo de dados" }));
+  await u.click(await screen.findByRole("button", { name: "Conferir códigos com SIGTAP e CNES" }));
+  expect(await screen.findByText(/97 encontrados, 3 não encontrados, 0 vazios/)).toBeInTheDocument();
+  expect(screen.getByText(/não encontrados: 0000000000 \(3\)/)).toBeInTheDocument();
+  expect(screen.getByText(/vigentes no SIGTAP 202607 \(lida do próprio arquivo\)/)).toBeInTheDocument();
+  expect(screen.getByText(/nenhum CNES está carregado/)).toBeInTheDocument();
+});

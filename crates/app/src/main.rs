@@ -1228,6 +1228,69 @@ async fn ver_pagina(
         .map_err(|e| e.to_string())?
 }
 
+/// Confere os códigos de procedimento e de estabelecimento do arquivo aberto contra o SIGTAP da
+/// competência (a do arquivo, se ele a traz; senão a pedida; senão a mais recente) e o CNES
+/// carregado. Só contagens e códigos de tabela; nada de paciente.
+#[tauri::command]
+async fn ver_conferir(
+    s: Estado<'_>,
+    v: tauri::State<'_, Arc<ver::Ver>>,
+    competencia: Option<String>,
+) -> Result<serde_json::Value, String> {
+    use sa_query::ver_referencia::ReferenciaVer;
+    let s = s.inner().clone();
+    let v = v.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let do_arquivo = v.competencia_do_arquivo();
+        let (texto, origem) = match (competencia.filter(|c| !c.is_empty()), do_arquivo) {
+            (Some(c), _) => (Some(c), "escolhida"),
+            (None, Some(c)) => (Some(c), "do arquivo"),
+            (None, None) => (None, "mais recente"),
+        };
+        let bancos: Vec<(String, PathBuf)> = sa_download::cnes::UFS
+            .iter()
+            .map(|u| {
+                (
+                    u.to_string(),
+                    unidade::banco_cnes(&unidade::local(&s.pastas), u),
+                )
+            })
+            .filter(|(_, p)| p.exists())
+            .collect();
+        // O SIGTAP pode não estar carregado: a conferência segue só com o CNES.
+        let (comp_usada, campos, ufs, tem_sigtap) = match s.com_consulta(|q| {
+            let comp = match texto.as_deref() {
+                Some(t) => Competencia::de_texto(t).ok(),
+                None => q.mais_recente().ok(),
+            };
+            let r =
+                ReferenciaVer::nova(Some(q), comp, bancos.clone()).map_err(|e| e.to_string())?;
+            let campos = v.conferir(&r)?;
+            Ok((
+                comp.map(|c| c.to_string()),
+                campos,
+                r.ufs_cnes(),
+                r.tem_sigtap(),
+            ))
+        }) {
+            Ok(x) => x,
+            Err(_) => {
+                let r = ReferenciaVer::nova(None, None, bancos).map_err(|e| e.to_string())?;
+                (None, v.conferir(&r)?, r.ufs_cnes(), false)
+            }
+        };
+        Ok(serde_json::json!({
+            "competencia": comp_usada,
+            "origem_competencia": origem,
+            "sigtap_carregado": tem_sigtap,
+            "ufs_cnes": ufs,
+            "campos": campos,
+        }))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Libera da memória o arquivo aberto.
 #[tauri::command]
 async fn ver_fechar(v: tauri::State<'_, Arc<ver::Ver>>) -> Result<(), String> {
@@ -1520,6 +1583,7 @@ fn main() {
             ver_escolher,
             ver_abrir,
             ver_pagina,
+            ver_conferir,
             ver_fechar
         ])
         .on_window_event(|janela, evento| {
