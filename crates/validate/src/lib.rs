@@ -14,6 +14,7 @@ pub mod conferir;
 pub mod manifesto;
 pub mod regras;
 pub mod relatorio;
+pub mod verificadores;
 
 pub use conferir::conferir;
 pub use manifesto::{Leiaute, ManifestoInvalido};

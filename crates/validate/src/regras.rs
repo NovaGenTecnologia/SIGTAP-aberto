@@ -217,6 +217,20 @@ pub const CATALOGO: &[Regra] = &[
         "PDF do leiaute: observação final do BPA",
     ),
     r(
+        "DVR-001",
+        Adv,
+        "CPF com dígito verificador inválido",
+        "Confira o CPF no cadastro do paciente; o programa recalcula os dois dígitos finais (módulo 11) e eles não batem.",
+        "Algoritmo do CPF (Receita Federal)",
+    ),
+    r(
+        "DVR-002",
+        Adv,
+        "CNS com dígito verificador inválido",
+        "Confira o Cartão Nacional de Saúde no cadastro; o número não passa na conferência do DATASUS (definitivo 1/2 por PIS, provisório 7/8/9 por soma módulo 11).",
+        "Algoritmo do CNS (DATASUS)",
+    ),
+    r(
         "APA-001",
         Erro,
         "Linha de APAC sem o corpo (tipo 14) com o mesmo número",
