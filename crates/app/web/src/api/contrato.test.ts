@@ -13,6 +13,7 @@ const casos: [string, () => Promise<unknown>, string, Record<string, unknown>?][
   ["ver arquivo: escolher dados", () => c.verEscolher(false), "ver_escolher", { definicao: false }],
   ["ver arquivo: abrir com DEF", () => c.verAbrir("D:/x.dbc", "D:/x.def"), "ver_abrir", { caminho: "D:/x.dbc", definicao: "D:/x.def" }],
   ["ver arquivo: abrir sem DEF", () => c.verAbrir("D:/x.dbf"), "ver_abrir", { caminho: "D:/x.dbf", definicao: null }],
+  ["ver arquivo: conferir", () => c.verConferir(), "ver_conferir", { competencia: null }],
   ["ver arquivo: página", () => c.verPagina(100), "ver_pagina", { deslocamento: 100 }],
 
   ["ofertas sem forçar", () => c.ofertas(), "ofertas", { deNovo: false }],

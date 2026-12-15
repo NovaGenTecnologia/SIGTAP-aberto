@@ -25,6 +25,7 @@ mod pagina;
 pub mod preparo;
 pub mod producao;
 mod util;
+pub mod ver_referencia;
 
 use sa_core::Competencia;
 use sa_packs::sigtap::{BancoSigtap, ErroBanco};
