@@ -61,3 +61,14 @@ Tela "Conferir arquivo → Ver arquivo DBF/DBC" (`crates/app/web/src/telas/ver`,
 - Cobertura por campo (traduzidos / sem tradução / vazios, com até 5 códigos sem tradução e contagem) sobre o arquivo inteiro; a tela marca a tradução como "não confirmada" até haver comparação com uma tabulação do TabWin real.
 - Limite: arquivo descomprimido até 1 GiB, guardado em memória; páginas de 100 registros.
 - Provado: 5 testes unitários (tradução, posição, DBC sintético, avisos, busca de arquivo) e testes da tela. **Não provado ainda**: arquivo DBC/DEF real no Windows (fica para a rodada de prova), conferência contra SIGTAP/CNES (próximo PR).
+
+### Prova do "Ver arquivo" com arquivos reais (Windows, 15/12/2026)
+5 pares DBC+DEF reais (SIH RD e SP, SIA PA, CNES ST e LT), commit 31ef059, `crates/sources/tests/tabwin_ver_real.rs` (`SA_VER_DADOS`, `SA_VER_DEF`): todos abriram; 233.305 registros (SP) e 1.217.200 (PA) incluídos. Tradução 100% nos campos de município, UF, datas, natureza jurídica, caráter, complexidade, etc.
+Limitações achadas (nada presumido; cada uma vem de valores de campos de código, nunca de paciente):
+- **Faixa alfanumérica (CID `A00-B99`)**: o leitor só expandia faixas numéricas. Corrigido no PR seguinte (`faixa_alfa`), com teste; efeito nos campos DIAG_*, CID_ASSO, CID_MORTE, SP_CIDPRI/SP_CIDSEC a confirmar na próxima rodada no Windows.
+- **Ano × ANOMES.CNV (RD ANO_CMPT, SP SP_AA)**: o dado tem 4 dígitos e a tabela usa AAAAMM; fica sem tradução (o TabWin combina ou usa outra tabela: não confirmado).
+- **PA_CODOCO**: dado de 1 caractere, chaves de 2 (`1K`, `1R`…); causa não confirmada (largura/posição).
+- **ST AP01CV01…AP07CV03**: dado de 1 caractere; ATPRES0x.cnv usam chaves de 4 dígitos; provável combinação dos 4 campos pelo DEF; hipótese não verificada.
+- **CNES em RD/SP**: HOSFEDRJ.cnv cobre só hospitais federais do RJ; sem tradução é o esperado.
+- **Tradução por outro DBF** (TB_SIGTAW, TB_GRUPO, TCNESxx etc.): ainda não aplicada (aviso por campo); é o que falta para PA_PROC_ID e SP_PROCREA, e o ponto de ligação com a conferência contra SIGTAP/CNES.
+Ainda **não comparado** com uma tabulação do TabWin.

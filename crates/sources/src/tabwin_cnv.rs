@@ -197,6 +197,39 @@ fn poe(m: &mut BTreeMap<String, u32>, k: String, cat: u32, primeira_vence: bool)
     }
 }
 
+/// Faixa de código com 1ª posição alfabética e o resto numérico (CID: `A00-B99`), expandida letra
+/// a letra: na letra inicial vale do número inicial até o máximo; nas do meio, tudo; na final, do
+/// zero ao número final. Só para o mesmo tamanho (até 4 caracteres, regra do defcnv.htm).
+fn faixa_alfa(a: &str, b: &str) -> Option<Vec<String>> {
+    let (ca, cb) = (a.chars().next()?, b.chars().next()?);
+    let (ra, rb) = (&a[ca.len_utf8()..], &b[cb.len_utf8()..]);
+    let digitos = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit());
+    if !(ca.is_ascii_alphabetic() && cb.is_ascii_alphabetic())
+        || a.len() != b.len()
+        || a.len() > 4
+        || !digitos(ra)
+        || !digitos(rb)
+    {
+        return None;
+    }
+    let (ca, cb) = (ca.to_ascii_uppercase(), cb.to_ascii_uppercase());
+    if cb < ca {
+        return None;
+    }
+    let n = ra.len();
+    let max = 10u32.pow(n as u32) - 1;
+    let (na, nb) = (ra.parse::<u32>().ok()?, rb.parse::<u32>().ok()?);
+    let mut out = Vec::new();
+    for letra in ca..=cb {
+        let de = if letra == ca { na } else { 0 };
+        let ate = if letra == cb { nb } else { max };
+        for v in de..=ate {
+            out.push(format!("{letra}{v:0n$}"));
+        }
+    }
+    Some(out)
+}
+
 impl Cnv {
     /// Descrição de cada categoria (a primeira linha que a descreve).
     pub fn descricoes(&self) -> BTreeMap<u32, String> {
@@ -239,6 +272,11 @@ impl Cnv {
                             poe(&mut m, format!("{v:0t$}"), l.categoria, primeira_vence);
                         }
                     }
+                    Some((a, b)) if faixa_alfa(a, b).is_some() => {
+                        for k in faixa_alfa(a, b).unwrap_or_default() {
+                            poe(&mut m, k, l.categoria, primeira_vence);
+                        }
+                    }
                     _ => poe(&mut m, item.to_string(), l.categoria, primeira_vence),
                 }
             }
@@ -275,6 +313,22 @@ impl Cnv {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn faixa_alfanumerica_de_cid_expande_por_letra() {
+        let t = format!(
+            "2 3\n{:>3}{:>4}  {:<50} A00-B99\n{:>3}{:>4}  {:<50} C00-C97,D00\n",
+            "", 1, "Infecciosas", "", 2, "Neoplasias"
+        );
+        let m = ler(&t).unwrap().mapa_codigos();
+        assert_eq!(m["A00"], 1);
+        assert_eq!(m["A99"], 1);
+        assert_eq!(m["B50"], 1);
+        assert_eq!(m["B99"], 1);
+        assert_eq!(m["C97"], 2);
+        assert_eq!(m["D00"], 2);
+        assert!(!m.contains_key("C98") && !m.contains_key("A100"));
+    }
 
     /// Monta uma linha no leiaute oficial (subtotal 1–3, seq 4–7, descrição 10–59, códigos 61+).
     fn l(sub: &str, seq: u32, desc: &str, cods: &str) -> String {
