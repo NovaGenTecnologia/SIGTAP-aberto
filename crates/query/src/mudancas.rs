@@ -8,6 +8,7 @@ use rusqlite::types::Value;
 use sa_core::Competencia;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::{Duration, Instant};
 
 /// Limite padrão de itens detalhados por tabela.
 pub const LIMITE_ITENS: usize = 300;
@@ -211,6 +212,19 @@ impl Consulta {
         ignorar: Option<&str>,
     ) -> Result<Linha, ErroConsulta> {
         let cols: Vec<ColunaLeiaute> = util::colunas(self.conn(), seq, tabela)?;
+        self.linha_com_colunas(seq, presentes, tabela, &cols, c, ignorar)
+    }
+
+    /// Como [`Self::linha_em`], com o leiaute já lido (evita uma consulta por linha).
+    pub(crate) fn linha_com_colunas(
+        &self,
+        seq: i64,
+        presentes: &BTreeSet<String>,
+        tabela: &str,
+        cols: &[ColunaLeiaute],
+        c: &Conteudo,
+        ignorar: Option<&str>,
+    ) -> Result<Linha, ErroConsulta> {
         let bruta: LinhaBruta = (
             c.qtd,
             cols.iter()
@@ -223,7 +237,7 @@ impl Consulta {
                 })
                 .collect(),
         );
-        self.montar_linha(seq, presentes, tabela, &cols, &bruta, ignorar)
+        self.montar_linha(seq, presentes, tabela, cols, &bruta, ignorar)
     }
 
     /// Conteúdos vigentes em `seq` (usado só quando a tabela existe em um lado da comparação).
@@ -346,11 +360,14 @@ impl Consulta {
             )));
         }
         let chaves = sa_sources::sigtap::chaves_naturais();
+        let perfil = std::env::var_os("SA_PERFIL").is_some();
+        let (mut t_vig, mut t_par, mut t_lin) = (Duration::ZERO, Duration::ZERO, Duration::ZERO);
         let mut tabelas = Vec::new();
         for t in pa.union(&pb) {
             if so.is_some_and(|x| x != t) {
                 continue;
             }
+            let t0 = Instant::now();
             let (saiu, entrou) = match (pa.contains(t), pb.contains(t)) {
                 (true, true) => self.diferenca_vigencia(t, sa, sb)?,
                 (true, false) => (self.ids_em(t, sa)?, Vec::new()),
@@ -360,6 +377,8 @@ impl Consulta {
             if saiu.is_empty() && entrou.is_empty() && pa.contains(t) == pb.contains(t) {
                 continue;
             }
+            t_vig += t0.elapsed();
+            let t0 = Instant::now();
             let chave = chaves.get(t).cloned().unwrap_or_default();
             let ex = self.chaves_dos_ids(t, &chave, &saiu)?;
             let inc = self.chaves_dos_ids(t, &chave, &entrou)?;
@@ -376,12 +395,24 @@ impl Consulta {
                     _ => ni += 1,
                 }
             }
+            t_par += t0.elapsed();
+            let t0 = Instant::now();
             let pagina: Vec<_> = pares.iter().skip(desde).take(limite).collect();
             let ids_pagina: Vec<i64> = pagina
                 .iter()
                 .flat_map(|(_, x, y)| x.iter().chain(y.iter()).copied())
                 .collect();
             let cont = self.conteudos(t, &ids_pagina)?;
+            let cols_a = if pagina.is_empty() {
+                Vec::new()
+            } else {
+                util::colunas(self.conn(), sa, t)?
+            };
+            let cols_b = if pagina.is_empty() {
+                Vec::new()
+            } else {
+                util::colunas(self.conn(), sb, t)?
+            };
             let mut itens = Vec::new();
             for (k, x, y) in pagina {
                 let (x, y) = (x.and_then(|i| cont.get(&i)), y.and_then(|i| cont.get(&i)));
@@ -397,11 +428,16 @@ impl Consulta {
                 itens.push(ItemMudanca {
                     tipo,
                     chave: chave.iter().cloned().zip(k.iter().cloned()).collect(),
-                    antes: x.map(|c| self.linha_em(sa, &pa, t, c, None)).transpose()?,
-                    depois: y.map(|c| self.linha_em(sb, &pb, t, c, None)).transpose()?,
+                    antes: x
+                        .map(|c| self.linha_com_colunas(sa, &pa, t, &cols_a, c, None))
+                        .transpose()?,
+                    depois: y
+                        .map(|c| self.linha_com_colunas(sb, &pb, t, &cols_b, c, None))
+                        .transpose()?,
                     campos_alterados,
                 });
             }
+            t_lin += t0.elapsed();
             tabelas.push(MudancaTabela {
                 tabela: t.clone(),
                 presente_antes: pa.contains(t),
@@ -413,6 +449,15 @@ impl Consulta {
                 itens_omitidos: pares.len().saturating_sub(desde + itens.len()),
                 itens,
             });
+        }
+        if perfil {
+            eprintln!(
+                "PERFIL mudou: {} tabelas; vigência {:.1} ms; chaves+pareamento {:.1} ms; conteúdo+linhas {:.1} ms",
+                tabelas.len(),
+                t_vig.as_secs_f64() * 1000.0,
+                t_par.as_secs_f64() * 1000.0,
+                t_lin.as_secs_f64() * 1000.0
+            );
         }
         Ok(Mudancas {
             de: de.to_string(),

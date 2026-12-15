@@ -415,7 +415,14 @@ fn cmd_consulta(cmd: &str, o: &Opcoes) -> Result<(), String> {
             o.banco.display()
         ));
     }
+    let t_abrir = std::time::Instant::now();
     let q = sa_query::Consulta::abrir(&o.banco).map_err(|e| e.to_string())?;
+    if std::env::var_os("SA_PERFIL").is_some() {
+        eprintln!(
+            "PERFIL abrir banco: {:.1} ms",
+            t_abrir.elapsed().as_secs_f64() * 1000.0
+        );
+    }
     let comp = match o.competencia {
         Some(c) => c,
         None => q.mais_recente().map_err(|e| e.to_string())?,
@@ -530,6 +537,13 @@ fn cmd_consulta(cmd: &str, o: &Opcoes) -> Result<(), String> {
         }
     }
     .map_err(|e| format!("falha ao gerar JSON ({e})"))?;
+    if std::env::var_os("SA_PERFIL").is_some() {
+        eprintln!(
+            "PERFIL {cmd} total desde abrir: {:.1} ms; saída {} bytes",
+            t_abrir.elapsed().as_secs_f64() * 1000.0,
+            json.len()
+        );
+    }
     println!("{json}");
     Ok(())
 }
