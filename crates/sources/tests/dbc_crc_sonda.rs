@@ -14,7 +14,11 @@ fn crc32(dados: &[u8]) -> u32 {
     for (i, t) in tabela.iter_mut().enumerate() {
         let mut c = i as u32;
         for _ in 0..8 {
-            c = if c & 1 != 0 { 0xEDB8_8320 ^ (c >> 1) } else { c >> 1 };
+            c = if c & 1 != 0 {
+                0xEDB8_8320 ^ (c >> 1)
+            } else {
+                c >> 1
+            };
         }
         *t = c;
     }
@@ -40,9 +44,13 @@ fn sonda_crc_dbc() {
             continue;
         }
         let bruto = std::fs::read(&p).unwrap();
-        let Ok(cab) = Cabecalho::ler(&bruto) else { continue };
+        let Ok(cab) = Cabecalho::ler(&bruto) else {
+            continue;
+        };
         let n = cab.tamanho_cabecalho;
-        let Ok(dbf) = dbc::para_dbf(&bruto, dbc::LIMITE_PADRAO) else { continue };
+        let Ok(dbf) = dbc::para_dbf(&bruto, dbc::LIMITE_PADRAO) else {
+            continue;
+        };
         total += 1;
         let gravado: [u8; 4] = bruto[n..n + 4].try_into().unwrap();
         if gravado == [0; 4] {
@@ -70,7 +78,9 @@ fn sonda_crc_dbc() {
         ];
         for (nome, v) in candidatas {
             if v == le {
-                *acertos.entry(format!("{nome} (little endian)")).or_default() += 1;
+                *acertos
+                    .entry(format!("{nome} (little endian)"))
+                    .or_default() += 1;
             }
             if v == be {
                 *acertos.entry(format!("{nome} (big endian)")).or_default() += 1;

@@ -23,6 +23,7 @@ pub struct ResumoVer {
     pub total: usize,
     pub colunas: Vec<ColunaVer>,
     pub cobertura: Vec<Cobertura>,
+    pub crc: Option<sa_sources::dbc::ConfCrc>,
     pub avisos: Vec<String>,
     pub definicao: Option<String>,
     pub primeira: Pagina,
@@ -96,6 +97,7 @@ impl Ver {
             total: arq.total,
             colunas: arq.colunas(),
             cobertura: arq.cobertura.clone(),
+            crc: arq.crc,
             avisos: arq.avisos().to_vec(),
             definicao: def.and_then(|d| {
                 Path::new(d)

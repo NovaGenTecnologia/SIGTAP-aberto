@@ -61,6 +61,7 @@ export function VerArquivo() {
             <strong>{resumo.nome}</strong> · {resumo.formato.toUpperCase()} · {num(total)} registros · {resumo.colunas.length} campos
             {resumo.definicao ? ` · definição ${resumo.definicao}` : " · sem definição (códigos sem tradução)"}
           </p>
+          {resumo.crc && <IntegridadeCrc crc={resumo.crc} />}
           {resumo.definicao && <SeloDeConfianca estado="nao-confirmada" />}
           {resumo.definicao && <p className="ver__nota">A tradução segue o manual do TabWin, mas ainda não foi comparada com uma tabulação do TabWin. Campos traduzidos têm ✓ no título.</p>}
           {resumo.avisos.length > 0 && (
@@ -109,4 +110,20 @@ function ConferenciaDosCodigos({ conf }: { conf: ConferenciaVer }) {
       )}
     </section>
   );
+}
+
+const hex = (n: number) => n.toString(16).toUpperCase().padStart(8, "0");
+
+function IntegridadeCrc({ crc }: { crc: NonNullable<ResumoVer["crc"]> }) {
+  if (crc.estado === "confere") {
+    return <p className="ver__crc" role="status">Integridade: o CRC-32 gravado no DBC confere com o conteúdo. O arquivo veio completo.</p>;
+  }
+  if (crc.estado === "diverge") {
+    return (
+      <p className="ver__crc ver__crc--erro" role="alert">
+        Integridade: o CRC-32 gravado ({hex(crc.gravado)}) difere do calculado ({hex(crc.calculado)}). O arquivo pode estar corrompido ou incompleto: baixe-o de novo do DATASUS antes de usar.
+      </p>
+    );
+  }
+  return <p className="ver__crc" role="status">Integridade: o DBC não traz CRC gravado (4 bytes zerados), então não há como conferir. Isso é esperado em arquivos que não foram gerados pelo compactador do DATASUS.</p>;
 }
