@@ -12,6 +12,7 @@ pub mod latin1;
 pub mod producao;
 pub mod sigtap;
 pub mod tabwin_cnv;
+pub mod tabwin_def;
 pub mod territorio;
 pub mod xlsx;
 pub mod zip_parcial;

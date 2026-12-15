@@ -7,7 +7,7 @@ Termos de uso do TabWin e dos DEF/CNV: a página oficial de download não traz l
 ## Fontes lidas
 - `http://siab.datasus.gov.br/DATASUS/tabwin/defcnv.htm` (Tabelas de Conversão de Códigos): **lida inteira**, base da seção .CNV abaixo.
 - `http://siab.datasus.gov.br/DATASUS/tabwin/DocTabWin.htm` (Novidades 3.0 a 3.6): lida; trata de R, SQL, importação e mapas, **não** descreve o .DEF.
-- Manual do TabWin (PDF, 139 págs.), cópia em saude.pr.gov.br: só o texto até ~pág. 77 foi extraível; **as seções do .DEF (págs. 86–103), DBC/CRC (104–116) e "Algumas definições" (136) NÃO foram lidas**.
+- Manual do TabWin (`ManualTabWin.pdf`, 139 págs.): págs. 86–116 e 136 lidas (texto extraído com pdftotext).
 - Do manual (págs. 17–27): o TabWin trabalha com dados DBF/DBC, definição DEF, conversão CNV e mapa MAP (opcional); abre/grava TAB, PRN, CSV, DBF, XLS, HTM, SPR, SQL.
 
 ## Formato .CNV (confirmado na fonte oficial)
@@ -21,11 +21,36 @@ Arquivo texto. `;` inicia comentário até o fim da linha.
 
 Pendente de confirmar com arquivo real: acentuação/codificação dos CNV oficiais (CP850 x Windows-1252) e o caso `F` com a palavra "Faixas" na 1ª linha. Os leitores de CNV da Q05 (fase 4.5) já existem; reaproveitar e conferir contra esta especificação.
 
-## Formato .DEF (NÃO confirmado)
-Estrutura de registros (tipos S, L, C, D, T, X e CAMPO1..n, citados pelo defcnv.htm) **ainda não lida em fonte oficial**. Próximo passo: ler págs. 86–103 do manual (ou a página de ajuda do DEF) pelo navegador embutido ou a partir de PDF salvo pelo cliente em `leiautes\`.
+## Formato .DEF (confirmado no manual oficial, págs. 86–89)
+Fonte: `ManualTabWin.pdf` (Docs-TABWIN.zip, ftp.datasus.gov.br/dissemin/publicos/TABWIN/Doc/, 1.496.586 bytes, de 27/08/2020), baixado em 15/12/2026 para `leiautes\tabwin\` (fora do git).
+Arquivo texto ASCII. A 1ª linha é a descrição e começa com `;`. As demais linhas efetivas começam com **uma letra na posição 1** (a função) e trazem campos **separados por vírgula**; linha com branco na posição 1 ou letra sem função definida é comentário.
+- `A`: padrão dos arquivos de dados (drive/pasta + máscara, ex.: `Ac:\tabwin\RD*.DBF`; sem extensão = `.DBF`).
+- `S` seleção, `L` linha, `C` coluna, `Q` quadro (só TABDOS), `D` dupla (linha+quadro; no TabWin vale só para linhas), `T` tripla (linha+coluna+quadro; no TabWin linhas e colunas): `Funcao Descrição(≤18), CampoDBF, PosiçãoInicial, Arquivo.CNV`. Variante: se o último campo termina em `.DBF`, o 3º campo é o campo de descrição nesse DBF e o 2º é a chave (se o DBF relacionado não tiver campo de mesmo nome, indexa pelo 1º campo).
+- `I` incremento: `I Descrição, CampoDBF` (soma de variável não categórica; valores decimais tratados como inteiros, em centavos).
+- `G` dados grupados: `G<campo>`; o campo traz a quantidade de ocorrências de cada registro; no máximo uma vez.
+- `R` relatório de saída (só TABDOS).
+Divergência entre fontes oficiais: o manual diz que a descrição de **coluna** no CNV tem até 10 posições; o defcnv.htm diz até 50. O leitor aceita as duas (não trunca).
+Códigos longos (> 4 caracteres) no CNV: só vírgulas, sem faixas, e **vale a primeira referência**; códigos curtos: última ocorrência vence (manual págs. 90–91). Implementado.
 
-## DBC (CRC)
-O manual (págs. 106–108) tem "Expandir DBC" e "Testar CRC"; texto não lido. O leitor DBC existente já lê o CRC; conferir contra essas páginas.
+## Variações medidas nos arquivos reais (TAB_CNES/TAB_SIA/TAB_SIH, 15/12/2026)
+Primeira prova com 1.991 CNV e 32 DEF reais falhou em 388 arquivos; os leitores passaram a tolerar o que segue (cada item foi visto em arquivo real; o manual não os descreve, salvo o N, que está no `HISTORIA.TXT` do TabWin 3.7a):
+- **CNV, `0x1A`** (Ctrl-Z do DOS) no fim: encerra o arquivo.
+- **CNV formato `N`** (primeira linha `N <categorias> <código> [L]`): subtotal e sequencial nas colunas 1–11, descrição nas 12–111, códigos da 112 em diante; lista pode terminar em vírgula e ter códigos curinga (`-zzzz`).
+- **CNV com cabeçalho antigo e rótulo** no 3º campo (ex.: `64  6 ... 35X091`): 3º campo que não é L/F é ignorado.
+- **CNV com linha só de códigos** (começa com TAB ou espaços, sem sequencial): continuação da categoria anterior.
+- **DEF com linha de título de seção** (`L* RAZAO SOCIAL *, TITULO, comentário`): guardada como título, não variável.
+- **DEF com 3º campo nome de campo e arquivo .CNV** (RD2008, RJ2008): combinação não documentada, guardada à parte.
+- **DEF com erro de digitação** (campos a menos ou a mais, arquivo `…DBFRA`): a linha vira aviso e o resto do arquivo continua sendo lido.
+- Codificação dos arquivos: ISO-8859-1 com CRLF.
+
+### Resultado da prova com arquivos reais (commit e3d6f64, Windows, 15/12/2026)
+2.361 CNV e 31 DEF (TAB_CNES, TAB_SIA, TAB_SIH extraídos) lidos, **0 falhas**; teste `crates/sources/tests/tabwin_reais.rs` com `SA_TABWIN_DIR` (só nomes e contagens na saída). Pendências medidas:
+- **32 avisos em 8 DEF**: 27 linhas com mais de 4 campos (os 3 últimos repetidos, ex.: `…, CD_DESCR, DBF/S_CID.DBF, CD_DESCR, DBF/S_CID.DBF`), 4 linhas **sem a vírgula** entre descrição e campo (`SMicro IBGE Atendimento   AP_UFMUN , 1, CNV/BR_MICIBGE.CNV`; ignoradas, ou seja, variáveis perdidas: confirmar no TabWin real se ele as aceita) e 1 erro de digitação (`DBFRA`).
+- **CNV com categorias declaradas ≠ distintas** (7 arquivos únicos): BR/DF_micibgemun (+1), SUBGRUPOG (+7), SUBGRUPOC (−1), CBO2002 (−1), CID10GRUPO (−15, linhas de continuação), SAIDAPERMc (−2). O leitor não rejeita; a conferência deve tratar como advertência.
+- Não provado: a **semântica** (tradução de códigos) contra uma tabulação do TabWin; só a leitura estrutural.
+
+## DBC e CRC
+Manual (págs. 104–116, 136): DBC = DBF compactado pelo programa "CompDBF" do DATASUS; o CRC é criado na compactação e "Testar CRC" verifica a integridade (aumenta ~50% o tempo). **O manual não descreve o algoritmo nem a posição do CRC no arquivo**: a conferência de CRC continua dependendo do leitor DBC existente (já valida o CRC) e de teste com arquivo real.
 
 ## Implementação
-`crates/sources/src/tabwin_cnv.rs` lê o .CNV pelo leiaute acima (categorias, subtotais, faixas, modo L/F, última ocorrência vence, limite contra faixas absurdas). Testes: 7, com os exemplos do defcnv.htm montados em colunas fixas (sintéticos). **Não provado ainda contra os .CNV reais** (CNES/SIA/SIH do cliente): a conferência (colunas, codificação) fica para a rodada no Windows. O leitor antigo `cnes::ler_cnv` segue em uso na ingestão; unificar só depois dessa prova.
+`crates/sources/src/tabwin_def.rs` lê o .DEF (2 testes; exemplo do manual). `crates/sources/src/tabwin_cnv.rs` lê o .CNV pelo leiaute acima (categorias, subtotais, faixas, modo L/F, última ocorrência vence, limite contra faixas absurdas). Testes: 8, com os exemplos do defcnv.htm montados em colunas fixas (sintéticos). **Não provado ainda contra os .CNV reais** (CNES/SIA/SIH do cliente): a conferência (colunas, codificação) fica para a rodada no Windows. O leitor antigo `cnes::ler_cnv` segue em uso na ingestão; unificar só depois dessa prova.
