@@ -107,3 +107,10 @@
 /* Blocos que cabem dois a dois quando a página tem espaço; abaixo disso, um por linha. */
 .pr__pares { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 38rem), 1fr)); gap: var(--esp-4); align-items: start; }
 .pr__pares > * { min-width: 0; }
+
+.pr__sazonal { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pr__sazonal th, .pr__sazonal td { padding: 2px var(--esp-2); text-align: left; font-weight: 400; }
+.pr__sazonal td:nth-child(2) { text-align: right; font-variant-numeric: tabular-nums; width: 4.5rem; }
+.pr__sazonal td:nth-child(3) { width: 50%; }
+.pr__sazonal-barra { display: block; height: 8px; border-radius: 2px; background: var(--cor-texto-3); }
+.pr__sazonal-barra--acima { background: var(--cor-acao); }

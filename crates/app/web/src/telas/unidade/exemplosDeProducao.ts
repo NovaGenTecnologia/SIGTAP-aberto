@@ -24,6 +24,7 @@ export const faturamentoExemplo = (over: Partial<FaturamentoUnidade> = {}): Fatu
   })),
   sem_campos_novos: [], tem_rejeicoes: true,
   ano_anterior: { sia: null, sih: null },
+  sazonalidade: { sia: null, sih: null },
   tendencia: {
     sia_valor: { media_anterior: 9_033_333, media_recente: 9_760_000, sentido: "sobe", variacao_percentual: 8.0 },
     sih_valor: { media_anterior: 3_533_333, media_recente: 3_933_333, sentido: "sobe", variacao_percentual: 10.9 },

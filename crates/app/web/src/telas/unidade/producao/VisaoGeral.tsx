@@ -7,6 +7,7 @@ import { DESTINO_NA_UNIDADE } from "../../painel/Pendencias";
 import { Exportar } from "../../consultar/Exportar";
 import { NoCabecalho } from "./AcoesDaProducao";
 import { CartaoDeFechamento, type TomDoSentido } from "./CartaoDeFechamento";
+import { Sazonalidade } from "./Sazonalidade";
 import { SerieDoMes } from "./SerieDoMes";
 import { faixaDeCobertura, oQueOlhar, sentidoDe, temSia, temSih, ultimoCompleto, valorCompacto } from "./util";
 
@@ -135,6 +136,10 @@ export function VisaoGeral({ f, competencia }: { f: FaturamentoUnidade; competen
       <div className="pr__series">
         {comSia && <SerieDoMes rotulo="SIA aprovado por mês" meses={f.meses} completos={f.meses_completos.sia} valor={(m) => m.sia_valor_centavos} />}
         {comSih && <SerieDoMes rotulo="SIH aprovado por mês" meses={f.meses} completos={f.meses_completos.sih} valor={(m) => m.sih_valor_centavos} />}
+      </div>
+      <div className="pr__series">
+        {comSia && <Sazonalidade rotulo="Sazonalidade do SIA" indices={f.sazonalidade?.sia} />}
+        {comSih && <Sazonalidade rotulo="Sazonalidade do SIH" indices={f.sazonalidade?.sih} />}
       </div>
       <OQueOlhar competencia={competencia} />
     </div>
