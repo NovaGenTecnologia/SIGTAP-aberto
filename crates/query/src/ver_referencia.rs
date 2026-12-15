@@ -115,6 +115,9 @@ mod testes {
         assert!(r.existentes(Dominio::Procedimento, &pedidos).is_none());
         let vazia = ReferenciaVer::nova(None, None, vec![]).unwrap();
         assert!(vazia.existentes(Dominio::Cnes, &pedidos).is_none());
+        // No Windows a pasta só sai depois de fechar as conexões.
+        drop(r);
+        drop(vazia);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
