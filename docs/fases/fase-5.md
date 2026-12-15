@@ -55,6 +55,14 @@ Onde: `crates/validate` (`sa-validate`) e o comando `conferir-remessa bpa|apac <
 - Campos marcados "apenas na 1ª diálise", "apenas nos seguimentos", "somente se transplantado" etc. ficam opcionais: a condição depende de outro campo e não há regra provada. Campos com ponto decimal (HB, fósforo etc.) são texto.
 - Prova: posições conferidas contra o PDF (soma e posição de cada campo; só os totais de 07 e 08 foram conferidos por aritmética, o resto campo a campo) e 2 testes sintéticos novos (23 no total). **Nenhuma parte variável foi vista em arquivo real**: o arquivo APAC do hospital (CMPT 202608) só tem 14, 13 e 06. Tamanhos reais podem diferir do PDF, como já ocorreu no corpo e nas ações.
 
+## 5c — Cruzamento com o SIGTAP (15/12/2026)
+
+- O manifesto diz o que cruza: `papel` do campo (`procedimento`, `cbo`, `cid`, `sexo`, `nascimento`, `idade_anos`) e `instrumentos` do registro (`tb_registro` do SIGTAP: BPA-C 01, BPA-I 02, APAC corpo 06, APAC ações 06 ou 07). Código em `crates/validate/src/cruzamento.rs`; leitura do SIGTAP em `crates/query/src/conferencia.rs` (só os procedimentos que o arquivo cita; vigência por sequência da competência).
+- Regras (todas não confirmadas): `SIG-000` (informação: competência do arquivo não carregada, nada cruzado), `SIG-001` procedimento inexistente ou não vigente (erro), `SIG-002` instrumento de registro não admitido (erro), `SIG-003` CBO fora de `rl_procedimento_ocupacao`, `SIG-004` CID fora de `rl_procedimento_cid`, `SIG-005` sexo incompatível (`tp_sexo` M/F; I e N não restringem), `SIG-006` idade fora de `vl_idade_minima`/`maxima` (meses; 9999 = não se aplica) — advertências. CBO e CID só são cobrados quando o SIGTAP restringe o procedimento.
+- Idade: BPA-I e APAC calculam meses completos entre o nascimento e o fim da competência com folga de um mês (o dia não entra); BPA-C usa a idade em anos informada.
+- Só cruza com o SIGTAP **da mesma competência do cabeçalho**; senão `SIG-000`. A linha 13 da APAC cruza procedimento, instrumento e CBO; sexo e idade da APAC cruzam só na linha 14 (o procedimento principal). CID da APAC não cruza ainda.
+- Prova: testes sintéticos (leitura SQL em banco de memória; cruzamento no BPA). **Não** rodado ainda nos arquivos reais do hospital nem com o banco completo (precisa do Windows do cliente): fica como risco; falsos alertas reais só aparecem ali.
+
 ## Próximos passos
 
 - 5c: cruzamento com o SIGTAP (procedimento existe e está vigente, CBO, CID, serviço/classificação, idade e sexo, instrumento de registro) e dígitos verificadores (CNES, CNS, CPF, procedimento).
