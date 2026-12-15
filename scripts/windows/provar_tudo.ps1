@@ -154,7 +154,12 @@ Etapa "desempenho" "Medir 'o que mudou' (meta 300 ms) e painel da maior unidade 
   if (-not (Test-Path $db)) { $db = Join-Path $Raiz "saida\prova_fase1\sigtap.db" }
   if (-not (Test-Path $db)) { return @{ Ok = $false; Pulou = $true; Nota = "sem banco do SIGTAP" } }
   $tempos = @()
-  1..5 | ForEach-Object { $tempos += (Medir { Rodar "`"$Cli`" mudou --banco `"$db`"" }).Seg * 1000 }
+  # Saída para nul: a CLI imprime ~113 mil linhas de JSON e gravá-las no log inflaria a medida (1.096.100 ms na 1ª rodada, contra ~620 ms reais).
+  1..5 | ForEach-Object {
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    & cmd.exe /d /c "`"$Cli`" mudou --banco `"$db`" > nul 2>&1"
+    $sw.Stop(); $tempos += [math]::Round($sw.Elapsed.TotalMilliseconds)
+  }
   $med = ($tempos | Sort-Object)[2]
   Saida ($med -le 300) "mediana de 5 execuções de 'mudou' (inclui abrir o banco): $med ms; meta 300 ms. O painel de SP é medido pela etapa janela."
 }
