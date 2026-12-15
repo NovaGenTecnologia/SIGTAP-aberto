@@ -4,7 +4,7 @@
   "version": "0.3.4",
   "identifier": "br.sigtap-aberto.app",
   "build": {
-    "frontendDist": "ui"
+    "frontendDist": "web/dist"
   },
   "app": {
     "windows": [],

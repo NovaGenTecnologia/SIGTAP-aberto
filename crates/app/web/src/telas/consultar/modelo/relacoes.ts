@@ -1,6 +1,6 @@
 import type { Ficha, RelacaoOficial } from "../../../api/tipos";
 
-// Nomes e grupos de apresentação (não são dados): portados de crates/app/ui/app.js (NOME_RELACAO, GRUPOS_ABA).
+// Nomes e grupos de apresentação (não são dados): portados da interface antiga (removida na v0.3.5; ver histórico do git) (NOME_RELACAO, GRUPOS_ABA).
 const NOMES: Record<string, string> = {
   "rl_procedimento_cid.co_procedimento": "CID",
   "rl_procedimento_ocupacao.co_procedimento": "CBO",

@@ -22,7 +22,7 @@ Aberto e gratuito, com código e regras públicos, e cruza SIGTAP × CNES × pro
 
 ## Operating Context
 
-App desktop para Windows (Tauri/WebView, interface em HTML/CSS/JS em `crates/app/ui`), com dados locais: banco SIGTAP, banco de produção por UF (`producao\<UF>.db`) e arquivos baixados dos servidores públicos do DATASUS. Funciona sobre meses completos de produção; exporta para Excel.
+App desktop para Windows (Tauri/WebView, interface React/Vite em `crates/app/web`), com dados locais: banco SIGTAP, banco de produção por UF (`producao\<UF>.db`) e arquivos baixados dos servidores públicos do DATASUS. Funciona sobre meses completos de produção; exporta para Excel.
 
 ## Capabilities and Constraints
 
