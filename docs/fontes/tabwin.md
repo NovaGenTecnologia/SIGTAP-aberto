@@ -54,3 +54,10 @@ Manual (págs. 104–116, 136): DBC = DBF compactado pelo programa "CompDBF" do 
 
 ## Implementação
 `crates/sources/src/tabwin_def.rs` lê o .DEF (2 testes; exemplo do manual). `crates/sources/src/tabwin_cnv.rs` lê o .CNV pelo leiaute acima (categorias, subtotais, faixas, modo L/F, última ocorrência vence, limite contra faixas absurdas). Testes: 8, com os exemplos do defcnv.htm montados em colunas fixas (sintéticos). **Não provado ainda contra os .CNV reais** (CNES/SIA/SIH do cliente): a conferência (colunas, codificação) fica para a rodada no Windows. O leitor antigo `cnes::ler_cnv` segue em uso na ingestão; unificar só depois dessa prova.
+
+## Ver arquivo (15/12/2026)
+Tela "Conferir arquivo → Ver arquivo DBF/DBC" (`crates/app/web/src/telas/ver`, comandos `ver_*` em `crates/app/src/ver.rs`, núcleo em `crates/sources/src/tabwin_ver.rs`). A pessoa escolhe o .dbc/.dbf e, opcionalmente, o .def; as tabelas .cnv são achadas ao lado do DEF (ou em `CNV/`), sem diferenciar maiúsculas.
+- Tradução: variável `L/C/S/D/T desc, CAMPO, POS, ARQ.CNV` → `T` caracteres do campo a partir da posição `POS` (base 1) procurados no mapa do CNV (regras de última/primeira ocorrência já no leitor); modo Faixas: primeiro limite ≥ valor. Campo com várias tabelas: vale a da primeira variável (aviso). Tradução por outro DBF e a combinação não documentada (RD2008/RJ2008) **não** são aplicadas (aviso).
+- Cobertura por campo (traduzidos / sem tradução / vazios, com até 5 códigos sem tradução e contagem) sobre o arquivo inteiro; a tela marca a tradução como "não confirmada" até haver comparação com uma tabulação do TabWin real.
+- Limite: arquivo descomprimido até 1 GiB, guardado em memória; páginas de 100 registros.
+- Provado: 5 testes unitários (tradução, posição, DBC sintético, avisos, busca de arquivo) e testes da tela. **Não provado ainda**: arquivo DBC/DEF real no Windows (fica para a rodada de prova), conferência contra SIGTAP/CNES (próximo PR).

@@ -10,6 +10,11 @@ const FILTROS_VAZIOS = { tipo: [], complexidade: [], instrumento: [], grupo: [],
 const FILTROS_CHEIOS = { tipo: ["procedimento"], complexidade: ["2"], instrumento: ["BPA-C"], grupo: ["03"], forma: ["030101"], codigos: ["0301010072"] };
 
 const casos: [string, () => Promise<unknown>, string, Record<string, unknown>?][] = [
+  ["ver arquivo: escolher dados", () => c.verEscolher(false), "ver_escolher", { definicao: false }],
+  ["ver arquivo: abrir com DEF", () => c.verAbrir("D:/x.dbc", "D:/x.def"), "ver_abrir", { caminho: "D:/x.dbc", definicao: "D:/x.def" }],
+  ["ver arquivo: abrir sem DEF", () => c.verAbrir("D:/x.dbf"), "ver_abrir", { caminho: "D:/x.dbf", definicao: null }],
+  ["ver arquivo: página", () => c.verPagina(100), "ver_pagina", { deslocamento: 100 }],
+
   ["ofertas sem forçar", () => c.ofertas(), "ofertas", { deNovo: false }],
   ["ofertas de novo", () => c.ofertas(true), "ofertas", { deNovo: true }],
   ["baixar envia o pedido", () => c.baixar({ sigtap: "vigente", territorio: true }), "baixar",

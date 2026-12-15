@@ -9,6 +9,7 @@
 mod servico;
 mod tarefas;
 mod unidade;
+mod ver;
 
 use sa_core::Competencia;
 use sa_download::atualizador;
@@ -1176,6 +1177,64 @@ async fn escolher_pasta(app: AppHandle) -> Option<String> {
         .map(|p| p.display().to_string())
 }
 
+/// Janela para escolher o arquivo de dados (`.dbf`/`.dbc`) ou a definição (`.def`) do "Ver arquivo".
+#[tauri::command]
+async fn ver_escolher(app: AppHandle, definicao: bool) -> Option<String> {
+    use tauri_plugin_dialog::DialogExt;
+    let (titulo, nome, exts): (&str, &str, &[&str]) = if definicao {
+        (
+            "Escolha o arquivo de definição do TabWin",
+            "Definição do TabWin (.def)",
+            &["def", "DEF"],
+        )
+    } else {
+        (
+            "Escolha o arquivo de dados",
+            "Dados do DATASUS (.dbc, .dbf)",
+            &["dbc", "dbf", "DBC", "DBF"],
+        )
+    };
+    app.dialog()
+        .file()
+        .set_title(titulo)
+        .add_filter(nome, exts)
+        .blocking_pick_file()
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.display().to_string())
+}
+
+/// Abre o arquivo (e o DEF, se houver) e devolve resumo, cobertura e a primeira página.
+#[tauri::command]
+async fn ver_abrir(
+    v: tauri::State<'_, Arc<ver::Ver>>,
+    caminho: String,
+    definicao: Option<String>,
+) -> Result<ver::ResumoVer, String> {
+    let v = v.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || v.abrir(&caminho, definicao.as_deref()))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Uma página (100 registros) do arquivo aberto, a partir do registro `deslocamento`.
+#[tauri::command]
+async fn ver_pagina(
+    v: tauri::State<'_, Arc<ver::Ver>>,
+    deslocamento: usize,
+) -> Result<sa_sources::tabwin_ver::Pagina, String> {
+    let v = v.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || v.pagina(deslocamento))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Libera da memória o arquivo aberto.
+#[tauri::command]
+async fn ver_fechar(v: tauri::State<'_, Arc<ver::Ver>>) -> Result<(), String> {
+    v.fechar();
+    Ok(())
+}
+
 /// Pasta onde o programa guarda tudo o que grava: ao lado do executável (Windows), do arquivo
 /// `.AppImage` (Linux) ou do `SIGTAP Aberto.app` (macOS). Nada vai para pastas do sistema.
 fn pasta_do_programa() -> Result<PathBuf, String> {
@@ -1272,6 +1331,7 @@ fn main() {
     let resultado = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(servico)
+        .manage(Arc::new(ver::Ver::default()))
         .invoke_handler(tauri::generate_handler![
             situacao,
             arvore,
@@ -1338,7 +1398,11 @@ fn main() {
             marcado,
             marcados,
             exportar,
-            fechar_programa
+            fechar_programa,
+            ver_escolher,
+            ver_abrir,
+            ver_pagina,
+            ver_fechar
         ])
         .on_window_event(|janela, evento| {
             if let WindowEvent::CloseRequested { api, .. } = evento {
