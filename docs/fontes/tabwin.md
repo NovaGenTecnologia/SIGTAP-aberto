@@ -26,3 +26,6 @@ Estrutura de registros (tipos S, L, C, D, T, X e CAMPO1..n, citados pelo defcnv.
 
 ## DBC (CRC)
 O manual (págs. 106–108) tem "Expandir DBC" e "Testar CRC"; texto não lido. O leitor DBC existente já lê o CRC; conferir contra essas páginas.
+
+## Implementação
+`crates/sources/src/tabwin_cnv.rs` lê o .CNV pelo leiaute acima (categorias, subtotais, faixas, modo L/F, última ocorrência vence, limite contra faixas absurdas). Testes: 7, com os exemplos do defcnv.htm montados em colunas fixas (sintéticos). **Não provado ainda contra os .CNV reais** (CNES/SIA/SIH do cliente): a conferência (colunas, codificação) fica para a rodada no Windows. O leitor antigo `cnes::ler_cnv` segue em uso na ingestão; unificar só depois dessa prova.

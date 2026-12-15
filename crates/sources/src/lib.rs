@@ -11,6 +11,7 @@ pub mod dcl;
 pub mod latin1;
 pub mod producao;
 pub mod sigtap;
+pub mod tabwin_cnv;
 pub mod territorio;
 pub mod xlsx;
 pub mod zip_parcial;
