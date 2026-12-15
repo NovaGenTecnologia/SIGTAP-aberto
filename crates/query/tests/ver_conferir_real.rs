@@ -8,8 +8,8 @@ use sa_core::Competencia;
 use sa_packs::cnes::{BancoCnes, Filtro, Origem};
 use sa_query::Consulta;
 use sa_query::ver_referencia::ReferenciaVer;
-use sa_sources::tabwin_ver::{ArquivoVer, Formato, Tradutor};
 use sa_sources::dbc;
+use sa_sources::tabwin_ver::{ArquivoVer, Formato, Tradutor};
 use std::path::PathBuf;
 
 #[test]
