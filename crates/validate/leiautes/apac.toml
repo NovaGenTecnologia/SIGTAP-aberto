@@ -661,7 +661,8 @@ descricao = "Quantidade de procedimentos"
 nome = "pap-cgc"
 ini = 45
 fim = 58
-tipo = "num"
+tipo = "alfa"
+verificador = "cnpj"
 obrigatorio = "nao"
 descricao = "CNPJ, no caso de cessão de crédito"
 

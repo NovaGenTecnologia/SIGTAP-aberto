@@ -483,7 +483,8 @@ descricao = "Área da equipe"
 nome = "prd-cnpj"
 ini = 178
 fim = 191
-tipo = "num"
+tipo = "alfa"
+verificador = "cnpj"
 obrigatorio = "nao"
 descricao = "CNPJ da empresa que fez manutenção ou adaptação da OPM"
 

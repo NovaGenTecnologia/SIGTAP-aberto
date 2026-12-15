@@ -481,11 +481,13 @@ fn conferir_campos(
         }
         if let Some(ver) = c.verificador {
             let t = aparar(v);
-            // Só confere documento com todos os dígitos; zeros e tamanho errado também falham.
-            if so_digitos(t) && !ver.valido(t) {
+            // CPF e CNS: só confere com todos os dígitos. CNPJ pode ter letras (desde 07/2026),
+            // então qualquer conteúdo é conferido.
+            if (ver == Verificador::Cnpj || so_digitos(t)) && !ver.valido(t) {
                 let id = match ver {
                     Verificador::Cpf => "DVR-001",
                     Verificador::Cns => "DVR-002",
+                    Verificador::Cnpj => "DVR-003",
                 };
                 ac.marcar(id, Some(reg), Some(c), Some(n), None);
             }
@@ -663,6 +665,17 @@ mod testes {
         let rel = conferir(&l, &cpf);
         assert!(ids(&rel).contains(&"DVR-001"));
         assert!(!rel.texto().contains("52998224726"));
+        // CNPJ alfanumérico: exemplo oficial aceito; DV errado ou letra minúscula apontados.
+        let r13 = l.registro("03").unwrap();
+        let cn = r13.campo("prd-cnpj").unwrap();
+        let mut c1 = b.clone();
+        c1[ini + cn.ini - 1..ini + cn.fim].copy_from_slice(b"12ABC34501DE35");
+        assert!(!ids(&conferir(&l, &c1)).contains(&"DVR-003"));
+        c1[ini + cn.ini - 1..ini + cn.fim].copy_from_slice(b"12ABC34501DE36");
+        let rel = conferir(&l, &c1);
+        assert!(ids(&rel).contains(&"DVR-003"), "{}", rel.texto());
+        assert!(!rel.texto().contains("12ABC34501DE36"));
+        assert!(!ids(&rel).contains(&"LEI-004"));
         // A remessa sintética correta não gera DVR.
         assert!(!ids(&conferir(&l, &b)).iter().any(|i| i.starts_with("DVR")));
     }
