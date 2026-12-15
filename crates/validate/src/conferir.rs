@@ -676,6 +676,91 @@ mod testes {
         (l, bytes)
     }
 
+    /// APAC sintética com corpo 14, uma linha 13 e uma parte variável `var` com número `num_var`.
+    fn apac_com_variavel(var: &str, num_var: &str, trocas: &[(&str, &str)]) -> (Leiaute, Vec<u8>) {
+        let l = Leiaute::apac();
+        let num = "1234567890123";
+        let corpo = linha(&l, "14", "202608", &[("apa-num", num)]);
+        let proc = zeros(&l, "13", "pap-codproc", 304100010);
+        let qt = zeros(&l, "13", "pap-qtdprod", 3);
+        let acao = linha(
+            &l,
+            "13",
+            "202608",
+            &[
+                ("pap-num", num),
+                ("pap-codproc", &proc),
+                ("pap-qtdprod", &qt),
+            ],
+        );
+        let mut t = vec![("apa-num", num_var)];
+        t.extend_from_slice(trocas);
+        let v = linha(&l, var, "202608", &t);
+        let soma: u64 = 304100010 + 3 + 1234567890123u64;
+        let ctl = (soma % 1111 + 1111).to_string();
+        let n = zeros(&l, "01", "cbc-lin", 3);
+        let mut bytes = linha(
+            &l,
+            "01",
+            "202608",
+            &[("cbc-lin", &n), ("cbc-smt-vrf", &ctl)],
+        );
+        for x in [corpo, acao, v] {
+            bytes.extend_from_slice(&x);
+        }
+        (l, bytes)
+    }
+
+    const VARIAVEIS: [(&str, usize); 10] = [
+        ("07", 142),
+        ("08", 161),
+        ("09", 67),
+        ("10", 33),
+        ("11", 111),
+        ("12", 33),
+        ("17", 83),
+        ("18", 80),
+        ("19", 72),
+        ("20", 46),
+    ];
+
+    #[test]
+    fn partes_variaveis_da_apac_conferem_campo_a_campo() {
+        for (id, tam) in VARIAVEIS {
+            let (l, b) = apac_com_variavel(id, "1234567890123", &[]);
+            assert_eq!(l.registro(id).unwrap().tamanho, tam, "tamanho do {id}");
+            let r = conferir(&l, &b);
+            assert!(
+                !ids(&r).contains(&"LEI-003"),
+                "{id} ainda sem conferência: {}",
+                r.texto()
+            );
+            assert!(
+                r.achados.iter().all(|a| a.severidade < Severidade::Erro),
+                "{id}: {}",
+                r.texto()
+            );
+            // Sem corpo com o mesmo número: vínculo quebrado.
+            let (l, b) = apac_com_variavel(id, "9999999999999", &[]);
+            assert!(ids(&conferir(&l, &b)).contains(&"APA-001"), "{id}");
+        }
+    }
+
+    #[test]
+    fn parte_variavel_com_dominio_e_data_invalidos() {
+        // Quimioterapia: linfonodos aceita S, N ou 3; data da identificação precisa ser real.
+        let (l, b) = apac_com_variavel(
+            "07",
+            "1234567890123",
+            &[("apa-linfin", "X"), ("apa-dtiden", "20261340")],
+        );
+        let v = ids(&conferir(&l, &b));
+        assert!(v.contains(&"LEI-006") && v.contains(&"LEI-009"), "{v:?}");
+        // Prótese de mama: marca só 1 ou 2.
+        let (l, b) = apac_com_variavel("12", "1234567890123", &[("apa-mprt", "3")]);
+        assert!(ids(&conferir(&l, &b)).contains(&"LEI-006"));
+    }
+
     #[test]
     fn apac_sintetica_correta() {
         let (l, b) = apac_ok(true, "1234567890123");

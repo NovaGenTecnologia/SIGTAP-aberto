@@ -47,9 +47,16 @@ Onde: `crates/validate` (`sa-validate`) e o comando `conferir-remessa bpa|apac <
 - **CNES**: o PDF fala em "dígito verificador", mas nenhuma fonte oficial lida traz o algoritmo; não conferido. Pendência: achar a fonte (Manual do CNES/dicionário) ou deduzir dos dados reais com registro.
 - **Partes variáveis 07 a 12 e 17**: bloqueadas até ler o `Layout_Exportacao_APAC.pdf` (a nuvem não alcança o servidor do DATASUS; precisa do computador do cliente).
 
+## 5b-2 — Partes variáveis da APAC (15/12/2026)
+
+- `apac.toml` ganhou os registros 07 (quimioterapia, 142 posições), 08 (radioterapia, 161), 09 (nefrologia, 67), 10 (medicamentos, 33), 11 (pós-bariátrica, 111), 12 (prótese de mama, 33) e 17 (pré-bariátrica, 83), lidos de `Layout_Exportacao_APAC.pdf` (08/07/2026). O PDF também descreve 18 (diálise, 80), 19 (DRC, 72) e 20 (fístula, 46), que **não** estão na lista de indicadores da última página; entraram porque o PDF os define, e o fato fica registrado aqui.
+- Todos os registros vinculam ao corpo 14 pelo número da APAC (`APA-001`).
+- Inconsistências do PDF (o manifesto segue os campos, não a numeração do fim de linha): o fim de linha de 07, 11 e outros cai em posições que colidem com campos; `apa_numc2` aparece duas vezes na radioterapia (o 2º virou `apa-numc3`); `apa_filler` repete na pós-bariátrica (2º virou `apa-filler2`); a data de início do 19 não traz obrigatoriedade; o PDF 08 diz que nº de campos/inserções foi excluído na 02.37, mas mantém as posições.
+- Campos marcados "apenas na 1ª diálise", "apenas nos seguimentos", "somente se transplantado" etc. ficam opcionais: a condição depende de outro campo e não há regra provada. Campos com ponto decimal (HB, fósforo etc.) são texto.
+- Prova: posições conferidas contra o PDF (soma e posição de cada campo; só os totais de 07 e 08 foram conferidos por aritmética, o resto campo a campo) e 2 testes sintéticos novos (23 no total). **Nenhuma parte variável foi vista em arquivo real**: o arquivo APAC do hospital (CMPT 202608) só tem 14, 13 e 06. Tamanhos reais podem diferir do PDF, como já ocorreu no corpo e nas ações.
+
 ## Próximos passos
 
-- 5b: partes variáveis da APAC (07 quimioterapia, 08 radioterapia, 09 nefrologia, 10 medicamentos, 11/17 bariátrica, 12 prótese).
 - 5c: cruzamento com o SIGTAP (procedimento existe e está vigente, CBO, CID, serviço/classificação, idade e sexo, instrumento de registro) e dígitos verificadores (CNES, CNS, CPF, procedimento).
 - 5d: tela na interface nova com o relatório; AIH (depende do leiaute real do hospital), RAAS, CIHA e TISS XML.
 - Provar regras com arquivo rejeitado real + retorno oficial.

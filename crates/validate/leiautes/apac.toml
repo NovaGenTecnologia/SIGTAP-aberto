@@ -1,15 +1,19 @@
 # Leiaute de exportação da APAC (Autorização de Procedimentos de Alta Complexidade), como dado.
 # Fonte: Layout_Exportacao_APAC.pdf (DATASUS, edição de 08/07/2026).
 # Posições 1-based, inclusivas, SEM o CR+LF final (que o PDF numera à parte).
-# Cobertos nesta versão: 01 (cabeçalho), 14 (corpo), 13 (ações) e 06 (laudo geral).
-# Partes variáveis 07 a 12 e 17 existem no PDF e ainda não são conferidas campo a campo.
+# Cobertos: 01 (cabeçalho), 14 (corpo), 13 (ações), 06 (laudo geral) e as partes variáveis
+# 07 (quimioterapia), 08 (radioterapia), 09 (nefrologia), 10 (medicamentos), 11 (pós-bariátrica),
+# 12 (prótese de mama), 17 (pré-bariátrica) e 18, 19, 20 (diálise, DRC e fístula; estão no PDF, mas
+# fora da lista de indicadores registrais da última página). Posições conferidas contra o PDF.
+# Nenhuma parte variável foi vista em arquivo real ainda; o tamanho vem dos campos do PDF
+# (o PDF numera o fim de linha de alguns registros em posições que colidem com os campos).
 
 [leiaute]
 id = "apac"
 nome = "APAC (Autorização de Procedimentos de Alta Complexidade)"
 fonte = "Layout_Exportacao_APAC.pdf"
 cabecalho = "01"
-tipos_oficiais = ["01", "06", "07", "08", "09", "10", "11", "12", "13", "14", "17"]
+tipos_oficiais = ["01", "06", "07", "08", "09", "10", "11", "12", "13", "14", "17", "18", "19", "20"]
 campo_competencia = "cbc-cmp"
 
 [controle]
@@ -41,6 +45,16 @@ corpo = { registro = "14", campo = "apa-num", exige_filho = "13" }
 filhos = [
   { registro = "13", campo = "pap-num" },
   { registro = "06", campo = "apa-num" },
+  { registro = "07", campo = "apa-num" },
+  { registro = "08", campo = "apa-num" },
+  { registro = "09", campo = "apa-num" },
+  { registro = "10", campo = "apa-num" },
+  { registro = "11", campo = "apa-num" },
+  { registro = "12", campo = "apa-num" },
+  { registro = "17", campo = "apa-num" },
+  { registro = "18", campo = "apa-num" },
+  { registro = "19", campo = "apa-num" },
+  { registro = "20", campo = "apa-num" },
 ]
 
 [[registro]]
@@ -761,3 +775,2095 @@ tipo = "data"
 obrigatorio = "nao"
 descricao = "Data da identificação patológica (obrigatória em casos do subgrupo 0901)"
 
+[[registro]]
+id = "07"
+nome = "Parte variável: quimioterapia"
+tamanho = 142
+[[registro.campo]]
+nome = "apa-varia"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Identificação da parte variável de quimioterapia"
+dominio = ["07"]
+
+[[registro.campo]]
+nome = "apa-cmp"
+ini = 3
+fim = 8
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Ano e mês da produção (AAAAMM)"
+
+[[registro.campo]]
+nome = "apa-num"
+ini = 9
+fim = 21
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Número da APAC (12 dígitos de sequência e 1 verificador)"
+
+[[registro.campo]]
+nome = "apa-cid10"
+ini = 22
+fim = 25
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "CID-10 de topografia"
+
+[[registro.campo]]
+nome = "apa-linfin"
+ini = 26
+fim = 26
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Linfonodos regionais invadidos (S sim, N não, 3 não avaliáveis)"
+dominio = ["S", "N", "3"]
+
+[[registro.campo]]
+nome = "apa-estadi"
+ini = 27
+fim = 27
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Estádio UICC (0 a 4); obrigatório quando o CID principal exigir"
+dominio = ["0", "1", "2", "3", "4"]
+
+[[registro.campo]]
+nome = "apa-grahis"
+ini = 28
+fim = 29
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Grau histopatológico"
+
+[[registro.campo]]
+nome = "apa-dtiden"
+ini = 30
+fim = 37
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data da identificação patológica do caso (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-trante"
+ini = 38
+fim = 38
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Tratamentos anteriores (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-cidini1"
+ini = 39
+fim = 42
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID do 1º tratamento anterior"
+
+[[registro.campo]]
+nome = "apa-dtini1"
+ini = 43
+fim = 50
+tipo = "data"
+obrigatorio = "nao"
+descricao = "Data de início do 1º tratamento anterior (obrigatória se o CID anterior estiver informado)"
+
+[[registro.campo]]
+nome = "apa-cidini2"
+ini = 51
+fim = 54
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID do 2º tratamento anterior"
+
+[[registro.campo]]
+nome = "apa-dtini2"
+ini = 55
+fim = 62
+tipo = "data"
+obrigatorio = "nao"
+descricao = "Data de início do 2º tratamento anterior"
+
+[[registro.campo]]
+nome = "apa-cidini3"
+ini = 63
+fim = 66
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID do 3º tratamento anterior"
+
+[[registro.campo]]
+nome = "apa-dtini3"
+ini = 67
+fim = 74
+tipo = "data"
+obrigatorio = "nao"
+descricao = "Data de início do 3º tratamento anterior"
+
+[[registro.campo]]
+nome = "apa-conttr"
+ini = 75
+fim = 75
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Continuidade do tratamento (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-dtintr"
+ini = 76
+fim = 83
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data de início do tratamento solicitado (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-totmpl"
+ini = 84
+fim = 86
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Total de meses planejados"
+
+[[registro.campo]]
+nome = "apa-totmau"
+ini = 87
+fim = 89
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Total de meses autorizados"
+
+[[registro.campo]]
+nome = "apa-cidpri"
+ini = 90
+fim = 93
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "CID principal do procedimento"
+
+[[registro.campo]]
+nome = "apa-cidsec"
+ini = 94
+fim = 97
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID secundário do procedimento"
+
+[[registro.campo]]
+nome = "apa-esquema"
+ini = 98
+fim = 112
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Esquema (sigla ou abreviatura)"
+
+[[registro.campo]]
+nome = "apa-codmedant1"
+ini = 113
+fim = 115
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Código 1 de medicamento antineoplásico administrado (zeros à esquerda)"
+
+[[registro.campo]]
+nome = "apa-codmedant2"
+ini = 116
+fim = 118
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código 2 de medicamento antineoplásico administrado (zeros à esquerda)"
+
+[[registro.campo]]
+nome = "apa-codmedant3"
+ini = 119
+fim = 121
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código 3 de medicamento antineoplásico administrado (zeros à esquerda)"
+
+[[registro.campo]]
+nome = "apa-codmedant4"
+ini = 122
+fim = 124
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código 4 de medicamento antineoplásico administrado (zeros à esquerda)"
+
+[[registro.campo]]
+nome = "apa-codmedant5"
+ini = 125
+fim = 127
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código 5 de medicamento antineoplásico administrado (zeros à esquerda)"
+
+[[registro.campo]]
+nome = "apa-codmedant6"
+ini = 128
+fim = 130
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código 6 de medicamento antineoplásico administrado (zeros à esquerda)"
+
+[[registro.campo]]
+nome = "apa-codmedant7"
+ini = 131
+fim = 133
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código 7 de medicamento antineoplásico administrado (zeros à esquerda)"
+
+[[registro.campo]]
+nome = "apa-codmedant8"
+ini = 134
+fim = 136
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código 8 de medicamento antineoplásico administrado (zeros à esquerda)"
+
+[[registro.campo]]
+nome = "apa-codmedant9"
+ini = 137
+fim = 139
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código 9 de medicamento antineoplásico administrado (zeros à esquerda)"
+
+[[registro.campo]]
+nome = "apa-codmedant10"
+ini = 140
+fim = 142
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código 10 de medicamento antineoplásico administrado (zeros à esquerda)"
+
+# Observação sobre o PDF: O PDF numera o fim de linha (seq. 23) nas posições 113-114, o que colide com os campos; os campos vão até 142 e o manifesto segue os campos.
+
+[[registro]]
+id = "08"
+nome = "Parte variável: radioterapia"
+tamanho = 161
+[[registro.campo]]
+nome = "apa-varia"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Identificação da parte variável de radioterapia"
+dominio = ["08"]
+
+[[registro.campo]]
+nome = "apa-cmp"
+ini = 3
+fim = 8
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Ano e mês da produção (AAAAMM)"
+
+[[registro.campo]]
+nome = "apa-num"
+ini = 9
+fim = 21
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Número da APAC (12 dígitos de sequência e 1 verificador)"
+
+[[registro.campo]]
+nome = "apa-cid10"
+ini = 22
+fim = 25
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "CID-10 de topografia"
+
+[[registro.campo]]
+nome = "apa-linfin"
+ini = 26
+fim = 26
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Linfonodos regionais invadidos (S sim, N não, 3 não avaliáveis)"
+dominio = ["S", "N", "3"]
+
+[[registro.campo]]
+nome = "apa-estadi"
+ini = 27
+fim = 27
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Estádio UICC (0 a 4); obrigatório quando o CID principal exigir"
+dominio = ["0", "1", "2", "3", "4"]
+
+[[registro.campo]]
+nome = "apa-grahis"
+ini = 28
+fim = 29
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Grau histopatológico"
+
+[[registro.campo]]
+nome = "apa-dtiden"
+ini = 30
+fim = 37
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data da identificação patológica do caso (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-trante"
+ini = 38
+fim = 38
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Tratamentos anteriores (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-cidini1"
+ini = 39
+fim = 42
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID do 1º tratamento anterior"
+
+[[registro.campo]]
+nome = "apa-dtini1"
+ini = 43
+fim = 50
+tipo = "data"
+obrigatorio = "nao"
+descricao = "Data de início do 1º tratamento anterior (obrigatória se o CID anterior estiver informado)"
+
+[[registro.campo]]
+nome = "apa-cidini2"
+ini = 51
+fim = 54
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID do 2º tratamento anterior"
+
+[[registro.campo]]
+nome = "apa-dtini2"
+ini = 55
+fim = 62
+tipo = "data"
+obrigatorio = "nao"
+descricao = "Data de início do 2º tratamento anterior"
+
+[[registro.campo]]
+nome = "apa-cidini3"
+ini = 63
+fim = 66
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID do 3º tratamento anterior"
+
+[[registro.campo]]
+nome = "apa-dtini3"
+ini = 67
+fim = 74
+tipo = "data"
+obrigatorio = "nao"
+descricao = "Data de início do 3º tratamento anterior"
+
+[[registro.campo]]
+nome = "apa-conttr"
+ini = 75
+fim = 75
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Continuidade do tratamento (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-dtintr"
+ini = 76
+fim = 83
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data de início do tratamento solicitado (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-finali"
+ini = 84
+fim = 84
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Finalidade do tratamento (1 radical, 2 adjuvante, 3 antiálgica, 4 paliativa, 5 prévia, 6 antihemorrágica)"
+dominio = ["1", "2", "3", "4", "5", "6"]
+
+[[registro.campo]]
+nome = "apa-cidtr1"
+ini = 85
+fim = 88
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "CID topográfico 1º"
+
+[[registro.campo]]
+nome = "apa-cidtr2"
+ini = 89
+fim = 92
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID topográfico 2º"
+
+[[registro.campo]]
+nome = "apa-cidtr3"
+ini = 93
+fim = 96
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID topográfico 3º"
+
+[[registro.campo]]
+nome = "apa-numc1"
+ini = 97
+fim = 99
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Nº de campos/inserções 1º"
+
+[[registro.campo]]
+nome = "apa-iniar1"
+ini = 100
+fim = 107
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data de início 1º (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-iniar2"
+ini = 108
+fim = 115
+tipo = "data"
+obrigatorio = "nao"
+descricao = "Data de início 2º"
+
+[[registro.campo]]
+nome = "apa-iniar3"
+ini = 116
+fim = 123
+tipo = "data"
+obrigatorio = "nao"
+descricao = "Data de início 3º"
+
+[[registro.campo]]
+nome = "apa-fimar1"
+ini = 124
+fim = 131
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data de fim 1º (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-fimar2"
+ini = 132
+fim = 139
+tipo = "data"
+obrigatorio = "nao"
+descricao = "Data de fim 2º"
+
+[[registro.campo]]
+nome = "apa-fimar3"
+ini = 140
+fim = 147
+tipo = "data"
+obrigatorio = "nao"
+descricao = "Data de fim 3º"
+
+[[registro.campo]]
+nome = "apa-cidpri"
+ini = 148
+fim = 151
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "CID principal do procedimento"
+
+[[registro.campo]]
+nome = "apa-cidsec"
+ini = 152
+fim = 155
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID secundário do procedimento"
+
+[[registro.campo]]
+nome = "apa-numc2"
+ini = 156
+fim = 158
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Nº de campos/inserções 2º"
+
+[[registro.campo]]
+nome = "apa-numc3"
+ini = 159
+fim = 161
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Nº de campos/inserções 3º"
+
+# Observação sobre o PDF: O PDF chama os dois últimos campos de apa_numc2 (seq. 31 e 32); o 2º vira apa-numc3 por dedução. O PDF também diz que o nº de campos/inserções foi excluído na versão 02.37, mas mantém as posições; o manifesto mantém para não deslocar os demais.
+
+[[registro]]
+id = "09"
+nome = "Parte variável: nefrologia"
+tamanho = 67
+[[registro.campo]]
+nome = "apa-varia"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Identificação da parte variável de nefrologia"
+dominio = ["09"]
+
+[[registro.campo]]
+nome = "apa-cmp"
+ini = 3
+fim = 8
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Ano e mês da produção (AAAAMM)"
+
+[[registro.campo]]
+nome = "apa-num"
+ini = 9
+fim = 21
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Número da APAC (12 dígitos de sequência e 1 verificador)"
+
+[[registro.campo]]
+nome = "apa-dtpdr"
+ini = 22
+fim = 29
+tipo = "data"
+obrigatorio = "nao"
+descricao = "Data da primeira diálise realizada (apenas na primeira diálise)"
+
+[[registro.campo]]
+nome = "apa-altura"
+ini = 30
+fim = 32
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Altura do paciente em cm (apenas na primeira diálise)"
+
+[[registro.campo]]
+nome = "apa-peso"
+ini = 33
+fim = 35
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Peso do paciente em kg (apenas na primeira diálise)"
+
+[[registro.campo]]
+nome = "apa-diures"
+ini = 36
+fim = 39
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Diurese em mL (apenas na primeira diálise)"
+
+[[registro.campo]]
+nome = "apa-glicos"
+ini = 40
+fim = 43
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Glicose em mg/dl (apenas na primeira diálise)"
+
+[[registro.campo]]
+nome = "apa-acevas"
+ini = 44
+fim = 44
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Acesso vascular (S ou N; apenas na primeira diálise)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-ulsoab"
+ini = 45
+fim = 45
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Ultrassonografia abdominal (S ou N; apenas na primeira diálise)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-tru"
+ini = 46
+fim = 49
+tipo = "num"
+obrigatorio = "nao"
+descricao = "TRU (apenas nos seguimentos)"
+
+[[registro.campo]]
+nome = "apa-intfis"
+ini = 50
+fim = 51
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Quantidade de intervenções de fístula (apenas nos seguimentos)"
+
+[[registro.campo]]
+nome = "apa-cncdo"
+ini = 52
+fim = 52
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Inscrito na lista da CNCDO (S ou N; apenas nos seguimentos)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-albumi"
+ini = 53
+fim = 54
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Albumina em g%"
+
+[[registro.campo]]
+nome = "apa-hcv"
+ini = 55
+fim = 55
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Anticorpos de HCV (P positivo, N negativo)"
+dominio = ["P", "N"]
+
+[[registro.campo]]
+nome = "apa-hbsag"
+ini = 56
+fim = 56
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "HBsAg (P positivo, N negativo)"
+dominio = ["P", "N"]
+
+[[registro.campo]]
+nome = "apa-hiv"
+ini = 57
+fim = 57
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Anticorpos de HIV (P positivo, N negativo)"
+dominio = ["P", "N"]
+
+[[registro.campo]]
+nome = "apa-hb"
+ini = 58
+fim = 59
+tipo = "num"
+obrigatorio = "sim"
+descricao = "HB em g%"
+
+[[registro.campo]]
+nome = "apa-cidpri"
+ini = 60
+fim = 63
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "CID principal do procedimento"
+
+[[registro.campo]]
+nome = "apa-cidsec"
+ini = 64
+fim = 67
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID secundário do procedimento"
+
+# Observação sobre o PDF: O PDF marca como obrigatórios os campos 'apenas na primeira diálise' e 'apenas nos seguimentos'; como a condição depende do tipo de atendimento, o manifesto os trata como opcionais até haver regra provada.
+
+[[registro]]
+id = "10"
+nome = "Parte variável: medicamentos"
+tamanho = 33
+[[registro.campo]]
+nome = "apa-varia"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Identificação da parte variável de medicamentos"
+dominio = ["10"]
+
+[[registro.campo]]
+nome = "apa-cmp"
+ini = 3
+fim = 8
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Ano e mês da produção (AAAAMM)"
+
+[[registro.campo]]
+nome = "apa-num"
+ini = 9
+fim = 21
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Número da APAC (12 dígitos de sequência e 1 verificador)"
+
+[[registro.campo]]
+nome = "apa-peso"
+ini = 22
+fim = 24
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Peso do paciente em kg"
+
+[[registro.campo]]
+nome = "apa-altura"
+ini = 25
+fim = 27
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Altura do paciente em cm"
+
+[[registro.campo]]
+nome = "apa-transp"
+ini = 28
+fim = 28
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Transplantado (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-qtdtra"
+ini = 29
+fim = 30
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Quantidade de transplantes (somente se transplantado = S)"
+
+[[registro.campo]]
+nome = "apa-filler1"
+ini = 31
+fim = 32
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Espaços em branco"
+
+[[registro.campo]]
+nome = "apa-gestan"
+ini = 33
+fim = 33
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Gestante (S ou N; N para sexo masculino)"
+dominio = ["S", "N"]
+
+# Observação sobre o PDF: O PDF marca a quantidade de transplantes e o filler como obrigatórios, mas a observação diz que a quantidade só vale com transplantado = S; ficam opcionais.
+
+[[registro]]
+id = "11"
+nome = "Parte variável: acompanhamento pós-cirurgia bariátrica"
+tamanho = 111
+[[registro.campo]]
+nome = "apa-varia"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Identificação da parte variável de acompanhamento pós-cirurgia bariátrica"
+dominio = ["11"]
+
+[[registro.campo]]
+nome = "apa-cmp"
+ini = 3
+fim = 8
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Ano e mês da produção (AAAAMM)"
+
+[[registro.campo]]
+nome = "apa-num"
+ini = 9
+fim = 21
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Número da APAC (12 dígitos de sequência e 1 verificador)"
+
+[[registro.campo]]
+nome = "apa-imc"
+ini = 22
+fim = 24
+tipo = "num"
+obrigatorio = "sim"
+descricao = "IMC do paciente"
+
+[[registro.campo]]
+nome = "apa-peso-perd"
+ini = 25
+fim = 27
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Percentual de excesso de peso perdido (%)"
+
+[[registro.campo]]
+nome = "apa-kg-perd"
+ini = 28
+fim = 30
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Quilogramas perdidos"
+
+[[registro.campo]]
+nome = "apa-0407010122"
+ini = 31
+fim = 31
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Gastrectomia com ou sem desvio duodenal (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-0407010360"
+ini = 32
+fim = 32
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Gastrectomia vertical em manga (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-0407010173"
+ini = 33
+fim = 33
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Gastroplastia com derivação intestinal (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-0407010181"
+ini = 34
+fim = 34
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Gastroplastia vertical com banda (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-dtcirurg"
+ini = 35
+fim = 42
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data da cirurgia (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-numaih"
+ini = 43
+fim = 55
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Número da AIH"
+
+[[registro.campo]]
+nome = "apa-filler"
+ini = 56
+fim = 56
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Brancos"
+
+[[registro.campo]]
+nome = "apa-comorb"
+ini = 57
+fim = 57
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Comorbidades (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-i10"
+ini = 58
+fim = 58
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Hipertensão arterial sistêmica (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-o243"
+ini = 59
+fim = 59
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Diabetes mellitus (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-e780"
+ini = 60
+fim = 60
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Dislipidemia (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-m199"
+ini = 61
+fim = 61
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Artrose (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-g473"
+ini = 62
+fim = 62
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Apneia (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-outros"
+ini = 63
+fim = 66
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Outros (CID-10)"
+
+[[registro.campo]]
+nome = "apa-medicam"
+ini = 67
+fim = 67
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Uso de medicamentos (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-atv-fisica"
+ini = 68
+fim = 68
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Pratica atividade física (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-polivit"
+ini = 69
+fim = 69
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Uso de polivitamínico (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-reganho"
+ini = 70
+fim = 70
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Houve reganho de peso (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-adesao"
+ini = 71
+fim = 71
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Houve adesão a alimentação saudável e balanceada (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-0413040054"
+ini = 72
+fim = 72
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Dermolipectomia abdominal pós-bariátrica (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-0413040054-meses"
+ini = 73
+fim = 75
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Tempo pós-cirurgia bariátrica em meses (0413040054; obrigatório se o campo anterior estiver informado)"
+
+[[registro.campo]]
+nome = "apa-0413040089"
+ini = 76
+fim = 76
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Mamoplastia pós-bariátrica (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-0413040089-meses"
+ini = 77
+fim = 79
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Tempo pós-cirurgia bariátrica em meses (0413040089; obrigatório se o campo anterior estiver informado)"
+
+[[registro.campo]]
+nome = "apa-0413040062"
+ini = 80
+fim = 80
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Dermolipectomia braquial pós-bariátrica (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-0413040062-meses"
+ini = 81
+fim = 83
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Tempo pós-cirurgia bariátrica em meses (0413040062; obrigatório se o campo anterior estiver informado)"
+
+[[registro.campo]]
+nome = "apa-0413040070"
+ini = 84
+fim = 84
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Dermolipectomia crural pós-bariátrica (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-0413040070-meses"
+ini = 85
+fim = 87
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Tempo pós-cirurgia bariátrica em meses (0413040070; obrigatório se o campo anterior estiver informado)"
+
+[[registro.campo]]
+nome = "apa-0414040267"
+ini = 88
+fim = 88
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Dermolipectomia abdominal circunferencial pós-bariátrica (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-0414040267-meses"
+ini = 89
+fim = 91
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Tempo pós-cirurgia bariátrica em meses (0414040267; obrigatório se o campo anterior estiver informado)"
+
+[[registro.campo]]
+nome = "apa-filler2"
+ini = 92
+fim = 96
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Brancos"
+
+[[registro.campo]]
+nome = "apa-mesacomp"
+ini = 97
+fim = 98
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Número de meses de acompanhamento"
+
+[[registro.campo]]
+nome = "apa-anoacomp"
+ini = 99
+fim = 102
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Ano de acompanhamento"
+
+[[registro.campo]]
+nome = "apa-cidp"
+ini = 103
+fim = 106
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "CID principal"
+
+[[registro.campo]]
+nome = "apa-cids"
+ini = 107
+fim = 110
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID secundário"
+
+[[registro.campo]]
+nome = "apa-0407010386"
+ini = 111
+fim = 111
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Cirurgia bariátrica por videolaparoscopia (S ou N)"
+dominio = ["S", "N"]
+
+# Observação sobre o PDF: O PDF diz 'após a competência março de 2013'. O fim de linha (seq. 42) aparece nas posições 111-112, colidindo com o último campo (111); os campos vão até 111. O PDF repete o nome apa_filler (seq. 13 e 36); o segundo vira apa-filler2.
+
+[[registro]]
+id = "12"
+nome = "Parte variável: prótese de mama"
+tamanho = 33
+[[registro.campo]]
+nome = "apa-varia"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Identificação da parte variável de prótese de mama"
+dominio = ["12"]
+
+[[registro.campo]]
+nome = "apa-cmp"
+ini = 3
+fim = 8
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Ano e mês da produção (AAAAMM)"
+
+[[registro.campo]]
+nome = "apa-num"
+ini = 9
+fim = 21
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Número da APAC (12 dígitos de sequência e 1 verificador)"
+
+[[registro.campo]]
+nome = "apa-mprt"
+ini = 22
+fim = 22
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Marca da prótese (1 PIP, 2 ROFIL)"
+dominio = ["1", "2"]
+
+[[registro.campo]]
+nome = "apa-anoprt"
+ini = 23
+fim = 26
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Ano da implantação da prótese (AAAA; o PDF diz AAAAMMDD, mas reserva 4 posições)"
+
+[[registro.campo]]
+nome = "apa-cnesprt"
+ini = 27
+fim = 33
+tipo = "num"
+obrigatorio = "sim"
+descricao = "CNES do estabelecimento do implante da prótese"
+
+
+[[registro]]
+id = "17"
+nome = "Parte variável: acompanhamento pré-cirurgia bariátrica"
+tamanho = 83
+[[registro.campo]]
+nome = "apa-varia"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Identificação da parte variável de acompanhamento pré-cirurgia bariátrica"
+dominio = ["17"]
+
+[[registro.campo]]
+nome = "apa-cmp"
+ini = 3
+fim = 8
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Ano e mês da produção (AAAAMM)"
+
+[[registro.campo]]
+nome = "apa-num"
+ini = 9
+fim = 21
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Número da APAC (12 dígitos de sequência e 1 verificador)"
+
+[[registro.campo]]
+nome = "apa-imc-atu"
+ini = 22
+fim = 24
+tipo = "num"
+obrigatorio = "sim"
+descricao = "IMC atual do paciente"
+
+[[registro.campo]]
+nome = "apa-dt-atu"
+ini = 25
+fim = 32
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data da avaliação atual (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-peso"
+ini = 33
+fim = 35
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Peso em kg"
+
+[[registro.campo]]
+nome = "apa-imc-privez"
+ini = 36
+fim = 38
+tipo = "num"
+obrigatorio = "sim"
+descricao = "IMC da primeira avaliação"
+
+[[registro.campo]]
+nome = "apa-dt-privez"
+ini = 39
+fim = 46
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data da primeira avaliação (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-223710"
+ini = 47
+fim = 47
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Nutricionista (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-225133"
+ini = 48
+fim = 48
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Psiquiatra (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-225225"
+ini = 49
+fim = 49
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Cirurgião geral (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-251510"
+ini = 50
+fim = 50
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Psicólogo (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-225155"
+ini = 51
+fim = 51
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Endocrinologista (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-225125"
+ini = 52
+fim = 52
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Clínico (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-225220"
+ini = 53
+fim = 53
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Cirurgião do aparelho digestivo (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-reunioes"
+ini = 54
+fim = 54
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Participou de reuniões do grupo multiprofissional (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-risco-cir"
+ini = 55
+fim = 55
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Avaliação do risco cirúrgico (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-exam-lab"
+ini = 56
+fim = 56
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Realizou exames laboratoriais (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-comorb"
+ini = 57
+fim = 57
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Comorbidades (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-i10"
+ini = 58
+fim = 58
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Hipertensão arterial sistêmica (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-o243"
+ini = 59
+fim = 59
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Diabetes mellitus (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-e780"
+ini = 60
+fim = 60
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Dislipidemia (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-m199"
+ini = 61
+fim = 61
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Artrose (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-g473"
+ini = 62
+fim = 62
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Apneia (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-outros"
+ini = 63
+fim = 66
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Outros (CID-10)"
+
+[[registro.campo]]
+nome = "apa-medicam"
+ini = 67
+fim = 67
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Uso de medicamentos (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-atv-fisica"
+ini = 68
+fim = 68
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Pratica atividade física (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-perda"
+ini = 69
+fim = 69
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "IMC 50 kg/m2 com perda ponderal de 10 a 20% do sobrepeso no pré-operatório (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-0209010037"
+ini = 70
+fim = 70
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Esofagogastroduodenoscopia (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-0205020046"
+ini = 71
+fim = 71
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Ultrassonografia de abdômen total (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-0205010032"
+ini = 72
+fim = 72
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Ecocardiografia transtorácica (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-0205010040"
+ini = 73
+fim = 73
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Ultrassonografia doppler colorido (até 3 vasos) (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-0211080055"
+ini = 74
+fim = 74
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Prova de função pulmonar completa com broncodilatador (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-apto"
+ini = 75
+fim = 75
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Apto para procedimento cirúrgico (S sim, N não, A ainda em preparo)"
+dominio = ["S", "N", "A"]
+
+[[registro.campo]]
+nome = "apa-cidp"
+ini = 76
+fim = 79
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "CID principal"
+
+[[registro.campo]]
+nome = "apa-cids"
+ini = 80
+fim = 83
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID secundário"
+
+
+[[registro]]
+id = "18"
+nome = "Parte variável: tratamento dialítico"
+tamanho = 80
+[[registro.campo]]
+nome = "apa-varia"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Identificação da parte variável de tratamento dialítico"
+dominio = ["18"]
+
+[[registro.campo]]
+nome = "apa-cmp"
+ini = 3
+fim = 8
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Ano e mês da produção (AAAAMM)"
+
+[[registro.campo]]
+nome = "apa-num"
+ini = 9
+fim = 21
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Número da APAC (12 dígitos de sequência e 1 verificador)"
+
+[[registro.campo]]
+nome = "apa-cidpri"
+ini = 22
+fim = 25
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "CID principal"
+
+[[registro.campo]]
+nome = "apa-cidsec"
+ini = 26
+fim = 29
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID secundário"
+
+[[registro.campo]]
+nome = "apa-caract"
+ini = 30
+fim = 30
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Característica do tratamento (1 caso novo, 2 continuidade, 3 usuário em trânsito, 4 transferência de local)"
+dominio = ["1", "2", "3", "4"]
+
+[[registro.campo]]
+nome = "apa-dtpdr"
+ini = 31
+fim = 38
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data de início da primeira diálise (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-dtcli"
+ini = 39
+fim = 46
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data de início da diálise nesta clínica (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-acevas"
+ini = 47
+fim = 47
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Acesso vascular (1 FAV, 2 cateter de curta permanência, 3 cateter de longa permanência)"
+dominio = ["1", "2", "3"]
+
+[[registro.campo]]
+nome = "apa-maisne"
+ini = 48
+fim = 48
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Acompanhado há mais de um ano com nefrologia (S, N, I; apenas se caso novo)"
+dominio = ["S", "N", "I"]
+
+[[registro.campo]]
+nome = "apa-sitini"
+ini = 49
+fim = 49
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Situação do usuário ao iniciar o tratamento (A ambulatorial, H hospitalar, I ignorado; apenas se caso novo)"
+dominio = ["A", "H", "I"]
+
+[[registro.campo]]
+nome = "apa-sittra"
+ini = 50
+fim = 50
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Situação de transplante (1 apto, 2 inapto, 3 recusa, 4 não aplicável)"
+dominio = ["1", "2", "3", "4"]
+
+[[registro.campo]]
+nome = "apa-seapto"
+ini = 51
+fim = 51
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Se apto a transplante (1 a 4; somente se situação de transplante = 1)"
+dominio = ["1", "2", "3", "4"]
+
+[[registro.campo]]
+nome = "apa-hb"
+ini = 52
+fim = 55
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "HB (hemoglobina; pode haver ponto decimal)"
+
+[[registro.campo]]
+nome = "apa-fosfor"
+ini = 56
+fim = 59
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Fósforo (pode haver ponto decimal)"
+
+[[registro.campo]]
+nome = "apa-ktvsem"
+ini = 60
+fim = 63
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Kt/v semanal (opcional)"
+
+[[registro.campo]]
+nome = "apa-tru"
+ini = 64
+fim = 67
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "TRU, taxa de redução de ureia (opcional)"
+
+[[registro.campo]]
+nome = "apa-albumi"
+ini = 68
+fim = 71
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Albumina (opcional)"
+
+[[registro.campo]]
+nome = "apa-pth"
+ini = 72
+fim = 75
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "PTH (opcional)"
+
+[[registro.campo]]
+nome = "apa-hiv"
+ini = 76
+fim = 76
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Anticorpos de HIV (P ou N; opcional)"
+dominio = ["P", "N"]
+
+[[registro.campo]]
+nome = "apa-hcv"
+ini = 77
+fim = 77
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Anticorpos de HCV (P ou N; opcional)"
+dominio = ["P", "N"]
+
+[[registro.campo]]
+nome = "apa-hbsag"
+ini = 78
+fim = 78
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "HBsAg (P ou N; opcional)"
+dominio = ["P", "N"]
+
+[[registro.campo]]
+nome = "apa-interc"
+ini = 79
+fim = 79
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Internado no mês para tratar intercorrência clínica (S, N, I)"
+dominio = ["S", "N", "I"]
+
+[[registro.campo]]
+nome = "apa-seperi"
+ini = 80
+fim = 80
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Se diálise peritoneal, houve peritonite no mês (S, N, I)"
+dominio = ["S", "N", "I"]
+
+# Observação sobre o PDF: Tipo 18 está no PDF, mas fora da lista de indicadores registrais da última página (que vai até 17). Campos 'apenas se caso novo' e 'somente se apto' ficam opcionais.
+
+[[registro]]
+id = "19"
+nome = "Parte variável: acompanhamento multiprofissional em DRC"
+tamanho = 72
+[[registro.campo]]
+nome = "apa-varia"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Identificação da parte variável de acompanhamento multiprofissional em doença renal crônica"
+dominio = ["19"]
+
+[[registro.campo]]
+nome = "apa-cmp"
+ini = 3
+fim = 8
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Ano e mês da produção (AAAAMM)"
+
+[[registro.campo]]
+nome = "apa-num"
+ini = 9
+fim = 21
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Número da APAC (12 dígitos de sequência e 1 verificador)"
+
+[[registro.campo]]
+nome = "apa-cidpri"
+ini = 22
+fim = 25
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "CID principal"
+
+[[registro.campo]]
+nome = "apa-cidsec"
+ini = 26
+fim = 29
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID secundário"
+
+[[registro.campo]]
+nome = "apa-caract"
+ini = 30
+fim = 30
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Característica do tratamento (1 caso novo, 2 continuidade, 3 usuário em trânsito, 4 transferência de local)"
+dominio = ["1", "2", "3", "4"]
+
+[[registro.campo]]
+nome = "apa-dtinic"
+ini = 31
+fim = 38
+tipo = "data"
+obrigatorio = "nao"
+descricao = "Data de início do tratamento (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "apa-encfav"
+ini = 39
+fim = 39
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Encaminhado para FAV (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-enccat"
+ini = 40
+fim = 40
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Encaminhado para implante de cateter (S ou N)"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-altura"
+ini = 41
+fim = 43
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Altura em cm"
+
+[[registro.campo]]
+nome = "apa-peso"
+ini = 44
+fim = 46
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Peso em kg"
+
+[[registro.campo]]
+nome = "apa-sitvac"
+ini = 47
+fim = 47
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Situação vacinal (R regular, N não regular)"
+dominio = ["R", "N"]
+
+[[registro.campo]]
+nome = "apa-anthbs"
+ini = 48
+fim = 48
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Anti-HBs (R reativo, N não reativo; apenas se situação vacinal = R)"
+dominio = ["R", "N"]
+
+[[registro.campo]]
+nome = "apa-influe"
+ini = 49
+fim = 49
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Influenza (S, N, I)"
+dominio = ["S", "N", "I"]
+
+[[registro.campo]]
+nome = "apa-diftet"
+ini = 50
+fim = 50
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Dupla adulto dT (S, N, I)"
+dominio = ["S", "N", "I"]
+
+[[registro.campo]]
+nome = "apa-pneumo"
+ini = 51
+fim = 51
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Pneumocócica (S, N, I)"
+dominio = ["S", "N", "I"]
+
+[[registro.campo]]
+nome = "apa-hb"
+ini = 52
+fim = 55
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "HB (pode haver ponto decimal)"
+
+[[registro.campo]]
+nome = "apa-fosfor"
+ini = 56
+fim = 59
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Fósforo (pode haver ponto decimal)"
+
+[[registro.campo]]
+nome = "apa-albumi"
+ini = 60
+fim = 63
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Albumina"
+
+[[registro.campo]]
+nome = "apa-pth"
+ini = 64
+fim = 67
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "PTH"
+
+[[registro.campo]]
+nome = "apa-hiv"
+ini = 68
+fim = 68
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Anticorpos de HIV (P ou N; opcional)"
+dominio = ["P", "N"]
+
+[[registro.campo]]
+nome = "apa-hcv"
+ini = 69
+fim = 69
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Anticorpos de HCV (P ou N; opcional)"
+dominio = ["P", "N"]
+
+[[registro.campo]]
+nome = "apa-hbsag"
+ini = 70
+fim = 70
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "HBsAg (P ou N; opcional)"
+dominio = ["P", "N"]
+
+[[registro.campo]]
+nome = "apa-ieca"
+ini = 71
+fim = 71
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Uso de IECA (S, N, I)"
+dominio = ["S", "N", "I"]
+
+[[registro.campo]]
+nome = "apa-bra"
+ini = 72
+fim = 72
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Uso de BRA (S, N, I)"
+dominio = ["S", "N", "I"]
+
+# Observação sobre o PDF: Tipo 19 está no PDF, mas fora da lista de indicadores registrais. A data de início (seq. 7) vem sem a coluna de obrigatoriedade; fica opcional por dúvida. Os campos de exame (PDF marca SIM em HIV/HCV/HBsAg mas diz 'opcional') ficam opcionais.
+
+[[registro]]
+id = "20"
+nome = "Parte variável: confecção de fístula arteriovenosa"
+tamanho = 46
+[[registro.campo]]
+nome = "apa-varia"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Identificação da parte variável de confecção de fístula arteriovenosa"
+dominio = ["20"]
+
+[[registro.campo]]
+nome = "apa-cmp"
+ini = 3
+fim = 8
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Ano e mês da produção (AAAAMM)"
+
+[[registro.campo]]
+nome = "apa-num"
+ini = 9
+fim = 21
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Número da APAC (12 dígitos de sequência e 1 verificador)"
+
+[[registro.campo]]
+nome = "apa-cidpri"
+ini = 22
+fim = 25
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "CID principal"
+
+[[registro.campo]]
+nome = "apa-cidsec"
+ini = 26
+fim = 29
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID secundário"
+
+[[registro.campo]]
+nome = "apa-duplex"
+ini = 30
+fim = 30
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Duplex prévio"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-usocat"
+ini = 31
+fim = 31
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Uso de cateter venoso ou outros acessos venosos prévios"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-prefav"
+ini = 32
+fim = 32
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "FAV prévia"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-flebit"
+ini = 33
+fim = 33
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Flebites"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-hemato"
+ini = 34
+fim = 34
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Hematomas"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-veiavi"
+ini = 35
+fim = 35
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Veia visível"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-pulso"
+ini = 36
+fim = 36
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Presença de pulso"
+dominio = ["S", "N"]
+
+[[registro.campo]]
+nome = "apa-veidia"
+ini = 37
+fim = 40
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Diâmetro da veia (mm)"
+
+[[registro.campo]]
+nome = "apa-artdia"
+ini = 41
+fim = 44
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Diâmetro da artéria (mm)"
+
+[[registro.campo]]
+nome = "apa-fremit"
+ini = 45
+fim = 45
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Presença de frêmito no trajeto da FAV (1 a 4)"
+dominio = ["1", "2", "3", "4"]
+
+[[registro.campo]]
+nome = "apa-pulfre"
+ini = 46
+fim = 46
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Presença de pulso sem frêmito"
+dominio = ["S", "N"]
+
+# Observação sobre o PDF: Tipo 20 está no PDF, mas fora da lista de indicadores registrais. Os campos de diâmetro podem trazer ponto decimal no PDF? Não diz; mantidos numéricos.
