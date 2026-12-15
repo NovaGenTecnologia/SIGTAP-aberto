@@ -36,7 +36,11 @@ valor_incremento = "PA_VL_INC"
 #   PA_FLQT = flag da quantidade (limite/teto); PA_DOCORIG = instrumento de registro (C/I/P/S/A/B); PA_REGCT = regra contratual (RC do CNES);
 #   PA_SRV_C = serviço/classificação executado; PA_CMP = competência de processamento (reapresentação).
 dimensoes = ["PA_INDICA", "PA_CODOCO", "PA_FLQT", "PA_DOCORIG", "PA_REGCT", "PA_SRV_C", "PA_CMP"]
-dimensoes_uf = ["PA_DOCORIG", "PA_REGCT"]
+#   Estudo do "Conferir arquivo" (decisão de 15/12/2026): PA_FLIDADE (2 = idade fora da faixa do SIGTAP), PA_FLER (erro de corpo
+#   da APAC), PA_CBOCOD (CBO do profissional que executou) e PA_CIDPRI (CID principal) por procedimento, só da UF inteira (sem
+#   estabelecimento, sem paciente), para medir na produção real o que as críticas de idade, CBO e CID pegam. Na leitura vale o piso
+#   de privacidade (sa_query::faturamento::PISO_PRIVACIDADE): contagem abaixo dele não aparece.
+dimensoes_uf = ["PA_DOCORIG", "PA_REGCT", "PA_FLIDADE", "PA_FLER", "PA_CBOCOD", "PA_CIDPRI"]
 somas = ["PA_VL_CL", "PA_VL_CF", "PA_VL_CRD"]
 pessoais = ["PA_CNSMED", "PA_IDADE", "PA_SEXO", "PA_MUNPCN", "PA_RACACOR"]
 

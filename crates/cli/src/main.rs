@@ -81,6 +81,9 @@ Comandos:
   producao-apagar-guardados <UF>  apaga os arquivos guardados da UF (o banco de totais fica)
   producao <código> [--uf UF]     quem produziu o procedimento (SIA e SIH) na UF, em JSON
   producao-unidade [UF CNES]      o que a unidade produziu e o que foi rejeitado, em JSON
+  producao-campo-uf <UF> <código> <PA_CBOCOD|PA_CIDPRI|PA_FLIDADE|PA_FLER>
+                                  total da UF do procedimento por CBO, CID ou crítica, com piso de
+                                  privacidade (contagem abaixo de 5 não aparece), em JSON
   producao-procedimentos [UF CNES] --sistema sia|sih [--q TEXTO] [--classe A|B|C]
                 [--ordem valor|quantidade] [--desde N]
                                   todos os procedimentos da unidade por valor, com a classe da curva ABC,
@@ -913,6 +916,12 @@ fn cmd_unidade(cmd: &str, o: &Opcoes) -> Result<(), String> {
                 o.uf.as_deref(),
             )?)
         }
+        "producao-campo-uf" => mostrar(un::producao::campo_da_uf(
+            &p,
+            arg(0, "a UF")?,
+            arg(1, "o código do procedimento")?,
+            arg(2, "o campo")?,
+        )?),
         "producao-unidade" => {
             let (q, c) = sigtap()?;
             let alvo = livres
@@ -1175,6 +1184,7 @@ fn main() -> ExitCode {
         | "producao-apagar-guardados"
         | "producao"
         | "producao-unidade"
+        | "producao-campo-uf"
         | "producao-procedimentos"
         | "faturamento-unidade"
         | "faturamento-procedimentos"

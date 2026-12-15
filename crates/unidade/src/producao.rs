@@ -798,6 +798,42 @@ pub fn consulta_producao(p: &Pastas, uf: &str) -> Result<ConsultaProducao, Strin
     ConsultaProducao::abrir(&banco_producao(p, uf)).map_err(|e| e.to_string())
 }
 
+/// Campos que só existem somados na UF inteira e só saem com o piso de privacidade.
+const CAMPOS_DA_UF: [&str; 4] = ["PA_FLIDADE", "PA_FLER", "PA_CBOCOD", "PA_CIDPRI"];
+
+/// Total da UF de um procedimento por CBO, CID ou crítica (`PA_FLIDADE`, `PA_FLER`), nos meses completos
+/// mais recentes do SIA, com o piso de privacidade aplicado (valores com contagem pequena ficam ocultos).
+pub fn campo_da_uf(
+    p: &Pastas,
+    uf: &str,
+    procedimento: &str,
+    campo: &str,
+) -> Result<serde_json::Value, String> {
+    let campo = campo.to_uppercase();
+    if !CAMPOS_DA_UF.contains(&campo.as_str()) {
+        return Err(format!(
+            "campo \"{campo}\" não reconhecido: use {}",
+            CAMPOS_DA_UF.join(", ")
+        ));
+    }
+    let q = consulta_producao(p, uf)?;
+    let comps = q
+        .janela_do(Origem::Ambulatorial)
+        .map_err(|e| e.to_string())?;
+    let r = q
+        .campo_da_uf(procedimento, &campo, &comps)
+        .map_err(|e| e.to_string())?;
+    let mut v = serde_json::to_value(r).map_err(|e| e.to_string())?;
+    v["uf"] = serde_json::json!(uf);
+    v["competencias"] = serde_json::json!(comps);
+    if comps.is_empty() {
+        v["mensagem"] = serde_json::json!(format!(
+            "A produção do SIA de {uf} não tem mês completo carregado."
+        ));
+    }
+    Ok(v)
+}
+
 /// O que seria baixado (tamanho incluído), para a tela pedir confirmação.
 pub fn plano_producao(uf: &str, meses: usize) -> Result<serde_json::Value, String> {
     let plano = planejar(&Fonte::oficial(), uf, meses)?;
