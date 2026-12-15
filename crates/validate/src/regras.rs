@@ -1,0 +1,267 @@
+//! Catálogo de regras: id, severidade, mensagem em português, orientação e estado de prova.
+//!
+//! Toda regra nasce **não confirmada**. Só passa a `Confirmada` com prova forte: arquivo
+//! real rejeitado + retorno oficial (MOTERRO/ER) que a explique. Sem isso, a interface e o
+//! relatório avisam que a regra vem do PDF (ou de leitura do arquivo real), não de uma
+//! rejeição provada.
+
+use serde::Serialize;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Severidade {
+    Informacao,
+    Advertencia,
+    Erro,
+}
+
+impl Severidade {
+    pub fn rotulo(self) -> &'static str {
+        match self {
+            Severidade::Informacao => "informação",
+            Severidade::Advertencia => "advertência",
+            Severidade::Erro => "erro",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Estado {
+    /// Veio do PDF oficial ou de arquivo real, sem rejeição provada.
+    NaoConfirmada,
+    /// Provada com arquivo rejeitado e retorno oficial.
+    Confirmada,
+}
+
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct Regra {
+    pub id: &'static str,
+    pub severidade: Severidade,
+    pub estado: Estado,
+    pub titulo: &'static str,
+    /// O que o faturista deve fazer.
+    pub orientacao: &'static str,
+    /// Código oficial de crítica (MOTERRO), quando mapeado.
+    pub moterro: Option<&'static str>,
+    /// De onde a regra vem.
+    pub origem: &'static str,
+}
+
+const fn r(
+    id: &'static str,
+    severidade: Severidade,
+    titulo: &'static str,
+    orientacao: &'static str,
+    origem: &'static str,
+) -> Regra {
+    Regra {
+        id,
+        severidade,
+        estado: Estado::NaoConfirmada,
+        titulo,
+        orientacao,
+        moterro: None,
+        origem,
+    }
+}
+
+use Severidade::{Advertencia as Adv, Erro, Informacao as Info};
+
+pub const CATALOGO: &[Regra] = &[
+    r(
+        "CAB-001",
+        Erro,
+        "A primeira linha não é o cabeçalho do arquivo",
+        "Gere o arquivo de novo no sistema de origem: a primeira linha precisa ser o cabeçalho (#BPA# ou #APAC).",
+        "PDF do leiaute: cabeçalho é a linha 1",
+    ),
+    r(
+        "CAB-002",
+        Erro,
+        "Há mais de um cabeçalho no arquivo",
+        "Mantenha um único cabeçalho, na primeira linha. Remessas diferentes precisam de arquivos diferentes.",
+        "PDF do leiaute",
+    ),
+    r(
+        "CAB-003",
+        Erro,
+        "A competência do cabeçalho é inválida",
+        "Informe a competência no formato AAAAMM, com mês de 01 a 12.",
+        "PDF do leiaute: formato AAAAMM",
+    ),
+    r(
+        "LEI-001",
+        Erro,
+        "A linha não tem o tamanho do leiaute",
+        "Confira se o sistema de origem gera os campos com a largura oficial; uma linha mais curta ou mais longa desloca todos os campos seguintes.",
+        "PDF do leiaute: tamanho do registro",
+    ),
+    r(
+        "LEI-002",
+        Erro,
+        "Tipo de linha desconhecido neste leiaute",
+        "Os dois primeiros caracteres da linha não são um tipo previsto no leiaute oficial. Verifique se o arquivo é mesmo desta remessa.",
+        "PDF do leiaute: indicadores de linha",
+    ),
+    r(
+        "LEI-003",
+        Info,
+        "Tipo de linha previsto no leiaute, mas ainda não conferido campo a campo",
+        "O programa reconhece este tipo de linha, porém ainda não confere os campos dela. Revise essas linhas no sistema de origem.",
+        "Cobertura desta versão do programa",
+    ),
+    r(
+        "LEI-004",
+        Erro,
+        "Campo numérico com caracteres que não são dígitos",
+        "Campos numéricos aceitam só os algarismos de 0 a 9 (completar com zeros à esquerda; vazio só se o campo for opcional).",
+        "PDF do leiaute: formato NUM",
+    ),
+    r(
+        "LEI-005",
+        Erro,
+        "Campo obrigatório em branco",
+        "Preencha o campo; o PDF do leiaute o marca como obrigatório.",
+        "PDF do leiaute: coluna obrigatório",
+    ),
+    r(
+        "LEI-006",
+        Erro,
+        "Valor fora dos valores aceitos para o campo",
+        "Use apenas os valores previstos no leiaute para este campo.",
+        "PDF do leiaute: domínio do campo",
+    ),
+    r(
+        "LEI-007",
+        Adv,
+        "Campo preenchido antes da competência em que passou a valer",
+        "Este campo só existe a partir de uma competência posterior à do arquivo; deixe em branco ou confirme a competência.",
+        "PDF do leiaute: observação de vigência",
+    ),
+    r(
+        "LEI-008",
+        Adv,
+        "Linhas sem o fim de linha CR+LF do leiaute",
+        "O leiaute pede CR+LF ao fim de cada linha; gere o arquivo no padrão Windows (.TXT).",
+        "PDF do leiaute: campo de fim de linha",
+    ),
+    r(
+        "LEI-009",
+        Erro,
+        "Data ou competência inválida no campo",
+        "Use datas reais no formato AAAAMMDD e competências no formato AAAAMM.",
+        "PDF do leiaute: formato de data",
+    ),
+    r(
+        "LEI-010",
+        Adv,
+        "Linha com tamanho diferente do PDF, igual ao visto em arquivo real",
+        "O tamanho confere com arquivos reais gerados por sistemas em uso, mas difere do PDF vigente. Confirme com o retorno do DATASUS antes de enviar.",
+        "Arquivo real do hospital (CMPT 202608)",
+    ),
+    r(
+        "LEI-011",
+        Adv,
+        "Campo marcado como obrigatório no PDF, mas em branco como no arquivo real",
+        "O PDF marca o campo como obrigatório, porém sistemas em uso o enviam em branco. Verifique se o procedimento exige o dado.",
+        "PDF do leiaute x arquivo real do hospital",
+    ),
+    r(
+        "CTL-001",
+        Erro,
+        "O campo de controle do cabeçalho não confere com o cálculo",
+        "Gere o arquivo de novo no sistema de origem; o controle é a soma de procedimentos e quantidades (e número da APAC) módulo 1111, mais 1111. Não edite o arquivo à mão.",
+        "PDF do leiaute: observação do cálculo; reproduzido em arquivo real",
+    ),
+    r(
+        "CTL-002",
+        Erro,
+        "O campo de controle está fora do intervalo 1111 a 2221",
+        "O controle nunca pode ser menor que 1111 nem maior que 2221; regenere o arquivo.",
+        "PDF do leiaute: domínio [1111..2221]",
+    ),
+    r(
+        "CNT-001",
+        Erro,
+        "A quantidade de linhas do cabeçalho não confere com o arquivo",
+        "O cabeçalho informa um total diferente do número de linhas gravadas; regenere o arquivo, sem apagar nem copiar linhas à mão.",
+        "PDF do leiaute; confirmado como contagem de linhas em arquivo real",
+    ),
+    r(
+        "CMP-001",
+        Adv,
+        "Competência da linha diferente da competência do cabeçalho",
+        "Confira se a linha pertence a esta remessa; a competência do cabeçalho vale para o arquivo inteiro.",
+        "PDF do leiaute",
+    ),
+    r(
+        "FOL-001",
+        Erro,
+        "Número da folha fora do intervalo 001 a 999",
+        "Folhas do BPA vão de 001 a 999.",
+        "PDF do leiaute: domínio da folha",
+    ),
+    r(
+        "FOL-002",
+        Erro,
+        "Sequência da linha fora do intervalo permitido na folha",
+        "BPA-C aceita sequência de 01 a 20 por folha; BPA-I, de 01 a 99.",
+        "PDF do leiaute: domínio da sequência",
+    ),
+    r(
+        "PAC-001",
+        Erro,
+        "Paciente identificado por CPF e CNS ao mesmo tempo",
+        "Identifique o paciente por apenas um documento: ou o CPF ou o CNS.",
+        "PDF do leiaute: observação final do BPA",
+    ),
+    r(
+        "APA-001",
+        Erro,
+        "Linha de APAC sem o corpo (tipo 14) com o mesmo número",
+        "Toda linha 13 ou 06 precisa de um corpo 14 com o mesmo número de APAC; confira se o corpo foi gravado.",
+        "PDF do leiaute: parte variável e ações pelo número da APAC",
+    ),
+    r(
+        "APA-002",
+        Adv,
+        "APAC sem nenhuma linha de procedimento (tipo 13)",
+        "Uma APAC precisa de ao menos um procedimento para ser cobrada; confira se as linhas 13 foram gravadas.",
+        "PDF do leiaute: registro de procedimentos",
+    ),
+];
+
+pub fn regra(id: &str) -> &'static Regra {
+    CATALOGO
+        .iter()
+        .find(|r| r.id == id)
+        .unwrap_or_else(|| panic!("regra desconhecida: {id}"))
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn ids_unicos_e_toda_regra_nasce_nao_confirmada() {
+        let mut ids: Vec<_> = CATALOGO.iter().map(|r| r.id).collect();
+        ids.sort_unstable();
+        let n = ids.len();
+        ids.dedup();
+        assert_eq!(n, ids.len(), "id repetido");
+        for r in CATALOGO {
+            assert_eq!(
+                r.estado,
+                Estado::NaoConfirmada,
+                "{} sem prova de rejeição",
+                r.id
+            );
+            assert!(
+                r.moterro.is_none(),
+                "{}: MOTERRO só com retorno oficial",
+                r.id
+            );
+        }
+    }
+}

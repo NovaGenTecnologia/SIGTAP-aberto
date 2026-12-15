@@ -26,6 +26,9 @@ Comandos:
   reconstruir --competencia AAAAMM --saida PASTA
                                   grava os .txt e _layout.txt da competência, como no ZIP oficial
   conferir <pasta de zips>        reconstrói cada competência e compara com os ZIPs, byte a byte
+  conferir-remessa bpa|apac <arquivo> [--saida RELATORIO.txt]
+                                  confere um arquivo BPA ou APAC antes do envio (leiaute, controle,
+                                  contagens); o relatório não traz dado de paciente
   listar-ftp                      lista os ZIPs disponíveis no FTP oficial do DATASUS
   baixar [--ultima | --competencia AAAAMM | --todas]
                                   baixa do FTP oficial para a pasta de ZIPs, com cortesia
@@ -613,6 +616,40 @@ fn cmd_reconstruir(o: &Opcoes) -> Result<(), String> {
     Ok(())
 }
 
+/// Conferência pré-envio de BPA ou APAC. Lê o arquivo só na máquina local.
+fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
+    let (tipo, arquivo) = match o.livres.as_slice() {
+        [t, a] => (t.to_string_lossy().to_lowercase(), a.clone()),
+        _ => return Err("use: conferir-remessa bpa|apac <arquivo>".into()),
+    };
+    let leiaute = match tipo.as_str() {
+        "bpa" => sa_validate::Leiaute::bpa(),
+        "apac" => sa_validate::Leiaute::apac(),
+        _ => return Err(format!("tipo \"{tipo}\" não reconhecido: use bpa ou apac")),
+    };
+    let dados = std::fs::read(&arquivo).map_err(|e| {
+        format!(
+            "não consegui ler {}: {e}. Confira o caminho do arquivo.",
+            arquivo.display()
+        )
+    })?;
+    let rel = sa_validate::conferir(&leiaute, &dados);
+    let texto = rel.texto();
+    match &o.saida {
+        Some(p) => std::fs::write(p, &texto)
+            .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
+        None => print!("{texto}"),
+    }
+    if rel.sem_erros() {
+        Ok(())
+    } else {
+        Err(format!(
+            "{} erro(s) encontrado(s); veja o relatório.",
+            rel.contar(sa_validate::Severidade::Erro)
+        ))
+    }
+}
+
 fn cmd_conferir(o: &Opcoes) -> Result<(), String> {
     let zips = zips_em(&o.livres)?;
     let b = abrir_banco(o)?;
@@ -1114,6 +1151,7 @@ fn main() -> ExitCode {
         "remover" => cmd_remover(&o),
         "reconstruir" => cmd_reconstruir(&o),
         "conferir" => cmd_conferir(&o),
+        "conferir-remessa" => cmd_conferir_remessa(&o),
         "listar-ftp" => cmd_listar_ftp(),
         "baixar" => cmd_baixar(&o),
         "importar" => cmd_importar(&o),

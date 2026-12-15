@@ -1,0 +1,578 @@
+# Leiaute de exportação do BPA (Boletim de Produção Ambulatorial), como dado.
+# Fonte: Layout_Exportacao_BPA.pdf (DATASUS, "Layout da interface texto do BPA e do SIA").
+# Posições 1-based, inclusivas, SEM o CR+LF final (que o PDF numera à parte).
+# Nunca altere posição sem conferir no PDF oficial e em arquivo real.
+
+[leiaute]
+id = "bpa"
+nome = "BPA (Boletim de Produção Ambulatorial)"
+fonte = "Layout_Exportacao_BPA.pdf"
+cabecalho = "01"
+# Linhas que o PDF define como tipos do leiaute de BPA.
+tipos_oficiais = ["01", "02", "03"]
+# Campo do cabeçalho com a competência da remessa.
+campo_competencia = "cbc-mvm"
+competencia_nas_linhas = "prd-cmp"
+
+[controle]
+# PDF: somar o código de todos os procedimentos + quantidade; resto da divisão por 1111;
+# somar 1111 ao resto. Reproduzido em arquivo real do hospital (CMPT 202608).
+campo = "cbc-smt-vrf"
+modulo = 1111
+dominio_min = 1111
+dominio_max = 2221
+parcelas = [
+  { registro = "02", campo = "prd-pa" },
+  { registro = "02", campo = "prd-qt" },
+  { registro = "03", campo = "prd-pa" },
+  { registro = "03", campo = "prd-qt" },
+]
+evidencia = "Reproduzido no arquivo real do hospital (CMPT 202608): controle 1917. Sem retorno oficial de rejeição."
+
+[contagem]
+# O campo cbc-lin do cabeçalho confere com o total de linhas de produção (02 e 03) no arquivo real.
+campo = "cbc-lin"
+registros = ["02", "03"]
+evidencia = "No arquivo real (CMPT 202608), cbc-lin é igual ao número de linhas 02 + 03."
+
+[folha]
+# Domínio de folha e de sequência por tipo de linha (PDF).
+campo_folha = "prd-flh"
+folha_min = 1
+folha_max = 999
+campo_seq = "prd-seq"
+seq_max = [ { registro = "02", max = 20 }, { registro = "03", max = 99 } ]
+
+[paciente]
+# PDF, observação final: identificar o paciente por apenas um documento (CPF ou CNS).
+registro = "03"
+campos_exclusivos = ["prd-cnspac", "prd-cpf-pcnte"]
+
+[[registro]]
+id = "01"
+nome = "Cabeçalho"
+tamanho = 130
+tamanhos_observados = [125]
+
+[[registro.campo]]
+nome = "cbc-hdr"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Indicador de linha do cabeçalho"
+dominio = ["01"]
+
+[[registro.campo]]
+nome = "cbc-hdr-marca"
+ini = 3
+fim = 7
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Indicador de início do cabeçalho"
+dominio = ["#BPA#"]
+
+[[registro.campo]]
+nome = "cbc-mvm"
+ini = 8
+fim = 13
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Ano e mês de processamento da produção (AAAAMM)"
+
+[[registro.campo]]
+nome = "cbc-lin"
+ini = 14
+fim = 19
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Número de linhas do BPA gravadas"
+
+[[registro.campo]]
+nome = "cbc-flh"
+ini = 20
+fim = 25
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Quantidade de folhas de BPA gravadas"
+
+[[registro.campo]]
+nome = "cbc-smt-vrf"
+ini = 26
+fim = 29
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Campo de controle, domínio 1111 a 2221"
+
+[[registro.campo]]
+nome = "cbc-rsp"
+ini = 30
+fim = 59
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Nome do órgão de origem responsável pela informação"
+
+[[registro.campo]]
+nome = "cbc-sgl"
+ini = 60
+fim = 65
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Sigla do órgão de origem responsável pela digitação"
+
+[[registro.campo]]
+nome = "cbc-cgccpf"
+ini = 66
+fim = 79
+tipo = "num"
+obrigatorio = "nao"
+descricao = "CGC/CPF do prestador ou órgão público responsável"
+
+[[registro.campo]]
+nome = "cbc-dst"
+ini = 80
+fim = 119
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Nome do órgão de saúde destino do arquivo"
+
+[[registro.campo]]
+nome = "cbc-dst-in"
+ini = 120
+fim = 120
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Indicador do órgão destino (E estadual, M municipal)"
+dominio = ["E", "M"]
+
+[[registro.campo]]
+nome = "cbc-versao"
+ini = 121
+fim = 130
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Versão do sistema (informação livre)"
+
+[[registro]]
+id = "02"
+nome = "BPA-C (consolidado)"
+tamanho = 48
+
+[[registro.campo]]
+nome = "prd-ident"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Identificação da linha de produção BPA-C"
+dominio = ["02"]
+
+[[registro.campo]]
+nome = "prd-cnes"
+ini = 3
+fim = 9
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Código do CNES com dígito verificador"
+
+[[registro.campo]]
+nome = "prd-cmp"
+ini = 10
+fim = 15
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Competência de realização do procedimento (AAAAMM)"
+
+[[registro.campo]]
+nome = "prd-cbo"
+ini = 16
+fim = 21
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Código CBO do profissional"
+
+[[registro.campo]]
+nome = "prd-flh"
+ini = 22
+fim = 24
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Número da folha do BPA, domínio 001 a 999"
+
+[[registro.campo]]
+nome = "prd-seq"
+ini = 25
+fim = 26
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Sequencial da linha na folha, domínio 01 a 20"
+
+[[registro.campo]]
+nome = "prd-pa"
+ini = 27
+fim = 36
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código do procedimento (último dígito é o verificador)"
+
+[[registro.campo]]
+nome = "prd-ldade"
+ini = 37
+fim = 39
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Idade (0 a 130 anos)"
+
+[[registro.campo]]
+nome = "prd-qt"
+ini = 40
+fim = 45
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Quantidade de procedimentos produzidos"
+
+[[registro.campo]]
+nome = "prd-org"
+ini = 46
+fim = 48
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Origem das informações"
+dominio = ["BPA", "PNI", "SIE", "SIB", "MIN", "PAC", "SCL", "EXT"]
+
+[[registro]]
+id = "03"
+nome = "BPA-I (individualizado)"
+tamanho = 351
+
+[[registro.campo]]
+nome = "prd-ident"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Identificação da linha de produção BPA-I"
+dominio = ["03"]
+
+[[registro.campo]]
+nome = "prd-cnes"
+ini = 3
+fim = 9
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Código do CNES com dígito verificador"
+
+[[registro.campo]]
+nome = "prd-cmp"
+ini = 10
+fim = 15
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Competência de realização do procedimento (AAAAMM)"
+
+[[registro.campo]]
+nome = "prd-cnsmed"
+ini = 16
+fim = 30
+tipo = "num"
+obrigatorio = "sim"
+descricao = "CNS do profissional com dígito verificador válido"
+
+[[registro.campo]]
+nome = "prd-cbo"
+ini = 31
+fim = 36
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Código CBO do profissional"
+
+[[registro.campo]]
+nome = "prd-dtaten"
+ini = 37
+fim = 44
+tipo = "data"
+obrigatorio = "nao"
+descricao = "Data de atendimento (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "prd-flh"
+ini = 45
+fim = 47
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Número da folha do BPA, domínio 001 a 999"
+
+[[registro.campo]]
+nome = "prd-seq"
+ini = 48
+fim = 49
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Sequencial da linha na folha, domínio 01 a 99"
+
+[[registro.campo]]
+nome = "prd-pa"
+ini = 50
+fim = 59
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código do procedimento (último dígito é o verificador)"
+
+[[registro.campo]]
+nome = "prd-cnspac"
+ini = 60
+fim = 74
+tipo = "num"
+obrigatorio = "nao"
+descricao = "CNS do paciente (obrigatório quando o procedimento exigir; use CPF ou CNS, nunca os dois)"
+
+[[registro.campo]]
+nome = "prd-sexo"
+ini = 75
+fim = 75
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Sexo do paciente"
+dominio = ["M", "F"]
+
+[[registro.campo]]
+nome = "prd-ibge"
+ini = 76
+fim = 81
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código IBGE do município de residência"
+
+[[registro.campo]]
+nome = "prd-cid"
+ini = 82
+fim = 85
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID-10"
+
+[[registro.campo]]
+nome = "prd-ldade"
+ini = 86
+fim = 88
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Idade (0 a 130 anos)"
+
+[[registro.campo]]
+nome = "prd-qt"
+ini = 89
+fim = 94
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Quantidade de procedimentos produzidos"
+
+[[registro.campo]]
+nome = "prd-caten"
+ini = 95
+fim = 96
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Caráter de atendimento"
+
+[[registro.campo]]
+nome = "prd-naut"
+ini = 97
+fim = 109
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Número da autorização do estabelecimento"
+
+[[registro.campo]]
+nome = "prd-org"
+ini = 110
+fim = 112
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Origem das informações"
+dominio = ["BPA", "PNI", "SIE", "SIB", "MIN", "PAC", "SCL", "EXT"]
+
+[[registro.campo]]
+nome = "prd-nmpac"
+ini = 113
+fim = 142
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Nome completo do paciente"
+
+[[registro.campo]]
+nome = "prd-dtnasc"
+ini = 143
+fim = 150
+tipo = "data"
+obrigatorio = "nao"
+descricao = "Data de nascimento do paciente (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "prd-raca"
+ini = 151
+fim = 152
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Raça/cor do paciente"
+dominio = ["01", "02", "03", "04", "05", "99"]
+
+[[registro.campo]]
+nome = "prd-etnia"
+ini = 153
+fim = 156
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Etnia (somente se raça/cor for 05)"
+
+[[registro.campo]]
+nome = "prd-nac"
+ini = 157
+fim = 159
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Nacionalidade do paciente"
+
+[[registro.campo]]
+nome = "prd-srv"
+ini = 160
+fim = 162
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código do serviço (obrigatório quando o procedimento exigir)"
+
+[[registro.campo]]
+nome = "prd-clf"
+ini = 163
+fim = 165
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código da classificação (obrigatório quando o procedimento exigir)"
+
+[[registro.campo]]
+nome = "prd-equipe-seq"
+ini = 166
+fim = 173
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Sequência da equipe"
+
+[[registro.campo]]
+nome = "prd-equipe-area"
+ini = 174
+fim = 177
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Área da equipe"
+
+[[registro.campo]]
+nome = "prd-cnpj"
+ini = 178
+fim = 191
+tipo = "num"
+obrigatorio = "nao"
+descricao = "CNPJ da empresa que fez manutenção ou adaptação da OPM"
+
+[[registro.campo]]
+nome = "prd-cep-pcnte"
+ini = 192
+fim = 199
+tipo = "num"
+obrigatorio = "nao"
+descricao = "CEP do paciente"
+
+[[registro.campo]]
+nome = "prd-lograd-pcnte"
+ini = 200
+fim = 202
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código do logradouro do paciente"
+
+[[registro.campo]]
+nome = "prd-end-pcnte"
+ini = 203
+fim = 232
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Endereço do paciente"
+
+[[registro.campo]]
+nome = "prd-compl-pcnte"
+ini = 233
+fim = 242
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Complemento do endereço"
+
+[[registro.campo]]
+nome = "prd-num-pcnte"
+ini = 243
+fim = 247
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Número do endereço (SN ou 00 quando sem número)"
+
+[[registro.campo]]
+nome = "prd-bairro-pcnte"
+ini = 248
+fim = 277
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Bairro do paciente"
+
+[[registro.campo]]
+nome = "prd-ddtel-pcnte"
+ini = 278
+fim = 288
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Telefone do paciente"
+brancos_nas_pontas = true
+nota = "PDF: quando preenchido só números; senão completar com branco à direita. Visto em arquivo real: 10 dígitos + 1 branco."
+
+[[registro.campo]]
+nome = "prd-email-pcnte"
+ini = 289
+fim = 328
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "E-mail do paciente"
+
+[[registro.campo]]
+nome = "prd-ine"
+ini = 329
+fim = 338
+tipo = "num"
+obrigatorio = "duvida"
+descricao = "Identificação nacional de equipes (a partir de 08/2015)"
+nota = "O PDF marca como obrigatório (coluna Obr), mas o arquivo real do hospital o traz em branco em todas as linhas; tratado como dúvida até haver retorno oficial"
+
+[[registro.campo]]
+nome = "prd-cpf-pcnte"
+ini = 339
+fim = 349
+tipo = "num"
+obrigatorio = "nao"
+descricao = "CPF do paciente (use CPF ou CNS, nunca os dois)"
+
+[[registro.campo]]
+nome = "prd-situacao-rua"
+ini = 350
+fim = 350
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Pessoa em situação de rua (N ou S; em branco se sem informação)"
+dominio = ["N", "S"]
+vigencia_ini = "202412"
+
+[[registro.campo]]
+nome = "prd-sem-cpf"
+ini = 351
+fim = 351
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Pessoa sem CPF/Registro Civil (N ou S; em branco se sem informação)"
+dominio = ["N", "S"]
+vigencia_ini = "202607"
+
