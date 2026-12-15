@@ -157,6 +157,7 @@ descricao = "Versão do sistema (informação livre)"
 id = "02"
 nome = "BPA-C (consolidado)"
 tamanho = 48
+instrumentos = ["01"]
 
 [[registro.campo]]
 nome = "prd-ident"
@@ -189,6 +190,7 @@ ini = 16
 fim = 21
 tipo = "alfa"
 obrigatorio = "nao"
+papel = "cbo"
 descricao = "Código CBO do profissional"
 
 [[registro.campo]]
@@ -213,6 +215,7 @@ ini = 27
 fim = 36
 tipo = "num"
 obrigatorio = "nao"
+papel = "procedimento"
 descricao = "Código do procedimento (último dígito é o verificador)"
 
 [[registro.campo]]
@@ -221,6 +224,7 @@ ini = 37
 fim = 39
 tipo = "num"
 obrigatorio = "nao"
+papel = "idade_anos"
 descricao = "Idade (0 a 130 anos)"
 
 [[registro.campo]]
@@ -244,6 +248,7 @@ dominio = ["BPA", "PNI", "SIE", "SIB", "MIN", "PAC", "SCL", "EXT"]
 id = "03"
 nome = "BPA-I (individualizado)"
 tamanho = 351
+instrumentos = ["02"]
 
 [[registro.campo]]
 nome = "prd-ident"
@@ -285,6 +290,7 @@ ini = 31
 fim = 36
 tipo = "alfa"
 obrigatorio = "sim"
+papel = "cbo"
 descricao = "Código CBO do profissional"
 
 [[registro.campo]]
@@ -317,6 +323,7 @@ ini = 50
 fim = 59
 tipo = "num"
 obrigatorio = "nao"
+papel = "procedimento"
 descricao = "Código do procedimento (último dígito é o verificador)"
 
 [[registro.campo]]
@@ -334,6 +341,7 @@ ini = 75
 fim = 75
 tipo = "alfa"
 obrigatorio = "nao"
+papel = "sexo"
 descricao = "Sexo do paciente"
 dominio = ["M", "F"]
 
@@ -351,6 +359,7 @@ ini = 82
 fim = 85
 tipo = "alfa"
 obrigatorio = "nao"
+papel = "cid"
 descricao = "CID-10"
 
 [[registro.campo]]
@@ -408,6 +417,7 @@ ini = 143
 fim = 150
 tipo = "data"
 obrigatorio = "nao"
+papel = "nascimento"
 descricao = "Data de nascimento do paciente (AAAAMMDD)"
 
 [[registro.campo]]

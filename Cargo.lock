@@ -2883,6 +2883,7 @@ dependencies = [
  "sa-core",
  "sa-packs",
  "sa-sources",
+ "sa-validate",
  "serde",
  "serde_json",
  "sha2 0.11.3",

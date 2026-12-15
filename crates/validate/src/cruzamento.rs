@@ -1,0 +1,160 @@
+//! Cruzamento das linhas de produção com o SIGTAP da competência (regras `SIG-*`).
+//!
+//! Quais campos entram vem do manifesto (`papel` do campo e `instrumentos` do registro).
+//! Nenhum valor de paciente vai para o relatório: só linha, campo e regra.
+
+use crate::conferir::{Acum, aparar, data_valida, em_branco, numero, valor};
+use crate::manifesto::{Leiaute, Papel, Registro};
+use crate::sigtap::{ProcedimentoSigtap, ReferenciaSigtap};
+use std::collections::BTreeSet;
+
+/// Códigos de procedimento distintos que o arquivo cita (10 dígitos), para o aplicativo
+/// buscar só esses no SIGTAP.
+pub fn codigos_de_procedimento(leiaute: &Leiaute, dados: &[u8]) -> BTreeSet<String> {
+    let mut s = BTreeSet::new();
+    for linha in dados.split(|b| *b == b'\n') {
+        let linha = linha.strip_suffix(b"\r").unwrap_or(linha);
+        let Some(reg) = registro_da_linha(leiaute, linha) else {
+            continue;
+        };
+        for c in reg
+            .campos
+            .iter()
+            .filter(|c| c.papel == Some(Papel::Procedimento))
+        {
+            if let Some(cod) = codigo(valor(linha, c)) {
+                s.insert(cod);
+            }
+        }
+    }
+    s
+}
+
+fn registro_da_linha<'a>(leiaute: &'a Leiaute, linha: &[u8]) -> Option<&'a Registro> {
+    let id = linha.get(..2)?;
+    leiaute
+        .registros
+        .iter()
+        .find(|r| r.id.as_bytes() == id && !r.instrumentos.is_empty())
+}
+
+fn codigo(v: &[u8]) -> Option<String> {
+    let t = aparar(v);
+    if t.len() == 10 && t.iter().all(u8::is_ascii_digit) {
+        Some(String::from_utf8_lossy(t).into_owned())
+    } else {
+        None
+    }
+}
+
+/// Idade em meses completos no fim da competência, como intervalo `(mín, máx)`: sem o dia
+/// do mês de nascimento comparado ao dia da produção, o valor exato pode ser um mês a menos.
+fn meses_de_vida(nasc: &[u8], competencia: &str) -> Option<(u32, u32)> {
+    if !data_valida(nasc) || competencia.len() != 6 {
+        return None;
+    }
+    let n = |b: &[u8]| numero(b).and_then(|x| u32::try_from(x).ok());
+    let (an, mn) = (n(&nasc[0..4])?, n(&nasc[4..6])?);
+    let (ac, mc) = (
+        n(competencia.as_bytes().get(0..4)?)?,
+        n(competencia.as_bytes().get(4..6)?)?,
+    );
+    let dif = (ac * 12 + mc).checked_sub(an * 12 + mn)?;
+    Some((dif.saturating_sub(1), dif))
+}
+
+fn idade_fora(p: &ProcedimentoSigtap, (de, ate): (u32, u32)) -> bool {
+    p.idade_min_meses.is_some_and(|min| ate < min) || p.idade_max_meses.is_some_and(|max| de > max)
+}
+
+/// Cruza uma linha de produção com o SIGTAP. `competencia` é a do cabeçalho do arquivo.
+pub(crate) fn cruzar(
+    reg: &Registro,
+    linha: &[u8],
+    n: usize,
+    competencia: &str,
+    sigtap: &ReferenciaSigtap,
+    ac: &mut Acum,
+) {
+    if reg.instrumentos.is_empty() {
+        return;
+    }
+    let campo = |papel: Papel| reg.campos.iter().find(|c| c.papel == Some(papel));
+    let Some(cp) = campo(Papel::Procedimento) else {
+        return;
+    };
+    let Some(cod) = codigo(valor(linha, cp)) else {
+        return;
+    };
+    let Some(proc_) = sigtap.procedimentos.get(&cod) else {
+        ac.marcar("SIG-001", Some(reg), Some(cp), Some(n), None);
+        return;
+    };
+    if !reg.instrumentos.iter().any(|i| proc_.registros.contains(i)) {
+        ac.marcar("SIG-002", Some(reg), Some(cp), Some(n), None);
+    }
+    if let Some(c) = campo(Papel::Cbo) {
+        let v = aparar(valor(linha, c));
+        if !v.is_empty() && !proc_.cbos.is_empty() && !proc_.cbos.iter().any(|x| x.as_bytes() == v)
+        {
+            ac.marcar("SIG-003", Some(reg), Some(c), Some(n), None);
+        }
+    }
+    if let Some(c) = campo(Papel::Cid) {
+        let v = aparar(valor(linha, c));
+        if !v.is_empty() && !proc_.cids.is_empty() && !proc_.cids.iter().any(|x| x.as_bytes() == v)
+        {
+            ac.marcar("SIG-004", Some(reg), Some(c), Some(n), None);
+        }
+    }
+    if let Some(c) = campo(Papel::Sexo) {
+        let v = aparar(valor(linha, c));
+        if let (Some(exigido), [dado @ (b'M' | b'F')]) = (proc_.sexo, v)
+            && exigido != *dado
+        {
+            ac.marcar("SIG-005", Some(reg), Some(c), Some(n), None);
+        }
+    }
+    let faixa = if let Some(c) = campo(Papel::Nascimento)
+        && !em_branco(valor(linha, c))
+    {
+        meses_de_vida(valor(linha, c), competencia).map(|f| (c, f))
+    } else if let Some(c) = campo(Papel::IdadeAnos)
+        && let Some(anos) = numero(valor(linha, c)).and_then(|a| u32::try_from(a).ok())
+    {
+        Some((c, (anos * 12, anos * 12 + 11)))
+    } else {
+        None
+    };
+    if let Some((c, f)) = faixa
+        && idade_fora(proc_, f)
+    {
+        ac.marcar("SIG-006", Some(reg), Some(c), Some(n), None);
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn meses_de_vida_com_folga_de_um_mes() {
+        assert_eq!(meses_de_vida(b"20260115", "202608"), Some((6, 7)));
+        assert_eq!(meses_de_vida(b"20260801", "202608"), Some((0, 0)));
+        assert_eq!(meses_de_vida(b"20270101", "202608"), None);
+        assert_eq!(meses_de_vida(b"20261301", "202608"), None);
+    }
+
+    #[test]
+    fn idade_fora_so_quando_o_intervalo_inteiro_esta_fora() {
+        let p = ProcedimentoSigtap {
+            idade_min_meses: Some(12),
+            idade_max_meses: Some(24),
+            ..Default::default()
+        };
+        assert!(idade_fora(&p, (0, 11)));
+        assert!(!idade_fora(&p, (11, 12)));
+        assert!(!idade_fora(&p, (24, 25)));
+        assert!(idade_fora(&p, (25, 26)));
+    }
+}

@@ -28,7 +28,9 @@ Comandos:
   conferir <pasta de zips>        reconstrói cada competência e compara com os ZIPs, byte a byte
   conferir-remessa bpa|apac <arquivo> [--saida RELATORIO.txt]
                                   confere um arquivo BPA ou APAC antes do envio (leiaute, controle,
-                                  contagens); o relatório não traz dado de paciente
+                                  contagens e, com o SIGTAP da competência carregado, procedimento,
+                                  instrumento, CBO, CID, sexo e idade); o relatório não traz dado
+                                  de paciente
   listar-ftp                      lista os ZIPs disponíveis no FTP oficial do DATASUS
   baixar [--ultima | --competencia AAAAMM | --todas]
                                   baixa do FTP oficial para a pasta de ZIPs, com cortesia
@@ -625,18 +627,21 @@ fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
         [t, a] => (t.to_string_lossy().to_lowercase(), a.clone()),
         _ => return Err("use: conferir-remessa bpa|apac <arquivo>".into()),
     };
-    let leiaute = match tipo.as_str() {
-        "bpa" => sa_validate::Leiaute::bpa(),
-        "apac" => sa_validate::Leiaute::apac(),
-        _ => return Err(format!("tipo \"{tipo}\" não reconhecido: use bpa ou apac")),
-    };
+    let tipo = sa_query::conferencia::TipoRemessa::de_texto(&tipo)
+        .ok_or_else(|| format!("tipo \"{tipo}\" não reconhecido: use bpa ou apac"))?;
     let dados = std::fs::read(&arquivo).map_err(|e| {
         format!(
             "não consegui ler {}: {e}. Confira o caminho do arquivo.",
             arquivo.display()
         )
     })?;
-    let rel = sa_validate::conferir(&leiaute, &dados);
+    // Com o SIGTAP da competência do arquivo carregado, cruza com ele; sem, só confere o leiaute.
+    let q = if o.banco.exists() {
+        sa_query::Consulta::abrir(&o.banco).ok()
+    } else {
+        None
+    };
+    let rel = sa_query::conferencia::conferir_remessa(q.as_ref(), tipo, &dados);
     let texto = rel.texto();
     match &o.saida {
         Some(p) => std::fs::write(p, &texto)

@@ -166,6 +166,7 @@ descricao = "Versão (livre)"
 id = "14"
 nome = "Corpo da APAC"
 tamanho = 537
+instrumentos = ["06"]
 tamanhos_observados = [533]
 
 [[registro.campo]]
@@ -312,6 +313,7 @@ ini = 178
 fim = 185
 tipo = "data"
 obrigatorio = "sim"
+papel = "nascimento"
 descricao = "Data de nascimento (AAAAMMDD)"
 
 [[registro.campo]]
@@ -320,6 +322,7 @@ ini = 186
 fim = 186
 tipo = "alfa"
 obrigatorio = "sim"
+papel = "sexo"
 descricao = "Sexo do paciente"
 dominio = ["M", "F"]
 
@@ -337,6 +340,7 @@ ini = 217
 fim = 226
 tipo = "num"
 obrigatorio = "sim"
+papel = "procedimento"
 descricao = "Procedimento principal (ou primeiro de medicamentos)"
 
 [[registro.campo]]
@@ -598,6 +602,7 @@ vigencia_ini = "202607"
 id = "13"
 nome = "Ações da APAC (procedimentos)"
 tamanho = 97
+instrumentos = ["06", "07"]
 tamanhos_observados = [90]
 
 [[registro.campo]]
@@ -631,6 +636,7 @@ ini = 22
 fim = 31
 tipo = "num"
 obrigatorio = "sim"
+papel = "procedimento"
 descricao = "Código do procedimento (com dígito verificador)"
 
 [[registro.campo]]
@@ -639,6 +645,7 @@ ini = 32
 fim = 37
 tipo = "num"
 obrigatorio = "sim"
+papel = "cbo"
 descricao = "Código CBO"
 
 [[registro.campo]]

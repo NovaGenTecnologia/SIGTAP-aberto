@@ -15,6 +15,7 @@ pub mod busca;
 pub mod catalogo;
 pub mod cid;
 pub mod cnes;
+pub mod conferencia;
 pub mod exportar;
 pub mod faturamento;
 pub mod ficha;

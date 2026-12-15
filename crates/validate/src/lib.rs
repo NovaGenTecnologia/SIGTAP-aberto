@@ -11,12 +11,15 @@
 //! 3. [`conferir`]: aplica manifesto e regras a um arquivo e devolve um [`relatorio::Relatorio`].
 
 pub mod conferir;
+pub mod cruzamento;
 pub mod manifesto;
 pub mod regras;
 pub mod relatorio;
+pub mod sigtap;
 pub mod verificadores;
 
-pub use conferir::conferir;
+pub use conferir::{competencia_do_cabecalho, conferir, conferir_com_sigtap};
 pub use manifesto::{Leiaute, ManifestoInvalido};
 pub use regras::{Estado, Regra, Severidade};
 pub use relatorio::{Achado, Relatorio};
+pub use sigtap::{ProcedimentoSigtap, ReferenciaSigtap};

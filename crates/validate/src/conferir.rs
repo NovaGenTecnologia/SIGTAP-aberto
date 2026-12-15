@@ -3,22 +3,24 @@
 //! Lê bytes (os leiautes são de largura fixa em um byte por caractere). Nada do conteúdo
 //! dos campos vai para o relatório.
 
+use crate::cruzamento;
 use crate::manifesto::{Campo, Leiaute, Obrigatorio, Registro, Tipo};
 use crate::regras::{Regra, regra};
 use crate::relatorio::{Achado, Relatorio};
+use crate::sigtap::ReferenciaSigtap;
 use crate::verificadores::Verificador;
 use std::collections::{HashMap, HashSet};
 
 const MAX_EXEMPLOS: usize = 5;
 
 #[derive(Default)]
-struct Acum {
-    achados: Vec<Achado>,
+pub(crate) struct Acum {
+    pub(crate) achados: Vec<Achado>,
     indice: HashMap<(&'static str, String, String), usize>,
 }
 
 impl Acum {
-    fn marcar(
+    pub(crate) fn marcar(
         &mut self,
         id: &'static str,
         registro: Option<&Registro>,
@@ -54,7 +56,7 @@ impl Acum {
     }
 }
 
-fn valor<'a>(linha: &'a [u8], c: &Campo) -> &'a [u8] {
+pub(crate) fn valor<'a>(linha: &'a [u8], c: &Campo) -> &'a [u8] {
     let ini = c.ini - 1;
     if ini >= linha.len() {
         return &[];
@@ -62,7 +64,7 @@ fn valor<'a>(linha: &'a [u8], c: &Campo) -> &'a [u8] {
     &linha[ini..c.fim.min(linha.len())]
 }
 
-fn em_branco(v: &[u8]) -> bool {
+pub(crate) fn em_branco(v: &[u8]) -> bool {
     v.iter().all(|b| *b == b' ')
 }
 
@@ -70,14 +72,14 @@ fn so_digitos(v: &[u8]) -> bool {
     v.iter().all(u8::is_ascii_digit)
 }
 
-fn numero(v: &[u8]) -> Option<u64> {
+pub(crate) fn numero(v: &[u8]) -> Option<u64> {
     if v.is_empty() || !so_digitos(v) {
         return None;
     }
     std::str::from_utf8(v).ok()?.parse().ok()
 }
 
-fn aparar(v: &[u8]) -> &[u8] {
+pub(crate) fn aparar(v: &[u8]) -> &[u8] {
     let ini = v.iter().position(|b| *b != b' ').unwrap_or(v.len());
     let fim = v.iter().rposition(|b| *b != b' ').map_or(ini, |p| p + 1);
     &v[ini..fim]
@@ -87,7 +89,7 @@ fn competencia_valida(v: &[u8]) -> bool {
     v.len() == 6 && so_digitos(v) && matches!(numero(&v[4..6]), Some(1..=12))
 }
 
-fn data_valida(v: &[u8]) -> bool {
+pub(crate) fn data_valida(v: &[u8]) -> bool {
     if v.len() != 8 || !so_digitos(v) {
         return false;
     }
@@ -105,8 +107,39 @@ fn data_valida(v: &[u8]) -> bool {
     a >= 1900 && (1..=dias).contains(&d)
 }
 
-/// Confere `dados` contra `leiaute` e devolve o relatório.
+/// Competência (`AAAAMM`) do cabeçalho do arquivo, se a primeira linha for um cabeçalho válido.
+pub fn competencia_do_cabecalho(leiaute: &Leiaute, dados: &[u8]) -> Option<String> {
+    let g = &leiaute.leiaute;
+    let primeira = dados.split(|b| *b == b'\n').next()?;
+    let cab = leiaute.registro(&g.cabecalho)?;
+    if !primeira.starts_with(g.cabecalho.as_bytes()) {
+        return None;
+    }
+    let v = valor(primeira, cab.campo(&g.campo_competencia)?);
+    competencia_valida(v).then(|| String::from_utf8_lossy(v).into_owned())
+}
+
+/// Confere `dados` contra `leiaute` e devolve o relatório (sem cruzar com o SIGTAP).
 pub fn conferir(leiaute: &Leiaute, dados: &[u8]) -> Relatorio {
+    conferir_interno(leiaute, dados, None)
+}
+
+/// Como [`conferir`], e cruza procedimento, instrumento, CBO, CID, sexo e idade com o SIGTAP.
+/// Sem referência (ou com referência de outra competência), o relatório avisa com `SIG-000`
+/// e o cruzamento não é feito.
+pub fn conferir_com_sigtap(
+    leiaute: &Leiaute,
+    dados: &[u8],
+    sigtap: Option<&ReferenciaSigtap>,
+) -> Relatorio {
+    conferir_interno(leiaute, dados, Some(sigtap))
+}
+
+fn conferir_interno(
+    leiaute: &Leiaute,
+    dados: &[u8],
+    cruzar_sigtap: Option<Option<&ReferenciaSigtap>>,
+) -> Relatorio {
     let mut ac = Acum::default();
     let mut partes: Vec<&[u8]> = dados.split(|b| *b == b'\n').collect();
     if partes.last().is_some_and(|l| l.is_empty()) {
@@ -155,6 +188,24 @@ pub fn conferir(leiaute: &Leiaute, dados: &[u8]) -> Relatorio {
         }
     }
 
+    // Cruzamento só vale com o SIGTAP da mesma competência do arquivo.
+    let sigtap = match (cruzar_sigtap, competencia.as_deref()) {
+        (Some(Some(s)), Some(c)) if s.competencia == c => Some(s),
+        (Some(outra), c) => {
+            let detalhe = match (outra, c) {
+                (Some(s), Some(c)) => Some(format!(
+                    "o arquivo é da competência {c}; o SIGTAP consultado é de {}",
+                    s.competencia
+                )),
+                (None, Some(c)) => Some(format!("o SIGTAP de {c} não está carregado")),
+                _ => Some("a competência do cabeçalho não pôde ser lida".to_string()),
+            };
+            ac.marcar("SIG-000", None, None, None, detalhe);
+            None
+        }
+        (None, _) => None,
+    };
+
     // Acúmulos para controle, contagem e vínculo.
     let mut soma: u128 = 0;
     let mut contadas = 0usize;
@@ -191,6 +242,7 @@ pub fn conferir(leiaute: &Leiaute, dados: &[u8]) -> Relatorio {
                     nome: String::new(),
                     tamanho: 0,
                     tamanhos_observados: vec![],
+                    instrumentos: vec![],
                     campos: vec![],
                 };
                 ac.marcar("LEI-003", Some(&fantasma), None, Some(n), None);
@@ -212,6 +264,9 @@ pub fn conferir(leiaute: &Leiaute, dados: &[u8]) -> Relatorio {
             cab_ok = Some(linha);
         }
         conferir_campos(leiaute, reg, linha, n, competencia.as_deref(), &mut ac);
+        if let (Some(s), Some(c)) = (sigtap, competencia.as_deref()) {
+            cruzamento::cruzar(reg, linha, n, c, s, &mut ac);
+        }
 
         for p in &leiaute.controle.parcelas {
             if p.registro == reg.id
@@ -836,5 +891,124 @@ mod testes {
         assert!(!data_valida(b"20261301"));
         assert!(competencia_valida(b"202612"));
         assert!(!competencia_valida(b"202600"));
+    }
+
+    fn referencia() -> ReferenciaSigtap {
+        use crate::sigtap::ProcedimentoSigtap;
+        let mut m = std::collections::HashMap::new();
+        // 0301010072: só BPA-C (01); 0301010030: BPA-I (02).
+        m.insert(
+            "0301010072".to_string(),
+            ProcedimentoSigtap {
+                registros: ["01".to_string()].into(),
+                ..Default::default()
+            },
+        );
+        m.insert(
+            "0301010030".to_string(),
+            ProcedimentoSigtap {
+                registros: ["02".to_string()].into(),
+                ..Default::default()
+            },
+        );
+        ReferenciaSigtap {
+            competencia: "202608".into(),
+            procedimentos: m,
+        }
+    }
+
+    #[test]
+    fn cruzamento_correto_nao_gera_achado() {
+        let (l, b) = bpa_ok();
+        let r = conferir_com_sigtap(&l, &b, Some(&referencia()));
+        assert!(r.achados.is_empty(), "{}", r.texto());
+        let cods = crate::cruzamento::codigos_de_procedimento(&l, &b);
+        assert_eq!(
+            cods.into_iter().collect::<Vec<_>>(),
+            ["0301010030", "0301010072"]
+        );
+    }
+
+    #[test]
+    fn sem_sigtap_ou_de_outra_competencia_avisa_e_nao_cruza() {
+        let (l, b) = bpa_ok();
+        let r = conferir_com_sigtap(&l, &b, None);
+        assert_eq!(ids(&r), ["SIG-000"]);
+        let mut outra = referencia();
+        outra.competencia = "202607".into();
+        let r = conferir_com_sigtap(&l, &b, Some(&outra));
+        assert_eq!(ids(&r), ["SIG-000"]);
+        assert!(r.achados[0].detalhe.as_ref().unwrap().contains("202607"));
+        // `conferir` sozinho nunca fala de SIGTAP.
+        assert!(conferir(&l, &b).achados.is_empty());
+    }
+
+    #[test]
+    fn procedimento_ausente_e_instrumento_errado() {
+        let (l, b) = bpa_ok();
+        let mut r = referencia();
+        r.procedimentos.remove("0301010072");
+        let rel = conferir_com_sigtap(&l, &b, Some(&r));
+        assert_eq!(ids(&rel), ["SIG-001"]);
+        // BPA-I citando procedimento que só vale para BPA-C.
+        let mut r = referencia();
+        r.procedimentos.get_mut("0301010030").unwrap().registros = ["01".to_string()].into();
+        let rel = conferir_com_sigtap(&l, &b, Some(&r));
+        assert_eq!(ids(&rel), ["SIG-002"]);
+        assert_eq!(rel.achados[0].registro.as_deref(), Some("03"));
+    }
+
+    #[test]
+    fn cbo_cid_sexo_e_idade_do_bpa_i() {
+        let (l, b) = bpa_ok();
+        let reg = l.registro("03").unwrap();
+        let ini = b.len() - (351 + 2);
+        let por = |b: &mut Vec<u8>, nome: &str, v: &str| {
+            let c = reg.campo(nome).unwrap();
+            let v = format!("{:<w$}", v, w = c.tamanho());
+            b[ini + c.ini - 1..ini + c.fim].copy_from_slice(v.as_bytes());
+        };
+        let mut b = b;
+        por(&mut b, "prd-cbo", "225125");
+        por(&mut b, "prd-cid", "A000");
+        por(&mut b, "prd-sexo", "M");
+        por(&mut b, "prd-dtnasc", "20260115");
+        let mut r = referencia();
+        {
+            let p = r.procedimentos.get_mut("0301010030").unwrap();
+            p.cbos = ["225151".to_string()].into();
+            p.cids = ["B24".to_string()].into();
+            p.sexo = Some(b'F');
+            p.idade_min_meses = Some(120);
+            p.idade_max_meses = Some(600);
+        }
+        let rel = conferir_com_sigtap(&l, &b, Some(&r));
+        for id in ["SIG-003", "SIG-004", "SIG-005", "SIG-006"] {
+            assert!(ids(&rel).contains(&id), "{id}\n{}", rel.texto());
+        }
+        // Tudo compatível: nada a apontar.
+        {
+            let p = r.procedimentos.get_mut("0301010030").unwrap();
+            p.cbos.insert("225125".to_string());
+            p.cids.insert("A000".to_string());
+            p.sexo = Some(b'M');
+            p.idade_min_meses = None;
+        }
+        let rel = conferir_com_sigtap(&l, &b, Some(&r));
+        assert!(rel.achados.is_empty(), "{}", rel.texto());
+    }
+
+    #[test]
+    fn idade_do_bpa_c_e_cbo_em_branco_nao_geram_falso_alerta() {
+        let (l, mut b) = bpa_ok();
+        let c = l.registro("02").unwrap().campo("prd-ldade").unwrap();
+        b[132 + c.ini - 1..132 + c.fim]
+            .copy_from_slice(format!("{:0>w$}", 1, w = c.tamanho()).as_bytes());
+        let mut r = referencia();
+        let p = r.procedimentos.get_mut("0301010072").unwrap();
+        p.idade_min_meses = Some(12 * 60); // 60 anos; BPA-C tem idade 001 (1 ano)
+        let rel = conferir_com_sigtap(&l, &b, Some(&r));
+        assert_eq!(ids(&rel), ["SIG-006"]);
+        assert!(!rel.texto().contains("225"));
     }
 }

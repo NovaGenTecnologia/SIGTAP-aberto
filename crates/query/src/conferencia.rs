@@ -1,0 +1,246 @@
+//! Regras de cobrança dos procedimentos que um arquivo de remessa cita, para o cruzamento
+//! da conferência pré-envio (`sa-validate`).
+//!
+//! Só lê o que o SIGTAP da competência diz; não interpreta. Tabela ou coluna ausente no ZIP
+//! da competência vira "o SIGTAP não restringe" (o cruzamento correspondente não é feito).
+
+use crate::{Consulta, ErroConsulta, util};
+use rusqlite::{Connection, types::Value};
+use sa_core::Competencia;
+use sa_validate::cruzamento::codigos_de_procedimento;
+use sa_validate::{
+    Leiaute, ReferenciaSigtap, Relatorio, competencia_do_cabecalho, conferir_com_sigtap,
+};
+use std::collections::BTreeSet;
+
+/// Coluna `(tabela, coluna)` ligada ao procedimento pela chave `co_procedimento`.
+type Ligacao = (&'static str, &'static str);
+
+fn ler_ligacao(
+    conn: &Connection,
+    seq: i64,
+    presentes: &BTreeSet<String>,
+    (tabela, coluna): Ligacao,
+    codigos: &BTreeSet<String>,
+    mut guardar: impl FnMut(&str, String),
+) -> Result<(), ErroConsulta> {
+    if !presentes.contains(tabela) {
+        return Ok(());
+    }
+    let t = util::ident(tabela)?;
+    let v = util::ident_vig(tabela)?;
+    let c = util::ident(coluna)?;
+    let mut st = conn.prepare(&format!(
+        "SELECT t.co_procedimento, t.{c} FROM {t} t JOIN {v} v ON v.sa_id = t.sa_id
+         WHERE v.vig_ini <= ?1 AND v.vig_fim >= ?1"
+    ))?;
+    let mut r = st.query([seq])?;
+    while let Some(x) = r.next()? {
+        let p: String = x.get(0)?;
+        if codigos.contains(&p) {
+            guardar(&p, util::texto(&x.get::<_, Value>(1)?).trim().to_string());
+        }
+    }
+    Ok(())
+}
+
+fn meses(v: &Value) -> Option<u32> {
+    let n = match v {
+        Value::Integer(i) => *i,
+        Value::Text(t) => t.trim().parse().ok()?,
+        _ => return None,
+    };
+    // 9999 = "não se aplica" (sentinela oficial das colunas de idade).
+    u32::try_from(n).ok().filter(|n| *n != 9999)
+}
+
+/// Regras de cobrança (instrumentos, CBO, CID, sexo, idade) dos `codigos` na competência.
+/// Código ausente do resultado = não existe ou não está vigente na competência.
+pub(crate) fn referencia(
+    conn: &Connection,
+    seq: i64,
+    competencia: &str,
+    codigos: &BTreeSet<String>,
+) -> Result<ReferenciaSigtap, ErroConsulta> {
+    let presentes: BTreeSet<String> = util::tabelas(conn, seq)?.into_iter().collect();
+    let mut ref_ = ReferenciaSigtap {
+        competencia: competencia.to_string(),
+        ..Default::default()
+    };
+    if presentes.contains("tb_procedimento") {
+        let mut st = conn.prepare(
+            "SELECT t.co_procedimento, t.tp_sexo, t.vl_idade_minima, t.vl_idade_maxima
+             FROM tb_procedimento t JOIN tb_procedimento__vig v ON v.sa_id = t.sa_id
+             WHERE v.vig_ini <= ?1 AND v.vig_fim >= ?1",
+        )?;
+        let mut r = st.query([seq])?;
+        while let Some(x) = r.next()? {
+            let cod: String = x.get(0)?;
+            if !codigos.contains(&cod) {
+                continue;
+            }
+            let sexo = util::texto(&x.get::<_, Value>(1)?);
+            let p = ref_.procedimentos.entry(cod).or_default();
+            p.sexo = match sexo.trim() {
+                "M" => Some(b'M'),
+                "F" => Some(b'F'),
+                _ => None,
+            };
+            p.idade_min_meses = meses(&x.get::<_, Value>(2)?);
+            p.idade_max_meses = meses(&x.get::<_, Value>(3)?);
+        }
+    }
+    for (lig, destino) in [
+        (("rl_procedimento_registro", "co_registro"), 0),
+        (("rl_procedimento_ocupacao", "co_ocupacao"), 1),
+        (("rl_procedimento_cid", "co_cid"), 2),
+    ] {
+        let mut achados: Vec<(String, String)> = Vec::new();
+        ler_ligacao(conn, seq, &presentes, lig, codigos, |p, v| {
+            achados.push((p.to_string(), v));
+        })?;
+        for (p, v) in achados {
+            if let Some(proc_) = ref_.procedimentos.get_mut(&p) {
+                match destino {
+                    0 => proc_.registros.insert(v),
+                    1 => proc_.cbos.insert(v),
+                    _ => proc_.cids.insert(v),
+                };
+            }
+        }
+    }
+    Ok(ref_)
+}
+
+/// Tipo de arquivo de faturamento que a conferência entende.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TipoRemessa {
+    Bpa,
+    Apac,
+}
+
+impl TipoRemessa {
+    /// Reconhece pelo cabeçalho (`#BPA#` ou `#APAC`) na primeira linha.
+    pub fn detectar(dados: &[u8]) -> Option<TipoRemessa> {
+        let ini = dados.get(..8)?;
+        if ini.starts_with(b"01#BPA#") {
+            Some(TipoRemessa::Bpa)
+        } else if ini.starts_with(b"01#APAC") {
+            Some(TipoRemessa::Apac)
+        } else {
+            None
+        }
+    }
+
+    pub fn de_texto(t: &str) -> Option<TipoRemessa> {
+        match t.to_lowercase().as_str() {
+            "bpa" => Some(TipoRemessa::Bpa),
+            "apac" => Some(TipoRemessa::Apac),
+            _ => None,
+        }
+    }
+
+    pub fn leiaute(self) -> Leiaute {
+        match self {
+            TipoRemessa::Bpa => Leiaute::bpa(),
+            TipoRemessa::Apac => Leiaute::apac(),
+        }
+    }
+}
+
+/// Confere um arquivo de remessa e, havendo o SIGTAP da competência do arquivo carregado,
+/// cruza com ele. Sem consulta (ou sem a competência), o relatório avisa com `SIG-000`.
+pub fn conferir_remessa(q: Option<&Consulta>, tipo: TipoRemessa, dados: &[u8]) -> Relatorio {
+    let leiaute = tipo.leiaute();
+    let comp =
+        competencia_do_cabecalho(&leiaute, dados).and_then(|c| Competencia::de_texto(&c).ok());
+    let referencia = match (q, comp) {
+        (Some(q), Some(c)) if q.tem_competencia(c) => {
+            let codigos = codigos_de_procedimento(&leiaute, dados);
+            q.referencia_para_conferencia(c, &codigos).ok()
+        }
+        _ => None,
+    };
+    conferir_com_sigtap(&leiaute, dados, referencia.as_ref())
+}
+
+impl Consulta {
+    /// O que o SIGTAP da competência diz de cada procedimento em `codigos` (10 dígitos), para
+    /// o cruzamento da conferência pré-envio. A competência precisa estar carregada.
+    pub fn referencia_para_conferencia(
+        &self,
+        comp: Competencia,
+        codigos: &BTreeSet<String>,
+    ) -> Result<ReferenciaSigtap, ErroConsulta> {
+        let seq = self.exigir(comp)?;
+        referencia(self.conn(), seq, &comp.to_string(), codigos)
+    }
+
+    /// `true` se a competência está carregada (o cruzamento só vale nela).
+    pub fn tem_competencia(&self, comp: Competencia) -> bool {
+        self.exigir(comp).is_ok()
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    fn banco() -> Connection {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(
+            "CREATE TABLE sa_tabela(seq INTEGER, tabela TEXT);
+             CREATE TABLE tb_procedimento(sa_id INTEGER, co_procedimento TEXT, tp_sexo TEXT, vl_idade_minima INTEGER, vl_idade_maxima INTEGER);
+             CREATE TABLE tb_procedimento__vig(sa_id INTEGER, vig_ini INTEGER, vig_fim INTEGER);
+             CREATE TABLE rl_procedimento_registro(sa_id INTEGER, co_procedimento TEXT, co_registro TEXT);
+             CREATE TABLE rl_procedimento_registro__vig(sa_id INTEGER, vig_ini INTEGER, vig_fim INTEGER);
+             CREATE TABLE rl_procedimento_cid(sa_id INTEGER, co_procedimento TEXT, co_cid TEXT);
+             CREATE TABLE rl_procedimento_cid__vig(sa_id INTEGER, vig_ini INTEGER, vig_fim INTEGER);
+             INSERT INTO sa_tabela VALUES (5,'tb_procedimento'),(5,'rl_procedimento_registro'),(5,'rl_procedimento_cid');
+             -- 0001 vigente de 3 a 9; 0002 vigente só até 4; 0003 fora do arquivo.
+             INSERT INTO tb_procedimento VALUES (1,'0000000001','F',120,9999),(2,'0000000002','I',9999,9999),(3,'0000000003','M',0,0);
+             INSERT INTO tb_procedimento__vig VALUES (1,3,9),(2,1,4),(3,1,9);
+             INSERT INTO rl_procedimento_registro VALUES (1,'0000000001','01'),(2,'0000000001','02'),(3,'0000000001','06');
+             INSERT INTO rl_procedimento_registro__vig VALUES (1,3,9),(2,3,9),(3,1,2);
+             INSERT INTO rl_procedimento_cid VALUES (1,'0000000001','A000');
+             INSERT INTO rl_procedimento_cid__vig VALUES (1,3,9);",
+        )
+        .unwrap();
+        c
+    }
+
+    #[test]
+    fn tipo_pelo_cabecalho_e_sem_consulta_avisa() {
+        assert_eq!(
+            TipoRemessa::detectar(b"01#BPA#202608"),
+            Some(TipoRemessa::Bpa)
+        );
+        assert_eq!(
+            TipoRemessa::detectar(b"01#APAC202608"),
+            Some(TipoRemessa::Apac)
+        );
+        assert_eq!(TipoRemessa::detectar(b"02outra"), None);
+        assert_eq!(TipoRemessa::de_texto("APAC"), Some(TipoRemessa::Apac));
+        let r = conferir_remessa(None, TipoRemessa::Bpa, b"01#BPA#202608\r\n");
+        assert!(r.achados.iter().any(|a| a.regra == "SIG-000"));
+    }
+
+    #[test]
+    fn so_vigentes_na_competencia_e_so_os_citados() {
+        let c = banco();
+        let cod: BTreeSet<String> = ["0000000001".to_string(), "0000000002".to_string()].into();
+        let r = referencia(&c, 5, "202608", &cod).unwrap();
+        assert_eq!(r.procedimentos.len(), 1, "0000000002 não vigora em 5");
+        let p = &r.procedimentos["0000000001"];
+        assert_eq!(p.sexo, Some(b'F'));
+        assert_eq!(p.idade_min_meses, Some(120));
+        assert_eq!(p.idade_max_meses, None, "9999 = não se aplica");
+        assert_eq!(
+            p.registros.iter().cloned().collect::<Vec<_>>(),
+            ["01", "02"],
+            "o registro 06 acabou na sequência 2"
+        );
+        assert!(p.cbos.is_empty(), "tabela ausente do ZIP = sem restrição");
+        assert_eq!(p.cids.iter().cloned().collect::<Vec<_>>(), ["A000"]);
+    }
+}
