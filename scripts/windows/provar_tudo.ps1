@@ -27,6 +27,10 @@ param(
   [switch]$SemPausa
 )
 $ErrorActionPreference = "Continue"
+# Via .bat, "-Pular a,b" chega como um texto só: separa por vírgula.
+$Ufs = @($Ufs | ForEach-Object { $_ -split "," } | Where-Object { $_ })
+$Pular = @($Pular | ForEach-Object { $_ -split "," } | Where-Object { $_ })
+$Somente = @($Somente | ForEach-Object { $_ -split "," } | Where-Object { $_ })
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
 
 $Raiz = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
@@ -131,7 +135,7 @@ Etapa "fase3" "provar_fase3.bat com FTP real do CNES" "F3: prova completa no Win
 }
 
 foreach ($uf in $Ufs) {
-  Etapa "producao-$uf" "Produção real de $uf: plano, download com cortesia, painel e tempos" "F4: download real, UF grande; F4.5: painel SP < 2 s" @("rede", "tudo-lento") {
+  Etapa "producao-$uf" "Produção real de ${uf}: plano, download com cortesia, painel e tempos" "F4: download real, UF grande; F4.5: painel SP < 2 s" @("rede", "tudo-lento") {
     $x = PrecisaCompilado; if ($x) { return $x }
     $db = Join-Path $Prova "carga.db"
     if (-not (Test-Path $db)) { $db = Join-Path $Raiz "saida\prova_fase1\sigtap.db" }
