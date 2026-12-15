@@ -1,0 +1,47 @@
+# Verificação noturna: pega regressão e dependência nova com problema sem ninguém olhando.
+# Não substitui a prova com dado real no Windows do cliente (scripts/windows/provar_tudo.bat).
+name: noturno
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Dependências do WebKitGTK (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev librsvg2-dev
+      - run: rustup show
+      - run: cargo test --workspace --locked
+
+  auditoria:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Licenças e avisos de segurança do Rust
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check licenses advisories bans sources
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: crates/app/web/package-lock.json
+      - name: Avisos de segurança do npm
+        working-directory: crates/app/web
+        run: |
+          npm ci
+          npm audit --omit=dev --audit-level=high
