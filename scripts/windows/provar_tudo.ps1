@@ -24,7 +24,8 @@ param(
   [string[]]$Ufs = @("MS", "SP"),
   [string[]]$Pular = @(),
   [string[]]$Somente = @(),
-  [switch]$SemPausa
+  [switch]$SemPausa,
+  [switch]$ReconstruirProducao # liga manter-brutos e testa producao-reconstruir (guarda os .dbc: ~0,5 GB em MS, ~7,6 GB em SP)
 )
 $ErrorActionPreference = "Continue"
 # Via .bat, "-Pular a,b" chega como um texto só: separa por vírgula.
@@ -124,13 +125,13 @@ Etapa "portatil" "Prova de portabilidade e E12" "F2: testar_portatil.bat estendi
   $exe = Join-Path $Raiz "saida\SIGTAP-Aberto\sigtap-aberto.exe"
   if (-not (Test-Path $exe)) { return @{ Ok = $false; Pulou = $true; Nota = "rode a etapa compilar" } }
   $c = Rodar "`"$PSScriptRoot\testar_portatil.bat`" < nul"
-  $falha = Select-String -Path (Join-Path $PSScriptRoot "testar_portatil.log") -Pattern "FALHA" -Quiet -ErrorAction SilentlyContinue
+  $falha = Select-String -Path (Join-Path $PSScriptRoot "testar_portatil.log") -Pattern "FALHA" -CaseSensitive -Quiet -ErrorAction SilentlyContinue
   Saida (($c -eq 0) -and (-not $falha)) "código $c; linha FALHA no log: $falha"
 }
 
 Etapa "fase3" "provar_fase3.bat com FTP real do CNES" "F3: prova completa no Windows" @("rede", "tudo-lento") {
   $c = Rodar "`"$PSScriptRoot\provar_fase3.bat`" $($Ufs[0]) < nul"
-  $falha = Select-String -Path (Join-Path $PSScriptRoot "provar_fase3.log") -Pattern "FALHA|CODIGO_[A-Z]*=[1-9]" -Quiet -ErrorAction SilentlyContinue
+  $falha = Select-String -Path (Join-Path $PSScriptRoot "provar_fase3.log") -Pattern "FALHA|CODIGO_[A-Z]*=[1-9]" -CaseSensitive -Quiet -ErrorAction SilentlyContinue
   Saida (($c -eq 0) -and (-not $falha)) "código $c; linha de falha no log: $falha. Itens manuais do .bat continuam com o cliente."
 }
 
@@ -141,9 +142,12 @@ foreach ($uf in $Ufs) {
     if (-not (Test-Path $db)) { $db = Join-Path $Raiz "saida\prova_fase1\sigtap.db" }
     if (-not (Test-Path $db)) { return @{ Ok = $false; Pulou = $true; Nota = "sem banco do SIGTAP" } }
     $c1 = Rodar "`"$Cli`" producao-plano $uf --meses 12 --banco `"$db`""
+    if ($ReconstruirProducao) { Rodar "`"$Cli`" manter-brutos sim --banco `"$db`"" | Out-Null }
     $m = Medir { Rodar "`"$Cli`" producao-baixar $uf --meses 12 --confirmar --banco `"$db`"" }
     $c3 = Rodar "`"$Cli`" producao-situacao --banco `"$db`""
-    $c4 = Rodar "`"$Cli`" producao-reconstruir $uf --banco `"$db`""
+    # producao-reconstruir exige "guardar os arquivos baixados" (manter-brutos, padrão: nao, por privacidade e espaço).
+    $c4 = 0
+    if ($ReconstruirProducao) { $c4 = Rodar "`"$Cli`" producao-reconstruir $uf --banco `"$db`"" }
     Saida (($c1 -eq 0) -and ($m.Valor -eq 0) -and ($c3 -eq 0) -and ($c4 -eq 0)) "plano=$c1 baixar=$($m.Valor) ($($m.Seg) s) situacao=$c3 reconstruir=$c4. Anote o pico de memória em $uf."
   }
 }
