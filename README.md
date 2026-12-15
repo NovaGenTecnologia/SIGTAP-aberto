@@ -85,6 +85,7 @@ Se algo faltar, o script para e diz o que instalar ou o que fazer. Outros script
 Cada script grava um `.log` ao lado. No Linux ou no terminal:
 
 ```sh
+(cd crates/app/web && npm ci && npm run build)   # o app exige crates/app/web/dist
 cargo test --workspace
 cargo build --release -p sa-app
 cargo deny check licenses

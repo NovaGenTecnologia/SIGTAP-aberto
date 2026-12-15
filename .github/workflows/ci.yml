@@ -36,6 +36,16 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: crates/app/web/package-lock.json
+      - name: Interface (crates/app/web/dist; o Tauri exige a pasta ao compilar o app)
+        working-directory: crates/app/web
+        run: |
+          npm ci
+          npm run build
       - name: Dependências do WebKitGTK (Linux)
         if: runner.os == 'Linux'
         run: |

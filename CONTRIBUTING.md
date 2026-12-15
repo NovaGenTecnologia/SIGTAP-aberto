@@ -57,6 +57,7 @@ Estas não têm exceção:
 Os requisitos e os comandos de compilação estão no [README](README.md#compilar-e-testar). Em resumo:
 
 ```sh
+(cd crates/app/web && npm ci && npm run build)   # o app exige crates/app/web/dist
 cargo test --workspace
 cargo build --release -p sa-app
 ```
