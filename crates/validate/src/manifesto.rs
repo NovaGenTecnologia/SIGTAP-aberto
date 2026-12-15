@@ -24,6 +24,24 @@ pub enum Tipo {
     Competencia,
 }
 
+/// O que o campo significa para o cruzamento com o SIGTAP.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Papel {
+    /// Código do procedimento (10 dígitos).
+    Procedimento,
+    /// Código CBO da ocupação do profissional.
+    Cbo,
+    /// Código CID-10 (sem ponto).
+    Cid,
+    /// Sexo do paciente (M ou F).
+    Sexo,
+    /// Data de nascimento AAAAMMDD.
+    Nascimento,
+    /// Idade em anos completos.
+    IdadeAnos,
+}
+
 /// Obrigatoriedade de um campo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -57,6 +75,8 @@ pub struct Campo {
     pub brancos_nas_pontas: bool,
     /// Documento (CPF ou CNS) cujo dígito verificador é conferido.
     pub verificador: Option<Verificador>,
+    /// Significado para o cruzamento com o SIGTAP (ausente = não cruza).
+    pub papel: Option<Papel>,
 }
 
 impl Campo {
@@ -75,6 +95,10 @@ pub struct Registro {
     /// Tamanhos vistos em arquivo real que diferem do PDF; geram advertência, não erro.
     #[serde(default)]
     pub tamanhos_observados: Vec<usize>,
+    /// Instrumentos de registro do SIGTAP (`tb_registro`) em que o procedimento desta linha
+    /// precisa estar habilitado. Vazio = a linha não cruza com o SIGTAP.
+    #[serde(default)]
+    pub instrumentos: Vec<String>,
     #[serde(default, rename = "campo")]
     pub campos: Vec<Campo>,
 }

@@ -244,6 +244,55 @@ pub const CATALOGO: &[Regra] = &[
         "Uma APAC precisa de ao menos um procedimento para ser cobrada; confira se as linhas 13 foram gravadas.",
         "PDF do leiaute: registro de procedimentos",
     ),
+    r(
+        "SIG-000",
+        Info,
+        "Cruzamento com o SIGTAP não feito",
+        "Carregue a competência do arquivo em Módulos e dados (SIGTAP) e confira de novo; sem ela, o programa só confere o leiaute.",
+        "Cobertura desta versão do programa",
+    ),
+    r(
+        "SIG-001",
+        Erro,
+        "Procedimento inexistente ou não vigente no SIGTAP da competência",
+        "Confira o código do procedimento e a competência do arquivo; o procedimento não consta como vigente na Tabela de Procedimentos desse mês.",
+        "SIGTAP: tb_procedimento vigente na competência",
+    ),
+    r(
+        "SIG-002",
+        Erro,
+        "Procedimento não admitido neste instrumento de registro",
+        "O SIGTAP não lista este instrumento de registro (BPA-C, BPA-I, APAC) para o procedimento; registre-o pelo instrumento correto.",
+        "SIGTAP: rl_procedimento_registro",
+    ),
+    r(
+        "SIG-003",
+        Adv,
+        "CBO do profissional não habilitado para o procedimento",
+        "O SIGTAP restringe o procedimento a algumas ocupações e o CBO informado não está entre elas; confira o profissional executante.",
+        "SIGTAP: rl_procedimento_ocupacao",
+    ),
+    r(
+        "SIG-004",
+        Adv,
+        "CID não previsto para o procedimento",
+        "O SIGTAP restringe o procedimento a alguns CID e o informado não está entre eles; confira o diagnóstico lançado.",
+        "SIGTAP: rl_procedimento_cid",
+    ),
+    r(
+        "SIG-005",
+        Adv,
+        "Sexo do paciente incompatível com o procedimento",
+        "O SIGTAP prevê o procedimento só para o outro sexo; confira o cadastro do paciente e o procedimento.",
+        "SIGTAP: tb_procedimento.tp_sexo",
+    ),
+    r(
+        "SIG-006",
+        Adv,
+        "Idade do paciente fora da faixa do procedimento",
+        "A idade (calculada pela data de nascimento no fim da competência, ou a informada) está fora do mínimo e do máximo do SIGTAP; confira o cadastro e o procedimento.",
+        "SIGTAP: tb_procedimento.vl_idade_minima e vl_idade_maxima (em meses)",
+    ),
 ];
 
 pub fn regra(id: &str) -> &'static Regra {
