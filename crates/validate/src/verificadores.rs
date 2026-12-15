@@ -1,4 +1,4 @@
-//! Dígitos verificadores de documentos (CPF e CNS).
+//! Dígitos verificadores de documentos (CPF, CNS e CNPJ).
 //!
 //! Algoritmos de fontes oficiais:
 //! - CPF: módulo 11 da Receita Federal (dois dígitos, pesos 10..2 e 11..2; resto menor que 2
@@ -6,6 +6,12 @@
 //! - CNS: Cartão Nacional de Saúde, regra do DATASUS. Números iniciados em 1 ou 2 derivam do
 //!   PIS/PASEP (11 dígitos + "000" ou "001" + dígito); iniciados em 7, 8 ou 9 são provisórios e
 //!   a soma ponderada (pesos 15 a 1) dos 15 dígitos deve ser múltipla de 11.
+//!
+//! - CNPJ (numérico e alfanumérico, vigente desde jul/2026): "Cálculo dos dígitos verificadores de
+//!   CNPJ alfanumérico" (Receita Federal, manual-dv-cnpj.pdf). 12 caracteres [0-9A-Z] + 2 DV
+//!   numéricos; valor do caractere = código ASCII - 48; pesos 2 a 9 da direita para a esquerda,
+//!   recomeçando após o oitavo; módulo 11; resto 0 ou 1 dá DV 0, senão 11 - resto; o 2º DV usa
+//!   os 12 caracteres mais o 1º DV. O CNPJ só de dígitos é o mesmo cálculo.
 //!
 //! CNES: o PDF diz "com dígito verificador", mas não há algoritmo em fonte oficial lida até
 //! aqui; não é conferido (pendência registrada em docs/fases/fase-5.md).
@@ -20,6 +26,7 @@ use serde::Deserialize;
 pub enum Verificador {
     Cpf,
     Cns,
+    Cnpj,
 }
 
 impl Verificador {
@@ -28,6 +35,7 @@ impl Verificador {
         match self {
             Verificador::Cpf => 11,
             Verificador::Cns => 15,
+            Verificador::Cnpj => 14,
         }
     }
 
@@ -36,6 +44,7 @@ impl Verificador {
         match self {
             Verificador::Cpf => cpf_valido(v),
             Verificador::Cns => cns_valido(v),
+            Verificador::Cnpj => cnpj_valido(v),
         }
     }
 }
@@ -61,6 +70,33 @@ pub fn cpf_valido(v: &[u8]) -> bool {
         if r == 10 { 0 } else { r }
     };
     dv(9) == d[9] && dv(10) == d[10]
+}
+
+/// CNPJ numérico ou alfanumérico (letras maiúsculas) com os dois DV corretos.
+pub fn cnpj_valido(v: &[u8]) -> bool {
+    if v.len() != 14 {
+        return false;
+    }
+    let valor = |b: u8| -> Option<u32> {
+        (b.is_ascii_digit() || b.is_ascii_uppercase()).then(|| u32::from(b - b'0'))
+    };
+    let Some(d) = v.iter().map(|b| valor(*b)).collect::<Option<Vec<u32>>>() else {
+        return false;
+    };
+    if !v[12].is_ascii_digit() || !v[13].is_ascii_digit() {
+        return false;
+    }
+    let dv = |n: usize| {
+        let soma: u32 = d[..n]
+            .iter()
+            .rev()
+            .enumerate()
+            .map(|(i, x)| x * (2 + (i as u32 % 8)))
+            .sum();
+        let r = soma % 11;
+        if r < 2 { 0 } else { 11 - r }
+    };
+    dv(12) == d[12] && dv(13) == d[13]
 }
 
 pub fn cns_valido(v: &[u8]) -> bool {
@@ -134,6 +170,19 @@ mod testes {
         assert!(!cpf_valido(b"00000000000"));
         assert!(!cpf_valido(b"5299822472"));
         assert!(!cpf_valido(b"5299822472a"));
+    }
+
+    #[test]
+    fn cnpj_alfanumerico_exemplo_oficial_e_numericos() {
+        // Exemplo do manual oficial da Receita: 12.ABC.345/01DE-35.
+        assert!(cnpj_valido(b"12ABC34501DE35"));
+        assert!(!cnpj_valido(b"12ABC34501DE36"));
+        assert!(!cnpj_valido(b"12ABC34501DE3"));
+        assert!(!cnpj_valido(b"12abc34501de35"));
+        assert!(!cnpj_valido(b"12ABC34501DEAB"));
+        // O CNPJ só de dígitos segue o mesmo cálculo (CNPJ publicado de exemplo).
+        assert!(cnpj_valido(b"11222333000181"));
+        assert!(!cnpj_valido(b"11222333000182"));
     }
 
     #[test]

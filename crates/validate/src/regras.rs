@@ -231,6 +231,13 @@ pub const CATALOGO: &[Regra] = &[
         "Algoritmo do CNS (DATASUS)",
     ),
     r(
+        "DVR-003",
+        Adv,
+        "CNPJ com dígito verificador inválido (ou caractere fora de 0-9 e A-Z)",
+        "Confira o CNPJ no cadastro da empresa. Desde 01/07/2026 o CNPJ pode ter letras maiúsculas nas 12 primeiras posições; os dois últimos caracteres são sempre números e são recalculados (módulo 11).",
+        "Manual de cálculo do DV do CNPJ alfanumérico (Receita Federal)",
+    ),
+    r(
         "APA-001",
         Erro,
         "Linha de APAC sem o corpo (tipo 14) com o mesmo número",
