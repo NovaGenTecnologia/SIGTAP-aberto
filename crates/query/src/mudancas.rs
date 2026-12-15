@@ -123,6 +123,52 @@ pub(crate) fn parear<T>(
     saida
 }
 
+/// Diferença de vigência entre duas competências, sem varrer o histórico inteiro:
+/// devolve (saíram, entraram) = (vigentes em `a` e não em `b`, vigentes em `b` e não em `a`).
+///
+/// Um intervalo vigente nos dois extremos cobre todos os meses entre eles; por isso só
+/// interessam os intervalos que começam ou terminam entre `a` e `b` (índices `vig_ini` e
+/// `vig_fim`). O `NOT EXISTS` cobre o caso raro de o mesmo conteúdo ter dois intervalos.
+pub(crate) fn diferenca_vigencia(
+    conn: &rusqlite::Connection,
+    tabela: &str,
+    a: i64,
+    b: i64,
+) -> Result<(Vec<i64>, Vec<i64>), ErroConsulta> {
+    if a == b {
+        return Ok((Vec::new(), Vec::new()));
+    }
+    let v = ident_vig(tabela)?;
+    let (lo, hi) = (a.min(b), a.max(b));
+    // Vigentes em `lo` e não em `hi`: terminam em [lo, hi).
+    let mut st = conn.prepare_cached(&format!(
+        "SELECT DISTINCT x.sa_id FROM {v} x
+         WHERE x.vig_fim >= ?1 AND x.vig_fim < ?2 AND x.vig_ini <= ?1
+           AND NOT EXISTS (SELECT 1 FROM {v} y
+                           WHERE y.sa_id = x.sa_id AND y.vig_fim >= ?2 AND y.vig_ini <= ?2)
+         ORDER BY x.sa_id"
+    ))?;
+    let so_lo = st
+        .query_map([lo, hi], |r| r.get::<_, i64>(0))?
+        .collect::<Result<Vec<_>, _>>()?;
+    // Vigentes em `hi` e não em `lo`: começam em (lo, hi].
+    let mut st = conn.prepare_cached(&format!(
+        "SELECT DISTINCT x.sa_id FROM {v} x
+         WHERE x.vig_ini > ?1 AND x.vig_ini <= ?2 AND x.vig_fim >= ?2
+           AND NOT EXISTS (SELECT 1 FROM {v} y
+                           WHERE y.sa_id = x.sa_id AND y.vig_fim >= ?1 AND y.vig_ini <= ?1)
+         ORDER BY x.sa_id"
+    ))?;
+    let so_hi = st
+        .query_map([lo, hi], |r| r.get::<_, i64>(0))?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(if a < b {
+        (so_lo, so_hi)
+    } else {
+        (so_hi, so_lo)
+    })
+}
+
 impl Consulta {
     /// Lê conteúdos por `sa_id` com todas as colunas do banco.
     pub(crate) fn conteudos(
@@ -180,15 +226,74 @@ impl Consulta {
         self.montar_linha(seq, presentes, tabela, &cols, &bruta, ignorar)
     }
 
-    fn ids_vigentes(&self, tabela: &str, seq: i64) -> Result<BTreeSet<i64>, ErroConsulta> {
+    /// Conteúdos vigentes em `seq` (usado só quando a tabela existe em um lado da comparação).
+    fn ids_em(&self, tabela: &str, seq: i64) -> Result<Vec<i64>, ErroConsulta> {
         let v = ident_vig(tabela)?;
         let mut st = self.conn().prepare_cached(&format!(
-            "SELECT sa_id FROM {v} WHERE vig_ini <= ?1 AND vig_fim >= ?1"
+            "SELECT DISTINCT sa_id FROM {v} WHERE vig_ini <= ?1 AND vig_fim >= ?1 ORDER BY sa_id"
         ))?;
-        let r = st
+        Ok(st
             .query_map([seq], |r| r.get::<_, i64>(0))?
-            .collect::<Result<BTreeSet<_>, _>>()?;
-        Ok(r)
+            .collect::<Result<Vec<_>, _>>()?)
+    }
+
+    /// Ver [`diferenca_vigencia`].
+    pub(crate) fn diferenca_vigencia(
+        &self,
+        tabela: &str,
+        a: i64,
+        b: i64,
+    ) -> Result<(Vec<i64>, Vec<i64>), ErroConsulta> {
+        diferenca_vigencia(self.conn(), tabela, a, b)
+    }
+
+    /// Valores da chave natural (texto) de cada linha, lendo só as colunas da chave.
+    fn chaves_dos_ids(
+        &self,
+        tabela: &str,
+        chave: &[String],
+        ids: &[i64],
+    ) -> Result<Vec<(i64, Vec<String>)>, ErroConsulta> {
+        if chave.is_empty() {
+            return Ok(ids.iter().map(|i| (*i, Vec::new())).collect());
+        }
+        let existentes: BTreeSet<String> =
+            colunas_do_banco(self.conn(), tabela)?.into_iter().collect();
+        let t = ident(tabela)?;
+        let sel = chave
+            .iter()
+            .filter(|c| existentes.contains(*c))
+            .map(|c| ident(c).map(|i| i.to_string()))
+            .collect::<Result<Vec<_>, _>>()?;
+        if sel.is_empty() {
+            return Ok(ids
+                .iter()
+                .map(|i| (*i, vec![String::new(); chave.len()]))
+                .collect());
+        }
+        let mut st = self.conn().prepare_cached(&format!(
+            "SELECT {} FROM {t} WHERE sa_id = ?1",
+            sel.join(", ")
+        ))?;
+        let mut saida = Vec::with_capacity(ids.len());
+        for id in ids {
+            let vals: Vec<Value> = st.query_row([id], |r| {
+                (0..sel.len()).map(|i| r.get::<_, Value>(i)).collect()
+            })?;
+            let mut it = vals.iter();
+            let k = chave
+                .iter()
+                .map(|c| {
+                    if existentes.contains(c) {
+                        it.next().map(texto).unwrap_or_default()
+                    } else {
+                        String::new()
+                    }
+                })
+                .collect();
+            saida.push((*id, k));
+        }
+        Ok(saida)
     }
 
     /// O que mudou de `de` para `para` (ambas carregadas). `limite` = itens detalhados por
@@ -246,33 +351,23 @@ impl Consulta {
             if so.is_some_and(|x| x != t) {
                 continue;
             }
-            let a = if pa.contains(t) {
-                self.ids_vigentes(t, sa)?
-            } else {
-                BTreeSet::new()
+            let (saiu, entrou) = match (pa.contains(t), pb.contains(t)) {
+                (true, true) => self.diferenca_vigencia(t, sa, sb)?,
+                (true, false) => (self.ids_em(t, sa)?, Vec::new()),
+                (false, true) => (Vec::new(), self.ids_em(t, sb)?),
+                (false, false) => (Vec::new(), Vec::new()),
             };
-            let b = if pb.contains(t) {
-                self.ids_vigentes(t, sb)?
-            } else {
-                BTreeSet::new()
-            };
-            let saiu: Vec<i64> = a.difference(&b).copied().collect();
-            let entrou: Vec<i64> = b.difference(&a).copied().collect();
             if saiu.is_empty() && entrou.is_empty() && pa.contains(t) == pb.contains(t) {
                 continue;
             }
             let chave = chaves.get(t).cloned().unwrap_or_default();
-            let cs = self.conteudos(t, &saiu)?;
-            let ce = self.conteudos(t, &entrou)?;
-            let ex: Vec<_> = cs
-                .values()
-                .map(|c| (chave_de(&chave, &c.valores), c))
-                .collect();
-            let inc: Vec<_> = ce
-                .values()
-                .map(|c| (chave_de(&chave, &c.valores), c))
-                .collect();
-            let pares = parear(ex, inc, !chave.is_empty());
+            let ex = self.chaves_dos_ids(t, &chave, &saiu)?;
+            let inc = self.chaves_dos_ids(t, &chave, &entrou)?;
+            let pares = parear(
+                ex.into_iter().map(|(i, k)| (k, i)).collect(),
+                inc.into_iter().map(|(i, k)| (k, i)).collect(),
+                !chave.is_empty(),
+            );
             let (mut ni, mut ne, mut na) = (0, 0, 0);
             for (_, x, y) in &pares {
                 match (x, y) {
@@ -281,8 +376,15 @@ impl Consulta {
                     _ => ni += 1,
                 }
             }
+            let pagina: Vec<_> = pares.iter().skip(desde).take(limite).collect();
+            let ids_pagina: Vec<i64> = pagina
+                .iter()
+                .flat_map(|(_, x, y)| x.iter().chain(y.iter()).copied())
+                .collect();
+            let cont = self.conteudos(t, &ids_pagina)?;
             let mut itens = Vec::new();
-            for (k, x, y) in pares.iter().skip(desde).take(limite) {
+            for (k, x, y) in pagina {
+                let (x, y) = (x.and_then(|i| cont.get(&i)), y.and_then(|i| cont.get(&i)));
                 let tipo = match (x, y) {
                     (Some(_), Some(_)) => "alterado",
                     (Some(_), None) => "excluido",
@@ -317,5 +419,108 @@ impl Consulta {
             para: para.to_string(),
             tabelas,
         })
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    use rusqlite::Connection;
+
+    /// Gerador congruente simples (sem dependência) para dados reprodutíveis.
+    struct Lcg(u64);
+    impl Lcg {
+        fn prox(&mut self, n: i64) -> i64 {
+            self.0 = self
+                .0
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            ((self.0 >> 33) as i64) % n
+        }
+    }
+
+    fn banco(ids: i64, seqs: i64, ac: &mut Lcg) -> Connection {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(
+            "CREATE TABLE t__vig(sa_id INTEGER NOT NULL, vig_ini INTEGER NOT NULL, vig_fim INTEGER NOT NULL);
+             CREATE INDEX i1 ON t__vig(sa_id, vig_fim);
+             CREATE INDEX i2 ON t__vig(vig_fim);
+             CREATE INDEX i3 ON t__vig(vig_ini);",
+        )
+        .unwrap();
+        let tx = c.unchecked_transaction().unwrap();
+        for id in 1..=ids {
+            // 1 a 3 intervalos disjuntos (o conteúdo some e volta, como numa republicação).
+            let mut pos = ac.prox(seqs) + 1;
+            for _ in 0..=ac.prox(3) {
+                if pos > seqs {
+                    break;
+                }
+                let fim = if ac.prox(3) == 0 {
+                    seqs
+                } else {
+                    (pos + ac.prox(seqs)).min(seqs)
+                };
+                tx.execute("INSERT INTO t__vig VALUES (?1,?2,?3)", [id, pos, fim])
+                    .unwrap();
+                pos = fim + 2 + ac.prox(5);
+            }
+        }
+        tx.commit().unwrap();
+        c
+    }
+
+    fn bruto(c: &Connection, s: i64) -> BTreeSet<i64> {
+        let mut st = c
+            .prepare("SELECT sa_id FROM t__vig WHERE vig_ini <= ?1 AND vig_fim >= ?1")
+            .unwrap();
+        st.query_map([s], |r| r.get(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect()
+    }
+
+    #[test]
+    fn diferenca_de_vigencia_igual_a_varredura_completa() {
+        let mut ac = Lcg(7);
+        let c = banco(400, 40, &mut ac);
+        for a in 1..=40 {
+            for b in 1..=40 {
+                let (x, y) = (bruto(&c, a), bruto(&c, b));
+                let esperado = (
+                    x.difference(&y).copied().collect::<Vec<_>>(),
+                    y.difference(&x).copied().collect::<Vec<_>>(),
+                );
+                assert_eq!(
+                    diferenca_vigencia(&c, "t", a, b).unwrap(),
+                    esperado,
+                    "{a}->{b}"
+                );
+            }
+        }
+    }
+
+    /// Medição (não roda no CI): `cargo test -p sa-query --release --lib -- --ignored --nocapture`.
+    /// Escala parecida com o SIGTAP completo: 225 competências, 400 mil conteúdos.
+    #[test]
+    #[ignore]
+    fn medicao_diferenca_de_vigencia_em_escala() {
+        let mut ac = Lcg(11);
+        let c = banco(400_000, 225, &mut ac);
+        let t = std::time::Instant::now();
+        let antigo = (bruto(&c, 224), bruto(&c, 225));
+        let t_antigo = t.elapsed();
+        let t = std::time::Instant::now();
+        let novo = diferenca_vigencia(&c, "t", 224, 225).unwrap();
+        let t_novo = t.elapsed();
+        assert_eq!(
+            novo.0,
+            antigo.0.difference(&antigo.1).copied().collect::<Vec<_>>()
+        );
+        eprintln!(
+            "varredura completa: {:.1} ms; diferença por intervalo: {:.1} ms",
+            t_antigo.as_secs_f64() * 1000.0,
+            t_novo.as_secs_f64() * 1000.0
+        );
     }
 }
