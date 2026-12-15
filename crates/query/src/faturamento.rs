@@ -104,6 +104,101 @@ pub fn mesmo_mes_do_ano_anterior(
     })
 }
 
+/// Quantos meses completos anteriores a unidade precisa ter com produção para o mês dela ser julgado.
+pub const MINIMO_MESES_BASE_UNIDADE: usize = 3;
+/// Abaixo desta parte (%) da mediana própria, o mês da unidade conta como incompleto.
+pub const LIMIAR_MES_INCOMPLETO_DA_UNIDADE: i64 = 50;
+
+/// O último mês completo da fonte em que a unidade aparece zerada ou muito abaixo do que ela mesma costuma produzir.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct MesIncompletoDaUnidade {
+    pub competencia: String,
+    pub valor_centavos: i64,
+    pub mediana_centavos: i64,
+    /// Sem nenhuma linha da unidade no mês (a fonte está completa, a unidade não).
+    pub ausente: bool,
+}
+
+/// Mês incompleto por estabelecimento: a UF fechou o mês (`completos`), mas a unidade produziu menos da metade da
+/// mediana dos até seis meses completos anteriores em que ela produziu. `None` com menos de
+/// [`MINIMO_MESES_BASE_UNIDADE`] meses de base (não há o que comparar) ou se o mês está normal.
+pub fn mes_incompleto_da_unidade(
+    valores: &[(String, i64)],
+    completos: &[String],
+) -> Option<MesIncompletoDaUnidade> {
+    let mut ordenados: Vec<&String> = completos.iter().collect();
+    ordenados.sort();
+    let (ultimo, anteriores) = ordenados.split_last()?;
+    let valor = |c: &str| valores.iter().find(|v| v.0 == c).map_or(0, |v| v.1);
+    let base: Vec<f64> = anteriores
+        .iter()
+        .rev()
+        .take(6)
+        .map(|c| valor(c))
+        .filter(|v| *v > 0)
+        .map(|v| v as f64)
+        .collect();
+    if base.len() < MINIMO_MESES_BASE_UNIDADE {
+        return None;
+    }
+    let mediana = mediana(&base)?.round() as i64;
+    let atual = valor(ultimo);
+    (atual * 100 < mediana * LIMIAR_MES_INCOMPLETO_DA_UNIDADE).then(|| MesIncompletoDaUnidade {
+        competencia: (*ultimo).clone(),
+        valor_centavos: atual,
+        mediana_centavos: mediana,
+        ausente: !valores.iter().any(|v| &v.0 == *ultimo && v.1 != 0),
+    })
+}
+
+/// Índice sazonal de um mês do calendário: 100 = igual à média mensal do ano.
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct IndiceSazonal {
+    /// 1 a 12.
+    pub mes: u32,
+    pub indice: f64,
+    /// Quantos anos completos entraram na média deste mês.
+    pub anos: usize,
+}
+
+/// Sazonalidade: para cada mês do calendário, a média, entre os anos com os 12 meses completos, de
+/// (valor do mês ÷ média mensal daquele ano) × 100. Exige pelo menos 2 anos completos: com um só, é o perfil de um
+/// ano, não sazonalidade. `None` se faltar ano completo ou se a média de algum ano for zero.
+pub fn sazonalidade(valores: &[(String, i64)], completos: &[String]) -> Option<Vec<IndiceSazonal>> {
+    let valor = |c: &str| valores.iter().find(|v| v.0 == c).map_or(0, |v| v.1);
+    let mut anos: Vec<&str> = completos.iter().filter_map(|c| c.get(..4)).collect();
+    anos.sort_unstable();
+    anos.dedup();
+    let cheios: Vec<&str> = anos
+        .into_iter()
+        .filter(|a| (1..=12).all(|m| completos.contains(&format!("{a}{m:02}"))))
+        .collect();
+    if cheios.len() < 2 {
+        return None;
+    }
+    let mut soma = [0.0f64; 12];
+    for a in &cheios {
+        let total: i64 = (1..=12).map(|m| valor(&format!("{a}{m:02}"))).sum();
+        if total <= 0 {
+            return None;
+        }
+        let media = total as f64 / 12.0;
+        for (i, acc) in soma.iter_mut().enumerate() {
+            *acc += valor(&format!("{a}{:02}", i + 1)) as f64 / media * 100.0;
+        }
+    }
+    Some(
+        soma.iter()
+            .enumerate()
+            .map(|(i, s)| IndiceSazonal {
+                mes: i as u32 + 1,
+                indice: (s / cheios.len() as f64 * 10.0).round() / 10.0,
+                anos: cheios.len(),
+            })
+            .collect(),
+    )
+}
+
 /// Classe da curva ABC: A até 80% do valor acumulado, B até 95%, C o resto.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct ItemAbc {
@@ -2709,6 +2804,78 @@ mod testes {
         assert_eq!(r[0].media_real, 5.0);
         assert_eq!(r[0].media_uf, Some(3.0));
         assert_eq!(r[1].media_real, 1.0);
+    }
+
+    fn serie(v: &[(&str, i64)]) -> Vec<(String, i64)> {
+        v.iter().map(|(c, x)| (c.to_string(), *x)).collect()
+    }
+    fn comps(v: &[&str]) -> Vec<String> {
+        v.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn mes_incompleto_da_unidade_pega_ausente_e_muito_abaixo_e_poupa_o_normal() {
+        let c = comps(&["202603", "202604", "202605", "202606", "202607"]);
+        let base = [
+            ("202603", 1000),
+            ("202604", 1100),
+            ("202605", 900),
+            ("202606", 1000),
+        ];
+        let mut v = serie(&base);
+        let ausente = mes_incompleto_da_unidade(&v, &c).unwrap();
+        assert!(ausente.ausente);
+        assert_eq!(
+            (
+                ausente.competencia.as_str(),
+                ausente.valor_centavos,
+                ausente.mediana_centavos
+            ),
+            ("202607", 0, 1000)
+        );
+        v.push(("202607".into(), 400));
+        let baixo = mes_incompleto_da_unidade(&v, &c).unwrap();
+        assert!(!baixo.ausente);
+        v.last_mut().unwrap().1 = 500;
+        assert!(
+            mes_incompleto_da_unidade(&v, &c).is_none(),
+            "exatamente a metade ainda é normal"
+        );
+        let curta = serie(&[("202606", 1000)]);
+        assert!(
+            mes_incompleto_da_unidade(&curta, &comps(&["202606", "202607"])).is_none(),
+            "sem base mínima não se julga"
+        );
+        assert!(mes_incompleto_da_unidade(&v, &[]).is_none());
+    }
+
+    #[test]
+    fn sazonalidade_exige_dois_anos_completos_e_normaliza_pela_media_do_ano() {
+        let mut completos = Vec::new();
+        let mut v = Vec::new();
+        for ano in [2024, 2025] {
+            for m in 1..=12 {
+                let c = format!("{ano}{m:02}");
+                // janeiro vale o dobro dos demais; média do ano = 13/12 do valor-base.
+                v.push((c.clone(), if m == 1 { 2000 } else { 1000 }));
+                completos.push(c);
+            }
+        }
+        let s = sazonalidade(&v, &completos).unwrap();
+        assert_eq!(s.len(), 12);
+        assert_eq!(s[0].anos, 2);
+        assert!((s[0].indice - 184.6).abs() < 0.05, "{}", s[0].indice);
+        assert!((s[1].indice - 92.3).abs() < 0.05, "{}", s[1].indice);
+        // Um ano só, ou um ano com mês faltando, não basta.
+        assert!(sazonalidade(&v[12..], &completos[12..]).is_none());
+        let furado: Vec<String> = completos
+            .iter()
+            .filter(|c| *c != "202403")
+            .cloned()
+            .collect();
+        assert!(sazonalidade(&v, &furado).is_none());
+        let zero: Vec<(String, i64)> = v.iter().map(|(c, _)| (c.clone(), 0)).collect();
+        assert!(sazonalidade(&zero, &completos).is_none());
     }
 
     #[test]

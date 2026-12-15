@@ -7,7 +7,7 @@ export const ROTULO_DA_AREA: Record<Area, string> = { cadastro: "Cadastro", apti
 const AREA_DO_TIPO: Record<string, Area> = {
   produz_sem_aptidao: "aptidao", produz_com_ressalva: "aptidao",
   servico_fora_do_cadastro: "cadastro", habilitacao_sem_producao: "cadastro",
-  rejeicao_acima_dos_pares: "producao", quantidade_atipica: "producao", permanencia_fora_do_previsto: "producao", mes_incompleto: "producao",
+  rejeicao_acima_dos_pares: "producao", quantidade_atipica: "producao", permanencia_fora_do_previsto: "producao", mes_incompleto: "producao", mes_incompleto_da_unidade: "producao",
 };
 
 /** Tipo novo do backend, ainda sem área: cai na Produção, onde moram as pendências de dado de origem. */
