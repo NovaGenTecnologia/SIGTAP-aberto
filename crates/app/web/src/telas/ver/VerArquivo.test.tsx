@@ -11,6 +11,7 @@ const m = vi.mocked(comandos);
 const resumo: ResumoVer = {
   nome: "RDMS2609.dbc", formato: "dbc", total: 250, definicao: "RD.DEF", avisos: ["Campo X: tabela FALTA.CNV não encontrada"],
   colunas: [{ nome: "SEXO", tipo: "C", tamanho: 1, decimais: 0, traduzida: true }, { nome: "UF", tipo: "C", tamanho: 2, decimais: 0, traduzida: false }],
+  crc: { estado: "confere" },
   cobertura: [{ campo: "SEXO", variavel: "Sexo", tabela: "SEXO.CNV", traduzidos: 240, sem_traducao: 8, vazios: 2, exemplos_sem_traducao: [["X", 8]] }],
   primeira: { deslocamento: 0, linhas: [[{ valor: "M", traducao: "Masculino" }, { valor: "MS", traducao: null }]] },
 };
@@ -40,6 +41,15 @@ test("abre, mostra cobertura, avisos e aviso de tradução não comparada", asyn
   expect(screen.getByText(/ainda não foi comparada com uma tabulação do TabWin/)).toBeInTheDocument();
   expect(screen.getByText(/240 traduzidos, 8 sem tradução, 2 vazios/)).toBeInTheDocument();
   expect(screen.getByText(/1 aviso\(s\)/)).toBeInTheDocument();
+});
+
+test("mostra o resultado do CRC do DBC: divergência e não gravado", async () => {
+  const u = userEvent.setup();
+  m.verEscolher.mockResolvedValue("D:/RDMS2609.dbc");
+  m.verAbrir.mockResolvedValueOnce({ ...resumo, crc: { estado: "diverge", gravado: 1, calculado: 255 } });
+  tela();
+  await u.click(screen.getByRole("button", { name: "Escolher arquivo de dados" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/00000001.*000000FF.*baixe-o de novo/);
 });
 
 test("a próxima página pede os registros seguintes", async () => {

@@ -4,5 +4,6 @@
 
 .ver__acoes, .ver__paginas { display: flex; gap: var(--espaco-2, 8px); align-items: center; margin: 12px 0; }
 .ver__traducao { color: var(--texto-suave, #5b6572); }
+.ver__crc--erro { color: var(--erro, #a4262c); font-weight: 600; }
 .ver__nota { color: var(--texto-suave, #5b6572); font-size: 0.9em; }
 .ver__avisos, .ver__cobertura { margin: 8px 0; }

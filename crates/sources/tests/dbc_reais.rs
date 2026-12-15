@@ -28,8 +28,9 @@ fn descompressao_identica_ao_oraculo_e_dbf_consistente() {
     for a in &arquivos {
         let nome = a.file_stem().unwrap().to_string_lossy().into_owned();
         let bruto = std::fs::read(a).unwrap();
-        let dbf =
-            dbc::para_dbf(&bruto, dbc::LIMITE_PADRAO).unwrap_or_else(|e| panic!("{nome}: {e}"));
+        let (dbf, crc) = dbc::para_dbf_com_crc(&bruto, dbc::LIMITE_PADRAO)
+            .unwrap_or_else(|e| panic!("{nome}: {e}"));
+        assert_eq!(crc, dbc::ConfCrc::Confere, "{nome}: CRC-32 do DBC");
         let esperado = std::fs::read(PathBuf::from(&oraculo).join(format!("{nome}.dbf")))
             .unwrap_or_else(|e| panic!("{nome}: sem oráculo ({e})"));
         assert!(

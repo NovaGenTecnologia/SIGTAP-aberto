@@ -257,16 +257,21 @@ pub struct ArquivoVer {
     /// Registros não excluídos.
     pub total: usize,
     pub cobertura: Vec<Cobertura>,
+    /// Teste de integridade do DBC (`None` para DBF, que não tem CRC).
+    pub crc: Option<dbc::ConfCrc>,
 }
 
 impl ArquivoVer {
     /// `bytes` = conteúdo do arquivo; `formato` = DBF ou DBC (pela extensão).
     pub fn abrir(bytes: Vec<u8>, formato: Formato, tradutor: Tradutor) -> Result<Self, String> {
-        let dbf = match formato {
-            Formato::Dbf => bytes,
-            Formato::Dbc => dbc::para_dbf(&bytes, LIMITE_BYTES).map_err(|e| {
-                format!("Não foi possível descomprimir o DBC: {e}. Confira se o arquivo veio completo do DATASUS.")
-            })?,
+        let (dbf, crc) = match formato {
+            Formato::Dbf => (bytes, None),
+            Formato::Dbc => {
+                let (d, c) = dbc::para_dbf_com_crc(&bytes, LIMITE_BYTES).map_err(|e| {
+                    format!("Não foi possível descomprimir o DBC: {e}. Confira se o arquivo veio completo do DATASUS.")
+                })?;
+                (d, Some(c))
+            }
         };
         let aberto = Dbf::abrir(&dbf)
             .map_err(|e| format!("Arquivo de dados inválido: {e}. Baixe o arquivo de novo."))?;
@@ -332,6 +337,7 @@ impl ArquivoVer {
             formato,
             total,
             cobertura,
+            crc,
         })
     }
 

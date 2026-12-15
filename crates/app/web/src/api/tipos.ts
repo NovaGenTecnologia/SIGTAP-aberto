@@ -360,9 +360,13 @@ export interface CoberturaVer {
   traduzidos: number; sem_traducao: number; vazios: number;
   exemplos_sem_traducao: [string, number][];
 }
+export type ConfCrcVer =
+  | { estado: "confere" }
+  | { estado: "diverge"; gravado: number; calculado: number }
+  | { estado: "nao_gravado" };
 export interface ResumoVer {
   nome: string; formato: "dbf" | "dbc"; total: number; colunas: ColunaVer[];
-  cobertura: CoberturaVer[]; avisos: string[]; definicao: string | null; primeira: PaginaVer;
+  cobertura: CoberturaVer[]; crc: ConfCrcVer | null; avisos: string[]; definicao: string | null; primeira: PaginaVer;
 }
 
 export interface ConferenciaCampoVer {

@@ -39,10 +39,56 @@ impl fmt::Display for ErroDbc {
 
 impl std::error::Error for ErroDbc {}
 
+/// Resultado do teste de integridade (CRC-32) de um `.dbc`.
+///
+/// Algoritmo medido em 37 `.dbc` oficiais (CNES, SIA, SIH): os 4 bytes que seguem o cabeçalho
+/// são o CRC-32 (IEEE, polinômio refletido 0xEDB88320) do DBF descomprimido inteiro, em little
+/// endian. O manual do TabWin não descreve o algoritmo.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(tag = "estado", rename_all = "snake_case")]
+pub enum ConfCrc {
+    /// O CRC gravado é igual ao calculado.
+    Confere,
+    /// O CRC gravado difere do calculado: arquivo corrompido ou incompleto.
+    Diverge { gravado: u32, calculado: u32 },
+    /// Os 4 bytes estão zerados: o arquivo não foi gerado pelo compactador do DATASUS.
+    NaoGravado,
+}
+
+/// CRC-32 IEEE (reflexo, 0xEDB88320, inicial e final 0xFFFFFFFF).
+pub fn crc32(dados: &[u8]) -> u32 {
+    static TABELA: std::sync::OnceLock<[u32; 256]> = std::sync::OnceLock::new();
+    let tabela = TABELA.get_or_init(|| {
+        let mut t = [0u32; 256];
+        for (i, e) in t.iter_mut().enumerate() {
+            let mut c = i as u32;
+            for _ in 0..8 {
+                c = if c & 1 != 0 {
+                    0xEDB8_8320 ^ (c >> 1)
+                } else {
+                    c >> 1
+                };
+            }
+            *e = c;
+        }
+        t
+    });
+    let mut c = 0xFFFF_FFFFu32;
+    for &b in dados {
+        c = tabela[((c ^ u32::from(b)) & 0xFF) as usize] ^ (c >> 8);
+    }
+    c ^ 0xFFFF_FFFF
+}
+
 /// Descomprime um `.dbc` e devolve o DBF completo (cabeçalho + registros).
 ///
 /// A memória pedida é limitada pelo que o cabeçalho declara (registros × tamanho) e por `limite`.
 pub fn para_dbf(dbc: &[u8], limite: usize) -> Result<Vec<u8>, ErroDbc> {
+    para_dbf_com_crc(dbc, limite).map(|(dbf, _)| dbf)
+}
+
+/// Como [`para_dbf`], e também confere o CRC-32 gravado contra o DBF descomprimido.
+pub fn para_dbf_com_crc(dbc: &[u8], limite: usize) -> Result<(Vec<u8>, ConfCrc), ErroDbc> {
     let cab = Cabecalho::ler(dbc).map_err(ErroDbc::Dbf)?;
     let corpo = cab.registros * cab.tamanho_registro;
     // +1: o marcador de fim de arquivo (0x1A), quando vem.
@@ -63,7 +109,20 @@ pub fn para_dbf(dbc: &[u8], limite: usize) -> Result<Vec<u8>, ErroDbc> {
             obtido,
         });
     }
-    Ok(dbf)
+    let gravado = u32::from_le_bytes(
+        dbc[cab.tamanho_cabecalho..cab.tamanho_cabecalho + 4]
+            .try_into()
+            .expect("4 bytes: o fluxo comprimido foi lido a partir daqui"),
+    );
+    let calculado = crc32(&dbf);
+    let conf = if gravado == 0 {
+        ConfCrc::NaoGravado
+    } else if gravado == calculado {
+        ConfCrc::Confere
+    } else {
+        ConfCrc::Diverge { gravado, calculado }
+    };
+    Ok((dbf, conf))
 }
 
 /// Monta um `.dbc` a partir de um DBF, só com literais sem compressão. **Só para testes** (fixtures
@@ -106,6 +165,34 @@ mod testes {
         );
         let dbc = de_dbf_sintetico(&dbf);
         assert_eq!(para_dbf(&dbc, 1 << 20).unwrap(), dbf);
+    }
+
+    #[test]
+    fn crc32_valor_de_referencia() {
+        // Vetor padrão do CRC-32 IEEE.
+        assert_eq!(crc32(b"123456789"), 0xCBF4_3926);
+    }
+
+    #[test]
+    fn crc_confere_diverge_e_nao_gravado() {
+        let dbf = crate::dbf::testes::montar(&[("A", 'C', 3)], &[&["abc"], &["def"]], 0x0D);
+        let mut dbc = de_dbf_sintetico(&dbf);
+        let n = Cabecalho::ler(&dbf).unwrap().tamanho_cabecalho;
+        assert_eq!(
+            para_dbf_com_crc(&dbc, 1 << 20).unwrap().1,
+            ConfCrc::NaoGravado
+        );
+        let c = crc32(&dbf);
+        dbc[n..n + 4].copy_from_slice(&c.to_le_bytes());
+        assert_eq!(para_dbf_com_crc(&dbc, 1 << 20).unwrap().1, ConfCrc::Confere);
+        dbc[n..n + 4].copy_from_slice(&(c ^ 1).to_le_bytes());
+        assert_eq!(
+            para_dbf_com_crc(&dbc, 1 << 20).unwrap().1,
+            ConfCrc::Diverge {
+                gravado: c ^ 1,
+                calculado: c
+            }
+        );
     }
 
     #[test]
