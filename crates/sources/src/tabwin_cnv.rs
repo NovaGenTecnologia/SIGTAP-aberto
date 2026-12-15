@@ -139,6 +139,14 @@ pub fn ler(texto: &str) -> Result<Cnv, ErroCnv> {
     })
 }
 
+fn poe(m: &mut BTreeMap<String, u32>, k: String, cat: u32, primeira_vence: bool) {
+    if primeira_vence {
+        m.entry(k).or_insert(cat);
+    } else {
+        m.insert(k, cat);
+    }
+}
+
 impl Cnv {
     /// Descrição de cada categoria (a primeira linha que a descreve).
     pub fn descricoes(&self) -> BTreeMap<u32, String> {
@@ -157,6 +165,9 @@ impl Cnv {
             return m;
         }
         let t = self.tamanho_codigo;
+        // Manual do TabWin (pág. 90–91): códigos curtos (até 4 caracteres): a última ocorrência
+        // vence; códigos longos (mais de 4) ou literais (`L`): vale a primeira referência.
+        let primeira_vence = t > 4 || self.modo == ModoCnv::Literal;
         for l in &self.linhas {
             for item in l
                 .codigos
@@ -175,12 +186,10 @@ impl Cnv {
                             continue;
                         }
                         for v in ia..=ib {
-                            m.insert(format!("{v:0t$}"), l.categoria);
+                            poe(&mut m, format!("{v:0t$}"), l.categoria, primeira_vence);
                         }
                     }
-                    _ => {
-                        m.insert(item.to_string(), l.categoria);
-                    }
+                    _ => poe(&mut m, item.to_string(), l.categoria, primeira_vence),
                 }
             }
         }
@@ -303,6 +312,18 @@ mod testes {
         let e = ler("1 2\n   xx  Teste\n").unwrap_err();
         assert_eq!(e.linha, 2);
         assert!(e.mensagem.contains("colunas 4 a 7"));
+    }
+
+    #[test]
+    fn codigo_longo_ou_literal_primeira_referencia_vence() {
+        let t = format!(
+            "2 5\n{}\n{}\n",
+            l("", 1, "A", "12345"),
+            l("", 2, "B", "12345")
+        );
+        assert_eq!(ler(&t).unwrap().mapa_codigos()["12345"], 1);
+        let t = format!("2 2 L\n{}\n{}\n", l("", 1, "A", "XX"), l("", 2, "B", "XX"));
+        assert_eq!(ler(&t).unwrap().mapa_codigos()["XX"], 1);
     }
 
     #[test]
