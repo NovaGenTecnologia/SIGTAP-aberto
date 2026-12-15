@@ -364,3 +364,33 @@ export interface ResumoVer {
   nome: string; formato: "dbf" | "dbc"; total: number; colunas: ColunaVer[];
   cobertura: CoberturaVer[]; avisos: string[]; definicao: string | null; primeira: PaginaVer;
 }
+
+/** Conferência pré-envio de BPA/APAC (`sa-validate`). O relatório nunca traz o conteúdo de um campo. */
+export type SeveridadeDaRegra = "erro" | "advertencia" | "informacao";
+export interface AchadoDaConferencia {
+  regra: string;
+  severidade: SeveridadeDaRegra;
+  estado: "nao_confirmada" | "confirmada";
+  titulo: string;
+  orientacao: string;
+  moterro: string | null;
+  registro: string | null;
+  campo: string | null;
+  ocorrencias: number;
+  exemplos: number[];
+  detalhe: string | null;
+}
+export interface RelatorioDaConferencia {
+  leiaute: string;
+  competencia: string | null;
+  linhas: number;
+  achados: AchadoDaConferencia[];
+}
+export interface ResultadoDaConferencia {
+  arquivo: string;
+  tipo: "bpa" | "apac";
+  tamanho_bytes: number;
+  cruzou_sigtap: boolean;
+  texto: string;
+  relatorio: RelatorioDaConferencia;
+}

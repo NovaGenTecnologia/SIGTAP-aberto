@@ -3,6 +3,7 @@ import type {
   AtualizacaoDoPrograma, Busca, BuscaPaginada, FiltrosDaBusca, ItemMarcado, Marcado, Planilha, Ficha, Historico, ItemProcedimento, NoDeArvore, NoDeCid, Estabelecimento, Fonte, InfoPrograma, Ofertas, Quando, PedidoDownload, PedidoProducao, PlanoProducao,
   Situacao, SituacaoCnesCompleta, SituacaoProducao, Painel, Impacto, Mudancas,
   ResumoVer, PaginaVer,
+  ResultadoDaConferencia,
   UnidadeCompleta, AptidaoUnidade, GrupoDeAptidao, UnidadeComNome, FaturamentoUnidade, FaturamentoIndisponivel, ProcedimentosDaUnidade,
 } from "./tipos";
 
@@ -112,3 +113,11 @@ export const verAbrir = (caminho: string, definicao?: string) =>
   chamar<ResumoVer>("ver_abrir", { caminho, definicao: definicao ?? null });
 export const verPagina = (deslocamento: number) => chamar<PaginaVer>("ver_pagina", { deslocamento });
 export const verFechar = () => chamar<void>("ver_fechar");
+
+/** Janela para escolher o arquivo BPA/APAC; `null` se a pessoa desistir. */
+export const escolherArquivoRemessa = () => chamar<string | null>("escolher_arquivo_remessa");
+/** Confere o arquivo na máquina (tipo `auto` pelo cabeçalho). Cruza com o SIGTAP da competência, se carregado. */
+export const conferirArquivo = (caminho: string, tipo: "auto" | "bpa" | "apac" = "auto") =>
+  chamar<ResultadoDaConferencia>("conferir_arquivo", { caminho, tipo });
+/** "Salvar como" do relatório em texto; devolve o caminho salvo ou `null`. */
+export const salvarRelatorio = (nome: string, texto: string) => chamar<string | null>("salvar_relatorio", { nome, texto });

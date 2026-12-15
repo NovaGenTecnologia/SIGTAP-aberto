@@ -1,0 +1,35 @@
+/* Conferir arquivo: relatório por regra, para 1366x768 sem rolagem horizontal da página. */
+.conf { gap: var(--esp-3); }
+.conf__cabeca { display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; }
+.conf__lead { margin: 0; color: var(--cor-texto-2); max-width: 72ch; }
+.conf__acoes { display: flex; align-items: flex-end; gap: var(--esp-3); flex-wrap: wrap; }
+.conf__resumo { display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); }
+.conf__coluna { display: flex; flex-direction: column; gap: 2px; padding: var(--esp-3) var(--esp-4); min-width: 0; }
+.conf__coluna + .conf__coluna { border-left: 1px solid var(--cor-linha); }
+.conf__rotulo { font-size: var(--texto-12); font-weight: 600; color: var(--cor-texto-2); }
+.conf__valor { font-size: var(--texto-22); font-weight: 700; line-height: 1.2; }
+.conf__valor--texto { font-size: var(--texto-16); }
+.conf__valor--erro { color: var(--cor-rejeicao-texto); }
+.conf__valor--adv { color: var(--cor-atencao-texto); }
+.conf__nota { font-size: var(--texto-12); color: var(--cor-texto-2); }
+.conf__veredito { margin: 0; font-weight: 600; color: var(--cor-rejeicao-texto); }
+.conf__veredito--ok { color: var(--cor-ok-texto); }
+.conf__filtro { display: flex; align-items: flex-end; gap: var(--esp-3); }
+.conf__contagem { padding-bottom: 6px; font-size: var(--texto-12); color: var(--cor-texto-2); }
+.conf__vazio { padding: var(--esp-4); background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); color: var(--cor-texto-2); margin: 0; }
+.conf__rolagem { overflow-x: auto; background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); }
+.conf__rolagem:focus-visible { outline: var(--anel-foco) solid var(--cor-foco); outline-offset: -3px; }
+.conf__tabela { width: 100%; border-collapse: collapse; font-size: var(--texto-14); }
+.conf__tabela th, .conf__tabela td { padding: var(--esp-2) var(--esp-3); border-bottom: 1px solid var(--cor-linha); text-align: left; vertical-align: top; font-weight: 400; }
+.conf__tabela thead th { font-size: var(--texto-12); font-weight: 600; color: var(--cor-texto-2); white-space: nowrap; }
+.conf__tabela tbody tr:last-child > * { border-bottom: 0; }
+.conf__regra, .conf__onde { display: flex; flex-direction: column; gap: 2px; min-width: 14rem; }
+.conf__tabela td.conf__regra, .conf__tabela td.conf__onde { display: table-cell; }
+.conf__regra > span, .conf__onde > span { display: block; }
+.conf__id { font-weight: 700; font-variant-numeric: tabular-nums; }
+.conf__nconf { font-size: var(--texto-12); font-weight: 600; color: var(--cor-nconf-texto); }
+.conf__detalhe { font-size: var(--texto-12); color: var(--cor-texto-2); }
+.conf__selo { display: inline-flex; font-size: var(--texto-12); font-weight: 700; padding: 2px var(--esp-2); border-radius: 12px; white-space: nowrap; }
+.conf__selo--erro { color: var(--cor-rejeicao-texto); background: var(--cor-rejeicao-fundo); }
+.conf__selo--advertencia { color: var(--cor-atencao-texto); background: var(--cor-atencao-fundo); }
+.conf__selo--informacao { color: var(--cor-info-texto); background: var(--cor-info-fundo); }

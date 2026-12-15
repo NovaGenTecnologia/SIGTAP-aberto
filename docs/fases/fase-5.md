@@ -63,6 +63,13 @@ Onde: `crates/validate` (`sa-validate`) e o comando `conferir-remessa bpa|apac <
 - Só cruza com o SIGTAP **da mesma competência do cabeçalho**; senão `SIG-000`. A linha 13 da APAC cruza procedimento, instrumento e CBO; sexo e idade da APAC cruzam só na linha 14 (o procedimento principal). CID da APAC não cruza ainda.
 - Prova: testes sintéticos (leitura SQL em banco de memória; cruzamento no BPA). **Não** rodado ainda nos arquivos reais do hospital nem com o banco completo (precisa do Windows do cliente): fica como risco; falsos alertas reais só aparecem ali.
 
+## 5d — Tela "Conferir arquivo" (15/12/2026)
+
+- Interface nova (`crates/app/web`), aba "Conferir BPA, APAC e AIH" da tela Conferir (`telas/conferir/ConferirRemessa.tsx`). Fluxo: escolher o arquivo (janela do sistema), tipo reconhecido pelo cabeçalho (ou escolhido), relatório com resumo (erros, advertências, informações, linhas, competência), veredito, filtro por gravidade e tabela por regra: gravidade, id e título, onde (tipo de linha, campo e posição, ocorrências e até 5 linhas), o que fazer, MOTERRO quando houver e a marca "regra não confirmada". "Salvar relatório (.txt)" grava o texto do próprio motor.
+- Comandos do app: `escolher_arquivo_remessa`, `conferir_arquivo(caminho, tipo)` (limite 256 MB; usa o SIGTAP carregado, senão só o leiaute e o relatório traz `SIG-000`), `salvar_relatorio`. A resposta não traz valor de campo; o nome sugerido do relatório não usa o nome do arquivo do hospital.
+- Prova: vitest (modelo e tela com os comandos simulados, contrato dos comandos), tela conferida em 1366x768 sem rolagem horizontal da página (captura com `window.__TAURI__` simulado, nesta nuvem). **Não** feito: teste axe nesta tela, e2e contra a ponte e execução do app no Windows com arquivo real (precisa da máquina do cliente).
+- AIH segue sem conferência (leiaute real do hospital desconhecido); a aba diz isso.
+
 ## Próximos passos
 
 - 5c: cruzamento com o SIGTAP (procedimento existe e está vigente, CBO, CID, serviço/classificação, idade e sexo, instrumento de registro) e dígitos verificadores (CNES, CNS, CPF, procedimento).
