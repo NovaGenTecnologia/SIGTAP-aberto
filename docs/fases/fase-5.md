@@ -119,3 +119,11 @@ APAC 202608 (109 linhas, 0,25 s): 0 erros; CNE-002 36 (100% das linhas 14), LEI-
 SIG-000..005, DVR-* e CNE-001 não dispararam. CNE-003 não rodou (CNES sem profissionais).
 CNE-002: 69 de 146 procedimentos exigem serviço/habilitação que o CNES público da unidade não mostra, quase tudo o serviço 145 (laboratório clínico), típico de terceirizado. Segue NÃO confirmada: falta retorno oficial. LEI-011 virou informação. Divergência de folhas 119 × 32 segue sem explicação.
 CLI: `conferir-remessa --dados <pasta>` agora acha `sigtap.db` na pasta e avisa quando não há banco SIGTAP.
+
+## 5g — SIG-008, procedimentos incompatíveis na mesma APAC (16/12/2026)
+
+- Fonte: `rl_procedimento_compativel` com `tp_compatibilidade = 2` ("Incompatível / Excludente", domínio oficial do SIGTAP; 1.477 pares em 202609, sempre entre instrumentos iguais: 06×06, 07×07, 03×03, 04×04). Os tipos 4 e 5 **não têm descrição oficial** e não são cobrados. Pares com linha em `rl_excecao_compatibilidade` (5 em 202609) **não são cobrados**: o SIGTAP não descreve a condição da exceção, então o programa não presume.
+- Motor: as linhas com procedimento são agrupadas pelo número da APAC (os mesmos campos do `[vinculo]` do manifesto: corpo 14 e filhos 13). Para cada par de procedimentos diferentes na mesma APAC, o par é apontado se existir tipo 2 entre algum instrumento de um e algum do outro (instrumentos vêm do manifesto: 14 = 06; 13 = 06 e 07). A ocorrência fica na linha do segundo item. Só roda com o SIGTAP da mesma competência (`ReferenciaSigtap.incompativeis` e `excecoes`, lidos só para os procedimentos do arquivo).
+- Advertência, **não confirmada**: sem rejeição real nem retorno oficial. Não vale para BPA (sem conceito de "documento").
+- Prova: 1 teste sintético (mesma APAC aponta; APAC diferentes, mesmo código repetido e par com exceção não apontam). Windows, APAC real 202608 com `--dados`: 0 ocorrências, **mas a medição não informa nada**: o arquivo tem 36 APAC com 1 procedimento distinto cada (nenhuma com 2 ou mais), então o risco de falso alerta com APAC de vários procedimentos (ex.: medicamentos) segue sem medir.
+- Falta: arquivo real com APAC de vários procedimentos; rejeição real para confirmar; entender a condição de `rl_excecao_compatibilidade`.

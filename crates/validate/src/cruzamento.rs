@@ -6,7 +6,7 @@
 use crate::conferir::{Acum, aparar, data_valida, em_branco, numero, valor};
 use crate::manifesto::{Leiaute, Papel, Registro};
 use crate::sigtap::{ProcedimentoSigtap, ReferenciaSigtap};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 /// Códigos de procedimento distintos que o arquivo cita (10 dígitos), para o aplicativo
 /// buscar só esses no SIGTAP.
@@ -139,6 +139,91 @@ pub(crate) fn cruzar(
     {
         ac.marcar("SIG-006", Some(reg), Some(c), Some(n), None);
     }
+}
+
+/// Procedimento de uma linha de APAC, guardado para a conferência de incompatibilidade.
+pub(crate) struct ItemApac<'a> {
+    pub linha: usize,
+    pub codigo: String,
+    pub reg: &'a Registro,
+    pub campo_proc: &'a crate::manifesto::Campo,
+}
+
+/// Itens (procedimento) agrupados pelo número do documento (APAC).
+pub(crate) type PorDocumento<'a> = HashMap<Vec<u8>, Vec<ItemApac<'a>>>;
+
+/// Guarda o procedimento da linha sob o número do documento (`campo_num`), se for citável.
+pub(crate) fn coletar<'a>(
+    reg: &'a Registro,
+    campo_num: &crate::manifesto::Campo,
+    linha: &[u8],
+    n: usize,
+    saida: &mut PorDocumento<'a>,
+) {
+    if reg.instrumentos.is_empty() {
+        return;
+    }
+    let Some(cp) = reg
+        .campos
+        .iter()
+        .find(|c| c.papel == Some(Papel::Procedimento))
+    else {
+        return;
+    };
+    let Some(cod) = codigo(valor(linha, cp)) else {
+        return;
+    };
+    saida
+        .entry(aparar(valor(linha, campo_num)).to_vec())
+        .or_default()
+        .push(ItemApac {
+            linha: n,
+            codigo: cod,
+            reg,
+            campo_proc: cp,
+        });
+}
+
+/// `SIG-008`: pares de procedimentos da mesma APAC que o SIGTAP marca como incompatíveis.
+/// O mesmo código repetido não conta; a ocorrência é apontada na linha do segundo item.
+pub(crate) fn conferir_incompatibilidade(
+    por_doc: &PorDocumento<'_>,
+    sigtap: &ReferenciaSigtap,
+    ac: &mut Acum,
+) {
+    if sigtap.incompativeis.is_empty() {
+        return;
+    }
+    for itens in por_doc.values() {
+        for (j, b) in itens.iter().enumerate() {
+            for a in &itens[..j] {
+                if a.codigo != b.codigo && par_incompativel(a, b, sigtap) {
+                    ac.marcar(
+                        "SIG-008",
+                        Some(b.reg),
+                        Some(b.campo_proc),
+                        Some(b.linha),
+                        None,
+                    );
+                    break;
+                }
+            }
+        }
+    }
+}
+
+fn par_incompativel(a: &ItemApac<'_>, b: &ItemApac<'_>, s: &ReferenciaSigtap) -> bool {
+    let mut achou = false;
+    for ra in &a.reg.instrumentos {
+        for rb in &b.reg.instrumentos {
+            let k = (a.codigo.clone(), ra.clone(), b.codigo.clone(), rb.clone());
+            if s.excecoes.contains(&k) {
+                return false;
+            }
+            achou |= s.incompativeis.contains(&k);
+        }
+    }
+    achou
 }
 
 #[cfg(test)]

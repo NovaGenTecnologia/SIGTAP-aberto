@@ -315,6 +315,13 @@ pub const CATALOGO: &[Regra] = &[
         "SIGTAP: tb_procedimento.qt_maxima_execucao (9999 = sem limite). Não confirmada: sem rejeição real; não vale para BPA-C",
     ),
     r(
+        "SIG-008",
+        Adv,
+        "Procedimentos incompatíveis na mesma APAC",
+        "O SIGTAP marca este par de procedimentos da mesma APAC como incompatível (excludente); confira se os dois precisam mesmo ser cobrados juntos nesta APAC.",
+        "SIGTAP: rl_procedimento_compativel.tp_compatibilidade = 2, salvo par com exceção em rl_excecao_compatibilidade. Não confirmada: sem rejeição real; tipos 4 e 5 não têm descrição oficial e não são cobrados",
+    ),
+    r(
         "CNE-000",
         Info,
         "Cruzamento com o CNES não feito",

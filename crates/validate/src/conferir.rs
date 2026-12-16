@@ -242,6 +242,7 @@ fn conferir_interno(
     let mut corpos: HashMap<Vec<u8>, usize> = HashMap::new();
     let mut com_filho: HashSet<Vec<u8>> = HashSet::new();
     let mut filhos: Vec<(Vec<u8>, usize)> = Vec::new();
+    let mut por_apac: cruzamento::PorDocumento = HashMap::new();
 
     for (i, linha) in linhas.iter().enumerate() {
         let n = i + 1;
@@ -353,6 +354,20 @@ fn conferir_interno(
             }
         }
         if let Some(v) = &leiaute.vinculo {
+            if let Some(c) = reg
+                .campo(&v.corpo.campo)
+                .filter(|_| v.corpo.registro == reg.id)
+                && sigtap.is_some()
+            {
+                cruzamento::coletar(reg, c, linha, n, &mut por_apac);
+            }
+            for f in v.filhos.iter().filter(|f| f.registro == reg.id) {
+                if let Some(c) = reg.campo(&f.campo)
+                    && sigtap.is_some()
+                {
+                    cruzamento::coletar(reg, c, linha, n, &mut por_apac);
+                }
+            }
             if v.corpo.registro == reg.id
                 && let Some(c) = reg.campo(&v.corpo.campo)
             {
@@ -370,6 +385,10 @@ fn conferir_interno(
                 }
             }
         }
+    }
+
+    if let Some(s) = sigtap {
+        cruzamento::conferir_incompatibilidade(&por_apac, s, &mut ac);
     }
 
     // Controle.
@@ -906,6 +925,7 @@ mod testes {
         let mut ref_ = ReferenciaSigtap {
             competencia: "202608".into(),
             procedimentos: Default::default(),
+            ..Default::default()
         };
         use crate::sigtap::ProcedimentoSigtap;
         ref_.procedimentos.insert(
@@ -1034,6 +1054,7 @@ mod testes {
         let mut ref_ = ReferenciaSigtap {
             competencia: "202608".into(),
             procedimentos: Default::default(),
+            ..Default::default()
         };
         use crate::sigtap::ProcedimentoSigtap;
         // Habilitado só para a RAAS psicossocial (09): a atenção domiciliar exige o 08.
@@ -1272,6 +1293,7 @@ mod testes {
         ReferenciaSigtap {
             competencia: "202608".into(),
             procedimentos: m,
+            ..Default::default()
         }
     }
 
@@ -1405,6 +1427,66 @@ mod testes {
         r.procedimentos.get_mut("0304100010").unwrap().cids.clear();
         let rel = conferir_com_sigtap(&l, &b, Some(&r));
         assert!(!ids(&rel).contains(&"SIG-004"));
+    }
+
+    #[test]
+    fn incompatibilidade_na_mesma_apac_respeita_numero_e_excecao() {
+        use crate::sigtap::ProcedimentoSigtap;
+        let l = Leiaute::apac();
+        let (pa, pb) = ("0304100010", "0304100029");
+        let mk = |num: &str, proc: &str| {
+            let p = zeros(&l, "13", "pap-codproc", proc.parse().unwrap());
+            linha(&l, "13", "202608", &[("pap-num", num), ("pap-codproc", &p)])
+        };
+        let n1 = "1234567890123";
+        let n2 = "1234567890124";
+        let corpo = |num: &str| linha(&l, "14", "202608", &[("apa-num", num)]);
+        let monta = |linhas: Vec<Vec<u8>>| {
+            let mut b = linha(&l, "01", "202608", &[]);
+            for x in linhas {
+                b.extend_from_slice(&x);
+            }
+            b
+        };
+        let mut ref_ = ReferenciaSigtap {
+            competencia: "202608".into(),
+            ..Default::default()
+        };
+        for c in [pa, pb] {
+            ref_.procedimentos.insert(
+                c.into(),
+                ProcedimentoSigtap {
+                    registros: ["06".to_string(), "07".to_string()].into(),
+                    ..Default::default()
+                },
+            );
+        }
+        let par = |a: &str, b: &str| {
+            (
+                a.to_string(),
+                "07".to_string(),
+                b.to_string(),
+                "07".to_string(),
+            )
+        };
+        ref_.incompativeis.insert(par(pa, pb));
+        ref_.incompativeis.insert(par(pb, pa));
+        let ids = |b: &[u8], r: &ReferenciaSigtap| {
+            let r = conferir_com_sigtap(&l, b, Some(r));
+            r.achados.iter().map(|a| a.regra).collect::<Vec<_>>()
+        };
+        // Mesma APAC: aponta.
+        let junto = monta(vec![corpo(n1), mk(n1, pa), mk(n1, pb)]);
+        assert!(ids(&junto, &ref_).contains(&"SIG-008"));
+        // APAC diferentes: não aponta.
+        let separado = monta(vec![corpo(n1), corpo(n2), mk(n1, pa), mk(n2, pb)]);
+        assert!(!ids(&separado, &ref_).contains(&"SIG-008"));
+        // Mesmo procedimento repetido: não aponta.
+        let repetido = monta(vec![corpo(n1), mk(n1, pa), mk(n1, pa)]);
+        assert!(!ids(&repetido, &ref_).contains(&"SIG-008"));
+        // Com exceção registrada: não aponta.
+        ref_.excecoes.insert(par(pa, pb));
+        assert!(!ids(&junto, &ref_).contains(&"SIG-008"));
     }
 
     #[test]
