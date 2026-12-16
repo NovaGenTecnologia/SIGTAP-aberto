@@ -1,0 +1,3019 @@
+# Glossário de Críticas do SCNES (CNES), versão 2.4.60 do sistema; arquivo atualizado em 24/11/2026.
+# Fonte: https://cnes.datasus.gov.br/EstatisticasServlet?path=SCNES_GLOSSARIO_GERAL.ZIP
+# (GLOSSARIO_SCNES_Geral.xls, 4 planilhas; 742 críticas). Aqui ficam só código, descrição reduzida e completa.
+# ATENÇÃO: são críticas do CADASTRO (quem cadastra estabelecimento, equipe e profissional no SCNES),
+# não do arquivo de faturamento. O mesmo número existe em planilhas diferentes; a chave é "tipo:codigo".
+
+[[critica]]
+codigo = "advertencia:5"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:9"
+descricao = "Código da agência bancária inválido"
+completa = "O código da Agência Bancária(CEF/BB) do estabelecimento não está válido de acordo com o fechamento de dígito."
+
+[[critica]]
+codigo = "advertencia:10"
+descricao = "Conta corrente é inválida"
+completa = "O código da Conta Corrente (CEF/BB) não está válido de acordo com o fechamento de dígito."
+
+[[critica]]
+codigo = "advertencia:79"
+descricao = "Falta Dados de Banco de Mantenedora"
+completa = "79.0"
+
+[[critica]]
+codigo = "advertencia:82"
+descricao = "CNPJ Incompatível com CNPJ Mant"
+
+[[critica]]
+codigo = "advertencia:83"
+descricao = "É necessário Estab não preencheu campo licenciamento sanitário"
+completa = "Os estabelecimentos com Esfera Administrativa Privada deverão informar o Alvará Sanitário"
+
+[[critica]]
+codigo = "advertencia:87"
+descricao = "Prof. vinculado a equipe de Outro Município"
+
+[[critica]]
+codigo = "advertencia:89"
+descricao = "Estabelecimento mantido com atendimento para o SUS com dados"
+completa = "Estabelecimento com Atendimento Prestado com Convenio SUS, sem informação de Dados Bancários para viabilizar pagamento."
+
+[[critica]]
+codigo = "advertencia:90"
+descricao = "Mantido Sus Sem Conta Mant."
+completa = "Estabelecimento com convenio SUS, mantido, sem CNPJ e dados bancários próprios e sem informação de dados bancários no Módulo Mantenedora,"
+
+[[critica]]
+codigo = "advertencia:101"
+descricao = "Estab. Consta no arquivo Filantr. sem marca adesão"
+completa = "CNES está no arquivo adesão Filantrópico e está informado Não ou o campo não foi respondido."
+
+[[critica]]
+codigo = "advertencia:137"
+descricao = "Obrigatório Preenchimento de Dados Bancários"
+completa = "Estab com algum Atendimento Prestado/SUS tem que informar os dados bancários do estabelecimento e/ou da mantenedora."
+
+[[critica]]
+codigo = "advertencia:177"
+descricao = "Prof. da equipe e vinculado a outro estab."
+completa = "Com execeção Saude Bucal,prof das eqps de ESF/EACS são exclusivos de uma eqp e estão vinc a outro estab além do qual esta eqp esta vincul"
+
+[[critica]]
+codigo = "advertencia:195"
+descricao = "Registro de Conselho Profissional é obrigatório para o CBO"
+completa = "É obrigatório informar o número do Registro de Conselho Profissional para este CBO."
+
+[[critica]]
+codigo = "advertencia:219"
+descricao = "Estab. com Certificação Sem Atividade de Ensino"
+
+[[critica]]
+codigo = "advertencia:241"
+descricao = "Profissional Sem Carga Horaria"
+
+[[critica]]
+codigo = "advertencia:278"
+descricao = "Prof. SUS em Estab. Sem Convênio SUS"
+
+[[critica]]
+codigo = "advertencia:298"
+descricao = "Prof com Forma de Contratação a confirmar"
+completa = "Deverá ser preenchidas demais informações do vinculo do profissional já cadastrado anteriormente."
+
+[[critica]]
+codigo = "advertencia:303"
+descricao = "Estab. Com Niv.Atencao Internacao"
+completa = "O estabelecimento devera adequar informacao no Nivel de AtencaoHospitalar apenas as atvidades de Media e /ou Alta complexidade"
+
+[[critica]]
+codigo = "advertencia:351"
+descricao = "125/001-004-005 apenas At.Prest.Outros/SUS"
+
+[[critica]]
+codigo = "advertencia:360"
+descricao = "Estab. Não sus com Habilitação"
+
+[[critica]]
+codigo = "advertencia:361"
+descricao = "CEP Incomp. Com Município"
+
+[[critica]]
+codigo = "advertencia:362"
+descricao = "CEP Inexistente"
+
+[[critica]]
+codigo = "advertencia:365"
+descricao = "Nome do prof com uma palavra"
+
+[[critica]]
+codigo = "advertencia:366"
+descricao = "Nome da mãe com uma palavra"
+
+[[critica]]
+codigo = "advertencia:371"
+descricao = "Nome de Prof com caracter inválido"
+
+[[critica]]
+codigo = "advertencia:374"
+descricao = "Nome do pai com expressão proibida"
+
+[[critica]]
+codigo = "advertencia:394"
+descricao = "Profissional cbo não assistencial com Ch dif Outros"
+
+[[critica]]
+codigo = "advertencia:424"
+descricao = "Serv.Espec.Próprio SUS sem Equipam.SUS Adv."
+
+[[critica]]
+codigo = "advertencia:425"
+descricao = "Serv.Espec.Próprio sem Equipam. Adv."
+
+[[critica]]
+codigo = "advertencia:454"
+descricao = "Serv 152/005 obrigatório p Estab com IAE-P"
+
+[[critica]]
+codigo = "advertencia:468"
+descricao = "Estab com Habilitação 0701_06 sem Regra 7108"
+
+[[critica]]
+codigo = "advertencia:473"
+descricao = "Estab. SUS e NJ diferente grupo 1 sem contrato informado"
+
+[[critica]]
+codigo = "advertencia:475"
+descricao = "Regra com Cmpt Inicial Inf a Data Vigência Inic"
+
+[[critica]]
+codigo = "advertencia:477"
+descricao = "Habil com Cmpt Inicial Inf a Data Vigência Inic"
+
+[[critica]]
+codigo = "advertencia:479"
+descricao = "Cont Gest Cmpt Inicial Inf a Data Vigência Inic"
+
+[[critica]]
+codigo = "advertencia:480"
+descricao = "Habil com Cmpt Final Sup a Data Vigência Final"
+
+[[critica]]
+codigo = "advertencia:481"
+descricao = "Atenção Básica com Gestão Estadual"
+completa = "Estabelecimento realizando atenção básica com gestão Estadual e não possui serviço 100"
+
+[[critica]]
+codigo = "advertencia:491"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:492"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:493"
+descricao = "Tipo 43 sem serviços 125/001-002-003"
+
+[[critica]]
+codigo = "advertencia:494"
+descricao = "Tipo 01 sem cbo Atend ou Aux ou Téc.Enf"
+
+[[critica]]
+codigo = "advertencia:497"
+descricao = "Estab. Não Sus com Serv. Esp. Amb Sus ou Hosp SUS"
+
+[[critica]]
+codigo = "advertencia:499"
+descricao = "Estab. nao SUS com serviço SUS"
+
+[[critica]]
+codigo = "advertencia:505"
+descricao = "Estab. Convênio Part/Plano sem Leito Particular"
+
+[[critica]]
+codigo = "advertencia:507"
+descricao = "Estab. Hospitalar com + 200 leitos sem serv 125/006"
+
+[[critica]]
+codigo = "advertencia:508"
+descricao = "APENAS CAPS III PERMITE INTERNAÇÃO"
+
+[[critica]]
+codigo = "advertencia:509"
+descricao = "Cooperativa não possui cbo vinculado"
+
+[[critica]]
+codigo = "advertencia:511"
+descricao = "RESID.TERAP. NÃO É ESTABELECIMENTO"
+
+[[critica]]
+codigo = "advertencia:515"
+descricao = "TIPO DE ESTAB. INCOMPATIVEL"
+
+[[critica]]
+codigo = "advertencia:531"
+descricao = "Estab. Tipo 07 Sem SubTipo"
+
+[[critica]]
+codigo = "advertencia:532"
+descricao = "Estab. Tipo 22 com serv incompatível"
+
+[[critica]]
+codigo = "advertencia:535"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:538"
+descricao = "Estab deve possuir Atend Outro/SUS"
+
+[[critica]]
+codigo = "advertencia:549"
+descricao = "Estab apenas serv 159/006 deve ser tipo 71"
+
+[[critica]]
+codigo = "advertencia:559"
+descricao = "Estab. tipo 72 com niv. atenção dif Aten. Básica"
+
+[[critica]]
+codigo = "advertencia:566"
+descricao = "Prof tem mais de 2 Contratos com Adm. Pública"
+
+[[critica]]
+codigo = "advertencia:567"
+descricao = "Estab. Tipo 05 com serv. 140/002"
+
+[[critica]]
+codigo = "advertencia:571"
+descricao = "Equipe Res em estab sem serv 115/001-004-005"
+
+[[critica]]
+codigo = "advertencia:584"
+descricao = "Estab Sem Gerente/Admin/Dir Clinico"
+
+[[critica]]
+codigo = "advertencia:593"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:594"
+descricao = "CRM não composto por número"
+
+[[critica]]
+codigo = "advertencia:595"
+descricao = "CRM não existe nesta UF"
+
+[[critica]]
+codigo = "advertencia:597"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:653"
+descricao = "Equipe Sem Médico Ginecologista"
+
+[[critica]]
+codigo = "advertencia:685"
+descricao = "Equipe incomp. no prazo de 60 dias-Aviso de 30 DIAS"
+
+[[critica]]
+codigo = "advertencia:686"
+descricao = "Equipe incompleta dentro do prazo de 60 dias"
+
+[[critica]]
+codigo = "advertencia:691"
+descricao = "Serv 113/003 requer eq EMAD"
+
+[[critica]]
+codigo = "advertencia:692"
+descricao = "Serv 113/004 requer eq EMAP"
+
+[[critica]]
+codigo = "advertencia:695"
+descricao = "Eq EMAD requer Serv 113/003"
+
+[[critica]]
+codigo = "advertencia:696"
+descricao = "Eq EMAP requer Serv 113/004"
+
+[[critica]]
+codigo = "advertencia:697"
+descricao = "Equipe EMAD Sem Médico Clínico"
+
+[[critica]]
+codigo = "advertencia:698"
+descricao = "Equipe EMAD Sem Enfermeiro"
+
+[[critica]]
+codigo = "advertencia:699"
+descricao = "Equipe EMAD Sem Fisioterapeuta/Assistente"
+
+[[critica]]
+codigo = "advertencia:700"
+descricao = "Equipe EMAD sem Técnico de Enfermagem"
+
+[[critica]]
+codigo = "advertencia:705"
+descricao = "CH médica EMAD total menor que 40"
+
+[[critica]]
+codigo = "advertencia:706"
+descricao = "CH total de enfermagem EMAD I menor que 60hs"
+
+[[critica]]
+codigo = "advertencia:709"
+descricao = "CH de Fisio/ Assis. Social em EMAD menor que 30h"
+
+[[critica]]
+codigo = "advertencia:757"
+descricao = "Estab com Mamógrafo sem processadora de filme"
+
+[[critica]]
+codigo = "advertencia:758"
+descricao = "Estab com processadora de filme sem Mamógrafo"
+
+[[critica]]
+codigo = "advertencia:805"
+descricao = "Numero Agente EACS acima permitido"
+
+[[critica]]
+codigo = "advertencia:806"
+descricao = "Numero Agente EACS abaixo permitido"
+
+[[critica]]
+codigo = "advertencia:835"
+descricao = "Informar Rg ou Certidão"
+
+[[critica]]
+codigo = "advertencia:851"
+descricao = "Estab tipo 36 sem sub tipo"
+
+[[critica]]
+codigo = "advertencia:852"
+descricao = "Estab tipo 36 sem serviço"
+
+[[critica]]
+codigo = "advertencia:853"
+descricao = "Estab tipo 07 sem serviço"
+
+[[critica]]
+codigo = "advertencia:858"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:861"
+descricao = "Estab. tipo 22 SUS com CPF"
+
+[[critica]]
+codigo = "advertencia:862"
+descricao = "Estab atend so SUS e prof vinc NãoSUS"
+
+[[critica]]
+codigo = "advertencia:869"
+descricao = "CH Total Tec. Enfermagem EMAD menor que 120hs"
+
+[[critica]]
+codigo = "advertencia:870"
+descricao = "Prof EMAD com CH menor que 20 horas"
+
+[[critica]]
+codigo = "advertencia:871"
+descricao = "Equipe EMAP com menos de 3 Profissionais"
+
+[[critica]]
+codigo = "advertencia:872"
+descricao = "Equipe 22 EMAP com CH Total menor que 90hs"
+
+[[critica]]
+codigo = "advertencia:873"
+descricao = "Prof. EMAP devem ter mínimo 20 horas"
+
+[[critica]]
+codigo = "advertencia:982"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:983"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:984"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:985"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:987"
+descricao = "Estab desativado na base nacional"
+
+[[critica]]
+codigo = "advertencia:990"
+descricao = "Serv 113/005 requer eq Cuidados Domiciliares"
+
+[[critica]]
+codigo = "advertencia:992"
+descricao = "Eq Cuidados Domiciliares requer Serv 113/005"
+
+[[critica]]
+codigo = "advertencia:996"
+descricao = "CH médica EMAD2 total menor que 20"
+
+[[critica]]
+codigo = "advertencia:997"
+descricao = "CH Enfermeiro EMAD2 total menor que 30"
+
+[[critica]]
+codigo = "advertencia:998"
+descricao = "CH Fisio/Assist EMAD2 total menor que 30"
+
+[[critica]]
+codigo = "advertencia:999"
+descricao = "CH Total Tec. Enfermagem EMAD2 menor que 120hs"
+
+[[critica]]
+codigo = "advertencia:1001"
+descricao = "Soma CHS do profissional em equipes maior que 60h"
+
+[[critica]]
+codigo = "advertencia:1021"
+descricao = "Prof Mais Médico em equipe de outro Mun"
+
+[[critica]]
+codigo = "advertencia:1027"
+descricao = "Adequar Tipo 67 a pt conj SAS/SVS/ANVISA nº 1/2013"
+
+[[critica]]
+codigo = "advertencia:1035"
+descricao = "Incentivo Desativado"
+
+[[critica]]
+codigo = "advertencia:1049"
+descricao = "Tipo 81 com atividade ensino dif 04"
+
+[[critica]]
+codigo = "advertencia:1050"
+descricao = "Tipo 81 com nat organização dif 01"
+
+[[critica]]
+codigo = "advertencia:1052"
+descricao = "Tipo 81 com retenção dif 10"
+
+[[critica]]
+codigo = "advertencia:1056"
+descricao = "Contrato com menos de 60 dias para expirar"
+
+[[critica]]
+codigo = "advertencia:1057"
+descricao = "Contrato com menos de 30 dias para expirar"
+
+[[critica]]
+codigo = "advertencia:1058"
+descricao = "Contrato Expirado"
+
+[[critica]]
+codigo = "advertencia:1103"
+descricao = "Reclassificar tp 73 com Intern para Tp 20/21"
+
+[[critica]]
+codigo = "advertencia:1104"
+descricao = "Reclassificar tp 73 com Leito Int p Tipo 20/21"
+
+[[critica]]
+codigo = "advertencia:1109"
+descricao = "Tipo 73003 com atendimento internação"
+
+[[critica]]
+codigo = "advertencia:1159"
+descricao = "Hab Transplante será expirada em 30 dias"
+
+[[critica]]
+codigo = "advertencia:1160"
+descricao = "Hab Transplante será expirada em 60 dias"
+
+[[critica]]
+codigo = "advertencia:1168"
+descricao = "Número de CRM não Existente no CFM"
+
+[[critica]]
+codigo = "advertencia:1169"
+descricao = "Número de CRM não Existente para Essa UF no CFM"
+
+[[critica]]
+codigo = "advertencia:1170"
+descricao = "Número de CRM não Existe para Esse CPF"
+
+[[critica]]
+codigo = "advertencia:1186"
+descricao = "Realocar Prof. Mais Médicos para ESF"
+
+[[critica]]
+codigo = "advertencia:1187"
+descricao = "Distrito não cadastrado na base nacional"
+
+[[critica]]
+codigo = "advertencia:1190"
+descricao = "Instituição avaliadora não preenchida"
+
+[[critica]]
+codigo = "advertencia:1191"
+descricao = "Data final Avaliação não preenchida"
+
+[[critica]]
+codigo = "advertencia:1192"
+descricao = "Excluir Acreditação 01 PNASS"
+
+[[critica]]
+codigo = "advertencia:1195"
+descricao = "Classificação Extinta Reclassifique"
+
+[[critica]]
+codigo = "advertencia:1197"
+descricao = "Int. Pediátrica deve ter Brinquedoteca"
+
+[[critica]]
+codigo = "advertencia:1199"
+descricao = "Prof com nome impróprio"
+
+[[critica]]
+codigo = "advertencia:1201"
+descricao = "Nome com termo uma letra dif de E/Y"
+
+[[critica]]
+codigo = "advertencia:1202"
+descricao = "Nome Prof com espaço duplicado"
+
+[[critica]]
+codigo = "advertencia:1203"
+descricao = "Nome Prof com 3 letras iguais"
+
+[[critica]]
+codigo = "advertencia:1204"
+descricao = "Nome Prof com menos de 3 caracteres"
+
+[[critica]]
+codigo = "advertencia:1205"
+descricao = "Nome Prof com 3 consoantes seguidas"
+
+[[critica]]
+codigo = "advertencia:1206"
+descricao = "Nome Prof iniciado com consoante e 3 vogais"
+
+[[critica]]
+codigo = "advertencia:1207"
+descricao = "Nome iniciado com 2 termos tamanho 1"
+
+[[critica]]
+codigo = "advertencia:1208"
+descricao = "Nome iniciado com 2 termos tamanho 2 so"
+
+[[critica]]
+codigo = "advertencia:1209"
+descricao = "Nome um termo só com consoantes"
+
+[[critica]]
+codigo = "advertencia:1210"
+descricao = "Nome iniciado com consoantes"
+
+[[critica]]
+codigo = "advertencia:1211"
+descricao = "Nome incompatível com receita federal"
+
+[[critica]]
+codigo = "advertencia:1212"
+descricao = "Estab sem atualização há mais de 5 meses"
+
+[[critica]]
+codigo = "advertencia:1215"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:1216"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:1217"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:1220"
+descricao = "Recomendado cadastro da Comissão 19 NSP"
+
+[[critica]]
+codigo = "advertencia:1225"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:1227"
+descricao = "Serviço 125/002 sem atend Outros SUS"
+
+[[critica]]
+codigo = "advertencia:1252"
+descricao = "Estab. Hospital de Ensino Com Certificação Expirada"
+
+[[critica]]
+codigo = "advertencia:1253"
+descricao = "Estab. com Gestão de Metas 7001 Certif Expirada"
+
+[[critica]]
+codigo = "advertencia:1254"
+descricao = "Eq SubTipo MM com prof Desligado do MM"
+
+[[critica]]
+codigo = "advertencia:1255"
+descricao = "Estab. tipo 72 sem mapeamento indígena"
+
+[[critica]]
+codigo = "advertencia:1265"
+descricao = "Existe outra secretaria na base"
+
+[[critica]]
+codigo = "advertencia:1271"
+descricao = "Adesão 0916/0917 exige 60hs de Funcionamento"
+
+[[critica]]
+codigo = "advertencia:1272"
+descricao = "Adesão 0918 exige 75hs de Funcionamento"
+
+[[critica]]
+codigo = "advertencia:1276"
+descricao = "Falta Profissional para a Classificação"
+
+[[critica]]
+codigo = "advertencia:1277"
+descricao = "Tipo de Equipe extinto. Reclassifique"
+
+[[critica]]
+codigo = "advertencia:1280"
+descricao = "Equipe deve possuir ao menos uma equipe vinculada"
+
+[[critica]]
+codigo = "advertencia:1287"
+descricao = "Estabelecimento consistido com equipe criticada"
+
+[[critica]]
+codigo = "advertencia:1288"
+descricao = "Nome da Equipe não preenchida"
+
+[[critica]]
+codigo = "advertencia:1289"
+descricao = "Serv 104 obrigatório para Central de Regulação"
+
+[[critica]]
+codigo = "advertencia:1290"
+descricao = "Ativ 12 Atencao Primaria sem Niv.Aten Atencao Prim"
+
+[[critica]]
+codigo = "advertencia:1291"
+descricao = "Niv.Aten Atencao Primaria sem Ativ 12 Atencao Prim"
+
+[[critica]]
+codigo = "advertencia:1292"
+descricao = "SevApoio 12 Estrut Acad Saude sem Ativ 16 Promocao"
+
+[[critica]]
+codigo = "advertencia:1293"
+descricao = "Ativ Assist a Saude sem instal Fisica Ambulatorial"
+
+[[critica]]
+codigo = "advertencia:1294"
+descricao = "Atividade 09 Internacao sem Leitos de Internacao"
+
+[[critica]]
+codigo = "advertencia:1295"
+descricao = "Atividade 09 Internacao sem instalacao Hospitalar"
+
+[[critica]]
+codigo = "advertencia:1296"
+descricao = "Ativ 07 Assist a Emergencia sem instal de Urg/Emerg"
+
+[[critica]]
+codigo = "advertencia:1297"
+descricao = "Ativ de Vigilancia em Saude apenas p/ convenio SUS"
+
+[[critica]]
+codigo = "advertencia:1298"
+descricao = "Ativ 07 Assist a Emergencia sem equip Manut da Vida"
+
+[[critica]]
+codigo = "advertencia:1299"
+descricao = "Ativ 23 Regulacao Assistencial s/ serv 104 Regulacao"
+
+[[critica]]
+codigo = "advertencia:1300"
+descricao = "Ativ Princ 12 Atencao Primaria diferente de 01 UBS"
+
+[[critica]]
+codigo = "advertencia:1301"
+descricao = "Atividade 12 Atencao Primaria sem equipe PNAB"
+
+[[critica]]
+codigo = "advertencia:1302"
+descricao = "Equipe PNAB sem Atividade 12 Atencao Primaria"
+
+[[critica]]
+codigo = "advertencia:1314"
+descricao = "Leito Hospitalar em Estab sem Ativ 009 Internação"
+
+[[critica]]
+codigo = "advertencia:1315"
+descricao = "Leito extinto. Revise e reclassifique."
+
+[[critica]]
+codigo = "advertencia:1317"
+descricao = "Equipe 70 ESF com equipe incompleta"
+
+[[critica]]
+codigo = "advertencia:1318"
+descricao = "Equipe 70 ESF Ribeirinha sem embarcação"
+
+[[critica]]
+codigo = "advertencia:1319"
+descricao = "Equipe 70 ESF Fluvial com equipe incompleta"
+
+[[critica]]
+codigo = "advertencia:1320"
+descricao = "Equipe 70 ESF Ribeirinha com equipe incompleta"
+
+[[critica]]
+codigo = "advertencia:1321"
+descricao = "Equipe 76 eAP 20hs com equipe incompleta"
+
+[[critica]]
+codigo = "advertencia:1322"
+descricao = "Equipe 76 eAP 30hs com equipe incompleta"
+
+[[critica]]
+codigo = "advertencia:1324"
+descricao = "CBO Extinto. Reclassifique."
+
+[[critica]]
+codigo = "advertencia:1325"
+descricao = "Equipe 71 ESB com composição ou CHS incompleta"
+
+[[critica]]
+codigo = "advertencia:1326"
+descricao = "Equipe 73 ECR com composição ou CHS incompleta"
+
+[[critica]]
+codigo = "advertencia:1331"
+descricao = "Atualize o CNS do prof para CNS Definitivo"
+
+[[critica]]
+codigo = "advertencia:1332"
+descricao = "Prof Médico na eMulti com CHS menor que 10hs"
+
+[[critica]]
+codigo = "advertencia:1333"
+descricao = "Prof de Saúde na eMulti com CHS menor que 20hs"
+
+[[critica]]
+codigo = "advertencia:1334"
+descricao = "Serv/Class EMULTI requer Regra Cont 7111"
+
+[[critica]]
+codigo = "advertencia:1336"
+descricao = "Equipe tipo 72 EMULTI Incompleta"
+
+[[critica]]
+codigo = "advertencia:1338"
+descricao = "Serv/Class expirará em breve. Reclassifique."
+
+[[critica]]
+codigo = "advertencia:1339"
+descricao = "Preenc. Abrangência obrigatório p serviço 160-TELESSAUDE"
+
+[[critica]]
+codigo = "advertencia:1341"
+descricao = "Habilitação 3801 sem serviço 170/002"
+
+[[critica]]
+codigo = "advertencia:1342"
+descricao = "Lat/Lon deve ter pelo menos 5 dígitos após ponto"
+
+[[critica]]
+codigo = "advertencia:1343"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:1347"
+descricao = "EAACP sem Médico Generalista"
+
+[[critica]]
+codigo = "advertencia:1348"
+descricao = "EAACP com CHS de Enfermeiro menor que 30h"
+
+[[critica]]
+codigo = "advertencia:1349"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:1350"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:1351"
+descricao = "Soma CHS Tec/Aux Enfermagem EAACP menor 30h"
+
+[[critica]]
+codigo = "advertencia:1352"
+descricao = "Soma CHS Medicos na EMCP menor que 40h"
+
+[[critica]]
+codigo = "advertencia:1353"
+descricao = "Soma CHS Enfermeiro na EMCP menor que 30h"
+
+[[critica]]
+codigo = "advertencia:1354"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:1355"
+descricao = "Soma CHS Assistente Social EMCP menor 30h"
+
+[[critica]]
+codigo = "advertencia:1356"
+descricao = "Soma CHS Medicos na EAP-DESINST menor que 30h"
+
+[[critica]]
+codigo = "advertencia:1357"
+descricao = "Soma CHS Enfermeiros EAP-DESINST menor que 30h"
+
+[[critica]]
+codigo = "advertencia:1358"
+descricao = "Soma CHS Psicologos EAP-DESINST menor que 30h"
+
+[[critica]]
+codigo = "advertencia:1359"
+descricao = "Soma CHS Assistente Social EAP-DESINST menor 30h"
+
+[[critica]]
+codigo = "advertencia:1360"
+descricao = "Soma CHS Prof Nív Superior EAP-DESINST menor 30h"
+
+[[critica]]
+codigo = "advertencia:1361"
+descricao = "Equipe de Cuidados Paliativos sem Serv 171-002"
+
+[[critica]]
+codigo = "advertencia:1362"
+descricao = "Prof em Equipe Cuidados Paliativos CHS menor 20h"
+
+[[critica]]
+codigo = "advertencia:1363"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:1364"
+descricao = "Estab sem Serv 115-010 com Equipe 80 EAP-DESISNT"
+
+[[critica]]
+codigo = "advertencia:1365"
+descricao = "Profissional na EAP-DESINST com CHS menor que 20h"
+
+[[critica]]
+codigo = "advertencia:1366"
+descricao = "Tipo de Estab ou Complexidade não compatível com OCI"
+
+[[critica]]
+codigo = "advertencia:1369"
+descricao = "Serv 174/001 sem inst física 26 Sala de Imunização"
+
+[[critica]]
+codigo = "advertencia:1370"
+descricao = "Equipamento Extinto. Reclassifique!"
+
+[[critica]]
+codigo = "advertencia:1371"
+descricao = "Equipamento disponível para o SUS com qnt 0"
+
+[[critica]]
+codigo = "advertencia:1372"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:1373"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "advertencia:1376"
+descricao = "Estab hab 3803 PATE Mod 2 sem equipe 81 EQAE registrada"
+
+[[critica]]
+codigo = "advertencia:1378"
+descricao = "Estab com hab 22.08 CER - Mod Fís sem Serv/Class 135/002"
+
+[[critica]]
+codigo = "advertencia:1379"
+descricao = "Estab com hab 22.07 ou 22.09 sem Serv/Class 135/003"
+
+[[critica]]
+codigo = "advertencia:1380"
+descricao = "Estab com hab 22.10 sem Serv/Class 135/005"
+
+[[critica]]
+codigo = "advertencia:1381"
+descricao = "Estab com hab 22.11 sem Serv/Class 135/001"
+
+[[critica]]
+codigo = "advertencia:1382"
+descricao = "Estab com hab 22.12 sem Serv/Class 135/007"
+
+[[critica]]
+codigo = "advertencia:1383"
+descricao = "Estab com hab 22.12 sem Serv/Class 164/001"
+
+[[critica]]
+codigo = "advertencia:1384"
+descricao = "Estab com hab 22.12 sem Serv/Class 164/002"
+
+[[critica]]
+codigo = "advertencia:1385"
+descricao = "Estab com hab 22.12 deve ser estrutura imóvel"
+
+[[critica]]
+codigo = "advertencia:1386"
+descricao = "Estab com hab 22.13 sem Serv/Class 135/008"
+
+[[critica]]
+codigo = "advertencia:1387"
+descricao = "Estab com hab 22.13 sem Serv/Class 164/001"
+
+[[critica]]
+codigo = "advertencia:1388"
+descricao = "Estab com hab 22.13 sem Serv/Class 164/002"
+
+[[critica]]
+codigo = "advertencia:1389"
+descricao = "Estab com hab 22.13 deve ser estrutura móvel"
+
+[[critica]]
+codigo = "advertencia:1397"
+descricao = "E-DOT com IFQ-DOT I com menos de 2 Enfermeiros/Tec Enf"
+
+[[critica]]
+codigo = "advertencia:1398"
+descricao = "E-DOT com IFQ-DOT II com menos de 4 Enfermeiros/Tec Enf"
+
+[[critica]]
+codigo = "advertencia:1399"
+descricao = "E-DOT com IFQ-DOT II com menos de 1 Médico"
+
+[[critica]]
+codigo = "advertencia:1400"
+descricao = "E-DOT com IFQ-DOT III com menos de 6 Enfermeiros/Tec Enf"
+
+[[critica]]
+codigo = "advertencia:1401"
+descricao = "E-DOT com IFQ-DOT III com menos de 2 Médicos"
+
+[[critica]]
+codigo = "advertencia:1402"
+descricao = "E-DOT com IFQ-DOT IV com menos de 8 Enfermeiros/Tec Enf"
+
+[[critica]]
+codigo = "advertencia:1403"
+descricao = "E-DOT com IFQ-DOT IV com menos de 2 Médicos"
+
+[[critica]]
+codigo = "advertencia:1404"
+descricao = "E-DOT em Estab sem serv/class 149/015"
+
+[[critica]]
+codigo = "advertencia:1414"
+descricao = "Equipe 84 EqTSM sem Psicologo ou Psicanalista"
+
+[[critica]]
+codigo = "advertencia:1415"
+descricao = "Estab habilitado 3808 deve ter Equipe 84 EqTSM"
+
+[[critica]]
+codigo = "estabelecimento:1"
+descricao = "Sem Classificação"
+
+[[critica]]
+codigo = "estabelecimento:3"
+descricao = "Classificação do Serviço imcompatível com o serviço"
+
+[[critica]]
+codigo = "estabelecimento:4"
+descricao = "Característica Inválida"
+
+[[critica]]
+codigo = "estabelecimento:7"
+descricao = "Cooperativa"
+
+[[critica]]
+codigo = "estabelecimento:11"
+descricao = "Dados Bancários sem CNPJ/ CPF próprio"
+
+[[critica]]
+codigo = "estabelecimento:13"
+descricao = "Faltam dados bancários"
+
+[[critica]]
+codigo = "estabelecimento:14"
+descricao = "Estab. indiv c/ atend SUS sem dados bancários"
+completa = "Estab individual com Atendimento Prestado SUS sem informação de conta corrente invibializando o pagamento da produção."
+
+[[critica]]
+codigo = "estabelecimento:18"
+descricao = "Existe outro estabelecimento com mesmo CNPJ"
+
+[[critica]]
+codigo = "estabelecimento:19"
+descricao = "Outro Estab. com mesmo CPF"
+completa = "Cpfs no Mesmo endereço"
+
+[[critica]]
+codigo = "estabelecimento:21"
+descricao = "Classificação do Serv Espec.Programa de Agente Comunitário d"
+
+[[critica]]
+codigo = "estabelecimento:22"
+descricao = "Classificação do Serv. Espec. Equipe Saude da Família- ESF,s"
+
+[[critica]]
+codigo = "estabelecimento:23"
+descricao = "Serv. 104/004-005 só pode ser Próprio"
+
+[[critica]]
+codigo = "estabelecimento:27"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:31"
+descricao = "Serv Espec Próprio sem Equipamento necessário"
+
+[[critica]]
+codigo = "estabelecimento:34"
+descricao = "Serv. 141/002 não permitido para natureza jurídica indicada"
+
+[[critica]]
+codigo = "estabelecimento:38"
+descricao = "Serviço não pode ser terceirizado"
+
+[[critica]]
+codigo = "estabelecimento:40"
+descricao = "CNPJ Inválido"
+
+[[critica]]
+codigo = "estabelecimento:41"
+descricao = "CNES Não Informado"
+
+[[critica]]
+codigo = "estabelecimento:42"
+descricao = "Para Atendimento Prestado/Internação é obrigatório o cadastr"
+
+[[critica]]
+codigo = "estabelecimento:43"
+descricao = "Unidade Ambulatorial Com Internação"
+
+[[critica]]
+codigo = "estabelecimento:44"
+descricao = "Leito Obstetrico sem Centro Obstetrico ou Cirúrgico"
+
+[[critica]]
+codigo = "estabelecimento:45"
+descricao = "Leito Cirúrgico sem centro Cirúrgico"
+
+[[critica]]
+codigo = "estabelecimento:46"
+descricao = "Unidade ambulatorial sem instalação física"
+
+[[critica]]
+codigo = "estabelecimento:48"
+descricao = "Urgência e ou Emergência sem instalação física"
+
+[[critica]]
+codigo = "estabelecimento:49"
+descricao = "Não Permite Instalação Física"
+
+[[critica]]
+codigo = "estabelecimento:50"
+descricao = "Tipo de Rejeito Campo Não Preenchido"
+
+[[critica]]
+codigo = "estabelecimento:51"
+descricao = "Gestão Apenas Básica Para o Tipo de Unidade"
+
+[[critica]]
+codigo = "estabelecimento:55"
+descricao = "Atividade Hospitalar Sem Módulo Hospitalar"
+
+[[critica]]
+codigo = "estabelecimento:56"
+descricao = "Módulo Hospitalar sem Atividade Hospitalar"
+
+[[critica]]
+codigo = "estabelecimento:57"
+descricao = "Tipo Unid. leito e Atividade Hospitalar são obrig."
+
+[[critica]]
+codigo = "estabelecimento:58"
+descricao = "Atividade Hospitalar Incompatível com Tipo de Unidade"
+
+[[critica]]
+codigo = "estabelecimento:59"
+descricao = "Estabelecimento sem atividade de Nível de Atenção"
+
+[[critica]]
+codigo = "estabelecimento:60"
+descricao = "Verificar Atendimento Prestado"
+
+[[critica]]
+codigo = "estabelecimento:64"
+descricao = "CNPJ inválido"
+
+[[critica]]
+codigo = "estabelecimento:65"
+descricao = "CNPJ Mant. inválido"
+
+[[critica]]
+codigo = "estabelecimento:66"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:67"
+descricao = "CPF Estab. Inválido"
+
+[[critica]]
+codigo = "estabelecimento:68"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:69"
+descricao = "CPF Diretor Inválido"
+
+[[critica]]
+codigo = "estabelecimento:70"
+descricao = "Estabelecimento Individual sem preenchimento do CNPJ/ CPF"
+
+[[critica]]
+codigo = "estabelecimento:72"
+descricao = "Leito Incompatível"
+
+[[critica]]
+codigo = "estabelecimento:73"
+descricao = "CNES Não Preenchido"
+
+[[critica]]
+codigo = "estabelecimento:74"
+descricao = "Gestor de Outra UF"
+
+[[critica]]
+codigo = "estabelecimento:76"
+descricao = "Dados bancários do estabelecimento não podem ser os mesmos d"
+completa = "Os dados bancários do estabelecimento não podem ser os mesmos informados para a Mantenedora."
+
+[[critica]]
+codigo = "estabelecimento:77"
+descricao = "Agência Mantenedora Inválida"
+completa = "O código da Agência Bancária(CEF/BB) da Mantenedora não está válido de acordo com o fechamento de dígito."
+
+[[critica]]
+codigo = "estabelecimento:78"
+descricao = "Conta Mantenedora Inválida"
+completa = "O código da Conta Bancária(CEF/BB) da Mantenedora não está válido de acordo com o fechamento de dígito."
+
+[[critica]]
+codigo = "estabelecimento:79"
+descricao = "Falta Dados de Banco de Mantenedora"
+completa = "Os dados bancários da Mantenedora não foram informados."
+
+[[critica]]
+codigo = "estabelecimento:80"
+descricao = "Falta Profissional para a Classificação"
+
+[[critica]]
+codigo = "estabelecimento:124"
+descricao = "Estabelecimento mantido sem CNPJ da Mantenedora"
+
+[[critica]]
+codigo = "estabelecimento:132"
+descricao = "Atend Prest Internação SUS sem leitos SUS"
+
+[[critica]]
+codigo = "estabelecimento:133"
+descricao = "Sem Atendimento Prestado Internação para o SUS"
+
+[[critica]]
+codigo = "estabelecimento:134"
+descricao = "Mesma Gestão Estadual/Municipal"
+
+[[critica]]
+codigo = "estabelecimento:139"
+descricao = "Leito SUS com qtd maior que existente"
+
+[[critica]]
+codigo = "estabelecimento:141"
+descricao = "Cooperativa - informar somente Atividade Hospitalar"
+
+[[critica]]
+codigo = "estabelecimento:142"
+descricao = "Módulo Hospitalar Não Permitido"
+
+[[critica]]
+codigo = "estabelecimento:143"
+descricao = "Serv.125/002 não pode ser Hosp. E nem Amb."
+
+[[critica]]
+codigo = "estabelecimento:144"
+descricao = "Para serv.125/002 apenas Tipo Estab. 043"
+
+[[critica]]
+codigo = "estabelecimento:146"
+descricao = "Cooperativa não preencher Turno de Atendimento"
+
+[[critica]]
+codigo = "estabelecimento:149"
+descricao = "Tipo de Unidade Cooperativa somente para pessoa jurídica"
+
+[[critica]]
+codigo = "estabelecimento:150"
+descricao = "Cooperativa - Não preencher campo Serv. Especializado"
+
+[[critica]]
+codigo = "estabelecimento:151"
+descricao = "Cooperativa- Não preencher campo Serviço de Apoio"
+
+[[critica]]
+codigo = "estabelecimento:152"
+descricao = "Tipo de Unidade Cooperativa não permite preenchimento para C"
+
+[[critica]]
+codigo = "estabelecimento:154"
+descricao = "Serv. 125/002 não permitido para nat jur grupo 4"
+
+[[critica]]
+codigo = "estabelecimento:155"
+descricao = "Serv.125/001 permite Apenas Amb. Sus."
+
+[[critica]]
+codigo = "estabelecimento:156"
+descricao = "Serv 125/001 permitido apenas para nat jur grupo 1"
+
+[[critica]]
+codigo = "estabelecimento:158"
+descricao = "Cnpj/Cpf idêntico a outro estabelecimento"
+completa = "Apenas os consultórios isolados poderão ter mais que um estabelecimento cadastrado com o mesmo CPF desde que os endereços sejam diferentes."
+
+[[critica]]
+codigo = "estabelecimento:159"
+descricao = "Serviço Espec.terceirizado sem informação do CNES do terceir"
+
+[[critica]]
+codigo = "estabelecimento:161"
+descricao = "Serv/class. 125/005 apenas At.Prest. Outros/SUS"
+
+[[critica]]
+codigo = "estabelecimento:167"
+descricao = "Est. Tipo 61 exige serviço 112/005"
+
+[[critica]]
+codigo = "estabelecimento:169"
+descricao = "Tipo de Estab. incompatível com o Serviço 100"
+
+[[critica]]
+codigo = "estabelecimento:170"
+descricao = "Atenção Peniten. sem Qtd Instal. Clínica Básica"
+
+[[critica]]
+codigo = "estabelecimento:171"
+descricao = "Atenção à Saúde do Penitenciário sem inform. de instalação p"
+
+[[critica]]
+codigo = "estabelecimento:172"
+descricao = "Prof. de Estab c/100/001-002 c/ CHS Incomp."
+
+[[critica]]
+codigo = "estabelecimento:174"
+descricao = "Nome Iniciado com espaço em branco"
+
+[[critica]]
+codigo = "estabelecimento:178"
+descricao = "Qtd. Equip Uso Maior Existente"
+
+[[critica]]
+codigo = "estabelecimento:190"
+descricao = "Tipos de estabelecimentos 50 ou 64 só permite NJ grupo 1"
+
+[[critica]]
+codigo = "estabelecimento:192"
+descricao = "Fluxo Client. Sem Atend. Dem. Refer"
+
+[[critica]]
+codigo = "estabelecimento:203"
+descricao = "Estabelecimento Hospital de Ensino Sem Certificação"
+
+[[critica]]
+codigo = "estabelecimento:208"
+descricao = "Gestao Metas 7001 exige Hospital Ensino"
+
+[[critica]]
+codigo = "estabelecimento:217"
+descricao = "Informado EPEN sem Serv. 100"
+
+[[critica]]
+codigo = "estabelecimento:221"
+descricao = "Estab. com Gestão de Metas 7001 Sem Certificação"
+
+[[critica]]
+codigo = "estabelecimento:227"
+descricao = "Estab. incompatível com Serv. 101 e/ou 102"
+completa = "Apenas os Tipos de Estabelecimento 01-02-15-32 podem informar os serviços especializados 030 e/ou 031"
+
+[[critica]]
+codigo = "estabelecimento:228"
+descricao = "Est c/ Adesão Filant. não consta no arquivo"
+completa = "Estab com o campo de adesão filantrópica SIM e CNES não consta estabs que aderiram programa reestruturação filantr"
+
+[[critica]]
+codigo = "estabelecimento:230"
+descricao = "Gestao Metas 7003 Filant Sem Marcação de Adesão"
+completa = "Regras Contratuais o codigo 70.03 - Hospital Filantr. com Contrato de Gestão e campo Adesão Marcado NÃO"
+
+[[critica]]
+codigo = "estabelecimento:238"
+descricao = "ESTAB. COM SERV. 115/001 SEM RESID.TERAP. CADASTRADA"
+completa = "Estab possui o serviço 115- classificação 001-Res. Terapeutica em Saúde Mental sem Resid.Terap. cadastrada"
+
+[[critica]]
+codigo = "estabelecimento:266"
+descricao = "Para serv. 100 permitido apenas uma class."
+completa = "Duas classificaçõs do Serviço 100 no mesmo estabelecimento"
+
+[[critica]]
+codigo = "estabelecimento:277"
+descricao = "Estab. com Residencia sem Cuidador"
+completa = "Residência Médica do Estabelecimento sem Cuidador CBO 5151H1 cadastrado"
+
+[[critica]]
+codigo = "estabelecimento:281"
+descricao = "Mantido Sem Mantenedora"
+completa = "Estabelecimento mantido sem informação de Mantenedora"
+
+[[critica]]
+codigo = "estabelecimento:284"
+descricao = "Estabelecimento sem Profissional Cadastrado"
+completa = "Estabelecimento sem nenhum profissional cadastrado"
+
+[[critica]]
+codigo = "estabelecimento:285"
+descricao = "CBO não pode ter atend. Não SUS"
+
+[[critica]]
+codigo = "estabelecimento:286"
+descricao = "Secretaria sem ou com mais de um subtipo"
+
+[[critica]]
+codigo = "estabelecimento:288"
+descricao = "Secretaria não Permite Atendimento Internação"
+
+[[critica]]
+codigo = "estabelecimento:291"
+descricao = "Secretaria só permite Nível de Atenção Ambulatório"
+
+[[critica]]
+codigo = "estabelecimento:295"
+descricao = "Não permite Convenio diferente de SUS"
+
+[[critica]]
+codigo = "estabelecimento:301"
+descricao = "Mod. Complem. Quimio/Radio sem serv. 132 Próprio"
+completa = "Apenas o estab possuindo o Serviço 015/017-Quimio/Radio-Próprio deve preencher a ficha de QuimioRadio"
+
+[[critica]]
+codigo = "estabelecimento:302"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:315"
+descricao = "Nível de Atenção Sem Estadual/Municipal"
+completa = "O nível de Atenção não está marcado com Estadual nem Municipal"
+
+[[critica]]
+codigo = "estabelecimento:336"
+descricao = "Serv.125/004 permite Apenas Amb. Sus."
+
+[[critica]]
+codigo = "estabelecimento:337"
+descricao = "Serv 125/004 permitido apenas para nat jur grupo 1"
+
+[[critica]]
+codigo = "estabelecimento:338"
+descricao = "Serv.125/005 permite apenas Amb. Sus."
+
+[[critica]]
+codigo = "estabelecimento:339"
+descricao = "Serv 125/005 permitido apenas para nat jur grupo 1"
+
+[[critica]]
+codigo = "estabelecimento:345"
+descricao = "Serv. 101 só pode ser Próprio"
+
+[[critica]]
+codigo = "estabelecimento:346"
+descricao = "Serv. 101 só pode ser AMB-SUS"
+
+[[critica]]
+codigo = "estabelecimento:347"
+descricao = "Serv. 102 só pode ser Próprio"
+
+[[critica]]
+codigo = "estabelecimento:348"
+descricao = "Serv. 102 só pode ser AMB-SUS"
+
+[[critica]]
+codigo = "estabelecimento:349"
+descricao = "Serv. 147 só pode ser Próprio"
+
+[[critica]]
+codigo = "estabelecimento:350"
+descricao = "Serv. 147 só pode ser AMB-SUS"
+
+[[critica]]
+codigo = "estabelecimento:352"
+descricao = "Serv. 141 só pode ser Próprio"
+
+[[critica]]
+codigo = "estabelecimento:353"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:355"
+descricao = "Tipos de estab. 69.1, 69.2 ou 69.3 só admite NJ grupo 1"
+
+[[critica]]
+codigo = "estabelecimento:356"
+descricao = "Estab. 70 permitido apenas para nat jur grupo 1"
+
+[[critica]]
+codigo = "estabelecimento:357"
+descricao = "Leito Acolhimento Noturno Somente Tipo 70"
+
+[[critica]]
+codigo = "estabelecimento:358"
+descricao = "Serv.115 permite Apenas Amb. Sus."
+
+[[critica]]
+codigo = "estabelecimento:370"
+descricao = "CNES EXPIRADO"
+
+[[critica]]
+codigo = "estabelecimento:390"
+descricao = "Cnes Terceiro Não Válido"
+
+[[critica]]
+codigo = "estabelecimento:391"
+descricao = "Serviço NASF com duas classificações"
+
+[[critica]]
+codigo = "estabelecimento:392"
+descricao = "Endereço Complementar sem Serviço"
+
+[[critica]]
+codigo = "estabelecimento:393"
+descricao = "Serviço com Endereço compl. inexistente/desativado"
+
+[[critica]]
+codigo = "estabelecimento:426"
+descricao = "Estab. com Regra 7109 não admite outra Regra"
+
+[[critica]]
+codigo = "estabelecimento:427"
+descricao = "Estab. com Regra 7110 não admite outra Regra"
+
+[[critica]]
+codigo = "estabelecimento:441"
+descricao = "terceiro não possui serv/class. contratados"
+completa = "O TERCEIRO INFORMADO NÃO REALIZA O SERVIÇO/CLASSIFICAÇÃO CONTRATADO PELO ESTABELECIMENTO."
+
+[[critica]]
+codigo = "estabelecimento:455"
+descricao = "Est Saúde Indígena só presta At Prest Amb"
+completa = "OS ESTABELECIMENTOS DO TIPO 72 COM SUBTIPO 72.1 A 72.6 REALIZAM EXCLUSIVAMENTE ATENDIMENTO PRESTADO AMBULATORIAL."
+
+[[critica]]
+codigo = "estabelecimento:457"
+descricao = "Estab Saúde Indígena só realiza Ativ Amb"
+completa = "OS ESTABELECIMENTOS DO TIPO 72 COM SUBTIPO 72.1 A 72.6 TEM NIVEL DE ATENÇÃO EXCLUSIVAMENTE AMBULATORIAL."
+
+[[critica]]
+codigo = "estabelecimento:458"
+descricao = "Serv Esp em Estab Saúde Indígena só AmbSUS"
+completa = "OS ESTABELECIMENTOS DO TIPO 72 COM SUBTIPO 72.1 A 72.6 REALIZA SERVIÇO EXCLUSIVAMENTE AMBULATORIAL/SUS"
+
+[[critica]]
+codigo = "estabelecimento:459"
+descricao = "Cnes Terceirizado igual ao do Estabelecimento"
+
+[[critica]]
+codigo = "estabelecimento:460"
+descricao = "Estab. com Regra 7112 com outra regra dif"
+
+[[critica]]
+codigo = "estabelecimento:462"
+descricao = "Serviço Especializado Inválido"
+completa = "Cadastre novamente o serviço especializado"
+
+[[critica]]
+codigo = "estabelecimento:464"
+descricao = "Serviço 149 AmbHospSus somente com Hab 2401_2424"
+
+[[critica]]
+codigo = "estabelecimento:470"
+descricao = "Tipo de estab. não pode ser cadastrado com CPF"
+
+[[critica]]
+codigo = "estabelecimento:476"
+descricao = "Tipo de estabelecimento 67 só permite NJ grupo 1"
+
+[[critica]]
+codigo = "estabelecimento:478"
+descricao = "Tipo de estabel. 71 só permite NJ grupo 1"
+
+[[critica]]
+codigo = "estabelecimento:518"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:528"
+descricao = "DF não permite gestão municipal"
+
+[[critica]]
+codigo = "estabelecimento:533"
+descricao = "Estab. SubTipo 39.03 sem serviço 123-007"
+
+[[critica]]
+codigo = "estabelecimento:537"
+descricao = "Serv c/ class 000 inválido. Favor reclassificar"
+
+[[critica]]
+codigo = "estabelecimento:539"
+descricao = "Tipo 01/02 com serv 125-005 sem Out/sus e Amb"
+
+[[critica]]
+codigo = "estabelecimento:540"
+descricao = "Sec Estadual com NJ diferente 1023/1112/1147/1171/1236"
+
+[[critica]]
+codigo = "estabelecimento:542"
+descricao = "Secr. Estadual sem Atend Outros/VIG SUS"
+
+[[critica]]
+codigo = "estabelecimento:543"
+descricao = "Secr. Estadual sem Atend Outros/REG SUS"
+
+[[critica]]
+codigo = "estabelecimento:544"
+descricao = "Sec Municipal com NJ diferente 1031/1120/1155/1180/1244"
+
+[[critica]]
+codigo = "estabelecimento:546"
+descricao = "Secr. Municipal sem Atend Outros/VIG SUS"
+
+[[critica]]
+codigo = "estabelecimento:547"
+descricao = "Secr. Municipal sem Atend Outros/REG SUS"
+
+[[critica]]
+codigo = "estabelecimento:548"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:552"
+descricao = "Terceiro sem Equipamento Requerido"
+
+[[critica]]
+codigo = "estabelecimento:564"
+descricao = "Tipo 73 sem Equipamento Manut. a Vida"
+
+[[critica]]
+codigo = "estabelecimento:568"
+descricao = "Sub Tp 40.01 em mun. fora do prog. cidadania"
+
+[[critica]]
+codigo = "estabelecimento:574"
+descricao = "Tipo 70 Subtipo 06/07 sem atend. 06"
+
+[[critica]]
+codigo = "estabelecimento:576"
+descricao = "Estab. Serv 149/015 (não notif ou sem Hab 2420)"
+
+[[critica]]
+codigo = "estabelecimento:577"
+descricao = "Estab. Notificante sem serviço 149/015"
+
+[[critica]]
+codigo = "estabelecimento:578"
+descricao = "Estab. Hab 2420 sem serviço 149/015"
+
+[[critica]]
+codigo = "estabelecimento:579"
+descricao = "Serviço 149/015 somente AmbSUS ou Hosp SUS"
+
+[[critica]]
+codigo = "estabelecimento:583"
+descricao = "Estab. notificante com serv. 149/015 Terc."
+
+[[critica]]
+codigo = "estabelecimento:635"
+descricao = "Prof sem Forma de Contratação informada"
+
+[[critica]]
+codigo = "estabelecimento:636"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:640"
+descricao = "Tipo de estabelecimento 74 só permite NJ grupo 1"
+
+[[critica]]
+codigo = "estabelecimento:761"
+descricao = "Estab. tipo 7501 sem ponto Tele Saúde"
+
+[[critica]]
+codigo = "estabelecimento:762"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:763"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:764"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:765"
+descricao = "URL obrigatório para tipo 75"
+
+[[critica]]
+codigo = "estabelecimento:789"
+descricao = "SubTipo 7601 somente com gestão Estadual"
+
+[[critica]]
+codigo = "estabelecimento:790"
+descricao = "Estab Tipo 76 sem Serviço Class 104-003"
+
+[[critica]]
+codigo = "estabelecimento:791"
+descricao = "Estab Tipo 42 sem Serviço 103"
+
+[[critica]]
+codigo = "estabelecimento:792"
+descricao = "Estab tipo 42 com hab 2704 sem serv 103/002"
+
+[[critica]]
+codigo = "estabelecimento:797"
+descricao = "Estab tipo 42 com hab 2709 sem serv 103/010"
+
+[[critica]]
+codigo = "estabelecimento:798"
+descricao = "Estab tipo 76 com incentivo 8245 sem serv 104/003"
+
+[[critica]]
+codigo = "estabelecimento:799"
+descricao = "Estab com equipamento 75"
+
+[[critica]]
+codigo = "estabelecimento:800"
+descricao = "Estab 76 sem Base Descentralizada"
+
+[[critica]]
+codigo = "estabelecimento:801"
+descricao = "Estab 42 sem Base Descentralizada"
+
+[[critica]]
+codigo = "estabelecimento:802"
+descricao = "SAMU vinculada a Central de outra UF"
+
+[[critica]]
+codigo = "estabelecimento:803"
+descricao = "SAMU vinculada a Central de outra Município"
+
+[[critica]]
+codigo = "estabelecimento:804"
+descricao = "Preencher Informações relativas ao veículo"
+
+[[critica]]
+codigo = "estabelecimento:807"
+descricao = "Estab tipo 42 com hab 2705 sem serv 103/003"
+
+[[critica]]
+codigo = "estabelecimento:808"
+descricao = "Estab tipo 42 com hab 2706 sem serv 103/012"
+
+[[critica]]
+codigo = "estabelecimento:809"
+descricao = "Estab tipo 42 com hab 2707 sem serv 103/005"
+
+[[critica]]
+codigo = "estabelecimento:810"
+descricao = "Estab tipo 42 com hab 2708 sem serv 103/006"
+
+[[critica]]
+codigo = "estabelecimento:811"
+descricao = "Estab com Mamógrafo sem Processadora"
+
+[[critica]]
+codigo = "estabelecimento:838"
+descricao = "Cnpj Estabelecimento inválido na Receita"
+
+[[critica]]
+codigo = "estabelecimento:839"
+descricao = "Cpf Estabelecimento inválido na Receita"
+
+[[critica]]
+codigo = "estabelecimento:840"
+descricao = "Hab 1501-1502-1503 sem serv 130/001ambSUSprop"
+
+[[critica]]
+codigo = "estabelecimento:844"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:848"
+descricao = "Mantenedora sem Natureza Jurídica"
+
+[[critica]]
+codigo = "estabelecimento:849"
+descricao = "Estab sem Natureza Jurídica"
+
+[[critica]]
+codigo = "estabelecimento:854"
+descricao = "Estab tipo 77 com nat jur pública"
+
+[[critica]]
+codigo = "estabelecimento:855"
+descricao = "Serviço 140 com Class 001 ou 002 ou 003"
+
+[[critica]]
+codigo = "estabelecimento:856"
+descricao = "Estab tipo 73 sem sub tipo"
+
+[[critica]]
+codigo = "estabelecimento:857"
+descricao = "Excluir serviço 143"
+
+[[critica]]
+codigo = "estabelecimento:859"
+descricao = "Serv Esp 140 sem inst fisica 41"
+
+[[critica]]
+codigo = "estabelecimento:867"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:868"
+descricao = "Incentivo 8230 em estab dif tipo 78"
+
+[[critica]]
+codigo = "estabelecimento:874"
+descricao = "Incent. 8226 permite até 8 Morad. SRT I"
+
+[[critica]]
+codigo = "estabelecimento:875"
+descricao = "Incent. 8227 permite até 10 Morad. SRT II"
+
+[[critica]]
+codigo = "estabelecimento:876"
+descricao = "Serv 115/004 ou 115/005 só para tipo 70 ou 02"
+
+[[critica]]
+codigo = "estabelecimento:877"
+descricao = "Res. Terapêutica só com serv 115 001/004/005"
+
+[[critica]]
+codigo = "estabelecimento:878"
+descricao = "Res Terapêutica sem Tipo SRT identificada"
+
+[[critica]]
+codigo = "estabelecimento:881"
+descricao = "CNS Resp. Residência Não Preenchido"
+
+[[critica]]
+codigo = "estabelecimento:882"
+descricao = "Serv Class 115/001 com Tipo SRT Identificado"
+
+[[critica]]
+codigo = "estabelecimento:883"
+descricao = "Serv Class 115/004 Com Tipo SRT dif I"
+
+[[critica]]
+codigo = "estabelecimento:884"
+descricao = "Serv Class 115/005 Com Tipo SRT dif II"
+
+[[critica]]
+codigo = "estabelecimento:885"
+descricao = "Tipo SRT não Identificado sem Serv Class 115/001"
+
+[[critica]]
+codigo = "estabelecimento:886"
+descricao = "Tipo SRT I sem Serv Class 115/004"
+
+[[critica]]
+codigo = "estabelecimento:887"
+descricao = "Tipo SRT II sem Serv Class 115/005"
+
+[[critica]]
+codigo = "estabelecimento:888"
+descricao = "UA Adulto permite de 1 até 15 Vagas"
+
+[[critica]]
+codigo = "estabelecimento:889"
+descricao = "UA Infanto/Juvenil permite de 1 até 10 Vagas"
+
+[[critica]]
+codigo = "estabelecimento:890"
+descricao = "UA Adulto sem Serviço 115/006"
+
+[[critica]]
+codigo = "estabelecimento:891"
+descricao = "UA Infanto/Juvenil sem Serviço 115/007"
+
+[[critica]]
+codigo = "estabelecimento:892"
+descricao = "Serviço 115/006 sem UA Adulto"
+
+[[critica]]
+codigo = "estabelecimento:893"
+descricao = "Serviço 115/007 sem InfantilUA Infanto/Juvenil"
+
+[[critica]]
+codigo = "estabelecimento:894"
+descricao = "Dados do Coordenador UA Incompletos"
+
+[[critica]]
+codigo = "estabelecimento:895"
+descricao = "Cnes do Hospital Geral UA não válido"
+
+[[critica]]
+codigo = "estabelecimento:896"
+descricao = "UA sem município Regional"
+
+[[critica]]
+codigo = "estabelecimento:897"
+descricao = "Dados do Coordenador Psicossocial Incompletos"
+
+[[critica]]
+codigo = "estabelecimento:898"
+descricao = "Aba Psicossocial só para tipo 70"
+
+[[critica]]
+codigo = "estabelecimento:899"
+descricao = "Caps III/AD III com Qtd Acol Not incompatível"
+
+[[critica]]
+codigo = "estabelecimento:900"
+descricao = "Qtd Leitos 84 SUS diferente Qtd Acol Not"
+
+[[critica]]
+codigo = "estabelecimento:901"
+descricao = "Estab com Hab 0636 com tipo dif 05"
+
+[[critica]]
+codigo = "estabelecimento:902"
+descricao = "Estab com Hab 0636 sem leito 87 SUS"
+
+[[critica]]
+codigo = "estabelecimento:903"
+descricao = "Serv 115/003 apenas para tipos 05 07/01 ou 07/05"
+
+[[critica]]
+codigo = "estabelecimento:905"
+descricao = "SubTipo 7003/7006/7007 sem leito 84 SUS"
+
+[[critica]]
+codigo = "estabelecimento:906"
+descricao = "Estab Tipo 78 sem Regime Residencial"
+
+[[critica]]
+codigo = "estabelecimento:907"
+descricao = "Dados do Coord. Reg. Residencial Incompletos"
+
+[[critica]]
+codigo = "estabelecimento:908"
+descricao = "Dados do Coord. Caps Ref Incompletos"
+
+[[critica]]
+codigo = "estabelecimento:909"
+descricao = "Cnes do Hospital Geral Reg Res não válido"
+
+[[critica]]
+codigo = "estabelecimento:910"
+descricao = "Regime Residencial sem município Regional"
+
+[[critica]]
+codigo = "estabelecimento:911"
+descricao = "Serviço 115/008 somente para tipo 78"
+
+[[critica]]
+codigo = "estabelecimento:912"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:913"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:914"
+descricao = "Quantidade de Vagas SUS incompatível"
+
+[[critica]]
+codigo = "estabelecimento:915"
+descricao = "Cnes da UBS Reg Res não válido"
+
+[[critica]]
+codigo = "estabelecimento:916"
+descricao = "Cnes da CAPS Reg Res não válido"
+
+[[critica]]
+codigo = "estabelecimento:917"
+descricao = "Caps Sem Atendimento Ambulatorial"
+
+[[critica]]
+codigo = "estabelecimento:918"
+descricao = "Caps Sem Nivel Atenção Ambulatorial"
+
+[[critica]]
+codigo = "estabelecimento:920"
+descricao = "Excluir Serviço 131 com Class 004"
+
+[[critica]]
+codigo = "estabelecimento:921"
+descricao = "Excluir Serviço 123 com Class 012"
+
+[[critica]]
+codigo = "estabelecimento:923"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:924"
+descricao = "Tipo 81 com atend dif RegulaçãoSUS"
+
+[[critica]]
+codigo = "estabelecimento:925"
+descricao = "Tipo 81 com Fluxo diferente de Demanda Ref"
+
+[[critica]]
+codigo = "estabelecimento:927"
+descricao = "Estab com serviço 107 class 01-02-03-07"
+
+[[critica]]
+codigo = "estabelecimento:928"
+descricao = "Estab com serviço 123 class 01-02-03-04-05-06-09"
+
+[[critica]]
+codigo = "estabelecimento:929"
+descricao = "Prof impossibilitado de ter vinc SUS ordem jud"
+
+[[critica]]
+codigo = "estabelecimento:939"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:942"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:943"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:945"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:969"
+descricao = "Outra equipe com mesmo Código"
+
+[[critica]]
+codigo = "estabelecimento:970"
+descricao = "Código equipe não preenchido"
+
+[[critica]]
+codigo = "estabelecimento:971"
+descricao = "Outra Eq no cnes com mesmo tipo/área"
+
+[[critica]]
+codigo = "estabelecimento:972"
+descricao = "Código de Equipe não válido"
+
+[[critica]]
+codigo = "estabelecimento:974"
+descricao = "Excluir Serviço 103 com Class 004"
+
+[[critica]]
+codigo = "estabelecimento:975"
+descricao = "Excluir Serviço 103 com Class 009"
+
+[[critica]]
+codigo = "estabelecimento:976"
+descricao = "Prefixo Aeronave não preenchido"
+
+[[critica]]
+codigo = "estabelecimento:977"
+descricao = "Ident. Embarcação não preenchido"
+
+[[critica]]
+codigo = "estabelecimento:978"
+descricao = "Mais de Uma Classificação Serv 103"
+
+[[critica]]
+codigo = "estabelecimento:979"
+descricao = "Excluir Serviço 135 com Class 006"
+
+[[critica]]
+codigo = "estabelecimento:980"
+descricao = "Excluir Serviço 156 com Class 001"
+
+[[critica]]
+codigo = "estabelecimento:981"
+descricao = "Excluir Serviço 156 com Class 002"
+
+[[critica]]
+codigo = "estabelecimento:1000"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:1023"
+descricao = "Hab 1413 e 1415 ou 1414 e 1415 sem serv 112/006"
+
+[[critica]]
+codigo = "estabelecimento:1024"
+descricao = "Regras Contratuais Incompatíveis"
+
+[[critica]]
+codigo = "estabelecimento:1025"
+descricao = "Serviço 166 somente com tipo 80"
+
+[[critica]]
+codigo = "estabelecimento:1028"
+descricao = "Estab tipo 80.01 fora Lista LACEN"
+
+[[critica]]
+codigo = "estabelecimento:1032"
+descricao = "Excluir Serviço 108 com Class 002"
+
+[[critica]]
+codigo = "estabelecimento:1033"
+descricao = "Estab Tipo 36.05 sem serviço 108/003"
+
+[[critica]]
+codigo = "estabelecimento:1041"
+descricao = "Hab 1415 CGBP sem serv 112/006"
+
+[[critica]]
+codigo = "estabelecimento:1044"
+descricao = "Prof com conselho tipo 83 incompatível com CBO"
+
+[[critica]]
+codigo = "estabelecimento:1045"
+descricao = "Estab 50 Só admite serv 141 ou serv 108"
+
+[[critica]]
+codigo = "estabelecimento:1047"
+descricao = "Excluir os subtipos de estabelecimento 81"
+
+[[critica]]
+codigo = "estabelecimento:1048"
+descricao = "Excluir Serv 104 com Class 002/004 e 005"
+
+[[critica]]
+codigo = "estabelecimento:1051"
+descricao = "Serviço de Apoio 12 em tipo estab dif 01/02/15/74"
+
+[[critica]]
+codigo = "estabelecimento:1053"
+descricao = "Tipo 74 sem Serviço de Apoio 12"
+
+[[critica]]
+codigo = "estabelecimento:1054"
+descricao = "Serviço 167 somente em estabs tipo 40.02"
+
+[[critica]]
+codigo = "estabelecimento:1055"
+descricao = "CNPJ Ger Adminis. Inválido na Receita"
+
+[[critica]]
+codigo = "estabelecimento:1061"
+descricao = "Estab Com Hab 3501 a 3506 sem serv 168/001"
+
+[[critica]]
+codigo = "estabelecimento:1062"
+descricao = "Estab Com Hab 3507 a 3512 sem serv 168/002"
+
+[[critica]]
+codigo = "estabelecimento:1072"
+descricao = "Estab Hab 3503 e serv 168/002 sem Nutricionista"
+
+[[critica]]
+codigo = "estabelecimento:1073"
+descricao = "Estab com serv 168/002 sem Médico"
+
+[[critica]]
+codigo = "estabelecimento:1106"
+descricao = "Tipo 73003 com atendimento não SUS"
+
+[[critica]]
+codigo = "estabelecimento:1107"
+descricao = "Tipo 73003 somente Nat Jur grupo 1"
+
+[[critica]]
+codigo = "estabelecimento:1108"
+descricao = "Tipo 73003 sem atendimento 04 Urgência SUS"
+
+[[critica]]
+codigo = "estabelecimento:1110"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:1134"
+descricao = "Estab com serv 165/001 com Tipo inadequado"
+
+[[critica]]
+codigo = "estabelecimento:1135"
+descricao = "Estab com serv 165/001 com turno dif 06"
+
+[[critica]]
+codigo = "estabelecimento:1137"
+descricao = "Tipo 73 sem instalação física 41"
+
+[[critica]]
+codigo = "estabelecimento:1138"
+descricao = "Tipo 73 sem instalação física 42"
+
+[[critica]]
+codigo = "estabelecimento:1139"
+descricao = "Estab com incentivo 8208 sem inst física 41"
+
+[[critica]]
+codigo = "estabelecimento:1140"
+descricao = "Estab com Inst Física 41 sem serv 140/004"
+
+[[critica]]
+codigo = "estabelecimento:1141"
+descricao = "Estab com serv 140/004 sem Inst Fis 41"
+
+[[critica]]
+codigo = "estabelecimento:1155"
+descricao = "As classificações 109 001-004 devem ser excluídas"
+
+[[critica]]
+codigo = "estabelecimento:1162"
+descricao = "Estab Sem Cnpj próprio Nat Jur Mant dif 1"
+
+[[critica]]
+codigo = "estabelecimento:1163"
+descricao = "Estab com Nat Jur 1 com Mant Nat Jur dif 1"
+
+[[critica]]
+codigo = "estabelecimento:1164"
+descricao = "Nat. Jurídica do Estabelecimento não permitida"
+
+[[critica]]
+codigo = "estabelecimento:1165"
+descricao = "Nat. Jurídica da Mantenedora não permitida"
+
+[[critica]]
+codigo = "estabelecimento:1166"
+descricao = "Existe Mantenedora com o cnpj do Estab"
+
+[[critica]]
+codigo = "estabelecimento:1167"
+descricao = "CPF informado divergente do CPF no CFM"
+
+[[critica]]
+codigo = "estabelecimento:1172"
+descricao = "Forma de Contratação desativada. Reclassifique"
+
+[[critica]]
+codigo = "estabelecimento:1173"
+descricao = "Estab. com serv 165/001 e 165/007"
+
+[[critica]]
+codigo = "estabelecimento:1178"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:1179"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:1180"
+descricao = "CPF/CNPJ Estab. Inválido na receita"
+
+[[critica]]
+codigo = "estabelecimento:1181"
+descricao = "Solicitação de Desligamento Sem Justificativa"
+
+[[critica]]
+codigo = "estabelecimento:1183"
+descricao = "Estab com mais de um contrato gerente/adm"
+
+[[critica]]
+codigo = "estabelecimento:1184"
+descricao = "Gerente/Admin sem Conta Corrente"
+
+[[critica]]
+codigo = "estabelecimento:1185"
+descricao = "Estab sem Contrato Gerente/adm vigente"
+
+[[critica]]
+codigo = "estabelecimento:1188"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:1189"
+descricao = "Dados CRM do vínculo divergem do CFM"
+
+[[critica]]
+codigo = "estabelecimento:1193"
+descricao = "Data Inicial Avaliação Inválida"
+
+[[critica]]
+codigo = "estabelecimento:1194"
+descricao = "Tipo de Estrutura Incomp com tipo de Estab"
+
+[[critica]]
+codigo = "estabelecimento:1213"
+descricao = "Estab tipo 22 com gestão dupla"
+
+[[critica]]
+codigo = "estabelecimento:1214"
+descricao = "Estab tipo 22 com gestão estadual"
+
+[[critica]]
+codigo = "estabelecimento:1218"
+descricao = "Serv/Class extinto Reclassifique"
+
+[[critica]]
+codigo = "estabelecimento:1219"
+descricao = "Comissão 19 NSP com menos de 2 profis"
+
+[[critica]]
+codigo = "estabelecimento:1221"
+descricao = "Serviço 170/001 sem comissão 19 NSP"
+
+[[critica]]
+codigo = "estabelecimento:1222"
+descricao = "Serviço 170/001 sem profissional de saúde"
+
+[[critica]]
+codigo = "estabelecimento:1223"
+descricao = "Comissão 19 NSP sem serviço 170/001"
+
+[[critica]]
+codigo = "estabelecimento:1224"
+descricao = "Localização Geo incomp com município"
+
+[[critica]]
+codigo = "estabelecimento:1226"
+descricao = "Obrigatório preencher Ger/Admin/Dir Clin"
+
+[[critica]]
+codigo = "estabelecimento:1229"
+descricao = "Classificação Estab Obrigatória"
+
+[[critica]]
+codigo = "estabelecimento:1251"
+descricao = "Estab c/ prof c/ forma contratação invál"
+
+[[critica]]
+codigo = "estabelecimento:1261"
+descricao = "Aldeia/Polo Base/DSEI inválida no estab."
+
+[[critica]]
+codigo = "estabelecimento:1263"
+descricao = "Estab NJ Priv c Atend SUS sem info contrato"
+
+[[critica]]
+codigo = "estabelecimento:1266"
+descricao = "Existe outra secretaria na base"
+
+[[critica]]
+codigo = "estabelecimento:1267"
+descricao = "Preencher Classificação Estabelecimento"
+
+[[critica]]
+codigo = "estabelecimento:1273"
+descricao = "Aldeia/Polo Base/DSEI inválida no estab."
+
+[[critica]]
+codigo = "estabelecimento:1274"
+descricao = "Localização Geográfica não preenchida"
+
+[[critica]]
+codigo = "estabelecimento:1275"
+descricao = "Reclassificar tipo estab. outros"
+
+[[critica]]
+codigo = "estabelecimento:1289"
+descricao = "Serv 104 obrigatório para Central de Regulação"
+
+[[critica]]
+codigo = "estabelecimento:1303"
+descricao = "Ativ 12 Atencao Primaria sem Niv.Aten Atencao Prim"
+
+[[critica]]
+codigo = "estabelecimento:1304"
+descricao = "Niv.Aten Atencao Primaria sem Ativ 12 Atencao Prim"
+
+[[critica]]
+codigo = "estabelecimento:1305"
+descricao = "SevApoio 12 Estrut Acad Saude sem Ativ 16 Promocao"
+
+[[critica]]
+codigo = "estabelecimento:1306"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:1307"
+descricao = "Atividade 09 Internacao sem Leitos de Internacao"
+
+[[critica]]
+codigo = "estabelecimento:1308"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:1309"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:1310"
+descricao = "Ativ de Vigilancia em Saude apenas p/ convenio SUS"
+
+[[critica]]
+codigo = "estabelecimento:1311"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "estabelecimento:1312"
+descricao = "Ativ 23 Regulacao Assistencial s/ serv 104 Regulacao"
+
+[[critica]]
+codigo = "estabelecimento:1313"
+descricao = "Ativ Princ 12 Atencao Primaria diferente de 01 UBS"
+
+[[critica]]
+codigo = "estabelecimento:1316"
+descricao = "Leito extinto. Revise e reclassifique."
+
+[[critica]]
+codigo = "estabelecimento:1327"
+descricao = "Serv 142/001 sem Equip 03 Met Ópt 33 Endoscópio Digestivo"
+
+[[critica]]
+codigo = "estabelecimento:1328"
+descricao = "Serv 142/002 sem Equip 03 Met Ópt 31 Endoscópio Respiratório"
+
+[[critica]]
+codigo = "estabelecimento:1329"
+descricao = "Serv 142/003 sem Equip 03 Met Ópt 32 Endoscópio Urinário"
+
+[[critica]]
+codigo = "estabelecimento:1330"
+descricao = "Serv 142/004 sem Equip 03 Met Ópt 35 ou 51"
+
+[[critica]]
+codigo = "estabelecimento:1337"
+descricao = "Serviço Próprio 160 sem Prof Saúde"
+
+[[critica]]
+codigo = "estabelecimento:1340"
+descricao = "Latitude e/ou Longitude Inválidas"
+
+[[critica]]
+codigo = "estabelecimento:1344"
+descricao = "Latitude/Longitude do Município Inválidas"
+
+[[critica]]
+codigo = "estabelecimento:1367"
+descricao = "Latitude e/ou Longitude com vírgula"
+
+[[critica]]
+codigo = "estabelecimento:1368"
+descricao = "Outro CNES com mesma Latitude e Longitude"
+
+[[critica]]
+codigo = "estabelecimento:1369"
+descricao = "Serv 174/001 sem inst física 26 Sala de Imunização"
+
+[[critica]]
+codigo = "estabelecimento:1370"
+descricao = "Equipamento Extinto. Reclassifique!"
+
+[[critica]]
+codigo = "estabelecimento:1374"
+descricao = "Serv 168/003 sem habilitação 3516 Terapia Gênica"
+
+[[critica]]
+codigo = "estabelecimento:1375"
+descricao = "Unid Móvel hab 3804 c Tipo diferente Ambulatório"
+
+[[critica]]
+codigo = "estabelecimento:1377"
+descricao = "Nome Fantasia com termo ótica ou relojoaria"
+
+[[critica]]
+codigo = "estabelecimento:1391"
+descricao = "Serv/class 115/011 exclusivo para Esfera Pública"
+
+[[critica]]
+codigo = "estabelecimento:1394"
+descricao = "Equipamento sem detalhamento"
+
+[[critica]]
+codigo = "estabelecimento:1395"
+descricao = "Qtd Detalhe de Equipamento dif da qtd existente"
+
+[[critica]]
+codigo = "estabelecimento:1396"
+descricao = "Altere Ativ Prin/Class Estab Pt 11357/2026/GM/MS"
+
+[[critica]]
+codigo = "estabelecimento:1405"
+descricao = "Serviço Próprio 171 sem Prof Saúde"
+
+[[critica]]
+codigo = "estabelecimento:1406"
+descricao = "Soma CHS Prof Apoio na EAACP menor 60h"
+
+[[critica]]
+codigo = "estabelecimento:1407"
+descricao = "Soma CHS Prof Apoio na EMCP menor 30h"
+
+[[critica]]
+codigo = "estabelecimento:1408"
+descricao = "Soma CHS Médicos na EMCP-Ped menor 40h"
+
+[[critica]]
+codigo = "estabelecimento:1409"
+descricao = "EMCP-Ped sem Médico Pediatra"
+
+[[critica]]
+codigo = "estabelecimento:1410"
+descricao = "Soma CHS Enfermeiro na EMCP-Ped menor 30h"
+
+[[critica]]
+codigo = "estabelecimento:1411"
+descricao = "Soma CHS Assist Social na EMCP-Ped menor 30h"
+
+[[critica]]
+codigo = "estabelecimento:1412"
+descricao = "Soma CHS Prof Apoio na EMCP-Ped menor 30h"
+
+[[critica]]
+codigo = "estabelecimento:1413"
+descricao = "Serv/Class 125/010 obrigatório p/ Central de Diluição"
+
+[[critica]]
+codigo = "estabelecimento:1416"
+descricao = "Tipo de Estabelecimento extinto. Reclassifique."
+
+[[critica]]
+codigo = "estabelecimento:1417"
+descricao = "Novo Ambulatório/Farmácia Não SUS apenas Novo CNES"
+
+[[critica]]
+codigo = "estabelecimento:1418"
+descricao = "Cod CNES gerado pelo Novo CNES"
+
+[[critica]]
+codigo = "estabelecimento:1419"
+descricao = "Unidade Móvel Federal apenas no Novo CNES"
+
+[[critica]]
+codigo = "equipes:197"
+descricao = "O máximo de ACS permitido na EACS é 30"
+
+[[critica]]
+codigo = "equipes:207"
+descricao = "Estab. sem Equipo Odontológico"
+completa = "O profissional de Saúde Bucal deve estar vinculado a pelo menos um estabelecimento com equipo odontológico."
+
+[[critica]]
+codigo = "equipes:213"
+descricao = "Código de Microárea já cadastrado nessa Equipe"
+completa = "O código da microárea não pode ser repetido no cadastramento de uma determinada equipe."
+
+[[critica]]
+codigo = "equipes:214"
+descricao = "Data Ativação/Desativação da Equipe maior que atual"
+completa = "Data da ativação ou desativação da equipe maior que a data corrente."
+
+[[critica]]
+codigo = "equipes:215"
+descricao = "Data Entrada/Desligamento do Prof. maior que atual"
+completa = "Data de cadastramento ou desligamento do profissional na equipe não pode ser maior que a data corrente."
+
+[[critica]]
+codigo = "equipes:222"
+descricao = "Prof. com carga outra equipe sem marcação OUTRA EQUIPE"
+completa = "Profissional da ESB vinculado a mais de 01 equipe sem a informação do campo !Carga Horária em Outra Equipe."
+
+[[critica]]
+codigo = "equipes:255"
+descricao = "Auxiliar ou Téc. de Enf PSF com CHS inferior a 40 h."
+completa = "Profissional auxiliar/técnico de enfermagem do PSF - CBO 03222E2 / 3222E1 - com CHS inferior a 40 h na ESF ou ESFSB."
+
+[[critica]]
+codigo = "equipes:400"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:415"
+descricao = "Médico em mais de duas equipes NASF"
+
+[[critica]]
+codigo = "equipes:419"
+descricao = "Falta Profissional para equipe mínima NASF2"
+
+[[critica]]
+codigo = "equipes:420"
+descricao = "Número de Equipes ESF das NASFS Abaixo do Mínimo"
+
+[[critica]]
+codigo = "equipes:421"
+descricao = "Qtd de Equipes ESF da NASF Acima do Máximo"
+
+[[critica]]
+codigo = "equipes:422"
+descricao = "Equipe de ESF vinculada não válida"
+
+[[critica]]
+codigo = "equipes:440"
+descricao = "PROF.COMPL NA ENASF NÃO PERTENCE A EQUIPE"
+completa = "PARA COMPLEMENTAR A CHS DE 40 NA ENASF 1 OU 2 OS DOIS PROFISSIONAIS TERÃO QUE PERTENCER A EQUIPE"
+
+[[critica]]
+codigo = "equipes:461"
+descricao = "Prof. Complementar Nasf é o próprio cpf"
+
+[[critica]]
+codigo = "equipes:467"
+descricao = "Area da outra equipe é igual a própria"
+
+[[critica]]
+codigo = "equipes:510"
+descricao = "CPF inválido na Receita"
+
+[[critica]]
+codigo = "equipes:516"
+descricao = "Fisioterapeuta com CH dif de 40 h Sem Prof Compl"
+
+[[critica]]
+codigo = "equipes:517"
+descricao = "Terapeuta ocup com CH dif de 40 h Sem Prof Compl"
+
+[[critica]]
+codigo = "equipes:620"
+descricao = "Médicos com CH dif 48 horas"
+
+[[critica]]
+codigo = "equipes:649"
+descricao = "Eq EAB requer Serv 159/001"
+
+[[critica]]
+codigo = "equipes:650"
+descricao = "Eq EABSB requer Serv 159/002"
+
+[[critica]]
+codigo = "equipes:690"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:693"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:694"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:702"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:703"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:704"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:707"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:708"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:710"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:711"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:712"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:714"
+descricao = "ESF só para tipos unid 01 02 15 32"
+
+[[critica]]
+codigo = "equipes:742"
+descricao = "Eq ESF 1 ou 2 ou 3 ou 4 requer Serv 101/008"
+
+[[critica]]
+codigo = "equipes:745"
+descricao = "Eq ESFSB1 1 ou 2 ou 3 ou 4 requer Serv 101/009"
+
+[[critica]]
+codigo = "equipes:748"
+descricao = "Eq ESFSB2 1 ou 2 ou 3 ou 4 requer Serv 101/010"
+
+[[critica]]
+codigo = "equipes:751"
+descricao = "Equipe transitória requer Serv 101/011"
+
+[[critica]]
+codigo = "equipes:756"
+descricao = "Estab Tipo 75 sem Serv 160"
+
+[[critica]]
+codigo = "equipes:759"
+descricao = "ESFSB só para tipos unid 01 02 15 32 40"
+
+[[critica]]
+codigo = "equipes:814"
+descricao = "ECR M1 sem Serviço consultório na rua M1"
+
+[[critica]]
+codigo = "equipes:817"
+descricao = "ECR M2 sem consultório na rua M2"
+
+[[critica]]
+codigo = "equipes:820"
+descricao = "ECR M3 sem Serv consultório na rua M3"
+
+[[critica]]
+codigo = "equipes:828"
+descricao = "Código de Microárea já cadastrado nessa Equipe"
+
+[[critica]]
+codigo = "equipes:931"
+descricao = "ESB_MI e ESB_MII só para tipos 01 02 15 32 40"
+
+[[critica]]
+codigo = "equipes:934"
+descricao = "Eq ESB_MI requer Serv 101/013"
+
+[[critica]]
+codigo = "equipes:937"
+descricao = "Eq ESB_MII requer Serv 101/014"
+
+[[critica]]
+codigo = "equipes:986"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:989"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:991"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:993"
+descricao = "Equipes 22/23/46/47 somente pop assist geral"
+
+[[critica]]
+codigo = "equipes:994"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:995"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:1002"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:1003"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:1006"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:1007"
+descricao = "Eq SubTipo Mais Médico sem prof Mais Médico"
+
+[[critica]]
+codigo = "equipes:1008"
+descricao = "Prof Mais Médico em outra Equipe"
+
+[[critica]]
+codigo = "equipes:1018"
+descricao = "Mais Médico em Mun Eq Lot 2 Incomp"
+
+[[critica]]
+codigo = "equipes:1046"
+descricao = "Prof Mais Médico Sem Equipe"
+
+[[critica]]
+codigo = "equipes:1074"
+descricao = "Equipe EESE sem prof Saúde"
+
+[[critica]]
+codigo = "equipes:1075"
+descricao = "Prof Equipe EESE com CH menor 10"
+
+[[critica]]
+codigo = "equipes:1076"
+descricao = "Prof Equipe EESE com menos de 2 prof"
+
+[[critica]]
+codigo = "equipes:1077"
+descricao = "Equipe EESE somente em estab tipo 68003"
+
+[[critica]]
+codigo = "equipes:1078"
+descricao = "Equipe EESE sem pop assistida PSE"
+
+[[critica]]
+codigo = "equipes:1079"
+descricao = "Equipe EESE somente tipo desativação 02-08-09"
+
+[[critica]]
+codigo = "equipes:1080"
+descricao = "Equipe EESE em município não autorizado"
+
+[[critica]]
+codigo = "equipes:1176"
+descricao = "Unidades de Apoio com mesmo end complementar"
+
+[[critica]]
+codigo = "equipes:1177"
+descricao = "Mesmo número de Embarcação no mesmo município"
+
+[[critica]]
+codigo = "equipes:1246"
+descricao = "Equipe MAESM3 incompleta"
+
+[[critica]]
+codigo = "equipes:1250"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "equipes:1256"
+descricao = "Equipe EMSI sem Médico ou Enfermeiro"
+
+[[critica]]
+codigo = "equipes:1257"
+descricao = "Eq EMSI sem Técnico/Auxiliar Enfermagem"
+
+[[critica]]
+codigo = "equipes:1258"
+descricao = "Eq EMSI sem Ag Indígena Saúde/Saneamento"
+
+[[critica]]
+codigo = "equipes:1259"
+descricao = "1259 Eq EMSI só em Estab 01 02 e 72 (exceto 7201)"
+
+[[critica]]
+codigo = "equipes:1260"
+descricao = "Eq EMSI em estab sem Serv/Class 152/001"
+
+[[critica]]
+codigo = "equipes:1262"
+descricao = "Aldeia inválida na equipe"
+
+[[critica]]
+codigo = "equipes:1278"
+descricao = "Tipo de Equipe extinto. Reclassifique"
+
+[[critica]]
+codigo = "equipes:1279"
+descricao = "Equipe deve possuir ao menos um profissional"
+
+[[critica]]
+codigo = "equipes:1281"
+descricao = "Equipe 70 sem serviço 159/004 ou 159/007"
+
+[[critica]]
+codigo = "equipes:1282"
+descricao = "Equipe 71 sem serviço 159/005"
+
+[[critica]]
+codigo = "equipes:1283"
+descricao = "Equipe 72 sem serviço 159/006"
+
+[[critica]]
+codigo = "equipes:1284"
+descricao = "Equipe 73 sem serviço 159/008"
+
+[[critica]]
+codigo = "equipes:1285"
+descricao = "Equipe 74 sem serviço 159/009 ou 159/010"
+
+[[critica]]
+codigo = "equipes:1286"
+descricao = "Equipe 76 sem serviço 159/001"
+
+[[critica]]
+codigo = "equipes:1323"
+descricao = "CBO Extinto. Reclassifique."
+
+[[critica]]
+codigo = "equipes:1335"
+descricao = "Equipe Vinculada com mesmo INE"
+
+[[critica]]
+codigo = "profissionais:81"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:91"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:92"
+descricao = "Rever Preenchimento"
+
+[[critica]]
+codigo = "profissionais:94"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:95"
+descricao = "CPF Profissional Obrigatório"
+
+[[critica]]
+codigo = "profissionais:96"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:97"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:98"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:99"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:100"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:102"
+descricao = "Desativada"
+completa = "O código da Agencia Bancária do profissional esta inválido."
+
+[[critica]]
+codigo = "profissionais:103"
+descricao = "Desativada"
+completa = "O código da Conta Corrente do profissional esta inválido."
+
+[[critica]]
+codigo = "profissionais:104"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:105"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:106"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:107"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:108"
+descricao = "Desativada"
+completa = "Caso o endereço do profissional não possua número digite S/N"
+
+[[critica]]
+codigo = "profissionais:109"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:110"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:111"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:112"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:113"
+descricao = "Desativada"
+completa = "O cadastro do profissional Não SUS não é obrigatório mas, se preenchido, tem que informar dados completos."
+
+[[critica]]
+codigo = "profissionais:114"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:115"
+descricao = "Nome Inválido"
+
+[[critica]]
+codigo = "profissionais:116"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:117"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:118"
+descricao = "Prenchimento Nome Incorreto"
+
+[[critica]]
+codigo = "profissionais:119"
+descricao = "Sexo Diferente de M e F"
+
+[[critica]]
+codigo = "profissionais:120"
+descricao = "CPF Inválido"
+
+[[critica]]
+codigo = "profissionais:121"
+descricao = "Sem Carga Horária"
+
+[[critica]]
+codigo = "profissionais:125"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:138"
+descricao = "Profissional Com carga Horária Hospitalar ou Outros"
+
+[[critica]]
+codigo = "profissionais:176"
+descricao = "Profissional Sem Estabelecimento Consistido"
+
+[[critica]]
+codigo = "profissionais:950"
+descricao = "Médico Res/Prec deve ser médico"
+
+[[critica]]
+codigo = "profissionais:951"
+descricao = "Médico Res marcado também como Preceptor"
+
+[[critica]]
+codigo = "profissionais:952"
+descricao = "Médico Preceptor marcado como Res"
+
+[[critica]]
+codigo = "profissionais:953"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:954"
+descricao = "Carga Hor mínima de Preceptor 20 Horas"
+
+[[critica]]
+codigo = "profissionais:1016"
+descricao = "Profissional tem Contrato com Adm. Pública"
+
+[[critica]]
+codigo = "profissionais:1154"
+descricao = "Desativada"
+
+[[critica]]
+codigo = "profissionais:1171"
+descricao = "Forma de Contratação incompativel com Nat. Jur"
+
+[[critica]]
+codigo = "profissionais:1196"
+descricao = "Prof com nome diferente receita"
+
+[[critica]]
+codigo = "profissionais:1264"
+descricao = "Prof com Carga Horária acima de 168"
