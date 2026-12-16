@@ -29,8 +29,9 @@ Comandos:
   conferir-remessa bpa|apac <arquivo> [--saida RELATORIO.txt]
                                   confere um arquivo BPA ou APAC antes do envio (leiaute, controle,
                                   contagens e, com o SIGTAP da competência carregado, procedimento,
-                                  instrumento, CBO, CID, sexo e idade); o relatório não traz dado
-                                  de paciente
+                                  instrumento, CBO, CID, sexo e idade; com o CNES das UFs importadas
+                                  em --dados, o cadastro da unidade: CNE-000 a CNE-003); o relatório
+                                  não traz dado de paciente
   conferir-tiss <arquivo.xml> [--xsd tissV4_03_00.xsd] [--saida RELATORIO.txt]
                                   confere um XML TISS: bem formado, hash do epílogo (MD5, ISO-8859-1)
                                   e, com o XSD oficial da ANS informado, a estrutura; o relatório
@@ -665,7 +666,12 @@ fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
     } else {
         None
     };
-    let rel = sa_query::conferencia::conferir_remessa(q.as_ref(), tipo, &dados);
+    // Bancos de CNES por UF (os mesmos da tela); sem nenhum, o relatório avisa com CNE-000.
+    let pastas = sa_unidade::Pastas {
+        dados: pasta_de_dados(o),
+    };
+    let cnes = sa_unidade::bancos_cnes_abertos(&pastas);
+    let rel = sa_query::conferencia::conferir_remessa_com_cnes(q.as_ref(), &cnes, tipo, &dados);
     let texto = rel.texto();
     match &o.saida {
         Some(p) => std::fs::write(p, &texto)
@@ -847,14 +853,20 @@ fn cmd_importar(o: &Opcoes) -> Result<(), String> {
     Ok(())
 }
 
+/// Pasta de dados do CNES, da unidade e dos favoritos: `--dados` ou a pasta do banco do SIGTAP.
+fn pasta_de_dados(o: &Opcoes) -> PathBuf {
+    match &o.dados {
+        Some(d) => d.clone(),
+        None => o.banco.parent().map(Path::to_path_buf).unwrap_or_default(),
+    }
+}
+
 /// CNES, minha unidade, favoritos e exportação (as mesmas funções usadas pela interface).
 fn cmd_unidade(cmd: &str, o: &Opcoes) -> Result<(), String> {
     use sa_unidade as un;
-    let dados = match &o.dados {
-        Some(d) => d.clone(),
-        None => o.banco.parent().map(Path::to_path_buf).unwrap_or_default(),
+    let p = un::Pastas {
+        dados: pasta_de_dados(o),
     };
-    let p = un::Pastas { dados };
     let livres: Vec<String> = o
         .livres
         .iter()
