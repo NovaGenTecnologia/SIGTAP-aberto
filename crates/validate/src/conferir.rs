@@ -410,6 +410,7 @@ fn conferir_interno(
 
     if let Some(s) = sigtap {
         cruzamento::conferir_incompatibilidade(&por_apac, s, &mut ac);
+        cruzamento::conferir_quantidade_compativel(&por_apac, s, &mut ac);
     }
 
     // Controle.
@@ -1627,6 +1628,72 @@ mod testes {
         // Com exceção registrada: não aponta.
         ref_.excecoes.insert(par(pa, pb));
         assert!(!ids(&junto, &ref_).contains(&"SIG-008"));
+    }
+
+    #[test]
+    fn quantidade_acima_da_permitida_no_par_principal_compativel() {
+        use crate::sigtap::ProcedimentoSigtap;
+        let l = Leiaute::apac();
+        let (pp, pc) = ("0304100010", "0304100029");
+        let n1 = "1234567890123";
+        let corpo = {
+            let p = zeros(&l, "14", "apa-codprinc", pp.parse().unwrap());
+            linha(&l, "14", "202608", &[("apa-num", n1), ("apa-codprinc", &p)])
+        };
+        let mk = |proc: &str, qtd: u64| {
+            let p = zeros(&l, "13", "pap-codproc", proc.parse().unwrap());
+            let q = zeros(&l, "13", "pap-qtdprod", qtd);
+            linha(
+                &l,
+                "13",
+                "202608",
+                &[("pap-num", n1), ("pap-codproc", &p), ("pap-qtdprod", &q)],
+            )
+        };
+        let monta = |linhas: Vec<Vec<u8>>| {
+            let mut b = linha(&l, "01", "202608", &[]);
+            for x in linhas {
+                b.extend_from_slice(&x);
+            }
+            b
+        };
+        let mut ref_ = ReferenciaSigtap {
+            competencia: "202608".into(),
+            ..Default::default()
+        };
+        for c in [pp, pc] {
+            ref_.procedimentos.insert(
+                c.into(),
+                ProcedimentoSigtap {
+                    registros: ["06".to_string(), "07".to_string()].into(),
+                    ..Default::default()
+                },
+            );
+        }
+        let chave = |a: &str, b: &str| {
+            (
+                a.to_string(),
+                "06".to_string(),
+                b.to_string(),
+                "07".to_string(),
+            )
+        };
+        let ids = |b: &[u8], r: &ReferenciaSigtap| {
+            let r = conferir_com_sigtap(&l, b, Some(r));
+            r.achados.iter().map(|a| a.regra).collect::<Vec<_>>()
+        };
+        let acima = monta(vec![corpo.clone(), mk(pc, 3)]);
+        // Sem limite cadastrado: não aponta.
+        assert!(!ids(&acima, &ref_).contains(&"SIG-015"));
+        ref_.qt_permitida.insert(chave(pp, pc), 2);
+        assert!(ids(&acima, &ref_).contains(&"SIG-015"));
+        // No limite: não aponta.
+        let no_limite = monta(vec![corpo.clone(), mk(pc, 2)]);
+        assert!(!ids(&no_limite, &ref_).contains(&"SIG-015"));
+        // Sentido contrário (compatível → principal): não vale.
+        ref_.qt_permitida.clear();
+        ref_.qt_permitida.insert(chave(pc, pp), 1);
+        assert!(!ids(&acima, &ref_).contains(&"SIG-015"));
     }
 
     #[test]

@@ -119,7 +119,8 @@ pub(crate) fn referencia(
     if presentes.contains("rl_procedimento_compativel") {
         let mut st = conn.prepare(
             "SELECT t.co_procedimento_principal, t.co_registro_principal,
-                    t.co_procedimento_compativel, t.co_registro_compativel, t.tp_compatibilidade
+                    t.co_procedimento_compativel, t.co_registro_compativel, t.tp_compatibilidade,
+                    t.qt_permitida
              FROM rl_procedimento_compativel t JOIN rl_procedimento_compativel__vig v ON v.sa_id = t.sa_id
              WHERE v.vig_ini <= ?1 AND v.vig_fim >= ?1",
         )?;
@@ -132,7 +133,18 @@ pub(crate) fn referencia(
             if tp == "2" && codigos.contains(&a) && codigos.contains(&b) {
                 ref_.incompativeis
                     .insert((a.clone(), ra.clone(), b.clone(), rb.clone()));
-                ref_.incompativeis.insert((b, rb, a, ra));
+                ref_.incompativeis
+                    .insert((b.clone(), rb.clone(), a.clone(), ra.clone()));
+            }
+            // Quantidade permitida do compatível (0 = sem limite próprio); só os tipos 1 e 3,
+            // que têm descrição oficial, e só no sentido principal → compatível.
+            if (tp == "1" || tp == "3")
+                && codigos.contains(&a)
+                && codigos.contains(&b)
+                && let Some(q) = t(5)?.parse::<u32>().ok().filter(|q| *q > 0)
+            {
+                let e = ref_.qt_permitida.entry((a, ra, b, rb)).or_insert(q);
+                *e = (*e).max(q);
             }
         }
     }

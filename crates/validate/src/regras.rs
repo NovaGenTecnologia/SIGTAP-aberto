@@ -322,6 +322,13 @@ pub const CATALOGO: &[Regra] = &[
         "SIGTAP: rl_procedimento_compativel.tp_compatibilidade = 2, salvo par com exceção em rl_excecao_compatibilidade. Não confirmada: sem rejeição real; tipos 4 e 5 não têm descrição oficial e não são cobrados",
     ),
     r(
+        "SIG-015",
+        Adv,
+        "Quantidade acima da permitida para o procedimento compatível",
+        "O SIGTAP limita a quantidade deste procedimento quando ele é lançado junto com o procedimento principal da APAC e a linha informa mais que isso; confira a quantidade lançada.",
+        "SIGTAP: rl_procedimento_compativel.qt_permitida (quantidade máxima possível de realização; 0 = sem limite próprio), só tipos 1 e 3, no sentido principal → compatível, por linha. Não confirmada: sem rejeição real; não vale para BPA",
+    ),
+    r(
         "SIG-009",
         Adv,
         "Procedimento exige CPF ou CNS do paciente e nenhum foi informado",
