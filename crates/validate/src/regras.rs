@@ -162,7 +162,7 @@ pub const CATALOGO: &[Regra] = &[
     ),
     r(
         "LEI-011",
-        Adv,
+        Info,
         "Campo marcado como obrigatório no PDF, mas em branco como no arquivo real",
         "O PDF marca o campo como obrigatório, porém sistemas em uso o enviam em branco. Verifique se o procedimento exige o dado.",
         "PDF do leiaute x arquivo real do hospital",
