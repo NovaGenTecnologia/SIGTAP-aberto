@@ -15,7 +15,8 @@
 .dados__escopo--curto { min-width: 90px; }
 .dados__estado { display: inline-flex; align-items: center; gap: var(--esp-2); }
 .dados__ate { display: inline-flex; align-items: center; gap: var(--esp-2); }
-.dados__linha-acoes { display: inline-flex; flex-wrap: wrap; gap: var(--esp-2); justify-content: flex-end; width: 100%; }
+/* min-width: 0: a célula é flex e o item não encolhia abaixo do conteúdo, então o wrap nunca disparava (a linha passava da grade). */
+.dados__linha-acoes { display: flex; flex-wrap: wrap; gap: var(--esp-2); justify-content: flex-end; width: 100%; min-width: 0; max-width: 100%; }
 
 /* Células centradas na altura da linha (a grade não faz isso sozinha) */
 .dados .tabela__celula, .dados .tabela__coluna { box-sizing: border-box; height: 100%; display: flex; align-items: center; }

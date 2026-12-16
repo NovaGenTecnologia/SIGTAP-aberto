@@ -43,7 +43,8 @@ test("Cadastro: o filtro restringe as linhas e fica na rota", async ({ page }) =
   await abrirCadastro(page, "/#/painel/cadastro/servicos");
   const antes = await page.getByRole("table", { name: "Serviços" }).locator("tbody tr").count();
   // O filtro usa o código do primeiro serviço da unidade em prova: não depende de a unidade ter um serviço específico (era "104").
-  const alvo = (await page.getByRole("table", { name: "Serviços" }).locator("tbody tr").first().locator("td").first().innerText()).trim();
+  const texto = await page.getByRole("table", { name: "Serviços" }).locator("tbody tr").first().locator("td").first().innerText();
+  const alvo = texto.match(/\d{2,}/)?.[0] ?? ""; // só o código: a célula traz seta, quebras de linha e o nome do serviço
   expect(alvo, "a unidade em prova precisa ter ao menos um serviço").not.toBe("");
   await page.getByRole("searchbox", { name: /Filtrar/ }).fill(alvo);
   await expect(page).toHaveURL(new RegExp(`cadastro/servicos\\?q=${encodeURIComponent(alvo)}$`));
