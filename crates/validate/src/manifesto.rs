@@ -102,6 +102,10 @@ pub struct Registro {
     /// Tamanhos vistos em arquivo real que diferem do PDF; geram advertência, não erro.
     #[serde(default)]
     pub tamanhos_observados: Vec<usize>,
+    /// O tamanho vem de fonte antiga ou indireta (ex.: planilha de 2013) e pode ter mudado:
+    /// tamanho diferente vira advertência (LEI-010), não erro (LEI-001).
+    #[serde(default)]
+    pub tamanho_nao_confirmado: bool,
     /// Instrumentos de registro do SIGTAP (`tb_registro`) em que o procedimento desta linha
     /// precisa estar habilitado. Vazio = a linha não cruza com o SIGTAP.
     #[serde(default)]
@@ -177,13 +181,13 @@ pub struct Paciente {
     pub campos_exclusivos: Vec<String>,
 }
 
-/// Total de ações gravado nas folhas (RAAS): a soma dos totais das linhas `registro` precisa
-/// ser igual ao número de linhas `acoes`.
+/// Total de ações gravado nas folhas (RAAS): a soma dos totais das linhas `registros` precisa
+/// ser igual ao número de linhas `acoes` (psicossocial 15/16 e domiciliar 04/05 juntas).
 #[derive(Debug, Clone, Deserialize)]
 pub struct TotalAcoes {
-    pub registro: String,
+    pub registros: Vec<String>,
     pub campo: String,
-    pub acoes: String,
+    pub acoes: Vec<String>,
 }
 
 /// Corpo da APAC.
@@ -239,7 +243,7 @@ impl Leiaute {
         Self::de_toml(APAC_TOML).expect("manifesto APAC embutido é válido")
     }
 
-    /// Leiaute da RAAS Psicossocial (cabeçalho, folha do paciente e ações) embutido no programa.
+    /// Leiaute da RAAS (psicossocial 15/16 e domiciliar 04/05, com cabeçalho) embutido no programa.
     pub fn raas() -> Leiaute {
         Self::de_toml(RAAS_TOML).expect("manifesto RAAS embutido é válido")
     }
@@ -327,13 +331,17 @@ impl Leiaute {
                 }
             }
         }
-        if let Some(t) = &self.total_acoes
-            && (!existe(&t.registro, &t.campo) || self.registro(&t.acoes).is_none())
-        {
-            return erro(format!(
-                "total de ações inexistente: {}/{}",
-                t.registro, t.campo
-            ));
+        if let Some(t) = &self.total_acoes {
+            for r in &t.registros {
+                if !existe(r, &t.campo) {
+                    return erro(format!("total de ações inexistente: {}/{}", r, t.campo));
+                }
+            }
+            for a in &t.acoes {
+                if self.registro(a).is_none() {
+                    return erro(format!("registro de ações inexistente: {a}"));
+                }
+            }
         }
         if let Some(p) = &self.paciente {
             for c in &p.campos_exclusivos {
@@ -369,11 +377,32 @@ mod testes {
     fn manifesto_raas_confere_com_o_pdf() {
         let raas = Leiaute::raas();
         assert_eq!(raas.registro("01").unwrap().tamanho, 144);
-        assert_eq!(raas.registro("15").unwrap().tamanho, 406);
+        assert_eq!(raas.registro("15").unwrap().tamanho, 407);
         assert_eq!(raas.registro("16").unwrap().tamanho, 110);
         // Seq. 45 do PDF (CPF) e seq. 7 da linha 16 (ação) nas posições oficiais.
         let cpf = raas.registro("15").unwrap().campo("ras-cpfpct").unwrap();
         assert_eq!((cpf.ini, cpf.fim), (392, 402));
+        // PDF de agosto/2026: campo 46 "sem CPF" em 403 e o reservado empurrado para 404-407.
+        let sem = raas
+            .registro("15")
+            .unwrap()
+            .campo("ras-pct-sem-cpf-rgc")
+            .unwrap();
+        assert_eq!((sem.ini, sem.fim), (403, 403));
+        // Linhas 04 e 05 (RAAS.xls, 2013): 379 e 116 com CR+LF => 377 e 114.
+        assert_eq!(raas.registro("04").unwrap().tamanho, 377);
+        assert_eq!(raas.registro("05").unwrap().tamanho, 114);
+        assert!(raas.registro("04").unwrap().tamanho_nao_confirmado);
+        let ac = raas.registro("05").unwrap().campo("ras-acao").unwrap();
+        assert_eq!((ac.ini, ac.fim), (41, 50));
+        let q = raas.registro("05").unwrap().campo("ras-qtd").unwrap();
+        assert_eq!((q.ini, q.fim), (98, 103));
+        let tot = raas
+            .registro("04")
+            .unwrap()
+            .campo("ras-total-acoes")
+            .unwrap();
+        assert_eq!((tot.ini, tot.fim), (291, 295));
         let acao = raas.registro("16").unwrap().campo("ras-acao").unwrap();
         assert_eq!((acao.ini, acao.fim), (41, 50));
     }

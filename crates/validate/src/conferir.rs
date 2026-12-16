@@ -270,6 +270,7 @@ fn conferir_interno(
                     nome: String::new(),
                     tamanho: 0,
                     tamanhos_observados: vec![],
+                    tamanho_nao_confirmado: false,
                     instrumentos: vec![],
                     campos: vec![],
                 };
@@ -281,7 +282,7 @@ fn conferir_interno(
         };
         let tam_ok = linha.len() == reg.tamanho;
         if !tam_ok {
-            if reg.tamanhos_observados.contains(&linha.len()) {
+            if reg.tamanho_nao_confirmado || reg.tamanhos_observados.contains(&linha.len()) {
                 ac.marcar("LEI-010", Some(reg), None, Some(n), None);
             } else {
                 ac.marcar("LEI-001", Some(reg), None, Some(n), None);
@@ -340,10 +341,10 @@ fn conferir_interno(
             }
         }
         if let Some(t) = &leiaute.total_acoes {
-            if t.acoes == reg.id {
+            if t.acoes.contains(&reg.id) {
                 n_acoes += 1;
             }
-            if t.registro == reg.id
+            if t.registros.contains(&reg.id)
                 && let Some(c) = reg.campo(&t.campo)
                 && let Some(v) = numero(valor(linha, c))
             {
@@ -422,9 +423,10 @@ fn conferir_interno(
     {
         ac.marcar(
             "RAA-001",
-            leiaute.registro(&t.registro),
-            leiaute
-                .registro(&t.registro)
+            t.registros.first().and_then(|id| leiaute.registro(id)),
+            t.registros
+                .first()
+                .and_then(|id| leiaute.registro(id))
                 .and_then(|r| r.campo(&t.campo)),
             None,
             Some(format!(
@@ -919,6 +921,138 @@ mod testes {
         ref_.procedimentos.get_mut("0304100010").unwrap().registros = ["09".to_string()].into();
         let r = conferir_com_sigtap(&l, &b, Some(&ref_));
         assert!(!ids(&r).contains(&"SIG-002") && !ids(&r).contains(&"SIG-001"));
+    }
+
+    /// RAAS de atenção domiciliar sintética: `folhas` linhas 04 e `acoes` linhas 05, controle certo.
+    fn raas_ad_ok(folhas: usize, acoes: usize, total: u64) -> (Leiaute, Vec<u8>) {
+        let l = Leiaute::raas();
+        let (proc, qtd, cnes, cns) = (301050038u64, 2u64, 2269988u64, 700000000000005u64);
+        let tot = zeros(&l, "04", "ras-total-acoes", total);
+        let cnes4 = zeros(&l, "04", "ras-codcnes", cnes);
+        let cns4 = zeros(&l, "04", "ras-cnspct", cns);
+        let p = zeros(&l, "05", "ras-acao", proc);
+        let q = zeros(&l, "05", "ras-qtd", qtd);
+        let c5 = zeros(&l, "05", "ras-codcnes", cnes);
+        let n5 = zeros(&l, "05", "ras-cnspct", cns);
+        let mut bytes_linhas = Vec::new();
+        for _ in 0..folhas {
+            bytes_linhas.push(linha(
+                &l,
+                "04",
+                "202608",
+                &[
+                    ("ras-total-acoes", &tot),
+                    ("ras-codcnes", &cnes4),
+                    ("ras-cnspct", &cns4),
+                ],
+            ));
+        }
+        for _ in 0..acoes {
+            bytes_linhas.push(linha(
+                &l,
+                "05",
+                "202608",
+                &[
+                    ("ras-acao", &p),
+                    ("ras-qtd", &q),
+                    ("ras-codcnes", &c5),
+                    ("ras-cnspct", &n5),
+                    ("ras-cns", "700000000000005"),
+                ],
+            ));
+        }
+        let soma = (proc + qtd) * acoes as u64 + (cnes + cns) * folhas as u64;
+        let ctl = (soma % 1111 + 1111).to_string();
+        let n = zeros(&l, "01", "cbc-lin", folhas as u64);
+        let mut bytes = linha(
+            &l,
+            "01",
+            "202608",
+            &[
+                ("cbc-lin", &n),
+                ("cbc-smt-vrf", &ctl),
+                ("cbc-cgccpf", CNPJ_OK),
+            ],
+        );
+        for x in &bytes_linhas {
+            bytes.extend_from_slice(x);
+        }
+        (l, bytes)
+    }
+
+    #[test]
+    fn raas_ad_sintetica_correta_nao_gera_erro_nem_advertencia() {
+        let (l, b) = raas_ad_ok(1, 2, 2);
+        let r = conferir(&l, &b);
+        assert!(
+            !r.achados
+                .iter()
+                .any(|a| a.severidade >= Severidade::Advertencia),
+            "{}",
+            r.texto()
+        );
+    }
+
+    #[test]
+    fn raas_ad_controle_total_de_acoes_e_dominios() {
+        // Controle: muda a quantidade de uma linha 05.
+        let (l, b) = raas_ad_ok(1, 2, 2);
+        let mut ruim = b.clone();
+        let q = l.registro("05").unwrap().campo("ras-qtd").unwrap();
+        let pos = b.len() - (114 + 2) + q.ini - 1;
+        ruim[pos..pos + q.tamanho()].copy_from_slice(b"000009");
+        assert!(ids(&conferir(&l, &ruim)).contains(&"CTL-001"));
+        // Total de ações da folha 04 diferente do número de linhas 05.
+        let (l, b) = raas_ad_ok(1, 2, 5);
+        assert!(ids(&conferir(&l, &b)).contains(&"RAA-001"));
+        // Destino fora do domínio da atenção domiciliar (07 não existe; no PSI o máximo é 04).
+        let (l, mut b) = raas_ad_ok(1, 1, 1);
+        let d = l
+            .registro("04")
+            .unwrap()
+            .campo("ras-dest-paciente")
+            .unwrap();
+        // A linha 04 começa logo depois do cabeçalho (144 posições + CR+LF).
+        let ini = 146;
+        b[ini + d.ini - 1..ini + d.fim].copy_from_slice(b"07");
+        assert!(ids(&conferir(&l, &b)).contains(&"LEI-006"));
+    }
+
+    #[test]
+    fn raas_ad_tamanho_diferente_e_advertencia_nao_erro() {
+        let (l, mut b) = raas_ad_ok(1, 1, 1);
+        // Corta 3 bytes do fim da última linha (05): leiaute de 2013 pode ter mudado.
+        let fim = b.len() - 2;
+        b.drain(fim - 3..fim);
+        let r = ids(&conferir(&l, &b));
+        assert!(r.contains(&"LEI-010") && !r.contains(&"LEI-001"), "{r:?}");
+    }
+
+    #[test]
+    fn raas_ad_cruza_com_sigtap_pelo_instrumento_08() {
+        let (l, b) = raas_ad_ok(1, 1, 1);
+        let mut ref_ = ReferenciaSigtap {
+            competencia: "202608".into(),
+            procedimentos: Default::default(),
+        };
+        use crate::sigtap::ProcedimentoSigtap;
+        // Habilitado só para a RAAS psicossocial (09): a atenção domiciliar exige o 08.
+        ref_.procedimentos.insert(
+            "0301050038".into(),
+            ProcedimentoSigtap {
+                registros: ["09".to_string()].into(),
+                ..Default::default()
+            },
+        );
+        let r = conferir_com_sigtap(&l, &b, Some(&ref_));
+        assert!(ids(&r).contains(&"SIG-002"), "{:?}", ids(&r));
+        ref_.procedimentos.get_mut("0301050038").unwrap().registros = ["08".to_string()].into();
+        let r = conferir_com_sigtap(&l, &b, Some(&ref_));
+        assert!(
+            !ids(&r).contains(&"SIG-002") && !ids(&r).contains(&"SIG-001"),
+            "{:?}",
+            ids(&r)
+        );
     }
 
     fn apac_ok(com_filho: bool, num_filho: &str) -> (Leiaute, Vec<u8>) {
