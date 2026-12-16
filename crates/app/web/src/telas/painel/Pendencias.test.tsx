@@ -81,6 +81,8 @@ describe("ação principal: abrir a área da unidade", () => {
     ["permanencia_fora_do_previsto", "Abrir em Produção", "#/painel/producao/fora-do-padrao?bloco=permanencia"],
     ["mes_incompleto", "Abrir em Produção", "#/painel/producao"],
     ["mes_incompleto_da_unidade", "Abrir em Produção", "#/painel/producao"],
+    ["unidade_ausente_no_mes", "Abrir em Produção", "#/painel/producao"],
+    ["unidade_possivelmente_desativada", "Abrir em Cadastro", "#/painel/cadastro"],
   ];
   test.each(destinos)("%s leva a %s", (tipo, rotulo, href) => {
     render(<Pendencias itens={[com(tipo)]} />);
