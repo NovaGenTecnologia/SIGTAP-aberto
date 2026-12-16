@@ -55,7 +55,7 @@ export interface InfoPrograma { versao?: string; repositorio?: string; site_sigt
 export interface AtualizacaoDoPrograma { atual: string; nova: { versao: string; pagina: string } | null; automatica: boolean }
 
 // ---- Dados e primeira execução (formas conferidas contra o backend em 07/10/2026) ----
-export interface OfertaSigtap { competencia: string; tamanho: number; guardado: boolean; carregado: boolean }
+export interface OfertaSigtap { competencia: string; tamanho: number; guardado: boolean; carregado: boolean; carregado_outra_versao?: boolean }
 export interface Ofertas { servidor: string; competencias: OfertaSigtap[] }
 export interface ZipsGuardados { arquivos: number; bytes: number; apagaveis: number; bytes_apagaveis: number; mantida: string | null }
 export type EscopoSigtap = "nenhum" | "vigente" | "6" | "12" | "24" | "tudo";

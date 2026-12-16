@@ -3,10 +3,12 @@
 //! Só o necessário: login anônimo, listagem, tamanho, download com retomada (REST). Uma
 //! conexão de controle por vez; a política de cortesia fica em `crate::cortesia`.
 
+use std::collections::HashSet;
 use std::fmt;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, TcpStream, ToSocketAddrs};
-use std::time::Duration;
+use std::sync::{Condvar, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 /// Erro de FTP, com orientação.
 #[derive(Debug)]
@@ -45,8 +47,45 @@ pub struct Entrada {
     pub tamanho: Option<u64>,
 }
 
+/// Quanto tempo esperar a vaga do servidor antes de desistir (cortesia: uma conexão por servidor).
+const ESPERA_VAGA: Duration = Duration::from_secs(45);
+
+fn vagas() -> &'static (Mutex<HashSet<String>>, Condvar) {
+    static V: OnceLock<(Mutex<HashSet<String>>, Condvar)> = OnceLock::new();
+    V.get_or_init(|| (Mutex::new(HashSet::new()), Condvar::new()))
+}
+
+/// A vaga de conexão de um servidor: enquanto existir, nenhuma outra conexão é aberta para ele.
+struct Vaga(String);
+
+impl Vaga {
+    fn pegar(chave: String, espera: Duration) -> Option<Self> {
+        let (m, cv) = vagas();
+        let fim = Instant::now() + espera;
+        let mut em_uso = m.lock().unwrap_or_else(|e| e.into_inner());
+        while em_uso.contains(&chave) {
+            let resta = fim.checked_duration_since(Instant::now())?;
+            em_uso = cv
+                .wait_timeout(em_uso, resta)
+                .unwrap_or_else(|e| e.into_inner())
+                .0;
+        }
+        em_uso.insert(chave.clone());
+        Some(Self(chave))
+    }
+}
+
+impl Drop for Vaga {
+    fn drop(&mut self) {
+        let (m, cv) = vagas();
+        m.lock().unwrap_or_else(|e| e.into_inner()).remove(&self.0);
+        cv.notify_all();
+    }
+}
+
 /// Conexão FTP aberta.
 pub struct Ftp {
+    _vaga: Vaga,
     host: String,
     controle: BufReader<TcpStream>,
     tempo_limite: Duration,
@@ -56,6 +95,12 @@ pub struct Ftp {
 impl Ftp {
     /// Conecta e entra como anônimo.
     pub fn conectar(host: &str, porta: u16, tempo_limite: Duration) -> Result<Self, ErroFtp> {
+        let vaga = Vaga::pegar(format!("{host}:{porta}"), ESPERA_VAGA).ok_or_else(|| {
+            ErroFtp::Conexao(
+                host.into(),
+                "já há outro download em andamento neste servidor; por cortesia o programa usa uma conexão por vez. Espere terminar (ou cancele) e tente de novo".into(),
+            )
+        })?;
         let endereco = (host, porta)
             .to_socket_addrs()
             .map_err(|e| ErroFtp::Conexao(host.into(), e.to_string()))?
@@ -66,6 +111,7 @@ impl Ftp {
         s.set_read_timeout(Some(tempo_limite)).ok();
         s.set_write_timeout(Some(tempo_limite)).ok();
         let mut ftp = Self {
+            _vaga: vaga,
             host: host.to_string(),
             controle: BufReader::new(s),
             tempo_limite,
@@ -416,5 +462,22 @@ mod testes {
                 tamanho: Some(17)
             }
         );
+    }
+}
+
+#[cfg(test)]
+mod testes_vaga {
+    use super::*;
+
+    #[test]
+    fn so_uma_conexao_por_servidor() {
+        let a = Vaga::pegar("teste-vaga:1".into(), Duration::from_millis(50)).expect("primeira");
+        assert!(
+            Vaga::pegar("teste-vaga:1".into(), Duration::from_millis(50)).is_none(),
+            "a segunda conexão ao mesmo servidor tem de esperar"
+        );
+        assert!(Vaga::pegar("teste-vaga:2".into(), Duration::from_millis(50)).is_some());
+        drop(a);
+        assert!(Vaga::pegar("teste-vaga:1".into(), Duration::from_millis(50)).is_some());
     }
 }

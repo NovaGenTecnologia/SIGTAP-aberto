@@ -21,11 +21,12 @@ const ESCOPOS = [
   { id: "tudo", rotulo: "Todas" },
 ];
 
-type EstadoCompetencia = "carregada" | "guardada" | "servidor";
+type EstadoCompetencia = "carregada" | "antiga" | "guardada" | "servidor";
 interface Linha { id: string; rotulo: string; publicada: string; bytes: number | null; estado: EstadoCompetencia }
 
 const SELOS: Record<EstadoCompetencia, { classe: string; marca: string; texto: string }> = {
   carregada: { classe: "selo--confirmada", marca: "✓", texto: "Carregada" },
+  antiga: { classe: "selo--informativo", marca: "↻", texto: "Carregada; o servidor tem versão mais nova" },
   guardada: { classe: "selo--informativo", marca: "▪", texto: "Guardada" },
   servidor: { classe: "selo--nao-confirmada", marca: "○", texto: "Só no servidor" },
 };
@@ -97,11 +98,11 @@ export function AbaSigtap({ tarefa }: { tarefa: Tarefa }) {
   );
 }
 
-function montarLinhas(carregadas: { competencia: string; publicado_em: string | null }[], ofertas: { competencia: string; tamanho: number; guardado: boolean; carregado: boolean }[]): Linha[] {
+function montarLinhas(carregadas: { competencia: string; publicado_em: string | null }[], ofertas: { competencia: string; tamanho: number; guardado: boolean; carregado: boolean; carregado_outra_versao?: boolean }[]): Linha[] {
   const porCompetencia = new Map<string, Linha>();
   for (const o of ofertas) {
     const publicada = carregadas.find((c) => c.competencia === o.competencia)?.publicado_em ?? "—";
-    const estado: EstadoCompetencia = o.carregado ? "carregada" : o.guardado ? "guardada" : "servidor";
+    const estado: EstadoCompetencia = o.carregado ? "carregada" : o.carregado_outra_versao ? "antiga" : o.guardado ? "guardada" : "servidor";
     porCompetencia.set(o.competencia, { id: o.competencia, rotulo: rotuloCompetencia(o.competencia), publicada, bytes: o.tamanho, estado });
   }
   for (const c of carregadas) {

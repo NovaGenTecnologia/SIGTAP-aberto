@@ -774,6 +774,10 @@ impl Servico {
                     "tamanho": d.tamanho,
                     "guardado": guardado,
                     "carregado": ja.get(&d.competencia) == Some(&d.versao),
+                    // Está no banco, mas numa versão diferente da do servidor (republicação).
+                    "carregado_outra_versao": ja
+                        .get(&d.competencia)
+                        .is_some_and(|v| *v != d.versao),
                 })
             })
             .collect();

@@ -230,6 +230,9 @@ pub fn baixar_producao_de(
         // O que já veio tem dado de paciente: não fica para trás (a não ser com a chave ligada;
         // o `.parcial` de um download interrompido sai de qualquer jeito).
         limpar_sobras(p, &destino);
+        if matches!(e, sa_download::cortesia::ErroDownload::Cancelado) {
+            return Err("download cancelado. Por privacidade, os arquivos de produção já baixados não ficam guardados (o `.parcial` também é apagado): na próxima vez o download recomeça do início. Ligue \"Manter arquivos baixados\" para guardar os completos".into());
+        }
         return Err(e.to_string());
     }
     emitir(
