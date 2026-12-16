@@ -78,10 +78,10 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
       );
     } },
     { id: "sia", largura: "18%", larguraMinima: 200, rotulo: "SIA até", celula: (l) => ATE(l.dados.defasagem?.sia_ate, l.dados.defasagem?.sia_incompleto, "SIA") },
-    { id: "sih", largura: "12%", larguraMinima: 110, rotulo: "SIH até", celula: (l) => ATE(l.dados.defasagem?.sih_ate, l.dados.defasagem?.sih_incompleto, "SIH") },
-    { id: "banco", largura: "9%", larguraMinima: 90, rotulo: "Banco", numerica: true, celula: (l) => (l.dados.bytes_banco ? tamanho(l.dados.bytes_banco) : "—") },
-    { id: "guardados", largura: "12%", larguraMinima: 150, rotulo: "Guardados", numerica: true, celula: (l) => (l.dados.guardados?.bytes ? tamanho(l.dados.guardados.bytes) : "—") },
-    { id: "acoes", largura: "29%", larguraMinima: 360, rotulo: "Ações", celula: (l) => (
+    { id: "sih", largura: "10%", larguraMinima: 110, rotulo: "SIH até", celula: (l) => ATE(l.dados.defasagem?.sih_ate, l.dados.defasagem?.sih_incompleto, "SIH") },
+    { id: "banco", largura: "8%", larguraMinima: 90, rotulo: "Banco", numerica: true, celula: (l) => (l.dados.bytes_banco ? tamanho(l.dados.bytes_banco) : "—") },
+    { id: "guardados", largura: "14%", larguraMinima: 150, rotulo: "Guardados", numerica: true, celula: (l) => (l.dados.guardados?.bytes ? tamanho(l.dados.guardados.bytes) : "—") },
+    { id: "acoes", largura: "30%", larguraMinima: 300, rotulo: "Ações", celula: (l) => (
       <span className="dados__linha-acoes">
         <Botao isDisabled={ocupado} aria-label={`Mudar o escopo da produção de ${l.dados.uf}`} onPress={() => setEscopoDe(l.dados.uf)}>Escopo</Botao>
         <Botao isDisabled={ocupado} aria-label={`Reconstruir a produção de ${l.dados.uf}`} onPress={() => setPendente({ tipo: "reconstruir", uf: l.dados.uf })}>Reconstruir</Botao>
