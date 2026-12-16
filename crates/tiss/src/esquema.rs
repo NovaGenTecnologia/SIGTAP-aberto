@@ -5,6 +5,9 @@ use sa_validate::Achado;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+static CONTADOR: AtomicUsize = AtomicUsize::new(0);
 use xsd_schema::SchemaSet;
 use xsd_schema::SchemaSetBuilder;
 use xsd_schema::validation::{
@@ -32,6 +35,21 @@ impl Esquemas {
     /// Compila o XSD principal (ex.: `tissV4_03_00.xsd`); os `include`/`import` são lidos
     /// da mesma pasta. Falta de um arquivo referenciado é recusada com orientação.
     pub fn carregar(principal: &Path) -> Result<Esquemas, EsquemaInvalido> {
+        // Os XSD oficiais da ANS vêm em ISO-8859-1 e a biblioteca só lê UTF-8: converte uma
+        // cópia numa subpasta ao lado e apaga depois (os originais não são alterados).
+        let pasta = principal.parent().unwrap_or_else(|| Path::new("."));
+        let copia = pasta.join(format!(
+            "_utf8_{}_{}",
+            std::process::id(),
+            CONTADOR.fetch_add(1, Ordering::Relaxed)
+        ));
+        let r = converter_para_utf8(pasta, &copia)
+            .and_then(|()| Self::compilar(&copia.join(principal.file_name().unwrap_or_default())));
+        let _ = std::fs::remove_dir_all(&copia);
+        r
+    }
+
+    fn compilar(principal: &Path) -> Result<Esquemas, EsquemaInvalido> {
         let local = principal.to_str().ok_or_else(|| {
             EsquemaInvalido("o caminho do XSD tem caracteres que não consigo ler".into())
         })?;
@@ -164,4 +182,35 @@ fn passos(caminho: &str) -> Vec<&str> {
         v.push(&caminho[ini..]);
     }
     v
+}
+
+/// Copia os `.xsd` de `origem` para `destino`, convertendo ISO-8859-1 em UTF-8 e acertando
+/// a declaração `encoding` do prólogo.
+fn converter_para_utf8(origem: &Path, destino: &Path) -> Result<(), EsquemaInvalido> {
+    let erro = |e: std::io::Error| {
+        EsquemaInvalido(format!(
+            "não consegui preparar os XSD em {}: {e}. Confirme que a pasta permite gravação.",
+            origem.display()
+        ))
+    };
+    std::fs::create_dir_all(destino).map_err(erro)?;
+    for ent in std::fs::read_dir(origem).map_err(erro)?.flatten() {
+        let caminho = ent.path();
+        let eh_xsd = caminho
+            .extension()
+            .is_some_and(|x| x.eq_ignore_ascii_case("xsd"));
+        if !eh_xsd {
+            continue;
+        }
+        let bytes = std::fs::read(&caminho).map_err(erro)?;
+        let texto = match String::from_utf8(bytes) {
+            Ok(t) => t,
+            Err(e) => e.into_bytes().iter().map(|&b| b as char).collect(),
+        };
+        let texto = texto
+            .replacen("encoding=\"ISO-8859-1\"", "encoding=\"UTF-8\"", 1)
+            .replacen("encoding=\"iso-8859-1\"", "encoding=\"UTF-8\"", 1);
+        std::fs::write(destino.join(ent.file_name()), texto).map_err(erro)?;
+    }
+    Ok(())
 }

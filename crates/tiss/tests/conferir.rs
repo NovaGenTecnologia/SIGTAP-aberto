@@ -173,3 +173,22 @@ fn xsd_oficial_compila_se_informado() {
     };
     Esquemas::carregar(std::path::Path::new(&p)).expect("o XSD oficial da ANS deve compilar");
 }
+
+/// Os XSD oficiais da ANS vêm em ISO-8859-1 (com acento em comentários e anotações):
+/// a compilação precisa aceitar isso.
+#[test]
+fn xsd_em_iso_8859_1_compila() {
+    let dir = std::env::temp_dir().join(format!("sa_tiss_latin1_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/esquemas");
+    for nome in ["sintetico.xsd", "sintetico_tipos.xsd"] {
+        let t = std::fs::read_to_string(base.join(nome)).unwrap();
+        let t = t.replacen("encoding=\"UTF-8\"", "encoding=\"ISO-8859-1\"", 1);
+        let t = t.replacen("<xs:schema", "<!-- Ação e conteúdo -->\n<xs:schema", 1);
+        let t = t.replacen("\n<!-- Ação", "<!-- Ação", 1);
+        std::fs::write(dir.join(nome), latin1(&t)).unwrap();
+    }
+    let r = Esquemas::carregar(&dir.join("sintetico.xsd"));
+    let _ = std::fs::remove_dir_all(&dir);
+    r.expect("XSD em ISO-8859-1 deve compilar");
+}
