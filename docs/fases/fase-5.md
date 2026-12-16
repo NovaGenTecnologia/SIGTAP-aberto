@@ -61,7 +61,7 @@ Onde: `crates/validate` (`sa-validate`) e o comando `conferir-remessa bpa|apac <
 - O manifesto diz o que cruza: `papel` do campo (`procedimento`, `cbo`, `cid`, `sexo`, `nascimento`, `idade_anos`) e `instrumentos` do registro (`tb_registro` do SIGTAP: BPA-C 01, BPA-I 02, APAC corpo 06, APAC ações 06 ou 07). Código em `crates/validate/src/cruzamento.rs`; leitura do SIGTAP em `crates/query/src/conferencia.rs` (só os procedimentos que o arquivo cita; vigência por sequência da competência).
 - Regras (todas não confirmadas): `SIG-000` (informação: competência do arquivo não carregada, nada cruzado), `SIG-001` procedimento inexistente ou não vigente (erro), `SIG-002` instrumento de registro não admitido (erro), `SIG-003` CBO fora de `rl_procedimento_ocupacao`, `SIG-004` CID fora de `rl_procedimento_cid`, `SIG-005` sexo incompatível (`tp_sexo` M/F; I e N não restringem), `SIG-006` idade fora de `vl_idade_minima`/`maxima` (meses; 9999 = não se aplica) — advertências. CBO e CID só são cobrados quando o SIGTAP restringe o procedimento.
 - Idade: BPA-I e APAC calculam meses completos entre o nascimento e o fim da competência com folga de um mês (o dia não entra); BPA-C usa a idade em anos informada.
-- Só cruza com o SIGTAP **da mesma competência do cabeçalho**; senão `SIG-000`. A linha 13 da APAC cruza procedimento, instrumento e CBO; sexo e idade da APAC cruzam só na linha 14 (o procedimento principal). CID da APAC não cruza ainda.
+- Só cruza com o SIGTAP **da mesma competência do cabeçalho**; senão `SIG-000`. A linha 13 da APAC cruza procedimento, instrumento e CBO; sexo e idade da APAC cruzam só na linha 14 (o procedimento principal). CID da APAC: ver 5c-3.
 - Prova: testes sintéticos (leitura SQL em banco de memória; cruzamento no BPA). **Não** rodado ainda nos arquivos reais do hospital nem com o banco completo (precisa do Windows do cliente): fica como risco; falsos alertas reais só aparecem ali.
 
 ## 5d — Tela "Conferir arquivo" (15/12/2026)
@@ -86,3 +86,10 @@ Onde: `crates/validate` (`sa-validate`) e o comando `conferir-remessa bpa|apac <
 - 5c: cruzamento com o SIGTAP (procedimento existe e está vigente, CBO, CID, serviço/classificação, idade e sexo, instrumento de registro) e dígitos verificadores (CNES, CNS, CPF, procedimento).
 - 5d: tela na interface nova com o relatório; AIH (depende do leiaute real do hospital), RAAS, CIHA e TISS XML.
 - Provar regras com arquivo rejeitado real + retorno oficial.
+
+## 5c-3 — CID da APAC contra o SIGTAP (16/12/2026)
+
+- `papel = "cid"` em `pap-cidp` e `pap-cids` (linha 13, CID principal e secundário do procedimento; o PDF diz "somente procedimentos de laudo de medicamentos"). O cruzamento passou a olhar todos os campos com papel `cid` da linha, não só o primeiro. Mesma regra `SIG-004` (advertência, não confirmada), só quando o SIGTAP restringe o procedimento (`rl_procedimento_cid`).
+- **Não cruzados, de propósito**: `apa-cidca` (causas associadas, linha 14) e o CID principal/secundário do laudo 06, porque o SIGTAP restringe CID por procedimento, e causa associada é outro conceito (diagnóstico acessório) que daria falso alerta; o 06 não traz procedimento. Fica como decisão aberta se algum retorno oficial mostrar que o SIA cobra isso.
+- Limite: a tabela `rl_procedimento_cid` não distingue principal de secundário no cruzamento (o `st_principal` não é usado); basta o CID constar entre os admitidos.
+- Prova: 1 teste sintético novo (34 no total). Não rodado em arquivo real: a APAC real do hospital (CMPT 202608) pode nem preencher esses campos. Não testado no Windows.

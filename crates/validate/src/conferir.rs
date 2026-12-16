@@ -1036,6 +1036,36 @@ mod testes {
     }
 
     #[test]
+    fn cid_principal_e_secundario_da_linha_13_da_apac_cruzam_com_o_sigtap() {
+        let (l, b) = apac_ok(true, "1234567890123");
+        let reg = l.registro("13").unwrap();
+        let ini = b.len() - (reg.tamanho + 2);
+        let mut b = b;
+        for (nome, v) in [("pap-cidp", "A000"), ("pap-cids", "B24 ")] {
+            let c = reg.campo(nome).unwrap();
+            b[ini + c.ini - 1..ini + c.fim].copy_from_slice(v.as_bytes());
+        }
+        let mut r = referencia();
+        r.procedimentos.insert(
+            "0304100010".to_string(),
+            crate::sigtap::ProcedimentoSigtap {
+                registros: ["06".to_string()].into(),
+                cids: ["A000".to_string()].into(),
+                ..Default::default()
+            },
+        );
+        // A000 é admitido, B24 não: um achado só, no secundário.
+        let rel = conferir_com_sigtap(&l, &b, Some(&r));
+        let cid: Vec<_> = ids(&rel).into_iter().filter(|i| *i == "SIG-004").collect();
+        assert_eq!(cid, ["SIG-004"], "{}", rel.texto());
+        assert!(rel.texto().contains("pap-cids") && !rel.texto().contains("B24"));
+        // Procedimento sem restrição de CID: nada a apontar.
+        r.procedimentos.get_mut("0304100010").unwrap().cids.clear();
+        let rel = conferir_com_sigtap(&l, &b, Some(&r));
+        assert!(!ids(&rel).contains(&"SIG-004"));
+    }
+
+    #[test]
     fn idade_do_bpa_c_e_cbo_em_branco_nao_geram_falso_alerta() {
         let (l, mut b) = bpa_ok();
         let c = l.registro("02").unwrap().campo("prd-ldade").unwrap();
