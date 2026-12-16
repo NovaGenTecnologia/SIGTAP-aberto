@@ -70,6 +70,16 @@ pub fn pasta_cnes(p: &Pastas) -> PathBuf {
 pub fn banco_cnes(p: &Pastas, uf: &str) -> PathBuf {
     pasta_cnes(p).join(format!("{uf}.db"))
 }
+/// Abre os bancos de CNES (um por UF) já importados em `dados\cnes`; UF sem banco é ignorada.
+/// É o que a conferência de remessa cruza com o arquivo (aplicativo e linha de comando).
+pub fn bancos_cnes_abertos(p: &Pastas) -> Vec<sa_query::cnes::ConsultaCnes> {
+    sa_download::cnes::UFS
+        .iter()
+        .map(|u| banco_cnes(p, u))
+        .filter(|b| b.exists())
+        .filter_map(|b| sa_query::cnes::ConsultaCnes::abrir(&b).ok())
+        .collect()
+}
 pub fn arquivos_cnes(p: &Pastas, uf: &str) -> PathBuf {
     pasta_cnes(p).join("arquivos").join(uf)
 }
@@ -1394,6 +1404,29 @@ mod testes {
     use std::io::Write;
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
+
+    #[test]
+    fn bancos_cnes_abertos_pega_so_as_ufs_importadas() {
+        let d = std::env::temp_dir().join(format!("sa-bcnes-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let p = Pastas { dados: d.clone() };
+        assert!(bancos_cnes_abertos(&p).is_empty(), "sem pasta cnes");
+        std::fs::create_dir_all(pasta_cnes(&p)).unwrap();
+        for uf in ["MS", "SP"] {
+            let b = sa_packs::cnes::BancoCnes::abrir(&banco_cnes(&p, uf)).unwrap();
+            b.conexao()
+                .execute_batch(
+                    "CREATE TABLE cnes_st(cnes TEXT); INSERT INTO cnes_st VALUES ('2000001');",
+                )
+                .unwrap();
+        }
+        std::fs::write(pasta_cnes(&p).join("XX.db"), b"nao e uf").unwrap();
+        let bancos = bancos_cnes_abertos(&p);
+        assert_eq!(bancos.len(), 2);
+        assert!(bancos.iter().all(|b| b.tem_estabelecimento("2000001")));
+        assert!(!bancos[0].tem_estabelecimento("9999999"));
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     #[test]
     fn cnes_precisa_ter_sete_digitos_e_a_mensagem_nao_repete_tudo() {
