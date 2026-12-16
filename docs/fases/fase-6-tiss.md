@@ -58,3 +58,22 @@ de nós protegem contra arquivo hostil.
   nuvem recebe 403 do gov.br). O pacote 01.06.00 (monitoramento) vem no mesmo ZIP e não foi
   exercitado.
 - Ainda não ligado à interface (só CLI) nem ao CI de Windows além do `cargo test` geral.
+
+## Fontes da ANS baixadas em 16/12/2026 (pelo navegador; ficam em `leiautes\`, fora do repositório)
+
+Página "Padrão TISS – Tabelas relacionadas" (gov.br/ans), baixadas pelo cliente:
+
+- `padraotiss_mapeamento_tuss_sigtap.zip` (1.128.658 B) → `MAPEAMENTO TUSS x SIGTAP  2017 04.xlsx`.
+  É a mesma planilha de 2017 já analisada (nada novo publicado). Abas: Mapeamento ativos
+  (6.919 linhas), Situação das tabelas, TUSS 22 (201606), Tabela_Equivalência, Metodologia.
+  Contagens: status "Mapeado" 4.299, vazio 2.468, "Não existe na Sigtap" 152; grau de
+  equivalência 1 = 458, 2 = 598, 3 = 1.174, 4 = 1.496, 5 = 152, "dúvida" = 59, vazio = 2.982;
+  "Validado pelo MS" em 1.082. Graus: 1 equivalência léxica e conceitual, 2 sinonímia,
+  3 TUSS menos específico que o SIGTAP, 4 TUSS mais específico, 5 sem mapeamento.
+  Uso: apoio com grau e data da fonte; quase metade das linhas sem grau.
+- `Tabelaerrosenvioparaanspadraotiss__1_.xlsx` (30.062 B): "Tabela de erros no envio para a ANS",
+  227 linhas, 78 códigos de erro distintos (código, descrição, identificador e descrição do
+  campo, descrição da crítica). Candidata a mapa de rejeição oficial para as regras TIS-*.
+  Não analisada além da estrutura.
+- Termos de uso da TUSS: nas páginas "Códigos da TUSS" e na API OCL não há texto de licença;
+  segue pendente. Nada da TUSS é empacotado nem cacheado.
