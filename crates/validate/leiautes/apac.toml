@@ -680,6 +680,7 @@ ini = 65
 fim = 68
 tipo = "alfa"
 obrigatorio = "nao"
+papel = "cid"
 descricao = "CID principal (somente procedimentos de laudo de medicamentos)"
 
 [[registro.campo]]
@@ -688,6 +689,7 @@ ini = 69
 fim = 72
 tipo = "alfa"
 obrigatorio = "nao"
+papel = "cid"
 descricao = "CID secundário (somente procedimentos de laudo de medicamentos)"
 
 [[registro.campo]]

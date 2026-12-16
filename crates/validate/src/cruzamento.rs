@@ -100,7 +100,8 @@ pub(crate) fn cruzar(
             ac.marcar("SIG-003", Some(reg), Some(c), Some(n), None);
         }
     }
-    if let Some(c) = campo(Papel::Cid) {
+    // Pode haver mais de um CID por linha (APAC 13: principal e secundário).
+    for c in reg.campos.iter().filter(|c| c.papel == Some(Papel::Cid)) {
         let v = aparar(valor(linha, c));
         if !v.is_empty() && !proc_.cids.is_empty() && !proc_.cids.iter().any(|x| x.as_bytes() == v)
         {
