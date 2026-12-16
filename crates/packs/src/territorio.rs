@@ -9,6 +9,7 @@
 use rusqlite::{Connection, OptionalExtension, params};
 use sa_sources::territorio::{MunicipioIbge, MunicipioSaude};
 use serde::Serialize;
+use std::collections::HashSet;
 use std::fmt;
 use std::path::Path;
 
@@ -296,6 +297,115 @@ impl BancoTerritorio {
     }
 }
 
+/// Escopo geográfico de um módulo por UF: a UF inteira, uma região de saúde ou um município.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Escopo {
+    Uf,
+    /// Código da região de saúde (como em `demas_municipio.codigo_regiao_saude`).
+    RegiaoSaude(String),
+    /// Código do município com 6 dígitos (como em `CODUFMUN` do CNES).
+    Municipio(String),
+}
+
+impl Escopo {
+    /// `uf`, `regiao:<código>` ou `municipio:<código de 6 dígitos>`.
+    pub fn de_texto(t: &str) -> Result<Self, String> {
+        let t = t.trim();
+        let so_digitos = |v: &str| !v.is_empty() && v.chars().all(|c| c.is_ascii_digit());
+        match t.split_once(':') {
+            None if t.eq_ignore_ascii_case("uf") => Ok(Escopo::Uf),
+            Some(("regiao", v)) if so_digitos(v) => Ok(Escopo::RegiaoSaude(v.to_string())),
+            Some(("municipio", v)) if so_digitos(v) && v.len() == 6 => {
+                Ok(Escopo::Municipio(v.to_string()))
+            }
+            _ => Err(format!(
+                "escopo \"{t}\" inválido. Use uf, regiao:<código da região de saúde> ou municipio:<código de 6 dígitos>"
+            )),
+        }
+    }
+
+    pub fn texto(&self) -> String {
+        match self {
+            Escopo::Uf => "uf".into(),
+            Escopo::RegiaoSaude(c) => format!("regiao:{c}"),
+            Escopo::Municipio(c) => format!("municipio:{c}"),
+        }
+    }
+}
+
+/// Uma região de saúde de uma UF, para escolher o escopo.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct RegiaoDaUf {
+    pub codigo: String,
+    pub nome: String,
+    pub municipios: i64,
+}
+
+impl BancoTerritorio {
+    /// Regiões de saúde da UF (sigla), em ordem de nome.
+    pub fn regioes_da_uf(&self, uf: &str) -> Result<Vec<RegiaoDaUf>, ErroTerritorio> {
+        let mut st = self.conn.prepare(
+            "SELECT codigo_regiao_saude, regiao_saude, COUNT(*) FROM municipio \
+             WHERE uf_sigla = ?1 AND codigo_regiao_saude IS NOT NULL \
+             GROUP BY codigo_regiao_saude, regiao_saude ORDER BY regiao_saude, codigo_regiao_saude",
+        )?;
+        let v = st
+            .query_map([uf], |r| {
+                Ok(RegiaoDaUf {
+                    codigo: r.get(0)?,
+                    nome: r.get(1)?,
+                    municipios: r.get(2)?,
+                })
+            })?
+            .collect::<Result<_, _>>()?;
+        Ok(v)
+    }
+
+    /// Municípios da UF: (código de 6 dígitos, nome), em ordem de nome.
+    pub fn municipios_da_uf(&self, uf: &str) -> Result<Vec<(String, String)>, ErroTerritorio> {
+        let mut st = self.conn.prepare(
+            "SELECT printf('%06d', codigo6), municipio_nome FROM ibge_municipio \
+             WHERE uf_sigla = ?1 ORDER BY municipio_nome",
+        )?;
+        let v = st
+            .query_map([uf], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<Result<_, _>>()?;
+        Ok(v)
+    }
+
+    /// Códigos de município (6 dígitos) que o escopo cobre dentro da UF. `None` = a UF inteira
+    /// (sem filtro). Escopo que não existe na UF é erro, nunca "vazio": filtrar por um conjunto
+    /// vazio gravaria um banco sem nada.
+    pub fn municipios_do_escopo(
+        &self,
+        uf: &str,
+        escopo: &Escopo,
+    ) -> Result<Option<HashSet<String>>, ErroTerritorio> {
+        let (sql, valor) = match escopo {
+            Escopo::Uf => return Ok(None),
+            Escopo::RegiaoSaude(c) => (
+                "SELECT printf('%06d', codigo6) FROM municipio WHERE uf_sigla = ?1 AND codigo_regiao_saude = ?2",
+                c.as_str(),
+            ),
+            Escopo::Municipio(c) => (
+                "SELECT printf('%06d', codigo6) FROM ibge_municipio WHERE uf_sigla = ?1 AND printf('%06d', codigo6) = ?2",
+                c.as_str(),
+            ),
+        };
+        let mut st = self.conn.prepare(sql)?;
+        let ms: HashSet<String> = st
+            .query_map(params![uf, valor], |r| r.get(0))?
+            .collect::<Result<_, _>>()?;
+        if ms.is_empty() {
+            return Err(ErroTerritorio::Inconsistencia(format!(
+                "o escopo {} não existe em {uf}. Escolha de novo a região ou o município, ou atualize o território em Módulos e dados",
+                escopo.texto()
+            )));
+        }
+        Ok(Some(ms))
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -389,5 +499,76 @@ mod testes {
             .unwrap();
         assert_eq!((r.municipios_ibge, r.municipios_saude), (1, 1));
         assert_eq!(b.fontes().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn escopo_de_texto_e_ida_e_volta() {
+        for t in ["uf", "regiao:50002", "municipio:500270"] {
+            assert_eq!(Escopo::de_texto(t).unwrap().texto(), t);
+        }
+        for t in [
+            "",
+            "regiao:",
+            "regiao:ab",
+            "municipio:5002",
+            "cidade:1",
+            "municipio:50027x",
+        ] {
+            assert!(Escopo::de_texto(t).is_err(), "{t}");
+        }
+    }
+
+    #[test]
+    fn escopo_cobre_uf_regiao_e_municipio() {
+        let mut b = BancoTerritorio::em_memoria().unwrap();
+        let o = Origem {
+            url: "u".into(),
+            obtido_em: "x".into(),
+            sha256: "0".into(),
+        };
+        let mut m3 = ibge(3333333, 33);
+        m3.uf_sigla = "YY".into();
+        let (mut m1, mut m2) = (ibge(1111111, 11), ibge(2222222, 11));
+        m1.uf_sigla = "XX".into();
+        m2.uf_sigla = "XX".into();
+        b.gravar(
+            &[m1, m2, m3],
+            &[
+                demas("111111", "11", "10"),
+                demas("222222", "11", "20"),
+                demas("333333", "33", "10"),
+            ],
+            &o,
+            &o,
+        )
+        .unwrap();
+        assert_eq!(b.municipios_do_escopo("XX", &Escopo::Uf).unwrap(), None);
+        let reg = b
+            .municipios_do_escopo("XX", &Escopo::RegiaoSaude("10".into()))
+            .unwrap()
+            .unwrap();
+        // A região 10 também tem um município de outra UF: não entra.
+        assert_eq!(reg, HashSet::from(["111111".to_string()]));
+        let mun = b
+            .municipios_do_escopo("XX", &Escopo::Municipio("222222".into()))
+            .unwrap()
+            .unwrap();
+        assert_eq!(mun, HashSet::from(["222222".to_string()]));
+        assert!(
+            b.municipios_do_escopo("XX", &Escopo::Municipio("333333".into()))
+                .is_err()
+        );
+        assert!(
+            b.municipios_do_escopo("XX", &Escopo::RegiaoSaude("99".into()))
+                .is_err()
+        );
+        let regs = b.regioes_da_uf("XX").unwrap();
+        assert_eq!(
+            regs.iter()
+                .map(|r| (r.codigo.as_str(), r.municipios))
+                .collect::<Vec<_>>(),
+            [("10", 1), ("20", 1)]
+        );
+        assert_eq!(b.municipios_da_uf("XX").unwrap().len(), 2);
     }
 }

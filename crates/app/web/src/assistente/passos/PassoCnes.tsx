@@ -5,10 +5,10 @@ import { EstadoErro } from "../../componentes/dominio/Estados";
 import { PainelDeTarefa } from "../../componentes/dominio/PainelDeTarefa";
 import { useAcaoDeTarefa, type Tarefa } from "../../dados/acaoDeTarefa";
 
-export function PassoCnes({ tarefa, uf, aoIniciarBusca }: { tarefa: Tarefa; uf: string; aoIniciarBusca: () => void }) {
+export function PassoCnes({ tarefa, uf, escopo, aoIniciarBusca }: { tarefa: Tarefa; uf: string; escopo?: string; aoIniciarBusca: () => void }) {
   const { erro, escolhendo, executar, daPasta, falhou } = useAcaoDeTarefa(tarefa);
   // Só o suficiente para escolher a unidade; o restante do CNES entra na fila depois (ver Assistente).
-  const baixar = () => { aoIniciarBusca(); void executar(() => cnesBaixar(uf, { fase: "busca" })); };
+  const baixar = () => { aoIniciarBusca(); void executar(() => cnesBaixar(uf, { fase: "busca", escopo })); };
   const cancelar = () => void tarefa.cancelar();
 
   // Começa sozinho ao abrir o passo: o estado já foi escolhido. O ref impede um segundo disparo ao re-renderizar.

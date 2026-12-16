@@ -633,6 +633,22 @@ async fn cnes_buscar(
     unidade::buscar_estabelecimentos(&unidade::local(&s.pastas), &uf, &texto)
 }
 
+/// Regiões de saúde e municípios da UF, e o escopo atual do CNES dela.
+#[tauri::command]
+async fn cnes_escopo_opcoes(s: Estado<'_>, uf: String) -> Result<serde_json::Value, String> {
+    unidade::opcoes_de_escopo(&unidade::local(&s.pastas), &uf)
+}
+
+/// Guarda o escopo do CNES da UF (`uf`, `regiao:<código>`, `municipio:<código>`); refaz o banco se já houver arquivos.
+#[tauri::command]
+async fn cnes_escopo_definir(
+    s: Estado<'_>,
+    uf: String,
+    escopo: String,
+) -> Result<serde_json::Value, String> {
+    unidade::definir_escopo(&unidade::local(&s.pastas), &uf, &escopo)
+}
+
 #[tauri::command]
 async fn unidade_definir(
     s: Estado<'_>,
@@ -1549,6 +1565,8 @@ fn main() {
             cnes_apagar,
             cnes_verificar,
             cnes_buscar,
+            cnes_escopo_opcoes,
+            cnes_escopo_definir,
             unidade_definir,
             unidade_limpar,
             unidade_ver,
