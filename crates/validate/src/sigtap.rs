@@ -4,7 +4,7 @@
 //! partir do SIGTAP carregado, só para os procedimentos que o arquivo cita
 //! ([`crate::cruzamento::codigos_de_procedimento`]).
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 /// Regras de cobrança de um procedimento vigente na competência.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -31,4 +31,13 @@ pub struct ReferenciaSigtap {
     /// `AAAAMM` da competência do SIGTAP consultada.
     pub competencia: String,
     pub procedimentos: HashMap<String, ProcedimentoSigtap>,
+    /// Pares incompatíveis (`rl_procedimento_compativel.tp_compatibilidade = 2`), nos dois
+    /// sentidos, só entre procedimentos que o arquivo cita.
+    pub incompativeis: HashSet<ParCompat>,
+    /// Pares com exceção registrada em `rl_excecao_compatibilidade`: não são cobrados
+    /// (o SIGTAP não descreve oficialmente a condição da exceção).
+    pub excecoes: HashSet<ParCompat>,
 }
+
+/// `(procedimento A, registro de A, procedimento B, registro de B)`.
+pub type ParCompat = (String, String, String, String);

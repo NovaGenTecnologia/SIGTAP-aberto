@@ -113,6 +113,45 @@ pub(crate) fn referencia(
             }
         }
     }
+    // Incompatibilidade (tp_compatibilidade = 2), só entre procedimentos citados no arquivo.
+    if presentes.contains("rl_procedimento_compativel") {
+        let mut st = conn.prepare(
+            "SELECT t.co_procedimento_principal, t.co_registro_principal,
+                    t.co_procedimento_compativel, t.co_registro_compativel, t.tp_compatibilidade
+             FROM rl_procedimento_compativel t JOIN rl_procedimento_compativel__vig v ON v.sa_id = t.sa_id
+             WHERE v.vig_ini <= ?1 AND v.vig_fim >= ?1",
+        )?;
+        let mut r = st.query([seq])?;
+        while let Some(x) = r.next()? {
+            let t = |i: usize| -> Result<String, ErroConsulta> {
+                Ok(util::texto(&x.get::<_, Value>(i)?).trim().to_string())
+            };
+            let (a, ra, b, rb, tp) = (t(0)?, t(1)?, t(2)?, t(3)?, t(4)?);
+            if tp == "2" && codigos.contains(&a) && codigos.contains(&b) {
+                ref_.incompativeis
+                    .insert((a.clone(), ra.clone(), b.clone(), rb.clone()));
+                ref_.incompativeis.insert((b, rb, a, ra));
+            }
+        }
+    }
+    if presentes.contains("rl_excecao_compatibilidade") {
+        let mut st = conn.prepare(
+            "SELECT t.co_procedimento_principal, t.co_registro_principal,
+                    t.co_procedimento_compativel, t.co_registro_compativel
+             FROM rl_excecao_compatibilidade t JOIN rl_excecao_compatibilidade__vig v ON v.sa_id = t.sa_id
+             WHERE v.vig_ini <= ?1 AND v.vig_fim >= ?1",
+        )?;
+        let mut r = st.query([seq])?;
+        while let Some(x) = r.next()? {
+            let t = |i: usize| -> Result<String, ErroConsulta> {
+                Ok(util::texto(&x.get::<_, Value>(i)?).trim().to_string())
+            };
+            let (a, ra, b, rb) = (t(0)?, t(1)?, t(2)?, t(3)?);
+            ref_.excecoes
+                .insert((a.clone(), ra.clone(), b.clone(), rb.clone()));
+            ref_.excecoes.insert((b, rb, a, ra));
+        }
+    }
     Ok(ref_)
 }
 
