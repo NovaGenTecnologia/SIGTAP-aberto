@@ -655,6 +655,7 @@ ini = 38
 fim = 44
 tipo = "num"
 obrigatorio = "sim"
+papel = "quantidade"
 descricao = "Quantidade de procedimentos"
 
 [[registro.campo]]

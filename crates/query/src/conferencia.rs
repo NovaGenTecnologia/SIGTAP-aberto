@@ -72,7 +72,7 @@ pub(crate) fn referencia(
     };
     if presentes.contains("tb_procedimento") {
         let mut st = conn.prepare(
-            "SELECT t.co_procedimento, t.tp_sexo, t.vl_idade_minima, t.vl_idade_maxima
+            "SELECT t.co_procedimento, t.tp_sexo, t.vl_idade_minima, t.vl_idade_maxima, t.qt_maxima_execucao
              FROM tb_procedimento t JOIN tb_procedimento__vig v ON v.sa_id = t.sa_id
              WHERE v.vig_ini <= ?1 AND v.vig_fim >= ?1",
         )?;
@@ -91,6 +91,7 @@ pub(crate) fn referencia(
             };
             p.idade_min_meses = meses(&x.get::<_, Value>(2)?);
             p.idade_max_meses = meses(&x.get::<_, Value>(3)?);
+            p.qt_maxima = meses(&x.get::<_, Value>(4)?);
         }
     }
     for (lig, destino) in [
@@ -257,7 +258,7 @@ mod testes {
         let c = Connection::open_in_memory().unwrap();
         c.execute_batch(
             "CREATE TABLE sa_tabela(seq INTEGER, tabela TEXT);
-             CREATE TABLE tb_procedimento(sa_id INTEGER, co_procedimento TEXT, tp_sexo TEXT, vl_idade_minima INTEGER, vl_idade_maxima INTEGER);
+             CREATE TABLE tb_procedimento(sa_id INTEGER, co_procedimento TEXT, tp_sexo TEXT, vl_idade_minima INTEGER, vl_idade_maxima INTEGER, qt_maxima_execucao INTEGER);
              CREATE TABLE tb_procedimento__vig(sa_id INTEGER, vig_ini INTEGER, vig_fim INTEGER);
              CREATE TABLE rl_procedimento_registro(sa_id INTEGER, co_procedimento TEXT, co_registro TEXT);
              CREATE TABLE rl_procedimento_registro__vig(sa_id INTEGER, vig_ini INTEGER, vig_fim INTEGER);
@@ -265,7 +266,7 @@ mod testes {
              CREATE TABLE rl_procedimento_cid__vig(sa_id INTEGER, vig_ini INTEGER, vig_fim INTEGER);
              INSERT INTO sa_tabela VALUES (5,'tb_procedimento'),(5,'rl_procedimento_registro'),(5,'rl_procedimento_cid');
              -- 0001 vigente de 3 a 9; 0002 vigente só até 4; 0003 fora do arquivo.
-             INSERT INTO tb_procedimento VALUES (1,'0000000001','F',120,9999),(2,'0000000002','I',9999,9999),(3,'0000000003','M',0,0);
+             INSERT INTO tb_procedimento VALUES (1,'0000000001','F',120,9999,3),(2,'0000000002','I',9999,9999,9999),(3,'0000000003','M',0,0,9999);
              INSERT INTO tb_procedimento__vig VALUES (1,3,9),(2,1,4),(3,1,9);
              INSERT INTO rl_procedimento_registro VALUES (1,'0000000001','01'),(2,'0000000001','02'),(3,'0000000001','06');
              INSERT INTO rl_procedimento_registro__vig VALUES (1,3,9),(2,3,9),(3,1,2);
@@ -307,6 +308,7 @@ mod testes {
         assert_eq!(p.sexo, Some(b'F'));
         assert_eq!(p.idade_min_meses, Some(120));
         assert_eq!(p.idade_max_meses, None, "9999 = não se aplica");
+        assert_eq!(p.qt_maxima, Some(3));
         assert_eq!(
             p.registros.iter().cloned().collect::<Vec<_>>(),
             ["01", "02"],

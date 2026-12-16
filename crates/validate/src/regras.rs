@@ -308,6 +308,13 @@ pub const CATALOGO: &[Regra] = &[
         "SIGTAP: tb_procedimento.vl_idade_minima e vl_idade_maxima (em meses)",
     ),
     r(
+        "SIG-007",
+        Adv,
+        "Quantidade acima do máximo de execução do procedimento",
+        "O SIGTAP limita a quantidade máxima por execução deste procedimento e a linha informa mais que isso; confira a quantidade lançada ou divida a produção conforme a regra do procedimento.",
+        "SIGTAP: tb_procedimento.qt_maxima_execucao (9999 = sem limite). Não confirmada: sem rejeição real; não vale para BPA-C",
+    ),
+    r(
         "CNE-000",
         Info,
         "Cruzamento com o CNES não feito",

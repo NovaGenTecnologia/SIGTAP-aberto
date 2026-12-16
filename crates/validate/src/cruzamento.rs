@@ -127,6 +127,13 @@ pub(crate) fn cruzar(
     } else {
         None
     };
+    // Só onde a linha é de um paciente: no BPA-C a quantidade é a soma de vários atendimentos.
+    if let Some(c) = campo(Papel::Quantidade)
+        && let Some(max) = proc_.qt_maxima
+        && numero(valor(linha, c)).is_some_and(|q| q > u64::from(max))
+    {
+        ac.marcar("SIG-007", Some(reg), Some(c), Some(n), None);
+    }
     if let Some((c, f)) = faixa
         && idade_fora(proc_, f)
     {

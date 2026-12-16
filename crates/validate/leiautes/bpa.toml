@@ -378,6 +378,7 @@ ini = 89
 fim = 94
 tipo = "num"
 obrigatorio = "nao"
+papel = "quantidade"
 descricao = "Quantidade de procedimentos produzidos"
 
 [[registro.campo]]
