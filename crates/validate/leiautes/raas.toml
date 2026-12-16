@@ -1,7 +1,14 @@
-# Leiaute de exportação da RAAS Psicossocial (Registro das Ações Ambulatoriais em Saúde), como dado.
-# Fonte: Layout_Exportacao_RAAS.pdf (DATASUS, "Atualizado em ABRIL/2025").
+# Leiaute de exportação da RAAS (Registro das Ações Ambulatoriais em Saúde), como dado:
+# Atenção Psicossocial (linhas 15 e 16) e Atenção Domiciliar (linhas 04 e 05), no mesmo arquivo
+# e com o mesmo cabeçalho e o mesmo campo de controle.
+# Fontes: Layout_Exportacao_RAAS_2026-11.pdf (DATASUS, "Atualizado em AGOSTO/2026"; só cabeçalho,
+# 15 e 16) e RAAS.xls, aba "Layout INTERNO" (DATASUS, 22/05/2013; única fonte das linhas 04 e 05).
+# Os dois estão em leiautes\raas_ad\ (origem e hash no LEIAME.txt dessa pasta).
 # Posições 1-based, inclusivas, SEM o CR+LF final (que o PDF numera à parte).
-# Cobertos: 01 (cabeçalho), 15 (folha do paciente, "corpo") e 16 (ações/procedimentos).
+# Cobertos: 01 (cabeçalho), 15/16 (psicossocial: folha do paciente e ações) e 04/05 (domiciliar).
+# ATENÇÃO: as linhas 04 e 05 vêm de uma planilha de 2013. O PDF atual não as descreve e o PSI ganhou
+# campos depois de 2013 (CPF, sem CPF); o AD pode ter ganhado também. Por isso 04 e 05 trazem
+# tamanho_nao_confirmado = true: tamanho diferente vira advertência, não erro.
 # O PDF numera o fim do cabeçalho em 145-159 (15 posições), mas descreve só CR+LF; o manifesto usa
 # 144 posições, sem o fim de linha. Se um arquivo real trouxer outro tamanho, registrar em
 # tamanhos_observados com a evidência.
@@ -13,13 +20,15 @@ id = "raas"
 nome = "RAAS Psicossocial (Registro das Ações Ambulatoriais em Saúde)"
 fonte = "Layout_Exportacao_RAAS.pdf"
 cabecalho = "01"
-tipos_oficiais = ["01", "15", "16"]
+tipos_oficiais = ["01", "04", "05", "15", "16"]
 campo_competencia = "cbc-mvm"
 
 [controle]
 # PDF, observação final: (1) somar o código de todos os procedimentos + quantidade das linhas 16;
 # (2) somar o CNES + CNS do paciente das linhas 15; (3) somar os dois subtotais; (4) resto da
 # divisão por 1111; (5) somar 1111 ao resto. CNS zerado (paciente só com CPF) soma 0.
+# RAAS.xls (2013) completa: "linha = 16 e 5" para procedimento + quantidade e "linha = 15 e 4"
+# para CNES + CNS, ou seja, a mesma conta vale para o AD no mesmo arquivo.
 campo = "cbc-smt-vrf"
 modulo = 1111
 dominio_min = 1111
@@ -29,6 +38,10 @@ parcelas = [
   { registro = "16", campo = "ras-qtd" },
   { registro = "15", campo = "ras-codcnes" },
   { registro = "15", campo = "ras-cnspct" },
+  { registro = "05", campo = "ras-acao" },
+  { registro = "05", campo = "ras-qtd" },
+  { registro = "04", campo = "ras-codcnes" },
+  { registro = "04", campo = "ras-cnspct" },
 ]
 evidencia = "Só o PDF (abril/2025). Sem arquivo real: o cálculo não foi reproduzido."
 
@@ -36,15 +49,15 @@ evidencia = "Só o PDF (abril/2025). Sem arquivo real: o cálculo não foi repro
 # O PDF diz "quantidade de folhas de produção gravadas"; uma folha = uma linha 15. No BPA e na
 # APAC reais o campo igualou o total de linhas, não as folhas: confirmar com arquivo real.
 campo = "cbc-lin"
-registros = ["15"]
+registros = ["15", "04"]
 evidencia = "Só o PDF. No BPA e na APAC o PDF dizia folhas/APAC e o arquivo real contava linhas; aqui pode ser igual."
 
 [total_acoes]
 # PDF: ras_total_acoes = total de ações (procedimentos) realizadas na folha. Conferido no todo:
 # soma dos totais das linhas 15 = número de linhas 16 (não há chave que ligue cada 16 a uma folha).
-registro = "15"
+registros = ["15", "04"]
 campo = "ras-total-acoes"
-acoes = "16"
+acoes = ["16", "05"]
 
 [paciente]
 # PDF: CNS preenchido => CPF zerado, e vice-versa. Zero vale como ausente.
@@ -176,7 +189,8 @@ descricao = "Versão do BDSIA utilizado"
 [[registro]]
 id = "15"
 nome = "Folha do paciente (atenção psicossocial)"
-tamanho = 406
+tamanho = 407
+tamanhos_observados = [406]
 instrumentos = ["09"]
 
 [[registro.campo]]
@@ -558,9 +572,19 @@ zeros_sem_valor = true
 descricao = "CPF do paciente (zeros se não tiver; se preenchido, o CNS fica zerado)"
 
 [[registro.campo]]
-nome = "ras-filler"
+nome = "ras-pct-sem-cpf-rgc"
 ini = 403
-fim = 406
+fim = 403
+tipo = "alfa"
+obrigatorio = "nao"
+dominio = ["S", "N"]
+descricao = "Paciente sem CPF / Registro Civil (S ou N)"
+nota = "Entrou no PDF de agosto/2026 (publicado em 05/11/2026); o PDF de abril/2025 não o tem e a linha tinha 406 posições."
+
+[[registro.campo]]
+nome = "ras-filler"
+ini = 404
+fim = 407
 tipo = "alfa"
 obrigatorio = "nao"
 descricao = "Reservado (deve conter brancos)"
@@ -715,6 +739,512 @@ descricao = "CPF do paciente (zeros se não tiver; se preenchido, o CNS fica zer
 nome = "ras-filler"
 ini = 107
 fim = 110
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Reservado (deve conter brancos)"
+
+[[registro]]
+id = "04"
+nome = "Folha do paciente (atenção domiciliar)"
+tamanho = 377
+tamanho_nao_confirmado = true
+instrumentos = ["08"]
+
+[[registro.campo]]
+nome = "ras-codlinha"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+dominio = ["04"]
+descricao = "Código da linha: 04 = Atenção Domiciliar (corpo)"
+
+[[registro.campo]]
+nome = "ras-coduf"
+ini = 3
+fim = 4
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Código da UF (IBGE)"
+
+[[registro.campo]]
+nome = "ras-cmp"
+ini = 5
+fim = 10
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Ano e mês da produção (AAAAMM)"
+
+[[registro.campo]]
+nome = "ras-codcnes"
+ini = 11
+fim = 17
+tipo = "num"
+obrigatorio = "sim"
+papel = "cnes"
+descricao = "CNES da unidade prestadora, com dígito verificador"
+
+[[registro.campo]]
+nome = "ras-cnspct"
+ini = 18
+fim = 32
+tipo = "num"
+obrigatorio = "sim"
+verificador = "cns"
+descricao = "CNS do paciente (obrigatório na atenção domiciliar)"
+
+[[registro.campo]]
+nome = "ras-dtiinval"
+ini = 33
+fim = 40
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data inicial da validade (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "ras-dtfimval"
+ini = 41
+fim = 48
+tipo = "data"
+obrigatorio = "nao"
+descricao = "Data final da validade (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "ras-nomepcnte"
+ini = 49
+fim = 78
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Nome do paciente"
+
+[[registro.campo]]
+nome = "ras-npront"
+ini = 79
+fim = 88
+tipo = "num"
+obrigatorio = "nao"
+brancos_nas_pontas = true
+descricao = "Número do prontuário"
+
+[[registro.campo]]
+nome = "ras-nomemae"
+ini = 89
+fim = 118
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Nome da mãe do paciente"
+
+[[registro.campo]]
+nome = "ras-logpcnte"
+ini = 119
+fim = 148
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Logradouro de residência do paciente"
+
+[[registro.campo]]
+nome = "ras-numpcnte"
+ini = 149
+fim = 153
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Número da residência do paciente"
+
+[[registro.campo]]
+nome = "ras-cplpcnte"
+ini = 154
+fim = 163
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Complemento do logradouro do paciente"
+
+[[registro.campo]]
+nome = "ras-ceppcnte"
+ini = 164
+fim = 171
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "CEP do logradouro do paciente"
+
+[[registro.campo]]
+nome = "ras-munpcnte"
+ini = 172
+fim = 178
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Município de residência (IBGE com dígito; sem dígito, espaço na última posição)"
+
+[[registro.campo]]
+nome = "ras-datanascim"
+ini = 179
+fim = 186
+tipo = "data"
+obrigatorio = "sim"
+papel = "nascimento"
+descricao = "Data de nascimento do paciente (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "ras-sexopcnte"
+ini = 187
+fim = 187
+tipo = "alfa"
+obrigatorio = "sim"
+dominio = ["M", "F"]
+descricao = "Sexo do paciente (M ou F)"
+
+[[registro.campo]]
+nome = "ras-raca"
+ini = 188
+fim = 189
+tipo = "alfa"
+obrigatorio = "sim"
+dominio = ["01", "02", "03", "04", "05", "99"]
+descricao = "Raça/cor (01 branca, 02 preta, 03 parda, 04 amarela, 05 indígena, 99 sem informação)"
+
+[[registro.campo]]
+nome = "ras-nomeresp"
+ini = 190
+fim = 219
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Nome do responsável pelo paciente"
+
+[[registro.campo]]
+nome = "ras-nascpcnte"
+ini = 220
+fim = 222
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Código da nacionalidade (Anexo VIII da PT/MS/SAS 205/96)"
+
+[[registro.campo]]
+nome = "ras-etnia"
+ini = 223
+fim = 226
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Etnia (obrigatória só se raça/cor for 05 indígena)"
+
+[[registro.campo]]
+nome = "ras-telefone"
+ini = 227
+fim = 237
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Telefone de contato do paciente (obrigatório se não houver celular)"
+
+[[registro.campo]]
+nome = "ras-celular"
+ini = 238
+fim = 248
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Telefone celular do paciente (obrigatório; sem celular, informar o de contato)"
+
+[[registro.campo]]
+nome = "ras-motsaida"
+ini = 249
+fim = 250
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Motivo de saída/permanência (Portaria 719/2007)"
+
+[[registro.campo]]
+nome = "ras-dtobitoalta"
+ini = 251
+fim = 258
+tipo = "data"
+obrigatorio = "nao"
+descricao = "Data da alta, transferência ou óbito"
+
+[[registro.campo]]
+nome = "pap-cidp"
+ini = 259
+fim = 262
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "CID principal (morbidade que originou a atenção domiciliar)"
+
+[[registro.campo]]
+nome = "pap-cids1"
+ini = 263
+fim = 266
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID secundário 1"
+
+[[registro.campo]]
+nome = "pap-cids2"
+ini = 267
+fim = 270
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID secundário 2"
+
+[[registro.campo]]
+nome = "pap-cids3"
+ini = 271
+fim = 274
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID secundário 3"
+
+[[registro.campo]]
+nome = "ras-cidca"
+ini = 275
+fim = 278
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CID de causas associadas"
+
+[[registro.campo]]
+nome = "ras-carate"
+ini = 279
+fim = 280
+tipo = "alfa"
+obrigatorio = "nao"
+dominio = ["01", "02", "03", "04", "05", "06"]
+descricao = "Caráter do atendimento (01 a 06; pode ser branco)"
+
+[[registro.campo]]
+nome = "ras-origempcn"
+ini = 281
+fim = 282
+tipo = "alfa"
+obrigatorio = "sim"
+dominio = ["01", "02", "03", "04", "05"]
+descricao = "Origem do paciente (01 serviço de urgência, 02 atenção básica, 03 internação hospitalar, 04 centro oncológico, 05 outros)"
+
+[[registro.campo]]
+nome = "ras-cobertura-esf"
+ini = 283
+fim = 283
+tipo = "alfa"
+obrigatorio = "sim"
+dominio = ["S", "N"]
+descricao = "Cobertura da Estratégia Saúde da Família (S ou N)"
+
+[[registro.campo]]
+nome = "ras-cnes-esd"
+ini = 284
+fim = 290
+tipo = "num"
+obrigatorio = "nao"
+descricao = "CNES do estabelecimento da cobertura de ESF (só se cobertura ESF = S)"
+
+[[registro.campo]]
+nome = "ras-total-acoes"
+ini = 291
+fim = 295
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Total de ações (procedimentos) realizadas nesta folha"
+
+[[registro.campo]]
+nome = "ras-dest-paciente"
+ini = 296
+fim = 297
+tipo = "alfa"
+obrigatorio = "sim"
+dominio = ["00", "01", "02", "03", "04", "05", "06"]
+descricao = "Destino do paciente (00 permanência, 01 alta clínica, 02 encaminhamento para AD1, 03 alta administrativa, 04 internação em urgência, 05 internação hospitalar, 06 óbito)"
+
+[[registro.campo]]
+nome = "ras-org"
+ini = 298
+fim = 300
+tipo = "alfa"
+obrigatorio = "sim"
+dominio = ["RAS", "EXT"]
+descricao = "Origem das informações (RAS = SIA/SUS, EXT = outros sistemas)"
+
+[[registro.campo]]
+nome = "ras-bairro"
+ini = 301
+fim = 330
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Bairro do paciente (produção a partir de abril/2013)"
+
+[[registro.campo]]
+nome = "ras-cod-logradouro"
+ini = 331
+fim = 333
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Código do logradouro do paciente"
+
+[[registro.campo]]
+nome = "ras-email"
+ini = 334
+fim = 373
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "E-mail do paciente"
+
+[[registro.campo]]
+nome = "ras-filler"
+ini = 374
+fim = 377
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Reservado (deve conter brancos)"
+
+[[registro]]
+id = "05"
+nome = "Ação (procedimento) da atenção domiciliar"
+tamanho = 114
+tamanho_nao_confirmado = true
+instrumentos = ["08"]
+
+[[registro.campo]]
+nome = "ras-codlinha"
+ini = 1
+fim = 2
+tipo = "num"
+obrigatorio = "sim"
+dominio = ["05"]
+descricao = "Código da linha: 05 = Atenção Domiciliar (procedimento)"
+
+[[registro.campo]]
+nome = "ras-coduf"
+ini = 3
+fim = 4
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Código da UF (IBGE)"
+
+[[registro.campo]]
+nome = "ras-cmp"
+ini = 5
+fim = 10
+tipo = "competencia"
+obrigatorio = "sim"
+descricao = "Ano e mês da produção (AAAAMM)"
+
+[[registro.campo]]
+nome = "ras-codcnes"
+ini = 11
+fim = 17
+tipo = "num"
+obrigatorio = "sim"
+papel = "cnes"
+descricao = "CNES da unidade prestadora, com dígito verificador"
+
+[[registro.campo]]
+nome = "ras-cnspct"
+ini = 18
+fim = 32
+tipo = "num"
+obrigatorio = "sim"
+verificador = "cns"
+descricao = "CNS do paciente"
+
+[[registro.campo]]
+nome = "ras-dtiinval"
+ini = 33
+fim = 40
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data inicial da validade (AAAAMMDD)"
+
+[[registro.campo]]
+nome = "ras-acao"
+ini = 41
+fim = 50
+tipo = "num"
+obrigatorio = "sim"
+papel = "procedimento"
+descricao = "Código SIGTAP da ação (procedimento), com zeros à esquerda"
+
+[[registro.campo]]
+nome = "ras-cbo"
+ini = 51
+fim = 56
+tipo = "alfa"
+obrigatorio = "sim"
+papel = "cbo"
+descricao = "CBO do executante da ação (obrigatório na atenção domiciliar)"
+
+[[registro.campo]]
+nome = "ras-cns"
+ini = 57
+fim = 71
+tipo = "num"
+obrigatorio = "sim"
+verificador = "cns"
+descricao = "CNS do executante da ação (obrigatório na atenção domiciliar)"
+
+[[registro.campo]]
+nome = "ras-dtexec"
+ini = 72
+fim = 79
+tipo = "data"
+obrigatorio = "sim"
+descricao = "Data da execução da ação (AAAAMMDD); precisa estar no mês do atendimento"
+
+[[registro.campo]]
+nome = "ras-srv"
+ini = 80
+fim = 82
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Código do serviço (113 = atenção domiciliar)"
+
+[[registro.campo]]
+nome = "ras-class"
+ini = 83
+fim = 85
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Código da classificação (uma das duas da atenção domiciliar)"
+
+[[registro.campo]]
+nome = "ras-equipe-seq"
+ini = 86
+fim = 93
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código da sequência da equipe"
+
+[[registro.campo]]
+nome = "ras-equipe-area"
+ini = 94
+fim = 97
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Código da área da equipe"
+
+[[registro.campo]]
+nome = "ras-qtd"
+ini = 98
+fim = 103
+tipo = "num"
+obrigatorio = "sim"
+descricao = "Quantidade realizada"
+
+[[registro.campo]]
+nome = "ras-org"
+ini = 104
+fim = 106
+tipo = "alfa"
+obrigatorio = "sim"
+dominio = ["RAS", "EXT"]
+descricao = "Origem das informações (RAS = SIA/SUS, EXT = outros sistemas)"
+
+[[registro.campo]]
+nome = "ras-cid-pri"
+ini = 107
+fim = 110
+tipo = "alfa"
+obrigatorio = "nao"
+papel = "cid"
+descricao = "CID principal da ação (opcional)"
+
+[[registro.campo]]
+nome = "ras-filler"
+ini = 111
+fim = 114
 tipo = "alfa"
 obrigatorio = "nao"
 descricao = "Reservado (deve conter brancos)"

@@ -156,9 +156,9 @@ pub const CATALOGO: &[Regra] = &[
     r(
         "LEI-010",
         Adv,
-        "Linha com tamanho diferente do PDF, igual ao visto em arquivo real",
-        "O tamanho confere com arquivos reais gerados por sistemas em uso, mas difere do PDF vigente. Confirme com o retorno do DATASUS antes de enviar.",
-        "Arquivo real do hospital (CMPT 202608)",
+        "Linha com tamanho diferente do leiaute, mas já visto em arquivo real ou de leiaute não confirmado",
+        "O tamanho difere do leiaute que o programa conhece (de um PDF vigente ou, na RAAS de atenção domiciliar, de uma planilha de 2013). As posições dos campos podem estar deslocadas; confirme com o retorno do DATASUS antes de enviar.",
+        "Arquivo real do hospital (CMPT 202608); RAAS.xls (2013) para as linhas 04 e 05",
     ),
     r(
         "LEI-011",
@@ -254,8 +254,8 @@ pub const CATALOGO: &[Regra] = &[
     r(
         "RAA-001",
         Adv,
-        "O total de ações das folhas não bate com as linhas de ação (tipo 16)",
-        "Cada folha (linha 15) informa quantas ações tem; a soma desses totais deve ser igual ao número de linhas 16 do arquivo. Confira se alguma ação foi perdida ou duplicada na exportação.",
+        "O total de ações das folhas não bate com as linhas de ação (tipos 16 e 05)",
+        "Cada folha (linhas 15 e 04) informa quantas ações tem; a soma desses totais deve ser igual ao número de linhas de ação (16 e 05) do arquivo. Confira se alguma ação foi perdida ou duplicada na exportação.",
         "PDF do leiaute RAAS: ras_total_acoes (não confirmada; sem arquivo real)",
     ),
     r(
