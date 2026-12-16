@@ -2,7 +2,7 @@ import { chamar } from "./tauri";
 import type {
   ConferenciaVer,
   AtualizacaoDoPrograma, Busca, BuscaPaginada, FiltrosDaBusca, ItemMarcado, Marcado, Planilha, Ficha, Historico, ItemProcedimento, NoDeArvore, NoDeCid, Estabelecimento, Fonte, InfoPrograma, Ofertas, Quando, PedidoDownload, PedidoProducao, PlanoProducao,
-  Situacao, SituacaoCnesCompleta, SituacaoProducao, Painel, Impacto, Mudancas,
+  Situacao, SituacaoCnesCompleta, SituacaoProducao, OpcoesDeEscopo, Painel, Impacto, Mudancas,
   ResumoVer, PaginaVer,
   ResultadoDaConferencia,
   UnidadeCompleta, AptidaoUnidade, GrupoDeAptidao, UnidadeComNome, FaturamentoUnidade, FaturamentoIndisponivel, ProcedimentosDaUnidade,
@@ -52,8 +52,10 @@ export const apagarZips = () => chamar<string>("apagar_zips");
 export const escolherPasta = () => chamar<string | null>("escolher_pasta");
 
 export type FaseCnes = "tudo" | "busca" | "restante" | "pessoas";
-export const cnesBaixar = (uf: string, opcoes: { competencia?: string; fase?: FaseCnes; quando?: Quando } = {}) =>
-  chamar<void>("cnes_baixar", { pedido: { uf, competencia: opcoes.competencia ?? "", fase: opcoes.fase ?? "tudo" }, quando: opcoes.quando });
+export const cnesBaixar = (uf: string, opcoes: { competencia?: string; fase?: FaseCnes; escopo?: string; quando?: Quando } = {}) =>
+  chamar<void>("cnes_baixar", { pedido: { uf, competencia: opcoes.competencia ?? "", fase: opcoes.fase ?? "tudo", escopo: opcoes.escopo ?? "" }, quando: opcoes.quando });
+export const cnesEscopoOpcoes = (uf: string) => chamar<OpcoesDeEscopo>("cnes_escopo_opcoes", { uf });
+export const cnesEscopoDefinir = (uf: string, escopo: string) => chamar<unknown>("cnes_escopo_definir", { uf, escopo });
 export const cnesImportar = (pasta: string, uf: string, quando?: Quando) => chamar<void>("cnes_importar", { pasta, uf, quando });
 export const cnesApagar = (uf: string) => chamar<string>("cnes_apagar", { uf });
 export const cnesVerificar = () => chamar<unknown>("cnes_verificar");

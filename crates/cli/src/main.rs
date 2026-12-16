@@ -72,11 +72,13 @@ Comandos:
                                   o que mudou da competência anterior (ou de --de), em JSON;
                                   com TABELA, só ela, a partir do item N (padrão 0)
   cnes-competencias <UF>          competências do CNES no FTP oficial para a UF
-  cnes-baixar <UF> [--competencia AAAAMM]
+  cnes-baixar <UF> [--competencia AAAAMM] [--escopo-cnes uf|regiao:COD|municipio:COD]
                                   baixa o CNES da UF (estabelecimentos, habilitações, serviços,
                                   leitos, equipamentos; profissionais só da unidade escolhida)
   cnes-importar <UF> --origem PASTA
                                   carrega arquivos do CNES baixados por conta própria
+  cnes-escopo <UF> [uf|regiao:COD|municipio:COD]
+                                  mostra as opções de escopo da UF ou grava o escolhido
   cnes-situacao                   UFs carregadas e a unidade escolhida, em JSON
   cnes-buscar <UF> <texto>        procura estabelecimentos por nome ou número do CNES
   cnes-apagar <UF>                apaga o CNES da UF (banco e arquivos guardados)
@@ -148,6 +150,7 @@ struct Opcoes {
     livres: Vec<PathBuf>,
     dados: Option<PathBuf>,
     escopo: String,
+    escopo_cnes: Option<String>,
     meses: usize,
     confirmar: bool,
     uf: Option<String>,
@@ -190,6 +193,7 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
         livres: Vec::new(),
         dados: None,
         escopo: "municipio".into(),
+        escopo_cnes: None,
         meses: 0,
         confirmar: false,
         uf: None,
@@ -261,6 +265,10 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
             }
             "--escopo" => {
                 o.escopo = valor(i, "--escopo")?;
+                i += 1;
+            }
+            "--escopo-cnes" => {
+                o.escopo_cnes = Some(valor(i, "--escopo-cnes")?);
                 i += 1;
             }
             "--meses" => {
@@ -1143,6 +1151,7 @@ fn cmd_unidade(cmd: &str, o: &Opcoes) -> Result<(), String> {
                 uf: arg(0, "a UF")?.to_string(),
                 competencia: o.competencia.map(|c| c.to_string()).unwrap_or_default(),
                 fase: Default::default(),
+                escopo: o.escopo_cnes.clone().unwrap_or_default(),
             };
             println!(
                 "{}",
@@ -1158,6 +1167,10 @@ fn cmd_unidade(cmd: &str, o: &Opcoes) -> Result<(), String> {
             );
             Ok(())
         }
+        "cnes-escopo" => match livres.get(1) {
+            Some(e) => mostrar(un::definir_escopo(&p, arg(0, "a UF")?, e)?),
+            None => mostrar(un::opcoes_de_escopo(&p, arg(0, "a UF")?)?),
+        },
         "cnes-situacao" => mostrar(un::situacao(&p)),
         "cnes-verificar" => mostrar(un::verificar_cnes(&p)),
         "cnes-buscar" => mostrar(un::buscar_estabelecimentos(

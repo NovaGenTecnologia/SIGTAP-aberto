@@ -61,7 +61,8 @@ export interface ZipsGuardados { arquivos: number; bytes: number; apagaveis: num
 export type EscopoSigtap = "nenhum" | "vigente" | "6" | "12" | "24" | "tudo";
 export interface PedidoDownload { sigtap: EscopoSigtap; territorio: boolean }
 export interface ArquivoCnes { tipo: string; uf: string; competencia: string; arquivo: string; bytes: number; registros_gravados: number; carregado_em: string }
-export interface UfCnes { uf: string; bytes?: number; resumo?: { arquivos: ArquivoCnes[] }; erro?: string }
+export interface OpcoesDeEscopo { uf: string; atual: string; regioes: { codigo: string; nome: string; municipios: number }[]; municipios: { codigo: string; nome: string }[] }
+export interface UfCnes { uf: string; escopo?: string; bytes?: number; resumo?: { arquivos: ArquivoCnes[] }; erro?: string }
 export interface SituacaoCnesCompleta extends SituacaoCnes { ufs: UfCnes[] }
 export interface Estabelecimento { cnes: string; nome: string; municipio: string; municipio_nome: string; tipo: string; tipo_nome: string | null }
 export interface ArquivoProducao { arquivo: string; tipo: string; uf: string; bytes: number; carregado_em: string; competencias: string[] }

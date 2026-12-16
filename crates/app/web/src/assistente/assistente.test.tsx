@@ -209,7 +209,7 @@ async function irParaCnes(u: ReturnType<typeof userEvent.setup>) {
 test("o passo do CNES baixa o estado escolhido assim que abre, uma vez só", async () => {
   const u = userEvent.setup();
   await irParaCnes(u);
-  await waitFor(() => expect(m.cnesBaixar).toHaveBeenCalledWith("SP", { fase: "busca" }));
+  await waitFor(() => expect(m.cnesBaixar).toHaveBeenCalledWith("SP", { fase: "busca", escopo: "uf" }));
   expect(m.cnesBaixar).toHaveBeenCalledTimes(1);
 });
 
@@ -388,4 +388,26 @@ describe("passo pronto", () => {
     await waitFor(() => expect(m.producaoBaixar).toHaveBeenCalledWith({ uf: "SP", meses: 3, confirmado: true }, "agora"));
     expect(screen.getByRole("button", { name: "Abrir o Painel" })).toBeEnabled();
   });
+});
+
+test("escolher só a região de saúde manda o escopo para o download do CNES", async () => {
+  const u = userEvent.setup();
+  m.situacao.mockResolvedValue(CARREGADA);
+  m.cnesBaixar.mockResolvedValue(undefined);
+  m.cnesEscopoOpcoes.mockResolvedValue({
+    uf: "SP", atual: "uf",
+    regioes: [{ codigo: "35001", nome: "Rio Preto", municipios: 20 }],
+    municipios: [{ codigo: "354980", nome: "São José do Rio Preto" }],
+  });
+  montar();
+  await screen.findByRole("heading", { level: 1, name: "Seu estado" });
+  await u.click(screen.getByRole("button", { name: /O que guardar do CNES/ }));
+  await u.click(await screen.findByRole("option", { name: /Só a minha região/ }));
+  const continuar = screen.getByRole("button", { name: "Continuar" });
+  expect(continuar).toBeDisabled();
+  await u.click(await screen.findByRole("button", { name: /Região de saúde/ }));
+  await u.click(await screen.findByRole("option", { name: /Rio Preto/ }));
+  await u.click(continuar);
+  await screen.findByRole("heading", { level: 1, name: "CNES de SP" });
+  await waitFor(() => expect(m.cnesBaixar).toHaveBeenCalledWith("SP", { fase: "busca", escopo: "regiao:35001" }));
 });

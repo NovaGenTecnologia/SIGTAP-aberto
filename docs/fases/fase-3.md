@@ -185,3 +185,11 @@ uma cópia local para desenvolvimento, para não baixar a cada teste.
 4. ~~Arquivos oficiais guardados com CPF de titulares pessoa física~~: resolvido em 05/10/2026 (2.10); a cópia de desenvolvimento em `dados_dev\` segue com esses arquivos e não pode sair da máquina.
 5. `TP_UNID` 16 não tem descrição nas tabelas do DATASUS (mostrado como código).
 6. Prova no Windows pendente.
+
+## Escopo do CNES por região de saúde e município (16/12/2026)
+
+- O CNES é publicado pelo DATASUS por UF; o download continua sendo da UF inteira. O que muda é o que entra no banco `cnes\<UF>.db`: o escopo (`uf`, `regiao:<código>` ou `municipio:<código de 6 dígitos>`) filtra por `CODUFMUN` na carga (ST, HB, SR, LT, EQ). Profissionais (PF) seguem filtrados só pelo CNES da unidade escolhida.
+- O escopo fica em `usuario.db` (`cnes_escopo_<UF>`). Trocar o escopo de uma UF que já tem arquivos guardados refaz o banco sem baixar de novo. Região ou município que não existe na UF é recusado antes de gravar.
+- Os municípios de cada região vêm do território (DEMAS), nunca de lista no código. Sem território carregado, escopo menor que a UF é recusado com orientação.
+- CLI: `cnes-escopo <UF> [escopo]` e `cnes-baixar <UF> --escopo-cnes <escopo>`. Primeira execução: o passo "Seu estado" pergunta o que guardar.
+- Provado: testes de unidade (território sintético, escolha/recusa/persistência) e interface (vitest). **Não provado**: carga com DBC real filtrado por região (depende dos dados reais do Windows do cliente); a unidade escolhida precisa estar dentro do escopo; "Quem faz na rede" mostra só o que o escopo guardou.

@@ -43,6 +43,7 @@ export function Assistente({ aoConcluir }: { aoConcluir?: () => void }) {
   const tarefaSigtap = useTarefaAtiva("sigtap");
   const tarefaCnes = useTarefaAtiva("cnes");
   const [ufEscolhida, setUfEscolhida] = useState<string | null>(null);
+  const [escopo, setEscopo] = useState("uf");
   const [pulouUnidade, setPulouUnidade] = useState(false);
   const { tarefas } = useTarefas();
   // Estado em que a busca do CNES foi pedida por este assistente: quando ela termina bem, o restante entra na fila.
@@ -92,8 +93,8 @@ export function Assistente({ aoConcluir }: { aoConcluir?: () => void }) {
               <h1 ref={titulo} tabIndex={-1} className="assistente__titulo">{tituloDaEtapa}</h1>
               {apoio && <p className="assistente__apoio">{apoio}</p>}
               {etapa === "sigtap" && <PassoSigtap tarefa={tarefaSigtap} />}
-              {etapa === "uf" && <PassoUf aoEscolher={setUfEscolhida} />}
-              {etapa === "cnes" && uf && <PassoCnes tarefa={tarefaCnes} uf={uf} aoIniciarBusca={() => { buscaPedida.current = uf; }} />}
+              {etapa === "uf" && <PassoUf aoEscolher={(u, e) => { setEscopo(e); setUfEscolhida(u); }} />}
+              {etapa === "cnes" && uf && <PassoCnes tarefa={tarefaCnes} uf={uf} escopo={escopo} aoIniciarBusca={() => { buscaPedida.current = uf; }} />}
               {etapa === "unidade" && uf && <PassoUnidade uf={uf} aoPular={() => setPulouUnidade(true)} />}
               {etapa === "pronto" && <PassoPronto unidade={cnes.data?.minha?.nome ?? null} uf={uf} pendencias={pendentes} aoTentar={tentar} aoAbrir={() => { ir("painel"); aoConcluir?.(); }} />}
             </>

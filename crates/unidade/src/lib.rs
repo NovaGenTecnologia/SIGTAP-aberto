@@ -16,7 +16,7 @@ use sa_download::cnes as dl;
 use sa_download::cortesia::Evento;
 use sa_packs::cnes::{BancoCnes, Filtro, Origem, sha256_hex};
 use sa_packs::saude;
-use sa_packs::territorio::BancoTerritorio;
+use sa_packs::territorio::{BancoTerritorio, Escopo};
 use sa_packs::usuario::BancoUsuario;
 use sa_query::Consulta;
 use sa_query::cnes::{ConsultaCnes, Estado};
@@ -124,6 +124,78 @@ pub fn minha(p: &Pastas) -> Option<(String, String)> {
     let v = usuario(p).ok()?.config(CHAVE_UNIDADE).ok()??;
     let (uf, cnes) = v.split_once(':')?;
     (dl::uf_valida(uf) && cnes.len() == 7).then(|| (uf.to_string(), cnes.to_string()))
+}
+
+/// O escopo do CNES de uma UF (UF inteira, região de saúde ou município), guardado no banco do
+/// usuário. Sem escolha, é a UF inteira.
+pub fn escopo_da_uf(p: &Pastas, uf: &str) -> Escopo {
+    if !banco_usuario(p).exists() {
+        return Escopo::Uf;
+    }
+    usuario(p)
+        .ok()
+        .and_then(|u| u.config(&format!("cnes_escopo_{uf}")).ok().flatten())
+        .and_then(|t| Escopo::de_texto(&t).ok())
+        .unwrap_or(Escopo::Uf)
+}
+
+/// Município(s) que o escopo da UF cobre. `None` = sem filtro. Escopo diferente de `uf` exige o
+/// território carregado (é ele que diz quais municípios formam a região).
+fn municipios_do_escopo(p: &Pastas, uf: &str) -> Result<Option<HashSet<String>>, String> {
+    let e = escopo_da_uf(p, uf);
+    if e == Escopo::Uf {
+        return Ok(None);
+    }
+    let t = territorio(p).ok_or_else(|| {
+        "o escopo por região ou município precisa do território: atualize o território em Módulos e dados".to_string()
+    })?;
+    t.municipios_do_escopo(uf, &e).map_err(|e| e.to_string())
+}
+
+/// Guarda o escopo do CNES da UF (`uf`, `regiao:<código>` ou `municipio:<código de 6 dígitos>`).
+/// Confere contra o território antes de gravar. Se a UF já tem arquivos guardados, refaz o banco
+/// só com o que o escopo cobre (sem baixar de novo).
+pub fn definir_escopo(p: &Pastas, uf: &str, texto: &str) -> Result<serde_json::Value, String> {
+    exigir_uf(uf)?;
+    let e = Escopo::de_texto(texto)?;
+    let n = if e == Escopo::Uf {
+        None
+    } else {
+        let t = territorio(p).ok_or_else(|| {
+            "o escopo por região ou município precisa do território: atualize o território em Módulos e dados".to_string()
+        })?;
+        t.municipios_do_escopo(uf, &e)
+            .map_err(|e| e.to_string())?
+            .map(|m| m.len())
+    };
+    let anterior = escopo_da_uf(p, uf);
+    usuario(p)?
+        .gravar_config(&format!("cnes_escopo_{uf}"), Some(&e.texto()))
+        .map_err(|e| e.to_string())?;
+    let mut refeito = false;
+    if anterior != e && dl::locais(&arquivos_cnes(p, uf), uf).contains_key("ST") {
+        carregar_uf(p, uf, &|_| {})?;
+        refeito = true;
+    }
+    Ok(json!({ "uf": uf, "escopo": e.texto(), "municipios": n, "refeito": refeito }))
+}
+
+/// Opções de escopo de uma UF para a interface e a CLI: regiões de saúde e municípios.
+pub fn opcoes_de_escopo(p: &Pastas, uf: &str) -> Result<serde_json::Value, String> {
+    exigir_uf(uf)?;
+    let t = territorio(p).ok_or_else(|| {
+        "o território ainda não foi carregado: atualize o território em Módulos e dados".to_string()
+    })?;
+    let regioes = t.regioes_da_uf(uf).map_err(|e| e.to_string())?;
+    let municipios: Vec<serde_json::Value> = t
+        .municipios_da_uf(uf)
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|(c, n)| json!({ "codigo": c, "nome": n }))
+        .collect();
+    Ok(
+        json!({ "uf": uf, "atual": escopo_da_uf(p, uf).texto(), "regioes": regioes, "municipios": municipios }),
+    )
 }
 
 fn ler_par(v: &str) -> Option<(String, String)> {
@@ -411,6 +483,7 @@ fn apagar_carregados(p: &Pastas, carregados: &[PathBuf]) {
 fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<String, String> {
     exigir_uf(uf)?;
     let so_escolhidos = modo == Modo::Escolhidos;
+    let municipios_escopo = municipios_do_escopo(p, uf)?;
     let pasta = arquivos_cnes(p, uf);
     let locais = dl::locais(&pasta, uf);
     if matches!(modo, Modo::Tudo | Modo::Busca) && !locais.contains_key("ST") {
@@ -460,7 +533,12 @@ fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<S
             bytes,
         };
         let filtro = Filtro {
-            municipios: None,
+            // Os profissionais já são filtrados pelo CNES da unidade escolhida.
+            municipios: if t.so_cnes_escolhidos {
+                None
+            } else {
+                municipios_escopo.as_ref()
+            },
             cnes: if t.so_cnes_escolhidos {
                 meus.as_ref()
             } else {
@@ -547,6 +625,9 @@ pub struct PedidoCnes {
     pub competencia: String,
     #[serde(default)]
     pub fase: FaseCnes,
+    /// Escopo geográfico (`uf`, `regiao:<código>`, `municipio:<código>`); vazio mantém o que já está guardado.
+    #[serde(default)]
+    pub escopo: String,
 }
 
 /// Em que parte do CNES da UF o pedido trabalha. A interface baixa a `busca` na frente (basta para
@@ -633,6 +714,19 @@ pub fn baixar_cnes_de(
     let uf = pedido.uf.as_str();
     exigir_uf(uf)?;
     let fase = pedido.fase;
+    if !pedido.escopo.is_empty() {
+        // Grava só a escolha; a carga acontece depois do download, com o filtro.
+        let e = Escopo::de_texto(&pedido.escopo)?;
+        if e != Escopo::Uf {
+            let t = territorio(p).ok_or_else(|| {
+                "o escopo por região ou município precisa do território: atualize o território em Módulos e dados".to_string()
+            })?;
+            t.municipios_do_escopo(uf, &e).map_err(|e| e.to_string())?;
+        }
+        usuario(p)?
+            .gravar_config(&format!("cnes_escopo_{uf}"), Some(&e.texto()))
+            .map_err(|e| e.to_string())?;
+    }
     let tem_unidade = minha(p).is_some_and(|(u, _)| u == uf);
     // Recusas que não precisam do servidor vêm antes de qualquer consulta de rede.
     if fase == FaseCnes::Pessoas && !tem_unidade {
@@ -832,7 +926,7 @@ pub fn situacao(p: &Pastas) -> serde_json::Value {
     let ufs: Vec<serde_json::Value> = ufs_carregadas(p)
         .iter()
         .map(|uf| match consulta_cnes(p, uf).and_then(|q| q.resumo().map_err(|e| e.to_string())) {
-            Ok(r) => json!({ "uf": uf, "resumo": r, "bytes": std::fs::metadata(banco_cnes(p, uf)).map(|m| m.len()).unwrap_or(0) }),
+            Ok(r) => json!({ "uf": uf, "escopo": escopo_da_uf(p, uf).texto(), "resumo": r, "bytes": std::fs::metadata(banco_cnes(p, uf)).map(|m| m.len()).unwrap_or(0) }),
             Err(e) => json!({ "uf": uf, "erro": e }),
         })
         .collect();
@@ -1405,6 +1499,104 @@ mod testes {
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
+    fn territorio_de_teste(pastas: &Pastas) {
+        use sa_sources::territorio::{MunicipioIbge, MunicipioSaude};
+        let ibge = |id: i64, uf: &str| MunicipioIbge {
+            municipio_id: id,
+            municipio_nome: format!("M{id}"),
+            microrregiao_id: None,
+            microrregiao_nome: None,
+            mesorregiao_id: Some(1),
+            mesorregiao_nome: Some("x".into()),
+            regiao_imediata_id: 1,
+            regiao_imediata_nome: "x".into(),
+            regiao_intermediaria_id: 1,
+            regiao_intermediaria_nome: "x".into(),
+            uf_id: 50,
+            uf_sigla: uf.into(),
+            uf_nome: "X".into(),
+            regiao_id: 5,
+            regiao_sigla: "CO".into(),
+            regiao_nome: "Centro-Oeste".into(),
+        };
+        let saude = |cod: &str, reg: &str| MunicipioSaude {
+            codigo_regiao_pais: "5".into(),
+            regiao_pais: "Centro-Oeste".into(),
+            codigo_uf: "50".into(),
+            uf: "X".into(),
+            codigo_macrorregiao_saude: "5001".into(),
+            macrorregiao_saude: "MACRO".into(),
+            codigo_regiao_saude: reg.into(),
+            regiao_saude: format!("REG {reg}"),
+            codigo_municipio: cod.into(),
+            municipio: "X - M".into(),
+            populacao_estimada_ibge_2022: 10,
+        };
+        std::fs::create_dir_all(&pastas.dados).unwrap();
+        let mut b = BancoTerritorio::abrir(&pastas.territorio_db()).unwrap();
+        let o = sa_packs::territorio::Origem {
+            url: "u".into(),
+            obtido_em: "x".into(),
+            sha256: "0".into(),
+        };
+        b.gravar(
+            &[
+                ibge(5002704, "MS"),
+                ibge(5003207, "MS"),
+                ibge(3550308, "SP"),
+            ],
+            &[
+                saude("500270", "50002"),
+                saude("500320", "50003"),
+                saude("355030", "35001"),
+            ],
+            &o,
+            &o,
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn escopo_do_cnes_por_regiao_e_municipio_e_guardado_por_uf() {
+        let d = std::env::temp_dir().join(format!("sa-escopo-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let pastas = Pastas { dados: d.clone() };
+        // Sem escolha: a UF inteira. Sem território, escopo menor é recusado com orientação.
+        assert_eq!(escopo_da_uf(&pastas, "MS"), Escopo::Uf);
+        let e = definir_escopo(&pastas, "MS", "regiao:50002").unwrap_err();
+        assert!(e.contains("território"), "{e}");
+        territorio_de_teste(&pastas);
+        let r = definir_escopo(&pastas, "MS", "regiao:50002").unwrap();
+        assert_eq!(
+            (r["municipios"].as_u64(), r["refeito"].as_bool()),
+            (Some(1), Some(false))
+        );
+        assert_eq!(
+            escopo_da_uf(&pastas, "MS"),
+            Escopo::RegiaoSaude("50002".into())
+        );
+        assert_eq!(
+            municipios_do_escopo(&pastas, "MS").unwrap(),
+            Some(HashSet::from(["500270".to_string()]))
+        );
+        // Outra UF não é afetada; região de outra UF é recusada.
+        assert_eq!(escopo_da_uf(&pastas, "SP"), Escopo::Uf);
+        assert!(definir_escopo(&pastas, "MS", "regiao:35001").is_err());
+        assert!(definir_escopo(&pastas, "MS", "municipio:12345").is_err());
+        definir_escopo(&pastas, "MS", "municipio:500320").unwrap();
+        assert_eq!(
+            escopo_da_uf(&pastas, "MS"),
+            Escopo::Municipio("500320".into())
+        );
+        let o = opcoes_de_escopo(&pastas, "MS").unwrap();
+        assert_eq!(o["regioes"].as_array().unwrap().len(), 2);
+        assert_eq!(o["municipios"].as_array().unwrap().len(), 2);
+        assert_eq!(o["atual"], "municipio:500320");
+        definir_escopo(&pastas, "MS", "uf").unwrap();
+        assert_eq!(municipios_do_escopo(&pastas, "MS").unwrap(), None);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
     #[test]
     fn bancos_cnes_abertos_pega_so_as_ufs_importadas() {
         let d = std::env::temp_dir().join(format!("sa-bcnes-{}", std::process::id()));
@@ -1517,6 +1709,7 @@ mod testes {
             uf: "MS".into(),
             competencia: String::new(),
             fase,
+            escopo: String::new(),
         };
         // Sem a busca feita, não há competência para completar.
         let e = baixar_cnes(&p, &pedido(FaseCnes::Restante), &nao_cancelar, &quieto).unwrap_err();
@@ -1676,6 +1869,7 @@ mod testes {
             uf: "MS".into(),
             competencia: String::new(),
             fase: FaseCnes::Tudo,
+            escopo: String::new(),
         };
         let msg = baixar_cnes_de(&fonte, &p, &pedido, &cancelar, &emissor).unwrap();
         assert!(msg.contains("7108 estabelecimentos"), "{msg}");
