@@ -58,7 +58,7 @@ function colunasDe(marcas: Map<string, MarcasDoItem>, volume: Extract<VolumeNaBu
     // O selo entra antes das marcas; só aparece com a produção da UF carregada.
     colunas.splice(colunas.length - 1, 0, {
       id: "producao", rotulo: `Produzido em ${volume.uf}`, largura: "14%", larguraMinima: 130,
-      celula: (l) => <SeloDeProducao uf={volume.uf} volume={volume.itens[l.codigo]} />,
+      celula: (l) => <SeloDeProducao uf={volume.uf} volume={volume.itens[l.codigo]} meses={{ sia: volume.janelas.sia.meses, sih: volume.janelas.sih.meses }} />,
     });
   }
   return colunas;
