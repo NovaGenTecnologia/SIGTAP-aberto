@@ -1,5 +1,6 @@
 import { Abas } from "../componentes/base/Abas";
 import { ConferirRemessa } from "./conferir/ConferirRemessa";
+import { ConferirTiss } from "./conferir/ConferirTiss";
 import { VerArquivo } from "./ver/VerArquivo";
 import "./telas.css";
 
@@ -9,7 +10,8 @@ export function Conferir() {
       <h1>Conferir arquivo</h1>
       <Abas rotulo="Conferir arquivo" abas={[
         { id: "ver", rotulo: "Ver arquivo DBF/DBC", conteudo: <VerArquivo /> },
-        { id: "conferir", rotulo: "Conferir BPA, APAC e AIH", conteudo: <ConferirRemessa /> },
+        { id: "conferir", rotulo: "Conferir BPA e APAC", conteudo: <ConferirRemessa /> },
+        { id: "tiss", rotulo: "Conferir XML TISS", conteudo: <ConferirTiss /> },
       ]} />
     </div>
   );

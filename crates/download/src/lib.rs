@@ -14,3 +14,4 @@ pub mod producao;
 pub mod servidor_falso;
 pub mod sigtap;
 pub mod territorio;
+pub mod tiss;

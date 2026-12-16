@@ -36,6 +36,19 @@ Comandos:
                                   confere um XML TISS: bem formado, hash do epílogo (MD5, ISO-8859-1)
                                   e, com o XSD oficial da ANS informado, a estrutura; o relatório
                                   não traz valor do XML
+  tuss-mapa [--mapa catalogo/tuss_sigtap.csv]
+                                  confere o mapa de correlação TUSS x SIGTAP e mostra o resumo
+  tuss-termos <TUSS 22 ... .xlsx> [--mapa M] [--saida termos.csv]
+                                  lê a planilha oficial da TUSS 22 (baixada da ANS), conta os termos
+                                  vigentes sem par no mapa e, com --saida, grava codigo;termo
+  tuss-revisar <TUSS 22.xlsx ou termos.csv> [--mapa M] [--banco sigtap.db] [--quantos 5]
+                                  revisão no terminal: mostra cada TUSS sem par com candidatos e
+                                  grava no mapa o que você aceitar (origem revisao-manual)
+  tuss-candidatos <termos.csv> [--mapa M] [--banco sigtap.db] [--quantos 5] [--saida candidatos.csv]
+                                  para cada TUSS sem par no mapa (termos.csv: linhas codigo;termo, da TUSS
+                                  baixada da ANS), sugere procedimentos do SIGTAP vigente para revisão
+  tuss-aceitar <tuss> <sigtap> [--grau 1-5] [--mapa M]
+                                  grava no mapa um par revisado por você (origem revisao-manual)
   listar-ftp                      lista os ZIPs disponíveis no FTP oficial do DATASUS
   baixar [--ultima | --competencia AAAAMM | --todas]
                                   baixa do FTP oficial para a pasta de ZIPs, com cortesia
@@ -59,11 +72,13 @@ Comandos:
                                   o que mudou da competência anterior (ou de --de), em JSON;
                                   com TABELA, só ela, a partir do item N (padrão 0)
   cnes-competencias <UF>          competências do CNES no FTP oficial para a UF
-  cnes-baixar <UF> [--competencia AAAAMM]
+  cnes-baixar <UF> [--competencia AAAAMM] [--escopo-cnes uf|regiao:COD|municipio:COD]
                                   baixa o CNES da UF (estabelecimentos, habilitações, serviços,
                                   leitos, equipamentos; profissionais só da unidade escolhida)
   cnes-importar <UF> --origem PASTA
                                   carrega arquivos do CNES baixados por conta própria
+  cnes-escopo <UF> [uf|regiao:COD|municipio:COD]
+                                  mostra as opções de escopo da UF ou grava o escolhido
   cnes-situacao                   UFs carregadas e a unidade escolhida, em JSON
   cnes-buscar <UF> <texto>        procura estabelecimentos por nome ou número do CNES
   cnes-apagar <UF>                apaga o CNES da UF (banco e arquivos guardados)
@@ -135,6 +150,7 @@ struct Opcoes {
     livres: Vec<PathBuf>,
     dados: Option<PathBuf>,
     escopo: String,
+    escopo_cnes: Option<String>,
     meses: usize,
     confirmar: bool,
     uf: Option<String>,
@@ -149,6 +165,9 @@ struct Opcoes {
     ordem: Option<String>,
     pagina: usize,
     filtros: Option<String>,
+    mapa: PathBuf,
+    grau: Option<u8>,
+    quantos: usize,
 }
 
 fn pasta_do_programa() -> PathBuf {
@@ -174,6 +193,7 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
         livres: Vec::new(),
         dados: None,
         escopo: "municipio".into(),
+        escopo_cnes: None,
         meses: 0,
         confirmar: false,
         uf: None,
@@ -188,6 +208,9 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
         ordem: None,
         pagina: 1,
         filtros: None,
+        mapa: PathBuf::from("catalogo/tuss_sigtap.csv"),
+        grau: None,
+        quantos: 5,
     };
     let mut i = 0;
     let valor = |i: usize, nome: &str| -> Result<String, String> {
@@ -244,6 +267,10 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
                 o.escopo = valor(i, "--escopo")?;
                 i += 1;
             }
+            "--escopo-cnes" => {
+                o.escopo_cnes = Some(valor(i, "--escopo-cnes")?);
+                i += 1;
+            }
             "--meses" => {
                 o.meses = valor(i, "--meses")?
                     .parse()
@@ -282,6 +309,24 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
             }
             "--filtros" => {
                 o.filtros = Some(valor(i, "--filtros")?);
+                i += 1;
+            }
+            "--mapa" => {
+                o.mapa = PathBuf::from(valor(i, "--mapa")?);
+                i += 1;
+            }
+            "--grau" => {
+                o.grau = Some(
+                    valor(i, "--grau")?
+                        .parse()
+                        .map_err(|_| "--grau espera um número de 1 a 5".to_string())?,
+                );
+                i += 1;
+            }
+            "--quantos" => {
+                o.quantos = valor(i, "--quantos")?
+                    .parse()
+                    .map_err(|_| "--quantos espera um número".to_string())?;
                 i += 1;
             }
             "--hab" => {
@@ -688,6 +733,211 @@ fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
     }
 }
 
+fn ler_texto(p: &Path, o_que: &str) -> Result<String, String> {
+    std::fs::read_to_string(p).map_err(|e| {
+        format!(
+            "não consegui ler {o_que} em {}: {e}. Confira o caminho.",
+            p.display()
+        )
+    })
+}
+
+/// Aceita o xlsx oficial da TUSS 22 (só os termos vigentes) ou um CSV `codigo;termo`.
+fn carregar_termos(p: &Path) -> Result<Vec<(String, String)>, String> {
+    if p.extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("xlsx"))
+    {
+        let t = sa_tuss::ler_tuss22_xlsx(p)?;
+        return sa_tuss::ler_termos(&sa_tuss::termos_vigentes_csv(&t));
+    }
+    sa_tuss::ler_termos(&ler_texto(p, "os termos")?)
+}
+
+fn cmd_tuss_termos(o: &Opcoes) -> Result<(), String> {
+    let [xlsx] = o.livres.as_slice() else {
+        return Err(
+            "use: tuss-termos <TUSS 22 ... .xlsx baixado da ANS> [--saida termos.csv]".into(),
+        );
+    };
+    let t = sa_tuss::ler_tuss22_xlsx(xlsx)?;
+    let mapa = sa_tuss::ler_mapa(&ler_texto(&o.mapa, "o mapa")?)?;
+    let vig = t.iter().filter(|x| x.fim_vigencia.is_none()).count();
+    println!(
+        "TUSS 22: {} códigos, {vig} vigentes, {} vigentes sem par no mapa.",
+        t.len(),
+        sa_tuss::sem_par(&t, &mapa).len()
+    );
+    if let Some(p) = &o.saida {
+        std::fs::write(p, sa_tuss::termos_vigentes_csv(&t))
+            .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?;
+        println!("Termos vigentes gravados em {}.", p.display());
+    }
+    Ok(())
+}
+
+/// Revisão no terminal: mostra cada TUSS sem par com candidatos; número aceita, p pula, s sai.
+fn cmd_tuss_revisar(o: &Opcoes) -> Result<(), String> {
+    use std::io::{BufRead, Write};
+    let [termos] = o.livres.as_slice() else {
+        return Err(
+            "use: tuss-revisar <TUSS 22.xlsx ou termos.csv> [--mapa M] [--banco sigtap.db]".into(),
+        );
+    };
+    let termos = carregar_termos(termos)?;
+    let mut mapa = sa_tuss::ler_mapa(&ler_texto(&o.mapa, "o mapa")?)?;
+    let ix = sa_tuss::Indice::novo(&sa_tuss::procedimentos_vigentes(&o.banco)?);
+    let pendentes: Vec<_> = {
+        let ja: std::collections::HashSet<String> = mapa.iter().map(|p| p.tuss.clone()).collect();
+        termos
+            .into_iter()
+            .filter(|(c, _)| !ja.contains(c))
+            .collect()
+    };
+    println!(
+        "{} código(s) TUSS sem par. Digite o número do candidato (ex.: 2, ou 2/3 para já informar o grau), p para pular, s para sair.",
+        pendentes.len()
+    );
+    let stdin = std::io::stdin();
+    let mut aceitos = 0usize;
+    'cada: for (cod, termo) in &pendentes {
+        let sub = sa_tuss::subgrupos_do_grupo(&mapa, cod, 6);
+        let cands = ix.candidatos(termo, sub.as_ref(), o.quantos);
+        println!("\nTUSS {cod}: {termo}");
+        for (i, c) in cands.iter().enumerate() {
+            println!("  {}) {} {} ({:.2})", i + 1, c.sigtap, c.nome, c.pontuacao);
+        }
+        loop {
+            print!("> ");
+            let _ = std::io::stdout().flush();
+            let mut l = String::new();
+            if stdin.lock().read_line(&mut l).map_err(|e| e.to_string())? == 0 {
+                break 'cada;
+            }
+            let l = l.trim();
+            match l {
+                "" | "p" => break,
+                "s" => break 'cada,
+                _ => {
+                    let (n, g) = match l.split_once('/') {
+                        Some((a, b)) => (a, b.parse::<u8>().ok()),
+                        None => (l, o.grau),
+                    };
+                    let Some(c) = n
+                        .parse::<usize>()
+                        .ok()
+                        .and_then(|n| n.checked_sub(1))
+                        .and_then(|i| cands.get(i))
+                    else {
+                        println!("Não entendi. Digite o número de um candidato, p ou s.");
+                        continue;
+                    };
+                    if g.is_some_and(|g| !(1..=5).contains(&g)) {
+                        println!("O grau vai de 1 a 5.");
+                        continue;
+                    }
+                    let par = sa_tuss::Par {
+                        tuss: cod.clone(),
+                        sigtap: c.sigtap.clone(),
+                        grau: g,
+                        origem: "revisao-manual".into(),
+                        data: sa_tuss::hoje(),
+                    };
+                    mapa.push(par.clone());
+                    gravar_mapa(&o.mapa, &mapa)?;
+                    println!("Gravado: {}", par.linha());
+                    aceitos += 1;
+                    break;
+                }
+            }
+        }
+    }
+    println!("\n{aceitos} par(es) gravado(s) em {}.", o.mapa.display());
+    Ok(())
+}
+
+fn gravar_mapa(caminho: &Path, m: &[sa_tuss::Par]) -> Result<(), String> {
+    let mut t = String::from(sa_tuss::CABECALHO);
+    t.push('\n');
+    for p in m {
+        t.push_str(&p.linha());
+        t.push('\n');
+    }
+    sa_tuss::ler_mapa(&t)?; // não grava mapa inválido
+    std::fs::write(caminho, t)
+        .map_err(|e| format!("não consegui gravar {}: {e}", caminho.display()))
+}
+
+fn cmd_tuss_mapa(o: &Opcoes) -> Result<(), String> {
+    let m = sa_tuss::ler_mapa(&ler_texto(&o.mapa, "o mapa")?)?;
+    let (pares, tuss, sigtap, sem_grau) = sa_tuss::resumo(&m);
+    println!(
+        "Mapa conferido: {pares} pares, {tuss} códigos TUSS, {sigtap} códigos SIGTAP, {sem_grau} sem grau de equivalência."
+    );
+    Ok(())
+}
+
+fn cmd_tuss_candidatos(o: &Opcoes) -> Result<(), String> {
+    let [termos] = o.livres.as_slice() else {
+        return Err(
+            "use: tuss-candidatos <termos.csv> (linhas \"codigo;termo\", da TUSS baixada)".into(),
+        );
+    };
+    let termos = carregar_termos(termos)?;
+    let mapa = sa_tuss::ler_mapa(&ler_texto(&o.mapa, "o mapa")?)?;
+    let procs = sa_tuss::procedimentos_vigentes(&o.banco)?;
+    let ix = sa_tuss::Indice::novo(&procs);
+    let ja: std::collections::HashSet<&str> = mapa.iter().map(|p| p.tuss.as_str()).collect();
+    let mut saida = String::from("co_tuss;termo_tuss;co_sigtap;nome_sigtap;pontuacao\n");
+    let mut sem_par = 0usize;
+    for (cod, termo) in termos.iter().filter(|(c, _)| !ja.contains(c.as_str())) {
+        sem_par += 1;
+        let sub = sa_tuss::subgrupos_do_grupo(&mapa, cod, 6);
+        for c in ix.candidatos(termo, sub.as_ref(), o.quantos) {
+            saida.push_str(&format!(
+                "{cod};{termo};{};{};{:.3}\n",
+                c.sigtap, c.nome, c.pontuacao
+            ));
+        }
+    }
+    match &o.saida {
+        Some(p) => std::fs::write(p, &saida)
+            .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
+        None => print!("{saida}"),
+    }
+    eprintln!(
+        "{sem_par} código(s) TUSS sem par no mapa; as sugestões são só ponto de partida, confirme cada uma com tuss-aceitar."
+    );
+    Ok(())
+}
+
+fn cmd_tuss_aceitar(o: &Opcoes) -> Result<(), String> {
+    let [t, s] = o.livres.as_slice() else {
+        return Err("use: tuss-aceitar <código TUSS de 8 dígitos> <código SIGTAP de 10 dígitos> [--grau 1-5]".into());
+    };
+    let texto = ler_texto(&o.mapa, "o mapa")?;
+    let mut m = sa_tuss::ler_mapa(&texto)?;
+    let novo = sa_tuss::Par {
+        tuss: t.to_string_lossy().into_owned(),
+        sigtap: s.to_string_lossy().into_owned(),
+        grau: o.grau,
+        origem: "revisao-manual".into(),
+        data: sa_tuss::hoje(),
+    };
+    m.push(novo.clone());
+    // revalida o mapa inteiro com o par novo antes de gravar
+    let mut completo = String::from(sa_tuss::CABECALHO);
+    completo.push('\n');
+    for p in &m {
+        completo.push_str(&p.linha());
+        completo.push('\n');
+    }
+    sa_tuss::ler_mapa(&completo)?;
+    std::fs::write(&o.mapa, completo)
+        .map_err(|e| format!("não consegui gravar {}: {e}", o.mapa.display()))?;
+    println!("Par gravado: {}", novo.linha());
+    Ok(())
+}
+
 fn cmd_conferir_tiss(o: &Opcoes) -> Result<(), String> {
     let arquivo = match o.livres.as_slice() {
         [a] => a.clone(),
@@ -901,6 +1151,7 @@ fn cmd_unidade(cmd: &str, o: &Opcoes) -> Result<(), String> {
                 uf: arg(0, "a UF")?.to_string(),
                 competencia: o.competencia.map(|c| c.to_string()).unwrap_or_default(),
                 fase: Default::default(),
+                escopo: o.escopo_cnes.clone().unwrap_or_default(),
             };
             println!(
                 "{}",
@@ -916,6 +1167,10 @@ fn cmd_unidade(cmd: &str, o: &Opcoes) -> Result<(), String> {
             );
             Ok(())
         }
+        "cnes-escopo" => match livres.get(1) {
+            Some(e) => mostrar(un::definir_escopo(&p, arg(0, "a UF")?, e)?),
+            None => mostrar(un::opcoes_de_escopo(&p, arg(0, "a UF")?)?),
+        },
         "cnes-situacao" => mostrar(un::situacao(&p)),
         "cnes-verificar" => mostrar(un::verificar_cnes(&p)),
         "cnes-buscar" => mostrar(un::buscar_estabelecimentos(
@@ -1235,6 +1490,11 @@ fn main() -> ExitCode {
         "conferir" => cmd_conferir(&o),
         "conferir-remessa" => cmd_conferir_remessa(&o),
         "conferir-tiss" => cmd_conferir_tiss(&o),
+        "tuss-mapa" => cmd_tuss_mapa(&o),
+        "tuss-termos" => cmd_tuss_termos(&o),
+        "tuss-revisar" => cmd_tuss_revisar(&o),
+        "tuss-candidatos" => cmd_tuss_candidatos(&o),
+        "tuss-aceitar" => cmd_tuss_aceitar(&o),
         "listar-ftp" => cmd_listar_ftp(),
         "baixar" => cmd_baixar(&o),
         "importar" => cmd_importar(&o),

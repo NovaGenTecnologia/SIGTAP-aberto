@@ -95,7 +95,7 @@ Sem regra ainda (candidatas, exigem cruzamento com SIGTAP/CNES/TUSS ou leitura d
 inválido, 1002 CNS inválido, 1206 CPF/CNPJ inválido, 5076/5077/5078/5086 divergência com a
 Receita (não conferível offline). Os demais códigos tratam de regras da operadora e da ANS
 (competência, registro ANS, duplicidade entre envios) que o programa não tem como conferir.
-O campo `moterro` das regras NÃO é usado: é código do SIH, não da ANS.
+O campo `moterro` das regras NÃO é usado: é código do SIH, não da ANS. Os códigos da ANS entram em `criticas` (ver a seção abaixo).
 
 ## Códigos oficiais de crítica ligados às regras (16/12/2026)
 
@@ -103,3 +103,22 @@ O campo `moterro` das regras NÃO é usado: é código do SIH, não da ANS.
 - Ligações feitas: TIS-003 → 5014 (equivalente), TIS-011 → 5001 (equivalente), TIS-000/001 → 5001 e TIS-002 → 5014 (parecidas). Todas continuam **não confirmadas**.
 - Achado: a tabela da ANS é do **monitoramento operadora → ANS**, não da troca prestador → operadora; 5002 trata de compactação ZIP, não de XSD, por isso não foi ligado a TIS-011. Não há crítica da ANS para BPA/APAC (CNE-*, SIG-*, DVR-*), então nada foi ligado a elas.
 - **Pendente (CNES):** o Glossário de Críticas e o Dicionário de Dados do CNES (.xls) não estão em `leiautes\`, `dados_dev\` nem `SIGTAP Aberto\`; só o Caderno de Layout de Arquivos Outros do SCNES e o de SIA/SIH/CIHA (sem códigos de crítica). Ligar CNE-001..003 depende de o cliente indicar onde estão ou de baixá-los de novo. A estrutura de `ligacoes.toml` já aceita nova `[[fonte]]`.
+
+## Tela "Conferir XML TISS" e instalação dos XSD (16/12/2026)
+
+- Interface nova: tela Conferir, aba "Conferir XML TISS" (`telas/conferir/ConferirTiss.tsx`). Escolhe o XML
+  (janela do sistema), confere e mostra o mesmo relatório da aba BPA/APAC (componente
+  `RelatorioDeAchados`, compartilhado), com "Salvar relatório (.txt)" e a marca "regra não confirmada".
+- XSD da ANS não vão no programa nem no repositório. Ficam em `tiss_xsd\` na pasta de dados (ao lado do
+  executável). Três caminhos: "Baixar da ANS", "Importar ZIP…" e "Importar pasta…". A instalação grava numa
+  pasta vizinha (`tiss_xsd_novo`) e só troca a antiga se o XSD principal (`tissV<a>_<b>_<c>.xsd`) estiver lá.
+  Só entram arquivos `.xsd`; caminhos que escapam da pasta, ZIP com mais de 2.000 entradas, XSD > 32 MB ou
+  total > 256 MB são recusados.
+- O download (`sa-download::tiss`) lê a página do padrão no gov.br, acha o ZIP cujo nome fala de
+  "comunicação" e baixa (cortesia padrão, limite de 64 MB). **Não provado contra o portal**: a nuvem toma
+  403 do gov.br; no Windows do cliente falta provar. Se o portal recusar, a mensagem manda baixar no
+  navegador e importar o ZIP (alternativa manual, já provada com o ZIP da ANS de 202511 em `leiautes\`).
+- Sem XSD instalados a conferência segue com bem-formado, raiz e hash, e a regra TIS-010 avisa.
+- A aba antiga passou a se chamar "Conferir BPA e APAC" (AIH saiu do escopo de conferência em 16/12).
+- Testes: Rust (extração, zip-slip, versão do nome, troca atômica da pasta, localizador de ZIP) e vitest
+  (contrato dos comandos e a tela). Não testado: janela do Tauri no Windows, download real do gov.br.

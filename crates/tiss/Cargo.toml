@@ -15,3 +15,7 @@ sa-validate = { path = "../validate" }
 md-5 = "0.10"
 roxmltree = "0.21"
 xsd-schema = "0.4"
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[dev-dependencies]
+tempfile = "3"
