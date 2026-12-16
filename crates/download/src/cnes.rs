@@ -215,6 +215,10 @@ impl<'a> Sessao<'a> {
             match r {
                 Ok(v) => return Ok(v),
                 Err(e) => {
+                    // Quem cancelou no meio do arquivo não espera nova tentativa.
+                    if cancelar.load(Ordering::Relaxed) {
+                        return Err(ErroDownload::Cancelado);
+                    }
                     tentativa += 1;
                     if tentativa >= c.tentativas {
                         return Err(e.into());
@@ -261,7 +265,7 @@ impl<'a> Sessao<'a> {
             retomando_de: 0,
         });
         let b = self.com_tentativas(rotulo, cancelar, progresso, |f, prog| {
-            f.baixar_trecho(&caminho, desde, quantos, |feito| {
+            f.baixar_trecho(&caminho, desde, quantos, cancelar, |feito| {
                 prog(Evento::Progresso {
                     arquivo: rotulo.to_string(),
                     feito,
