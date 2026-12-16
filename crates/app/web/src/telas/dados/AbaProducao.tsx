@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { producaoApagar, producaoApagarGuardados, producaoBaixar, producaoImportar, producaoPlano, producaoReconstruir } from "../../api/comandos";
+import { producaoApagar, producaoApagarGuardados, producaoBaixar, producaoEscopoDefinir, producaoEscopoOpcoes, producaoImportar, producaoPlano, producaoReconstruir } from "../../api/comandos";
 import type { PlanoProducao, UfProducao } from "../../api/tipos";
 import { useAvisos } from "../../componentes/base/Avisos";
 import { Botao } from "../../componentes/base/Botao";
@@ -8,11 +8,13 @@ import { Selecao } from "../../componentes/base/Selecao";
 import { TabelaDeDados, type Coluna } from "../../componentes/base/TabelaDeDados";
 import { ConfirmarAcao } from "../../componentes/dominio/ConfirmarAcao";
 import { EstadoErro, EstadoVazio } from "../../componentes/dominio/Estados";
+import { SeletorDeEscopo } from "../../componentes/dominio/SeletorDeEscopo";
 import { PainelDeTarefa } from "../../componentes/dominio/PainelDeTarefa";
 import { useAcaoDeTarefa, type Tarefa } from "../../dados/acaoDeTarefa";
 import { useProducao } from "../../dados/consultas";
 import { mensagemOcupado } from "../../dados/tarefas";
 import { rotuloCompetencia, tamanho } from "../../util/formatos";
+import { rotuloDoEscopo } from "../../util/escopo";
 import { UFS } from "../../util/ufs";
 import { useAlturaMaxima } from "./useAlturaMaxima";
 
@@ -39,6 +41,7 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
   const [plano, setPlano] = useState<PlanoProducao | null>(null);
   const [calculando, setCalculando] = useState(false);
   const [pendente, setPendente] = useState<Pendente>(null);
+  const [escopoDe, setEscopoDe] = useState<string | null>(null);
   const ultima = useRef<() => void>(() => {});
 
   const ocupado = tarefa.ativa;
@@ -65,12 +68,22 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
 
   const colunas: Coluna<Linha>[] = [
     { id: "uf", largura: "7%", larguraMinima: 60, rotulo: "Estado", celula: (l) => <strong>{l.dados.uf}</strong> },
+    { id: "escopo", largura: "16%", larguraMinima: 150, rotulo: "Escopo", celula: (l) => {
+      const diverge = l.dados.escopo != null && l.dados.escopo_configurado != null && l.dados.escopo !== l.dados.escopo_configurado;
+      return (
+        <span className="dados__ate">
+          {rotuloDoEscopo(l.dados.escopo)}
+          {diverge && <span className="selo selo--estimativa"><span aria-hidden="true">!</span> escolhido: {rotuloDoEscopo(l.dados.escopo_configurado)}</span>}
+        </span>
+      );
+    } },
     { id: "sia", largura: "20%", larguraMinima: 200, rotulo: "SIA até", celula: (l) => ATE(l.dados.defasagem?.sia_ate, l.dados.defasagem?.sia_incompleto, "SIA") },
     { id: "sih", largura: "14%", larguraMinima: 110, rotulo: "SIH até", celula: (l) => ATE(l.dados.defasagem?.sih_ate, l.dados.defasagem?.sih_incompleto, "SIH") },
     { id: "banco", largura: "10%", larguraMinima: 90, rotulo: "Banco", numerica: true, celula: (l) => (l.dados.bytes_banco ? tamanho(l.dados.bytes_banco) : "—") },
     { id: "guardados", largura: "14%", larguraMinima: 150, rotulo: "Guardados", numerica: true, celula: (l) => (l.dados.guardados?.bytes ? tamanho(l.dados.guardados.bytes) : "—") },
     { id: "acoes", largura: "35%", larguraMinima: 360, rotulo: "Ações", celula: (l) => (
       <span className="dados__linha-acoes">
+        <Botao isDisabled={ocupado} aria-label={`Mudar o escopo da produção de ${l.dados.uf}`} onPress={() => setEscopoDe(l.dados.uf)}>Escopo</Botao>
         <Botao isDisabled={ocupado} aria-label={`Reconstruir a produção de ${l.dados.uf}`} onPress={() => setPendente({ tipo: "reconstruir", uf: l.dados.uf })}>Reconstruir</Botao>
         <Botao variante="perigo" isDisabled={ocupado || !l.dados.guardados?.bytes} aria-label={`Apagar arquivos guardados de ${l.dados.uf}`} onPress={() => setPendente({ tipo: "guardados", uf: l.dados.uf })}>Apagar guardados</Botao>
         <Botao variante="perigo" isDisabled={ocupado} aria-label={`Apagar a produção de ${l.dados.uf}`} onPress={() => setPendente({ tipo: "apagar", uf: l.dados.uf })}>Apagar</Botao>
@@ -103,6 +116,11 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
       {isError ? <EstadoErro mensagem={(error as Error).message} aoTentar={() => void refetch()} />
         : linhas.length > 0 ? <TabelaDeDados rotulo="Produção carregada por estado" colunas={colunas} linhas={linhas} altura={Math.min(alturaMaxima, 36 * (linhas.length + 1) + 2)} />
         : data && comErro.length === 0 ? <EstadoVazio titulo="Nenhuma produção carregada" descricao="Escolha o estado e o período, veja o que será baixado e baixe." /> : null}
+      {escopoDe && (
+        <SeletorDeEscopo key={escopoDe} uf={escopoDe} rotulo={`O que guardar da produção de ${escopoDe}`} buscar={producaoEscopoOpcoes} desabilitado={ocupado}
+          aoFechar={() => setEscopoDe(null)}
+          aoAplicar={(e) => { const alvo = escopoDe; setEscopoDe(null); rodar(() => producaoEscopoDefinir(alvo, e)); }} />
+      )}
       {comErro.map((u) => <p key={u.uf} className="dados__nota" role="alert">Produção de {u.uf}: {u.erro}</p>)}
 
       {plano && (

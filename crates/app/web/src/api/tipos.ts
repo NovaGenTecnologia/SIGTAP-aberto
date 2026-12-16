@@ -70,6 +70,8 @@ export interface DefasagemProducao { sia_ate: string | null; sih_ate: string | n
 export interface UfProducao {
   uf: string; arquivos?: ArquivoProducao[]; guardados?: { arquivos: number; bytes: number };
   defasagem?: DefasagemProducao; bytes_banco?: number; erro?: string;
+  /** Escopo com que o banco foi somado (`uf`, `regiao:<cód>`, `municipio:<cód>`, `misto`) e o escolhido hoje. */
+  escopo?: string | null; escopo_configurado?: string;
 }
 export interface SituacaoProducao { ufs: UfProducao[]; manter_brutos: boolean }
 export interface ItemPlano { arquivo: string; bytes: number; competencia: string; tipo: string }
@@ -317,6 +319,8 @@ export interface Pares extends ComparacaoComPares { aviso: string; tipo: string;
 export interface IndiceSazonal { mes: number; indice: number; anos: number }
 export interface FaturamentoUnidade {
   disponivel: true; uf: string; cnes: string; aviso: string;
+  /** Presente quando a produção da UF é só uma região ou um município (ou não bate com o escopo escolhido). */
+  aviso_escopo?: string | null;
   cobertura: { sia: MesDeCobertura[]; sih: MesDeCobertura[] };
   janela: { sia: string[]; sih: string[] }; janela_longa: { sia: string[]; sih: string[] };
   meses_completos: { sia: string[]; sih: string[] };

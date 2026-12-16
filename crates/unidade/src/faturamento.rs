@@ -817,6 +817,7 @@ pub fn faturamento_da_unidade(
     saida["uf"] = json!(uf);
     saida["cnes"] = json!(cnes);
     saida["aviso"] = json!(AVISO_FATURAMENTO);
+    saida["aviso_escopo"] = json!(crate::producao::aviso_de_escopo(p, &uf));
     saida["sem_campos_novos"] = json!(q.sem_campos_novos().map_err(e)?);
     saida["tem_rejeicoes"] = json!(serie.iter().any(|m| m.rejeicoes > 0));
 
