@@ -81,3 +81,9 @@ test("unidade sem nenhuma produção nos meses carregados diz isso e leva a Dado
   await u.click(screen.getByRole("button", { name: "Abrir em Dados" }));
   expect(window.location.hash).toBe("#/dados");
 });
+
+test("produção parcial por escopo mostra o aviso acima das abas", async () => {
+  m.faturamentoUnidade.mockResolvedValue(faturamentoExemplo({ aviso_escopo: "Produção parcial: só a região de saúde 35001 foi somado." }));
+  abrir("#/painel/producao");
+  expect(await screen.findByText(/Produção parcial: só a região de saúde 35001/)).toBeInTheDocument();
+});

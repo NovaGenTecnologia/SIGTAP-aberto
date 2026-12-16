@@ -77,6 +77,7 @@ export function Producao({ unidade, rota, competencia }: { unidade: UnidadeCompl
     <LugarDasAcoes value={lugar}>
     <div className="un">
       {cabeca}
+      {dados?.aviso_escopo && <p className="un__aviso" role="note">{dados.aviso_escopo}</p>}
       <Abas rotulo="Produção" abas={abas} selectedKey={aba}
         onSelectionChange={(k) => ir("painel", ...caminhoUnidade({ ...rota, aba: String(k) as AbaDeProducao }))} />
     </div>

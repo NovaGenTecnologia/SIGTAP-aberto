@@ -1284,6 +1284,32 @@ fn regiao_de(p: &Pastas, codigo6: &str) -> Option<(String, HashSet<String>)> {
     Some((nome, ms))
 }
 
+/// Aviso de "Quem faz na rede" quando o CNES da UF é só uma região ou um município: a contagem da
+/// UF e da região só vê o que foi guardado, e a unidade escolhida precisa estar dentro do recorte.
+fn aviso_de_escopo_cnes(p: &Pastas, uf: &str, municipio_da_unidade: &str) -> Option<String> {
+    let e = escopo_da_uf(p, uf);
+    if e == Escopo::Uf {
+        return None;
+    }
+    let fora = municipios_de(p, uf, &e)
+        .ok()
+        .flatten()
+        .is_some_and(|m| !m.contains(municipio_da_unidade));
+    Some(format!(
+        "O CNES de {uf} guardado é só {}. As contagens da região e da UF contam apenas os estabelecimentos guardados{}.",
+        match &e {
+            Escopo::RegiaoSaude(c) => format!("a região de saúde {c}"),
+            Escopo::Municipio(c) => format!("o município {c}"),
+            Escopo::Uf => unreachable!(),
+        },
+        if fora {
+            "; a sua unidade está fora desse recorte, então a contagem do município dela pode estar vazia"
+        } else {
+            ""
+        }
+    ))
+}
+
 /// "Quem faz na rede": contagem no município, na região de saúde e na UF da unidade do usuário,
 /// e a lista do `escopo` pedido (`municipio`, `regiao` ou `uf`).
 pub fn rede(
@@ -1350,6 +1376,7 @@ pub fn rede(
         "uf": { "nome": uf, "aptos": r_uf.aptos, "estabelecimentos": r_uf.no_escopo },
         "lista": lista,
         "lista_total": escolhido.aptos,
+        "aviso_escopo": aviso_de_escopo_cnes(p, &uf, &municipio),
     }))
 }
 

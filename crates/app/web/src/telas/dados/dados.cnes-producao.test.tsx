@@ -190,6 +190,34 @@ describe("aba Produção", () => {
     expect(within(tabela).getByRole("row", { name: /MS/ })).not.toHaveTextContent("incompleto");
   });
 
+  test("mostra o escopo do banco e o botão Escopo aplica a região escolhida", async () => {
+    const u = userEvent.setup();
+    m.producaoSituacao.mockResolvedValue({
+      ...PRODUCAO,
+      ufs: [{ ...PRODUCAO.ufs[0]!, escopo: "regiao:35001", escopo_configurado: "uf" }, PRODUCAO.ufs[1]!],
+    });
+    m.producaoEscopoOpcoes.mockResolvedValue({
+      uf: "SP", atual: "uf", banco: "regiao:35001",
+      regioes: [{ codigo: "35001", nome: "Alto do Tietê", municipios: 11 }], municipios: [],
+    });
+    m.producaoEscopoDefinir.mockResolvedValue(undefined);
+    montar();
+    await abrirAba(u, "Produção");
+    const tabela = await screen.findByRole("grid", { name: /produção carregada/i });
+    const sp = within(tabela).getByRole("row", { name: /SP/ });
+    expect(sp).toHaveTextContent("Região 35001");
+    expect(sp).toHaveTextContent("escolhido: Estado inteiro");
+    expect(within(tabela).getByRole("row", { name: /MS/ })).toHaveTextContent("Estado inteiro");
+    await u.click(within(sp).getByRole("button", { name: "Mudar o escopo da produção de SP" }));
+    const grupo = await screen.findByRole("group", { name: "Escopo de SP" });
+    await u.click(within(grupo).getByRole("button", { name: /O que guardar/ }));
+    await u.click(await screen.findByRole("option", { name: "Só uma região de saúde" }));
+    await u.click(await within(grupo).findByRole("button", { name: /Região de saúde/ }));
+    await u.click(await screen.findByRole("option", { name: /Alto do Tietê/ }));
+    await u.click(within(grupo).getByRole("button", { name: "Aplicar" }));
+    await waitFor(() => expect(m.producaoEscopoDefinir).toHaveBeenCalledWith("SP", "regiao:35001"));
+  });
+
   test.each([
     ["Reconstruir a produção de SP", "Reconstruir", () => m.producaoReconstruir],
     ["Apagar arquivos guardados de SP", "Apagar", () => m.producaoApagarGuardados],

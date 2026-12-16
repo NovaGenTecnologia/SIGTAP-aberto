@@ -383,6 +383,32 @@ pub fn definir_escopo_producao(
     }))
 }
 
+/// Aviso para as telas quando a produção da UF não é a UF inteira (ou não bate com o escopo
+/// escolhido): totais da UF, ranking e "quem produz" valem só para o recorte.
+pub fn aviso_de_escopo(p: &Pastas, uf: &str) -> Option<String> {
+    let banco = escopo_do_banco(p, uf)?;
+    let configurado = escopo_da_producao(p, uf).texto();
+    let nome = |t: &str| match t {
+        "misto" => "partes com escopos diferentes".to_string(),
+        t => match t.split_once(':') {
+            Some(("regiao", c)) => format!("a região de saúde {c}"),
+            Some((_, c)) => format!("o município {c}"),
+            None => format!("{uf} inteira"),
+        },
+    };
+    if banco != configurado {
+        return Some(format!(
+            "A produção carregada de {uf} cobre {}, mas o escopo escolhido é {}. Refaça a produção em Módulos e dados para os números valerem para o escopo escolhido.",
+            nome(&banco),
+            nome(&configurado)
+        ));
+    }
+    (banco != "uf").then(|| format!(
+        "Produção parcial: só {} foi somado. Totais da UF, ranking e \"quem produz\" valem apenas para esse recorte, e estabelecimentos de fora dele não aparecem.",
+        nome(&banco)
+    ))
+}
+
 /// O escopo com que o banco de produção da UF foi somado (`misto` se os arquivos diferem).
 pub fn escopo_do_banco(p: &Pastas, uf: &str) -> Option<String> {
     let b = banco_producao(p, uf);
@@ -958,7 +984,7 @@ pub fn producao_do_procedimento(
         }
     };
     let minha = crate::minha(p).filter(|(u, _)| *u == uf).map(|(_, c)| c);
-    let mut saida = serde_json::json!({ "disponivel": true, "uf": uf, "aviso": AVISO_PRODUCAO });
+    let mut saida = serde_json::json!({ "disponivel": true, "uf": uf, "aviso": AVISO_PRODUCAO, "aviso_escopo": aviso_de_escopo(p, &uf) });
     for origem in [Origem::Ambulatorial, Origem::Hospitalar] {
         let r = q
             .produtores(origem, procedimento, 15)
@@ -1051,6 +1077,7 @@ pub fn producao_da_unidade(
     v["disponivel"] = serde_json::json!(true);
     v["uf"] = serde_json::json!(uf);
     v["aviso"] = serde_json::json!(AVISO_PRODUCAO);
+    v["aviso_escopo"] = serde_json::json!(aviso_de_escopo(p, &uf));
     v["ambulatorial"] = serde_json::json!(com_nome(&u.ambulatorial));
     v["hospitalar"] = serde_json::json!(com_nome(&u.hospitalar));
     v["campos_confirmados"] = serde_json::json!(resumo.campos_confirmados);
@@ -1567,6 +1594,8 @@ mod testes {
         assert_eq!(r["banco_confere"], true, "{r}");
         assert_eq!(soma_amb(&p, "MS"), 7);
         assert_eq!(escopo_do_banco(&p, "MS").as_deref(), Some("regiao:50002"));
+        let a = aviso_de_escopo(&p, "MS").unwrap();
+        assert!(a.contains("Produção parcial") && a.contains("50002"), "{a}");
         let r = definir_escopo_producao(&p, "MS", "municipio:500320", &|_| {}).unwrap();
         assert_eq!(soma_amb(&p, "MS"), 3);
         assert_eq!(r["municipios"], 1);
