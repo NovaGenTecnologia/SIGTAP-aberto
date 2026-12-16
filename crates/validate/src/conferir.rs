@@ -69,6 +69,10 @@ pub(crate) fn em_branco(v: &[u8]) -> bool {
     v.iter().all(|b| *b == b' ')
 }
 
+fn so_zeros(v: &[u8]) -> bool {
+    !v.is_empty() && v.iter().all(|b| *b == b'0')
+}
+
 fn so_digitos(v: &[u8]) -> bool {
     v.iter().all(u8::is_ascii_digit)
 }
@@ -232,6 +236,9 @@ fn conferir_interno(
     let mut contadas = 0usize;
     let mut cab_ok: Option<&[u8]> = None;
     let contar_todas = leiaute.contagem.registros.iter().any(|r| r == "*");
+    let mut total_informado: u128 = 0;
+    let mut total_lido = false;
+    let mut n_acoes = 0usize;
     let mut corpos: HashMap<Vec<u8>, usize> = HashMap::new();
     let mut com_filho: HashSet<Vec<u8>> = HashSet::new();
     let mut filhos: Vec<(Vec<u8>, usize)> = Vec::new();
@@ -323,10 +330,25 @@ fn conferir_interno(
                 .campos_exclusivos
                 .iter()
                 .filter_map(|nome| reg.campo(nome))
-                .filter(|c| !em_branco(valor(linha, c)))
+                .filter(|c| {
+                    let v = valor(linha, c);
+                    !em_branco(v) && !(c.zeros_sem_valor && so_zeros(v))
+                })
                 .count();
             if preenchidos > 1 {
                 ac.marcar("PAC-001", Some(reg), None, Some(n), None);
+            }
+        }
+        if let Some(t) = &leiaute.total_acoes {
+            if t.acoes == reg.id {
+                n_acoes += 1;
+            }
+            if t.registro == reg.id
+                && let Some(c) = reg.campo(&t.campo)
+                && let Some(v) = numero(valor(linha, c))
+            {
+                total_informado += u128::from(v);
+                total_lido = true;
             }
         }
         if let Some(v) = &leiaute.vinculo {
@@ -391,6 +413,24 @@ fn conferir_interno(
                 )),
             );
         }
+    }
+
+    // Total de ações das folhas x linhas de ação (RAAS).
+    if let (Some(t), Some(_)) = (&leiaute.total_acoes, cab_ok)
+        && total_lido
+        && total_informado != n_acoes as u128
+    {
+        ac.marcar(
+            "RAA-001",
+            leiaute.registro(&t.registro),
+            leiaute
+                .registro(&t.registro)
+                .and_then(|r| r.campo(&t.campo)),
+            None,
+            Some(format!(
+                "as folhas informam {total_informado} ações no total, o arquivo tem {n_acoes} linhas de ação"
+            )),
+        );
     }
 
     // Vínculo corpo x filhos (APAC).
@@ -479,7 +519,9 @@ fn conferir_campos(
                 ac.marcar("LEI-006", Some(reg), Some(c), Some(n), None);
             }
         }
-        if let Some(ver) = c.verificador {
+        if let Some(ver) = c.verificador
+            && !(c.zeros_sem_valor && so_zeros(v))
+        {
             let t = aparar(v);
             // CPF e CNS: só confere com todos os dígitos. CNPJ pode ter letras (desde 07/2026),
             // então qualquer conteúdo é conferido.
@@ -732,6 +774,151 @@ mod testes {
         let cmp = l.registro("01").unwrap().campo("cbc-mvm").unwrap();
         ruim[cmp.ini - 1..cmp.fim].copy_from_slice(b"202613");
         assert!(ids(&conferir(&l, &ruim)).contains(&"CAB-003"));
+    }
+
+    const CNPJ_OK: &str = "11222333000181";
+
+    /// RAAS sintética: cabeçalho, `folhas` linhas 15 e `acoes` linhas 16, com controle certo.
+    fn raas_ok(
+        folhas: usize,
+        acoes: usize,
+        total: u64,
+        extra15: &[(&str, &str)],
+    ) -> (Leiaute, Vec<u8>) {
+        let l = Leiaute::raas();
+        let (proc, qtd, cnes) = (304100010u64, 3u64, 2269988u64);
+        let tot = zeros(&l, "15", "ras-total-acoes", total);
+        let cnes_t = zeros(&l, "15", "ras-codcnes", cnes);
+        let mut t15 = vec![
+            ("ras-total-acoes", tot.as_str()),
+            ("ras-codcnes", cnes_t.as_str()),
+        ];
+        t15.extend_from_slice(extra15);
+        let p = zeros(&l, "16", "ras-acao", proc);
+        let q = zeros(&l, "16", "ras-qtd", qtd);
+        let c16 = zeros(&l, "16", "ras-codcnes", cnes);
+        let mut linhas = Vec::new();
+        for _ in 0..folhas {
+            linhas.push(linha(&l, "15", "202608", &t15));
+        }
+        for _ in 0..acoes {
+            linhas.push(linha(
+                &l,
+                "16",
+                "202608",
+                &[("ras-acao", &p), ("ras-qtd", &q), ("ras-codcnes", &c16)],
+            ));
+        }
+        let soma = (proc + qtd) * acoes as u64 + cnes * folhas as u64;
+        let ctl = (soma % 1111 + 1111).to_string();
+        let n = zeros(&l, "01", "cbc-lin", folhas as u64);
+        let mut bytes = linha(
+            &l,
+            "01",
+            "202608",
+            &[
+                ("cbc-lin", &n),
+                ("cbc-smt-vrf", &ctl),
+                ("cbc-cgccpf", CNPJ_OK),
+            ],
+        );
+        for x in &linhas {
+            bytes.extend_from_slice(x);
+        }
+        (l, bytes)
+    }
+
+    #[test]
+    fn raas_sintetica_correta_nao_gera_erro_nem_advertencia() {
+        let (l, b) = raas_ok(1, 2, 2, &[]);
+        let r = conferir(&l, &b);
+        assert!(
+            !r.achados
+                .iter()
+                .any(|a| a.severidade >= Severidade::Advertencia),
+            "{:?}",
+            ids(&r)
+        );
+    }
+
+    #[test]
+    fn raas_controle_folhas_e_total_de_acoes() {
+        let (l, b) = raas_ok(1, 2, 2, &[]);
+        // Controle: muda a quantidade de uma linha 16.
+        let mut ruim = b.clone();
+        let q = l.registro("16").unwrap().campo("ras-qtd").unwrap();
+        let pos = b.windows(2).rposition(|w| w == b"16").unwrap() + q.ini - 1;
+        ruim[pos..pos + q.tamanho()].copy_from_slice(b"000004");
+        assert!(ids(&conferir(&l, &ruim)).contains(&"CTL-001"));
+        // Total de ações da folha diferente do número de linhas 16.
+        let (l, b) = raas_ok(1, 2, 3, &[]);
+        assert!(ids(&conferir(&l, &b)).contains(&"RAA-001"));
+        // Cabeçalho informa folhas a mais.
+        let (l, b) = raas_ok(2, 2, 1, &[]);
+        let mut ruim = b.clone();
+        let c = l.registro("01").unwrap().campo("cbc-lin").unwrap();
+        ruim[c.ini - 1..c.fim].copy_from_slice(b"000003");
+        assert!(ids(&conferir(&l, &ruim)).contains(&"CNT-001"));
+    }
+
+    #[test]
+    fn raas_cns_e_cpf_zerados_valem_como_ausentes() {
+        let l = Leiaute::raas();
+        let z_cns = "0".repeat(15);
+        let z_cpf = "0".repeat(11);
+        // Os dois zerados: sem dígito verificador e sem conflito (RAAS manda zerar o que falta).
+        let (_, b) = raas_ok(1, 1, 1, &[("ras-cnspct", &z_cns), ("ras-cpfpct", &z_cpf)]);
+        let r = ids(&conferir(&l, &b));
+        assert!(
+            !r.contains(&"DVR-001") && !r.contains(&"DVR-002") && !r.contains(&"PAC-001"),
+            "{r:?}"
+        );
+        // CNS válido e CPF zerado: ok. CNS e CPF preenchidos: PAC-001.
+        let (_, b) = raas_ok(
+            1,
+            1,
+            1,
+            &[("ras-cnspct", "700000000000005"), ("ras-cpfpct", &z_cpf)],
+        );
+        let r = ids(&conferir(&l, &b));
+        assert!(!r.contains(&"PAC-001") && !r.contains(&"DVR-002"), "{r:?}");
+        let (_, b) = raas_ok(
+            1,
+            1,
+            1,
+            &[
+                ("ras-cnspct", "700000000000005"),
+                ("ras-cpfpct", "52998224725"),
+            ],
+        );
+        assert!(ids(&conferir(&l, &b)).contains(&"PAC-001"));
+        // CNS diferente de zero e inválido.
+        let (_, b) = raas_ok(1, 1, 1, &[("ras-cnspct", "700000000000006")]);
+        assert!(ids(&conferir(&l, &b)).contains(&"DVR-002"));
+    }
+
+    #[test]
+    fn raas_dominios_e_cruzamento_com_sigtap_usam_o_instrumento_09() {
+        let (l, b) = raas_ok(1, 1, 1, &[("ras-sexopcnte", "X")]);
+        assert!(ids(&conferir(&l, &b)).contains(&"LEI-006"));
+        let mut ref_ = ReferenciaSigtap {
+            competencia: "202608".into(),
+            procedimentos: Default::default(),
+        };
+        use crate::sigtap::ProcedimentoSigtap;
+        ref_.procedimentos.insert(
+            "0304100010".into(),
+            ProcedimentoSigtap {
+                registros: ["06".to_string()].into(),
+                ..Default::default()
+            },
+        );
+        // Procedimento habilitado só para APAC (06): a RAAS exige o instrumento 09.
+        let r = conferir_com_sigtap(&l, &b, Some(&ref_));
+        assert!(ids(&r).contains(&"SIG-002"), "{:?}", ids(&r));
+        ref_.procedimentos.get_mut("0304100010").unwrap().registros = ["09".to_string()].into();
+        let r = conferir_com_sigtap(&l, &b, Some(&ref_));
+        assert!(!ids(&r).contains(&"SIG-002") && !ids(&r).contains(&"SIG-001"));
     }
 
     fn apac_ok(com_filho: bool, num_filho: &str) -> (Leiaute, Vec<u8>) {

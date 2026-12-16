@@ -73,7 +73,7 @@ pub const CATALOGO: &[Regra] = &[
         "CAB-001",
         Erro,
         "A primeira linha não é o cabeçalho do arquivo",
-        "Gere o arquivo de novo no sistema de origem: a primeira linha precisa ser o cabeçalho (#BPA# ou #APAC).",
+        "Gere o arquivo de novo no sistema de origem: a primeira linha precisa ser o cabeçalho (#BPA#, #APAC ou #RAS#).",
         "PDF do leiaute: cabeçalho é a linha 1",
     ),
     r(
@@ -250,6 +250,13 @@ pub const CATALOGO: &[Regra] = &[
         "APAC sem nenhuma linha de procedimento (tipo 13)",
         "Uma APAC precisa de ao menos um procedimento para ser cobrada; confira se as linhas 13 foram gravadas.",
         "PDF do leiaute: registro de procedimentos",
+    ),
+    r(
+        "RAA-001",
+        Adv,
+        "O total de ações das folhas não bate com as linhas de ação (tipo 16)",
+        "Cada folha (linha 15) informa quantas ações tem; a soma desses totais deve ser igual ao número de linhas 16 do arquivo. Confira se alguma ação foi perdida ou duplicada na exportação.",
+        "PDF do leiaute RAAS: ras_total_acoes (não confirmada; sem arquivo real)",
     ),
     r(
         "SIG-000",

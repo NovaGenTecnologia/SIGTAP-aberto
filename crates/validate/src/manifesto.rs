@@ -9,6 +9,7 @@ use std::fmt;
 
 const BPA_TOML: &str = include_str!("../leiautes/bpa.toml");
 const APAC_TOML: &str = include_str!("../leiautes/apac.toml");
+const RAAS_TOML: &str = include_str!("../leiautes/raas.toml");
 
 /// Tipo de conteúdo de um campo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -79,6 +80,10 @@ pub struct Campo {
     pub verificador: Option<Verificador>,
     /// Significado para o cruzamento com o SIGTAP (ausente = não cruza).
     pub papel: Option<Papel>,
+    /// Campo de documento em que só zeros significam "não informado" (RAAS: CNS e CPF
+    /// zerados). Zeros não passam pelo dígito verificador nem contam como preenchido.
+    #[serde(default)]
+    pub zeros_sem_valor: bool,
 }
 
 impl Campo {
@@ -172,6 +177,15 @@ pub struct Paciente {
     pub campos_exclusivos: Vec<String>,
 }
 
+/// Total de ações gravado nas folhas (RAAS): a soma dos totais das linhas `registro` precisa
+/// ser igual ao número de linhas `acoes`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct TotalAcoes {
+    pub registro: String,
+    pub campo: String,
+    pub acoes: String,
+}
+
 /// Corpo da APAC.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Corpo {
@@ -196,6 +210,7 @@ pub struct Leiaute {
     pub contagem: Contagem,
     pub folha: Option<Folha>,
     pub paciente: Option<Paciente>,
+    pub total_acoes: Option<TotalAcoes>,
     pub vinculo: Option<Vinculo>,
     #[serde(rename = "registro")]
     pub registros: Vec<Registro>,
@@ -222,6 +237,11 @@ impl Leiaute {
     /// Leiaute da APAC (cabeçalho, corpo, ações e laudo geral) embutido no programa.
     pub fn apac() -> Leiaute {
         Self::de_toml(APAC_TOML).expect("manifesto APAC embutido é válido")
+    }
+
+    /// Leiaute da RAAS Psicossocial (cabeçalho, folha do paciente e ações) embutido no programa.
+    pub fn raas() -> Leiaute {
+        Self::de_toml(RAAS_TOML).expect("manifesto RAAS embutido é válido")
     }
 
     /// Lê e verifica um manifesto.
@@ -307,6 +327,14 @@ impl Leiaute {
                 }
             }
         }
+        if let Some(t) = &self.total_acoes
+            && (!existe(&t.registro, &t.campo) || self.registro(&t.acoes).is_none())
+        {
+            return erro(format!(
+                "total de ações inexistente: {}/{}",
+                t.registro, t.campo
+            ));
+        }
         if let Some(p) = &self.paciente {
             for c in &p.campos_exclusivos {
                 if !existe(&p.registro, c) {
@@ -335,6 +363,19 @@ mod testes {
         assert_eq!(apac.registro("14").unwrap().tamanho, 537);
         assert_eq!(apac.registro("13").unwrap().tamanho, 97);
         assert_eq!(apac.registro("01").unwrap().tamanho, 137);
+    }
+
+    #[test]
+    fn manifesto_raas_confere_com_o_pdf() {
+        let raas = Leiaute::raas();
+        assert_eq!(raas.registro("01").unwrap().tamanho, 144);
+        assert_eq!(raas.registro("15").unwrap().tamanho, 406);
+        assert_eq!(raas.registro("16").unwrap().tamanho, 110);
+        // Seq. 45 do PDF (CPF) e seq. 7 da linha 16 (ação) nas posições oficiais.
+        let cpf = raas.registro("15").unwrap().campo("ras-cpfpct").unwrap();
+        assert_eq!((cpf.ini, cpf.fim), (392, 402));
+        let acao = raas.registro("16").unwrap().campo("ras-acao").unwrap();
+        assert_eq!((acao.ini, acao.fim), (41, 50));
     }
 
     #[test]
