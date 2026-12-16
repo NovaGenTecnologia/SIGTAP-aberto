@@ -116,6 +116,11 @@ export function ConferirRemessa() {
                         <span>{a.titulo}</span>
                         {a.estado === "nao_confirmada" && <span className="conf__nconf">regra não confirmada</span>}
                         {a.moterro && <span className="conf__id">MOTERRO {a.moterro}</span>}
+                        {a.criticas?.map((c) => (
+                          <span key={`${c.fonte}|${c.codigo}`} className="conf__detalhe" title={`${c.nota} ${c.aviso}`}>
+                            Crítica {c.fonte_nome} {c.codigo} ({c.grau}): {c.descricao}
+                          </span>
+                        ))}
                       </td>
                       <td className="conf__onde">
                         {onde(a) && <span>{onde(a)}</span>}

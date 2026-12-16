@@ -12,6 +12,7 @@
 
 pub mod cnes;
 pub mod conferir;
+pub mod criticas;
 pub mod cruzamento;
 pub mod manifesto;
 pub mod regras;
@@ -21,6 +22,7 @@ pub mod verificadores;
 
 pub use cnes::{ReferenciaCnes, UnidadeCnes};
 pub use conferir::{competencia_do_cabecalho, conferir, conferir_com_cnes, conferir_com_sigtap};
+pub use criticas::CriticaOficial;
 pub use manifesto::{Leiaute, ManifestoInvalido};
 pub use regras::{Estado, Regra, Severidade};
 pub use relatorio::{Achado, Relatorio};
