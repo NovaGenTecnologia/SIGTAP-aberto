@@ -204,6 +204,24 @@ export interface UnidadeCompleta {
 }
 export interface UnidadeComNome { uf: string; cnes: string; nome: string }
 
+// ---- Quem faz na rede (comando `rede`; forma conferida contra unidade::rede) ----
+export type EscopoDaRede = "municipio" | "regiao" | "uf";
+export interface ContagemDaRede { aptos: number; estabelecimentos: number }
+export interface EstabelecimentoDaRede { cnes: string; nome: string; municipio: string; municipio_nome: string | null; tipo: string; tipo_nome: string | null; minha: boolean }
+export interface RedeDoProcedimento {
+  procedimento: string; exige: unknown; exige_servico: unknown;
+  competencia_cnes: string | null; competencia_sigtap: string | null;
+  /** Sempre falso: a regra de aptidão ainda não foi provada com arquivo rejeitado e retorno oficial. */
+  regra_confirmada: boolean;
+  escopo: EscopoDaRede;
+  municipio: ContagemDaRede & { nome: string | null; codigo: string };
+  regiao: (ContagemDaRede & { nome: string | null }) | null;
+  uf: ContagemDaRede & { nome: string };
+  lista: EstabelecimentoDaRede[]; lista_total: number;
+  /** Presente quando o CNES guardado é só uma região ou um município. */
+  aviso_escopo?: string | null;
+}
+
 export type GrupoDeAptidao = "risco" | "oportunidade" | "ordem";
 export type SituacaoDoItem = "nao_apta" | "servico_a_confirmar" | "fora_da_tabela" | "apta_ressalva_servico" | "apta" | "sem_exigencia";
 export interface Falta { tipo: "habilitacao" | "servico" | "leito"; codigo: string; nome: string | null }
