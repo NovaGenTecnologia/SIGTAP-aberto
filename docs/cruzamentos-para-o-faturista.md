@@ -51,7 +51,7 @@ Siglas das fontes: **SIG** SIGTAP · **TER** território (IBGE e DEMAS) · **CNE
 |---|---|---|
 | Busca por código com ou sem máscara, nome sem acento, CID, CBO, habilitação | SIG | **Disponível (2)** |
 | Procedimentos de um CID, árvore letra → categoria → subcategoria com a contagem | SIG (`rl_procedimento_cid` × `tb_cid`) | **Disponível (2)** |
-| Resultado da busca com um selo "produzido na UF" e o volume dos últimos 12 meses | SIG × SIA/SIH | Viável, não feito |
+| Resultado da busca com um selo "produzido na UF" e o volume dos últimos 12 meses | SIG × SIA/SIH | Feito (P4, 16/12/2026): coluna "Produzido em UF" na lista da busca (SIA aprovados e AIH do SIH, últimos 12 meses completos); some sem produção carregada |
 | Busca por termo TUSS e atalho para o procedimento SIGTAP correspondente | ANS × SIG | Planejada (6) |
 
 ## 4. Ficha do procedimento

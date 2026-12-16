@@ -976,6 +976,19 @@ async fn producao_procedimento(
     })
 }
 
+/// Selo "produzido na UF" e volume de 12 meses dos procedimentos de uma página da busca.
+#[tauri::command]
+async fn producao_volume(
+    s: Estado<'_>,
+    codigos: Vec<String>,
+    uf: Option<String>,
+) -> Result<serde_json::Value, String> {
+    if codigos.len() > 500 {
+        return Err("Peça no máximo 500 códigos por vez.".into());
+    }
+    unidade::producao::volume_na_busca(&unidade::local(&s.pastas), uf.as_deref(), &codigos)
+}
+
 /// O que a unidade produziu e o que o SIH rejeitou nela.
 #[tauri::command]
 async fn producao_unidade(
@@ -2009,6 +2022,7 @@ fn main() {
             producao_escopo_definir,
             producao_apagar_guardados,
             producao_procedimento,
+            producao_volume,
             producao_unidade,
             faturamento_unidade,
             producao_procedimentos,

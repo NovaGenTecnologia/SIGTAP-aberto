@@ -110,6 +110,7 @@ const casos: [string, () => Promise<unknown>, string, Record<string, unknown>?][
     { competencia: "202609", uf: null, cnes: null, origem: "sih", q: "consulta", classe: "A", ordem: "quantidade", desde: 50 }],
   ["produção: procedimentos, só a origem", () => c.producaoProcedimentos({ origem: "sia" }), "producao_procedimentos",
     { competencia: null, uf: null, cnes: null, origem: "sia", q: null, classe: null, ordem: null, desde: null }],
+  ["produção: volume dos códigos da busca", () => c.producaoVolume(["0301010072"]), "producao_volume", { codigos: ["0301010072"], uf: null }],
   ["aptidão da unidade: resumo", () => c.aptidaoUnidade({}), "aptidao_unidade",
     { competencia: null, grupo: null, q: null, hab: null, desde: null, soProduzidosNaUf: false }],
   ["aptidão da unidade: uma página filtrada", () => c.aptidaoUnidade({ grupo: "oportunidade", q: "biopsia", hab: "0203", desde: 50, soProduzidosNaUf: true, competencia: "202609" }), "aptidao_unidade",

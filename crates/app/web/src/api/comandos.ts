@@ -4,7 +4,7 @@ import type {
   ConferenciaVer,
   AtualizacaoDoPrograma, Busca, BuscaPaginada, FiltrosDaBusca, ItemMarcado, Marcado, Planilha, Ficha, Historico, ItemProcedimento, NoDeArvore, NoDeCid, Estabelecimento, Fonte, InfoPrograma, Ofertas, Quando, PedidoDownload, PedidoProducao, PlanoProducao,
   Situacao, SituacaoCnesCompleta, SituacaoProducao, OpcoesDeEscopo, Painel, Impacto, Mudancas,
-  ResumoVer, PaginaVer,
+  ResumoVer, PaginaVer, VolumeNaBusca,
   ResultadoDaConferencia,
   ResultadoDaConferenciaTiss,
   EstadoDosXsd,
@@ -113,6 +113,9 @@ export const producaoProcedimentos = (o: OpcoesDeProcedimentos) =>
     competencia: o.competencia ?? null, uf: o.alvo?.uf ?? null, cnes: o.alvo?.cnes ?? null, origem: o.origem,
     q: o.q ?? null, classe: o.classe ?? null, ordem: o.ordem ?? null, desde: o.desde ?? null,
   });
+/** Selo "produzido na UF" e volume dos últimos 12 meses, dos códigos de uma página da busca (UF da unidade escolhida). */
+export const producaoVolume = (codigos: string[], uf?: string) =>
+  chamar<VolumeNaBusca>("producao_volume", { codigos, uf: uf ?? null });
 export const terceiroAdicionar = (uf: string, cnes: string, terceiroUf: string, terceiroCnes: string) =>
   chamar<unknown>("terceiro_adicionar", { uf, cnes, terceiroUf, terceiroCnes });
 export const terceiroRemover = (uf: string, cnes: string, terceiroUf: string, terceiroCnes: string) =>

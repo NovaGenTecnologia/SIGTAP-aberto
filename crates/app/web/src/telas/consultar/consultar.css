@@ -27,6 +27,8 @@
 
 .consultar__codigo { font-weight: 600; }
 .consultar__valor { font-weight: 600; }
+.consultar__chip--producao { background: var(--cor-ok-fundo); color: var(--cor-ok-texto); white-space: nowrap; }
+.consultar__sem-producao { color: var(--cor-texto-2); }
 .consultar__chip { display: inline-block; padding: 2px var(--esp-2); border-radius: 999px; background: var(--cor-info-fundo); color: var(--cor-info-texto); font-size: var(--texto-12); font-weight: 700; }
 
 .consultar .tabela { max-width: 100%; }
