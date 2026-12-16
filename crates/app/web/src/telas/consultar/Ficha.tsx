@@ -7,6 +7,7 @@ import { FaixaDaFicha } from "./FaixaDaFicha";
 import { FichaInexistente } from "./FichaInexistente";
 import { FichaExigencias } from "./FichaExigencias";
 import { FichaHistorico } from "./FichaHistorico";
+import { FichaRede } from "./FichaRede";
 import { FichaResumo } from "./FichaResumo";
 import { montarResumo } from "./modelo/resumo";
 import "./ficha.css";
@@ -63,6 +64,7 @@ export function Ficha() {
           { id: "resumo", rotulo: "Resumo", conteudo: <FichaResumo ficha={ficha} /> },
           { id: "exigencias", rotulo: "Exigências", conteudo: aba === "exigencias" ? <FichaExigencias ficha={ficha} secao={secao} /> : null },
           { id: "historico", rotulo: "Histórico", conteudo: <FichaHistorico codigo={codigo} /> },
+          { id: "rede", rotulo: "Quem faz na rede", conteudo: aba === "rede" ? <FichaRede codigo={codigo} /> : null },
         ]}
       />
     </div>

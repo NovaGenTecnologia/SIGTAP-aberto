@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { arvore, arvoreCid, buscarPagina, ficha, historico, ligados } from "../api/comandos";
-import type { FiltrosDaBusca, ItemDeApoio } from "../api/tipos";
+import { arvore, arvoreCid, buscarPagina, ficha, historico, ligados, rede } from "../api/comandos";
+import type { EscopoDaRede, FiltrosDaBusca, ItemDeApoio } from "../api/tipos";
 import { useSessao } from "../shell/sessao";
 import { normalizarEntrada } from "../util/campos";
 
@@ -46,4 +46,10 @@ export function useLigados(item: ItemDeApoio | null) {
     queryFn: () => ligados(item!.tabela, item!.codigo, competencia ?? undefined),
     enabled: item !== null,
   });
+}
+
+/** Quem faz o procedimento na rede da unidade ativa; só roda com a aba aberta. */
+export function useRede(codigo: string, escopo: EscopoDaRede, ligado: boolean) {
+  const { competencia } = useSessao();
+  return useQuery({ queryKey: ["rede", competencia, codigo, escopo], queryFn: () => rede(codigo, escopo, competencia ?? undefined), enabled: ligado && codigo !== "", retry: false });
 }

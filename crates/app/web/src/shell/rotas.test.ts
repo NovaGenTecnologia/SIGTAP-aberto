@@ -51,6 +51,7 @@ describe("rotas de Consultar", () => {
   });
   test("aba conhecida, desconhecida e seção", () => {
     expect(lerConsultar(["0301010072", "historico"])).toEqual({ tela: "ficha", codigo: "0301010072", aba: "historico" });
+    expect(lerConsultar(["0301010072", "rede"])).toEqual({ tela: "ficha", codigo: "0301010072", aba: "rede" });
     expect(lerConsultar(["0301010072", "aba-invalida"])).toEqual({ tela: "ficha", codigo: "0301010072", aba: "resumo" });
     expect(lerConsultar(["0301010072", "exigencias", "rl_procedimento_cid"])).toEqual(
       { tela: "ficha", codigo: "0301010072", aba: "exigencias", secao: "rl_procedimento_cid" });

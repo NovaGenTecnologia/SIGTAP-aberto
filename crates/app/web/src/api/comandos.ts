@@ -1,5 +1,6 @@
 import { chamar } from "./tauri";
 import type {
+  EscopoDaRede, RedeDoProcedimento,
   ConferenciaVer,
   AtualizacaoDoPrograma, Busca, BuscaPaginada, FiltrosDaBusca, ItemMarcado, Marcado, Planilha, Ficha, Historico, ItemProcedimento, NoDeArvore, NoDeCid, Estabelecimento, Fonte, InfoPrograma, Ofertas, Quando, PedidoDownload, PedidoProducao, PlanoProducao,
   Situacao, SituacaoCnesCompleta, SituacaoProducao, OpcoesDeEscopo, Painel, Impacto, Mudancas,
@@ -89,6 +90,9 @@ export const mudou = (de: string | undefined, para: string | undefined, opcoes: 
 /** A unidade ativa, ou a indicada, com cadastro completo (sem CPF). */
 export const unidadeVer = (competencia?: string, alvo?: { uf: string; cnes: string }) =>
   chamar<UnidadeCompleta>("unidade_ver", { competencia: competencia ?? null, uf: alvo?.uf ?? null, cnes: alvo?.cnes ?? null });
+/** "Quem faz na rede": estabelecimentos aptos a um procedimento no município, na região de saúde e na UF da unidade ativa. */
+export const rede = (codigo: string, escopo: EscopoDaRede, competencia?: string) =>
+  chamar<RedeDoProcedimento>("rede", { competencia: competencia ?? null, codigo, escopo });
 export interface OpcoesDeAptidao { grupo?: GrupoDeAptidao; q?: string; hab?: string; desde?: number; soProduzidosNaUf?: boolean; competencia?: string }
 /** Resumo por prioridade; com `grupo`, a página (50 itens) desse grupo. */
 export const aptidaoUnidade = (o: OpcoesDeAptidao = {}) =>

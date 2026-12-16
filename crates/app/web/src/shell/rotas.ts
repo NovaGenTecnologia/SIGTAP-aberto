@@ -39,7 +39,7 @@ export function useRota(): Rota {
 }
 
 // ---- Consultar: o estado da tela mora na rota, para o Voltar restaurar tudo ----
-export type AbaFicha = "resumo" | "exigencias" | "historico";
+export type AbaFicha = "resumo" | "exigencias" | "historico" | "rede";
 /** Filtros da busca na rota; `fav` restringe aos favoritos. */
 export interface FiltrosNaRota { tipo: string[]; complexidade: string[]; instrumento: string[]; grupo: string[]; forma: string[]; fav: boolean }
 export const FILTROS_NA_ROTA_VAZIOS: FiltrosNaRota = { tipo: [], complexidade: [], instrumento: [], grupo: [], forma: [], fav: false };
@@ -48,7 +48,7 @@ export type TelaConsultar =
   | { tela: "resultados"; texto: string; filtros: FiltrosNaRota; pagina: number }
   | { tela: "ficha"; codigo: string; aba: AbaFicha; secao?: string };
 
-const ABAS: AbaFicha[] = ["resumo", "exigencias", "historico"];
+const ABAS: AbaFicha[] = ["resumo", "exigencias", "historico", "rede"];
 
 function decodificar(t: string): string {
   try { return decodeURIComponent(t); } catch { return t; }
