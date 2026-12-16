@@ -466,9 +466,11 @@ fn baixar(
         "SIGTAP",
         quando,
         move |sv, ctx, emissor, ao_dados| {
-            // Um só interruptor para todas as fontes: sem "Manter arquivos baixados", o ZIP sai depois de carregado.
+            // O ZIP do SIGTAP é dado público e é o que reconstrói o banco: fica guardado (decisão do
+            // cliente, 16/12/2026). Quem quiser espaço usa "Apagar ZIPs já carregados". O interruptor
+            // "Manter arquivos baixados" vale só para as fontes com dado de paciente.
             let mut pedido = pedido.clone();
-            pedido.apagar_zips = !unidade::producao::manter_brutos(&unidade::local(&sv.pastas));
+            pedido.apagar_zips = false;
             servico::executar_download(&sv.pastas, &pedido, &ctx.cancelar, emissor, ao_dados)
         },
     )
@@ -489,13 +491,12 @@ fn importar(
         "SIGTAP",
         quando,
         move |sv, ctx, emissor, _| {
-            let apagar = !unidade::producao::manter_brutos(&unidade::local(&sv.pastas));
             servico::importar(
                 &sv.pastas,
                 &PathBuf::from(pasta),
                 &ctx.cancelar,
                 emissor,
-                apagar,
+                false, // o ZIP do SIGTAP fica guardado, como no download
             )
         },
     )
