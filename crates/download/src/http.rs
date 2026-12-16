@@ -77,6 +77,9 @@ impl fmt::Display for ErroHttp {
 
 impl std::error::Error for ErroHttp {}
 
+/// Corpo e, quando o servidor informa, o tamanho total do arquivo.
+type Corpo = (Vec<u8>, Option<u64>);
+
 /// Cliente HTTP do programa.
 pub struct Http {
     agente: ureq::Agent,
@@ -129,8 +132,16 @@ impl Http {
     }
 
     /// Uma tentativa de GET. `Ok(Err(motivo))` = falha que vale repetir.
-    fn tentar(&self, url: &str) -> Result<Result<Vec<u8>, String>, ErroHttp> {
-        let resp = match self.agente.get(url).call() {
+    fn tentar(
+        &self,
+        url: &str,
+        faixa: Option<(u64, u64)>,
+    ) -> Result<Result<Corpo, String>, ErroHttp> {
+        let mut pedido = self.agente.get(url);
+        if let Some((a, b)) = faixa {
+            pedido = pedido.header("Range", &format!("bytes={a}-{b}"));
+        }
+        let resp = match pedido.call() {
             Ok(r) => r,
             Err(e) => return Ok(Err(e.to_string())),
         };
@@ -138,7 +149,15 @@ impl Http {
         if codigo == 429 || codigo >= 500 {
             return Ok(Err(format!("servidor respondeu {codigo}")));
         }
-        if codigo != 200 {
+        // Total do arquivo, quando o servidor atende à faixa ("Content-Range: bytes a-b/total").
+        let total = resp
+            .headers()
+            .get("content-range")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.rsplit('/').next())
+            .and_then(|t| t.trim().parse::<u64>().ok());
+        let esperado = if faixa.is_some() { 206 } else { 200 };
+        if codigo != esperado {
             return Err(ErroHttp::Status {
                 url: url.to_string(),
                 codigo,
@@ -150,7 +169,7 @@ impl Http {
             .limit(self.limite)
             .read_to_vec()
         {
-            Ok(v) => Ok(Ok(v)),
+            Ok(v) => Ok(Ok((v, total))),
             Err(ureq::Error::BodyExceedsLimit(_)) => Err(ErroHttp::Grande {
                 url: url.to_string(),
                 limite: self.limite,
@@ -166,12 +185,35 @@ impl Http {
         cancelar: &AtomicBool,
         aviso: &mut dyn FnMut(Evento),
     ) -> Result<Vec<u8>, ErroHttp> {
+        self.obter_com(url, None, cancelar, aviso).map(|(v, _)| v)
+    }
+
+    /// GET de uma faixa de bytes (`inicio..=fim`). Devolve os bytes e o tamanho total do arquivo,
+    /// se o servidor informar. Um servidor que ignora a faixa (200) é erro: não baixa o arquivo todo.
+    pub fn obter_faixa(
+        &self,
+        url: &str,
+        inicio: u64,
+        fim: u64,
+        cancelar: &AtomicBool,
+        aviso: &mut dyn FnMut(Evento),
+    ) -> Result<Corpo, ErroHttp> {
+        self.obter_com(url, Some((inicio, fim)), cancelar, aviso)
+    }
+
+    fn obter_com(
+        &self,
+        url: &str,
+        faixa: Option<(u64, u64)>,
+        cancelar: &AtomicBool,
+        aviso: &mut dyn FnMut(Evento),
+    ) -> Result<Corpo, ErroHttp> {
         let mut espera = self.cortesia.espera_inicial;
         for tentativa in 1..=self.cortesia.tentativas.max(1) {
             if cancelar.load(Ordering::Relaxed) {
                 return Err(ErroHttp::Cancelado);
             }
-            match self.tentar(url)? {
+            match self.tentar(url, faixa)? {
                 Ok(v) => return Ok(v),
                 Err(motivo) if tentativa < self.cortesia.tentativas => {
                     aviso(Evento::NovaTentativa {

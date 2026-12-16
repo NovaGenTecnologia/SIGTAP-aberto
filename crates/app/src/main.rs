@@ -8,6 +8,7 @@
 
 mod servico;
 mod tarefas;
+mod tuss;
 mod unidade;
 mod ver;
 
@@ -1438,6 +1439,172 @@ async fn conferir_arquivo(
     .map_err(|e| format!("falha interna ao conferir o arquivo ({e})"))?
 }
 
+// ---- Revisão do mapa TUSS × SIGTAP ----
+
+/// Maior planilha TUSS aceita na importação manual (a oficial tem ~1 MB).
+const MAX_PLANILHA_TUSS: u64 = 128 * 1024 * 1024;
+
+type EstadoTuss<'a> = State<'a, Arc<tuss::Gestor>>;
+
+async fn tuss_em_fundo<T: Send + 'static>(
+    f: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| format!("falha interna na revisão TUSS ({e})"))?
+}
+
+#[tauri::command]
+async fn tuss_estado(s: Estado<'_>, g: EstadoTuss<'_>) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || tuss::estado(&p, &g)).await
+}
+
+#[tauri::command]
+async fn tuss_fila(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+    situacao: String,
+    busca: String,
+    deslocamento: usize,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    let sit = match situacao.as_str() {
+        "pendente" => sa_tuss::revisao::Situacao::Pendente,
+        "mapeado" => sa_tuss::revisao::Situacao::Mapeado,
+        "sem-equivalente" => sa_tuss::revisao::Situacao::SemEquivalente,
+        _ => return Err("Situação desconhecida: use pendente, mapeado ou sem-equivalente.".into()),
+    };
+    tuss_em_fundo(move || tuss::fila(&p, &g, sit, &busca, deslocamento)).await
+}
+
+#[tauri::command]
+async fn tuss_candidatos(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+    codigo: String,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || tuss::candidatos(&p, &g, &codigo)).await
+}
+
+#[tauri::command]
+async fn tuss_buscar_sigtap(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+    busca: String,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || tuss::buscar_sigtap(&p, &g, &busca)).await
+}
+
+#[tauri::command]
+async fn tuss_aceitar(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+    tuss_codigo: String,
+    sigtap: String,
+    grau: Option<u8>,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || tuss::aceitar(&p, &g, &tuss_codigo, &sigtap, grau)).await
+}
+
+#[tauri::command]
+async fn tuss_remover_par(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+    tuss_codigo: String,
+    sigtap: String,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || tuss::remover_par(&p, &g, &tuss_codigo, &sigtap)).await
+}
+
+#[tauri::command]
+async fn tuss_sem_equivalente(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+    tuss_codigo: String,
+    marcar: bool,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || tuss::sem_equivalente(&p, &g, &tuss_codigo, marcar)).await
+}
+
+#[tauri::command]
+async fn tuss_texto(s: Estado<'_>, g: EstadoTuss<'_>, qual: String) -> Result<String, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || tuss::texto(&p, &g, &qual)).await
+}
+
+/// Baixa a planilha da TUSS 22 do portal da ANS lendo só o trecho necessário do ZIP.
+#[tauri::command]
+async fn tuss_baixar(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+    endereco: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || {
+        let end = endereco
+            .filter(|e| !e.trim().is_empty())
+            .unwrap_or_else(|| sa_download::tuss::PAGINA_PADRAO.to_string());
+        let parar = std::sync::atomic::AtomicBool::new(false);
+        let b = sa_download::tuss::baixar_planilha(&end, &parar, &mut |_| {})?;
+        tuss::instalar_planilha(&p, &g, &b.bytes, &b.origem)
+    })
+    .await
+}
+
+/// Instala a planilha da TUSS 22 que a pessoa baixou no navegador.
+#[tauri::command]
+async fn tuss_importar(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+    caminho: String,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || {
+        let c = PathBuf::from(&caminho);
+        let meta = std::fs::metadata(&c).map_err(|e| {
+            format!("Não consegui abrir o arquivo ({e}). Escolha a planilha de novo.")
+        })?;
+        if !meta.is_file() || meta.len() > MAX_PLANILHA_TUSS {
+            return Err(
+                "Escolha a planilha \"TUSS 22 - Procedimentos e eventos em saúde\" (.xlsx) da ANS."
+                    .into(),
+            );
+        }
+        let bytes = std::fs::read(&c).map_err(|e| format!("Não consegui ler o arquivo ({e})."))?;
+        tuss::instalar_planilha(
+            &p,
+            &g,
+            &bytes,
+            &format!(
+                "arquivo importado: {}",
+                c.file_name()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default()
+            ),
+        )
+    })
+    .await
+}
+
+/// Janela para escolher a planilha da TUSS 22 baixada no navegador.
+#[tauri::command]
+async fn escolher_planilha_tuss(app: AppHandle) -> Option<String> {
+    use tauri_plugin_dialog::DialogExt;
+    app.dialog()
+        .file()
+        .set_title("Escolha a planilha TUSS 22 (Procedimentos e eventos em saúde)")
+        .add_filter("Planilha Excel", &["xlsx", "XLSX"])
+        .blocking_pick_file()
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.display().to_string())
+}
+
 // ---- Conferência de XML TISS ----
 
 /// Estado dos XSD da ANS instalados (a conferência funciona sem eles, só avisa com TIS-010).
@@ -1762,6 +1929,7 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .manage(servico)
         .manage(Arc::new(ver::Ver::default()))
+        .manage(Arc::new(tuss::Gestor::default()))
         .invoke_handler(tauri::generate_handler![
             situacao,
             escolher_arquivo_remessa,
@@ -1773,6 +1941,17 @@ fn main() {
             tiss_xsd_baixar,
             escolher_arquivo_tiss,
             conferir_tiss,
+            tuss_estado,
+            tuss_fila,
+            tuss_candidatos,
+            tuss_buscar_sigtap,
+            tuss_aceitar,
+            tuss_remover_par,
+            tuss_sem_equivalente,
+            tuss_texto,
+            tuss_baixar,
+            tuss_importar,
+            escolher_planilha_tuss,
             salvar_relatorio,
             arvore,
             arvore_cid,

@@ -3022,12 +3022,14 @@ dependencies = [
  "sa-query",
  "sa-sources",
  "sa-tiss",
+ "sa-tuss",
  "sa-unidade",
  "serde",
  "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",
+ "zip",
 ]
 
 [[package]]
@@ -3124,6 +3126,7 @@ version = "0.3.4"
 dependencies = [
  "roxmltree 0.21.3",
  "rusqlite",
+ "serde",
  "zip",
 ]
 

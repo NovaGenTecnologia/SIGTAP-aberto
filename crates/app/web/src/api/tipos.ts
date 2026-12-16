@@ -438,3 +438,25 @@ export interface ResultadoDaConferencia {
   texto: string;
   relatorio: RelatorioDaConferencia;
 }
+
+/** Revisão do mapa TUSS × SIGTAP. */
+export type SituacaoTuss = "pendente" | "mapeado" | "sem-equivalente";
+export interface ResumoTuss { vigentes: number; mapeados: number; sem_equivalente: number; pendentes: number; pares: number }
+export interface EstadoTuss {
+  planilha_instalada: boolean;
+  fonte: { origem: string; data: string } | null;
+  pasta: string;
+  sigtap_carregado: boolean;
+  resumo: ResumoTuss | null;
+  erro: string | null;
+}
+export interface ParTuss { sigtap: string; nome: string | null; grau: number | null; origem: string; data: string }
+export interface LinhaTuss {
+  codigo: string;
+  termo: string;
+  situacao: SituacaoTuss;
+  pares: ParTuss[];
+  marca: [string, string] | null;
+}
+export interface FilaTuss { total: number; pagina: number; linhas: LinhaTuss[] }
+export interface CandidatoTuss { sigtap: string; nome: string; pontuacao: number }

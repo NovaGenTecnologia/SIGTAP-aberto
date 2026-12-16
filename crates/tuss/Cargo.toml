@@ -12,5 +12,6 @@ workspace = true
 
 [dependencies]
 roxmltree = "0.21"
+serde = { version = "1", features = ["derive"] }
 zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 rusqlite = { version = "0.44", features = ["bundled"] }

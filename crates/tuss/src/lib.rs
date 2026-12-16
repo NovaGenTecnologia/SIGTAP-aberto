@@ -10,6 +10,8 @@
 //! acerta em 1º lugar cerca de 56% e entre os 3 primeiros cerca de 66%; por isso só a
 //! revisão humana transforma uma sugestão em par do mapa.
 
+pub mod revisao;
+
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
@@ -26,11 +28,11 @@ pub struct Par {
     pub data: String,
 }
 
-fn so_digitos(s: &str, n: usize) -> bool {
+pub(crate) fn so_digitos(s: &str, n: usize) -> bool {
     s.len() == n && s.bytes().all(|b| b.is_ascii_digit())
 }
 
-fn data_valida(s: &str) -> bool {
+pub(crate) fn data_valida(s: &str) -> bool {
     let b = s.as_bytes();
     b.len() == 10
         && b[4] == b'-'
