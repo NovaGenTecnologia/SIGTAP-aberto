@@ -26,8 +26,8 @@ Comandos:
   reconstruir --competencia AAAAMM --saida PASTA
                                   grava os .txt e _layout.txt da competência, como no ZIP oficial
   conferir <pasta de zips>        reconstrói cada competência e compara com os ZIPs, byte a byte
-  conferir-remessa bpa|apac <arquivo> [--saida RELATORIO.txt]
-                                  confere um arquivo BPA ou APAC antes do envio (leiaute, controle,
+  conferir-remessa bpa|apac|raas <arquivo> [--saida RELATORIO.txt]
+                                  confere um arquivo BPA, APAC ou RAAS antes do envio (leiaute, controle,
                                   contagens e, com o SIGTAP da competência carregado, procedimento,
                                   instrumento, CBO, CID, sexo e idade; com o CNES das UFs importadas
                                   em --dados, o cadastro da unidade: CNE-000 a CNE-003); o relatório
@@ -691,14 +691,14 @@ fn cmd_reconstruir(o: &Opcoes) -> Result<(), String> {
     Ok(())
 }
 
-/// Conferência pré-envio de BPA ou APAC. Lê o arquivo só na máquina local.
+/// Conferência pré-envio de BPA, APAC ou RAAS. Lê o arquivo só na máquina local.
 fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
     let (tipo, arquivo) = match o.livres.as_slice() {
         [t, a] => (t.to_string_lossy().to_lowercase(), a.clone()),
-        _ => return Err("use: conferir-remessa bpa|apac <arquivo>".into()),
+        _ => return Err("use: conferir-remessa bpa|apac|raas <arquivo>".into()),
     };
     let tipo = sa_query::conferencia::TipoRemessa::de_texto(&tipo)
-        .ok_or_else(|| format!("tipo \"{tipo}\" não reconhecido: use bpa ou apac"))?;
+        .ok_or_else(|| format!("tipo \"{tipo}\" não reconhecido: use bpa, apac ou raas"))?;
     let dados = std::fs::read(&arquivo).map_err(|e| {
         format!(
             "não consegui ler {}: {e}. Confira o caminho do arquivo.",

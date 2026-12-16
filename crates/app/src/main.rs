@@ -1320,10 +1320,10 @@ async fn escolher_arquivo_remessa(app: AppHandle) -> Option<String> {
     use tauri_plugin_dialog::DialogExt;
     app.dialog()
         .file()
-        .set_title("Escolha o arquivo de faturamento (BPA ou APAC) para conferir")
+        .set_title("Escolha o arquivo de faturamento (BPA, APAC ou RAAS) para conferir")
         .add_filter(
             "Arquivo de remessa",
-            &["txt", "TXT", "bpa", "apac", "BPA", "APAC"],
+            &["txt", "TXT", "bpa", "apac", "raas", "BPA", "APAC", "RAAS"],
         )
         .add_filter("Todos os arquivos", &["*"])
         .blocking_pick_file()
@@ -1334,7 +1334,7 @@ async fn escolher_arquivo_remessa(app: AppHandle) -> Option<String> {
 /// Maior arquivo de remessa aceito (um BPA de hospital grande tem poucas dezenas de MB).
 const MAX_REMESSA: u64 = 256 * 1024 * 1024;
 
-/// Confere um arquivo BPA ou APAC antes do envio. O arquivo é lido só na máquina; o relatório
+/// Confere um arquivo BPA, APAC ou RAAS antes do envio. O arquivo é lido só na máquina; o relatório
 /// traz linha, campo e regra, nunca o conteúdo de um campo. Com o SIGTAP da competência do
 /// arquivo carregado, cruza com ele.
 #[tauri::command]
@@ -1351,11 +1351,11 @@ async fn conferir_arquivo(
             format!("Não consegui abrir o arquivo ({e}). Escolha o arquivo de novo.")
         })?;
         if !meta.is_file() {
-            return Err("O caminho escolhido não é um arquivo. Escolha o arquivo BPA ou APAC.".into());
+            return Err("O caminho escolhido não é um arquivo. Escolha o arquivo BPA, APAC ou RAAS.".into());
         }
         if meta.len() > MAX_REMESSA {
             return Err(format!(
-                "O arquivo tem {} MB, mais do que o programa confere ({} MB). Confira se é mesmo uma remessa BPA ou APAC.",
+                "O arquivo tem {} MB, mais do que o programa confere ({} MB). Confira se é mesmo uma remessa BPA, APAC ou RAAS.",
                 meta.len() / 1_048_576,
                 MAX_REMESSA / 1_048_576
             ));
@@ -1364,9 +1364,9 @@ async fn conferir_arquivo(
             .map_err(|e| format!("Não consegui ler o arquivo ({e}). Feche-o em outro programa e tente de novo."))?;
         let tipo = match tipo.as_deref().filter(|t| !t.is_empty() && *t != "auto") {
             Some(t) => TipoRemessa::de_texto(t)
-                .ok_or_else(|| format!("Tipo \"{t}\" não reconhecido: use BPA ou APAC."))?,
+                .ok_or_else(|| format!("Tipo \"{t}\" não reconhecido: use BPA, APAC ou RAAS."))?,
             None => TipoRemessa::detectar(&dados).ok_or_else(|| {
-                "Não reconheci o arquivo: a primeira linha deveria começar com o cabeçalho BPA (#BPA#) ou APAC (#APAC). Escolha o tipo na lista ou confira se é o arquivo certo.".to_string()
+                "Não reconheci o arquivo: a primeira linha deveria começar com o cabeçalho BPA (#BPA#), APAC (#APAC) ou RAAS (#RAS#). Escolha o tipo na lista ou confira se é o arquivo certo.".to_string()
             })?,
         };
         // Sem SIGTAP carregado a conferência segue só pelo leiaute (o relatório avisa).
@@ -1382,7 +1382,11 @@ async fn conferir_arquivo(
             .unwrap_or_default();
         json(serde_json::json!({
             "arquivo": nome,
-            "tipo": if tipo == TipoRemessa::Bpa { "bpa" } else { "apac" },
+            "tipo": match tipo {
+                TipoRemessa::Bpa => "bpa",
+                TipoRemessa::Apac => "apac",
+                TipoRemessa::Raas => "raas",
+            },
             "tamanho_bytes": meta.len(),
             "cruzou_sigtap": cruzou,
             "cruzou_cnes": cruzou_cnes,

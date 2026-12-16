@@ -40,6 +40,6 @@ export function rotuloDaCompetencia(c: string | null): string {
 }
 
 /** Nome do arquivo do relatório salvo, sem o nome original (que pode ter dado do hospital). */
-export function nomeDoRelatorio(tipo: "bpa" | "apac" | "tiss", competencia: string | null): string {
+export function nomeDoRelatorio(tipo: "bpa" | "apac" | "raas" | "tiss", competencia: string | null): string {
   return `conferencia-${tipo}${competencia ? `-${competencia}` : ""}`;
 }

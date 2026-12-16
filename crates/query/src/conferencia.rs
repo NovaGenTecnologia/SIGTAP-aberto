@@ -120,16 +120,19 @@ pub(crate) fn referencia(
 pub enum TipoRemessa {
     Bpa,
     Apac,
+    Raas,
 }
 
 impl TipoRemessa {
-    /// Reconhece pelo cabeçalho (`#BPA#` ou `#APAC`) na primeira linha.
+    /// Reconhece pelo cabeçalho (`#BPA#`, `#APAC` ou `#RAS#`) na primeira linha.
     pub fn detectar(dados: &[u8]) -> Option<TipoRemessa> {
         let ini = dados.get(..8)?;
         if ini.starts_with(b"01#BPA#") {
             Some(TipoRemessa::Bpa)
         } else if ini.starts_with(b"01#APAC") {
             Some(TipoRemessa::Apac)
+        } else if ini.starts_with(b"01#RAS#") {
+            Some(TipoRemessa::Raas)
         } else {
             None
         }
@@ -139,6 +142,7 @@ impl TipoRemessa {
         match t.to_lowercase().as_str() {
             "bpa" => Some(TipoRemessa::Bpa),
             "apac" => Some(TipoRemessa::Apac),
+            "raas" => Some(TipoRemessa::Raas),
             _ => None,
         }
     }
@@ -147,6 +151,7 @@ impl TipoRemessa {
         match self {
             TipoRemessa::Bpa => Leiaute::bpa(),
             TipoRemessa::Apac => Leiaute::apac(),
+            TipoRemessa::Raas => Leiaute::raas(),
         }
     }
 }
@@ -281,6 +286,11 @@ mod testes {
             TipoRemessa::detectar(b"01#APAC202608"),
             Some(TipoRemessa::Apac)
         );
+        assert_eq!(
+            TipoRemessa::detectar(b"01#RAS#202608"),
+            Some(TipoRemessa::Raas)
+        );
+        assert_eq!(TipoRemessa::de_texto("raas"), Some(TipoRemessa::Raas));
         assert_eq!(TipoRemessa::detectar(b"02outra"), None);
         assert_eq!(TipoRemessa::de_texto("APAC"), Some(TipoRemessa::Apac));
         let r = conferir_remessa(None, TipoRemessa::Bpa, b"01#BPA#202608\r\n");
