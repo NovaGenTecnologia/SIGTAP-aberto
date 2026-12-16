@@ -9,7 +9,7 @@
 //! só na máquina do usuário; a tela avisa que têm dado de paciente. Em desenvolvimento,
 //! `SA_MANTER_ARQUIVOS_PRODUCAO=1` tem o mesmo efeito.
 
-use crate::{Emissor, Pastas, emitir, exigir_uf};
+use crate::{Emissor, Medidor, Pastas, emitir, exigir_uf};
 use sa_core::Competencia;
 use sa_download::cnes::Fonte;
 use sa_download::cortesia::Evento;
@@ -178,42 +178,31 @@ pub fn baixar_producao_de(
     let faltam = itens_faltantes(&plano.itens, &destino);
     let etapas = (faltam.len() + plano.itens.len()).max(1) as f64;
     let feitos = std::sync::atomic::AtomicUsize::new(0);
+    let medidor = Medidor::novo();
     let progresso = |e: Evento| {
         use std::sync::atomic::Ordering::SeqCst;
         let n = feitos.load(SeqCst) as f64;
-        let (msg, parte) = match &e {
-            Evento::Iniciando { arquivo, total, .. } => {
-                (format!("Baixando {arquivo} ({} KB)", total / 1024), 0.0)
-            }
-            Evento::Progresso {
-                arquivo,
-                feito,
-                total,
-            } => (
-                format!("Baixando {arquivo}"),
+        let parte = match &e {
+            Evento::Iniciando { .. } | Evento::NovaTentativa { .. } => 0.0,
+            Evento::Progresso { feito, total, .. } => {
                 if *total > 0 {
                     *feito as f64 / *total as f64
                 } else {
                     0.0
-                },
-            ),
-            Evento::NovaTentativa {
-                arquivo,
-                tentativa,
-                espera_s,
-                motivo,
-            } => (
-                format!(
-                    "{arquivo}: nova tentativa ({tentativa}) em {espera_s} s. Motivo: {motivo}"
-                ),
-                0.0,
-            ),
-            Evento::Concluido { arquivo } => {
+                }
+            }
+            Evento::Concluido { .. } => {
                 feitos.fetch_add(1, SeqCst);
-                (format!("{arquivo} baixado"), 1.0)
+                1.0
             }
         };
-        emitir(emissor, &resumo, &msg, (n + parte) / etapas, false);
+        emitir(
+            emissor,
+            &resumo,
+            &medidor.mensagem(&e),
+            (n + parte) / etapas,
+            false,
+        );
     };
     // Só o que o plano pede, sem listar o servidor de novo.
     let itens: Vec<dl::ItemRemoto> = faltam

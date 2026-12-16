@@ -4,10 +4,10 @@ import type { FimDeTarefa, Fonte } from "../api/tipos";
 import { useAvisos } from "../componentes/base/Avisos";
 import { Botao } from "../componentes/base/Botao";
 import { Progresso } from "../componentes/base/Progresso";
+import { porcentagemDe } from "../componentes/dominio/PainelDeTarefa";
 import { FONTES, nomeDaFonte, useTarefas } from "../dados/tarefas";
 import "./rodape-tarefas.css";
 
-const porcentagem = (fracao: number) => Math.round(fracao * 100);
 
 /** Fim de tarefa que ainda pede uma decisão do usuário (falhou; cancelar não é falha). */
 const falhou = (fim: FimDeTarefa | null) => fim !== null && !fim.ok && !fim.cancelada;
@@ -43,14 +43,14 @@ export function RodapeDeTarefas() {
         <Button className="rodape-tarefas__abrir" aria-label={nome}>
           {ativas.map((f) => {
             const p = tarefas[f].progresso;
-            const determinado = p !== null && !p.indeterminado;
+            const pct = porcentagemDe(p);
             return (
               <span key={f} className="rodape-tarefas__item">
                 <span className="rodape-tarefas__nome">{nomeDaFonte(f)}</span>
                 <span className="rodape-tarefas__barra">
-                  <Progresso rotulo={nomeDaFonte(f)} valor={determinado ? porcentagem(p.fracao) : undefined} />
+                  <Progresso rotulo={nomeDaFonte(f)} valor={pct} />
                 </span>
-                {determinado && <span className="rodape-tarefas__pct">{porcentagem(p.fracao)}%</span>}
+                {pct !== undefined && <span className="rodape-tarefas__pct">{pct}%</span>}
               </span>
             );
           })}
@@ -69,7 +69,7 @@ export function RodapeDeTarefas() {
                     <Botao variante="discreto" onPress={() => void cancelar(f)} aria-label={`Cancelar ${nomeDaFonte(f)}`}>Cancelar</Botao>
                   </header>
                   {p?.resumo && <p>{p.resumo}</p>}
-                  <Progresso rotulo={`Detalhe de ${nomeDaFonte(f)}`} valor={p && !p.indeterminado ? porcentagem(p.fracao) : undefined} />
+                  <Progresso rotulo={`Detalhe de ${nomeDaFonte(f)}`} valor={porcentagemDe(p)} />
                   {p?.mensagem && <p className="rodape-tarefas__mensagem">{p.mensagem}</p>}
                   {t.naFila > 0 && <p className="rodape-tarefas__mensagem">+{t.naFila} na fila</p>}
                 </section>
