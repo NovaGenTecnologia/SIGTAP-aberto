@@ -67,8 +67,8 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
   }
 
   const colunas: Coluna<Linha>[] = [
-    { id: "uf", largura: "7%", larguraMinima: 60, rotulo: "Estado", celula: (l) => <strong>{l.dados.uf}</strong> },
-    { id: "escopo", largura: "16%", larguraMinima: 150, rotulo: "Escopo", celula: (l) => {
+    { id: "uf", largura: "6%", larguraMinima: 60, rotulo: "Estado", celula: (l) => <strong>{l.dados.uf}</strong> },
+    { id: "escopo", largura: "14%", larguraMinima: 150, rotulo: "Escopo", celula: (l) => {
       const diverge = l.dados.escopo != null && l.dados.escopo_configurado != null && l.dados.escopo !== l.dados.escopo_configurado;
       return (
         <span className="dados__ate">
@@ -77,11 +77,11 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
         </span>
       );
     } },
-    { id: "sia", largura: "20%", larguraMinima: 200, rotulo: "SIA até", celula: (l) => ATE(l.dados.defasagem?.sia_ate, l.dados.defasagem?.sia_incompleto, "SIA") },
-    { id: "sih", largura: "14%", larguraMinima: 110, rotulo: "SIH até", celula: (l) => ATE(l.dados.defasagem?.sih_ate, l.dados.defasagem?.sih_incompleto, "SIH") },
-    { id: "banco", largura: "10%", larguraMinima: 90, rotulo: "Banco", numerica: true, celula: (l) => (l.dados.bytes_banco ? tamanho(l.dados.bytes_banco) : "—") },
+    { id: "sia", largura: "18%", larguraMinima: 200, rotulo: "SIA até", celula: (l) => ATE(l.dados.defasagem?.sia_ate, l.dados.defasagem?.sia_incompleto, "SIA") },
+    { id: "sih", largura: "10%", larguraMinima: 110, rotulo: "SIH até", celula: (l) => ATE(l.dados.defasagem?.sih_ate, l.dados.defasagem?.sih_incompleto, "SIH") },
+    { id: "banco", largura: "8%", larguraMinima: 90, rotulo: "Banco", numerica: true, celula: (l) => (l.dados.bytes_banco ? tamanho(l.dados.bytes_banco) : "—") },
     { id: "guardados", largura: "14%", larguraMinima: 150, rotulo: "Guardados", numerica: true, celula: (l) => (l.dados.guardados?.bytes ? tamanho(l.dados.guardados.bytes) : "—") },
-    { id: "acoes", largura: "35%", larguraMinima: 360, rotulo: "Ações", celula: (l) => (
+    { id: "acoes", largura: "30%", larguraMinima: 300, rotulo: "Ações", celula: (l) => (
       <span className="dados__linha-acoes">
         <Botao isDisabled={ocupado} aria-label={`Mudar o escopo da produção de ${l.dados.uf}`} onPress={() => setEscopoDe(l.dados.uf)}>Escopo</Botao>
         <Botao isDisabled={ocupado} aria-label={`Reconstruir a produção de ${l.dados.uf}`} onPress={() => setPendente({ tipo: "reconstruir", uf: l.dados.uf })}>Reconstruir</Botao>

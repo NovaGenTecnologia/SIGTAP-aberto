@@ -341,6 +341,7 @@ test("favoritar e anotar na ficha; o campo vazio lista o favorito; sem violaçõ
     await page.reload();
     const estrela = page.getByRole("button", { name: "Favorito" });
     await expect(estrela).toHaveAttribute("aria-pressed", "false");
+    await expect(estrela).toBeEnabled(); // desabilitado até o estado do favorito chegar: o foco não pega e o Enter se perde
     await estrela.focus();
     await page.keyboard.press("Enter");
     await expect(estrela).toHaveAttribute("aria-pressed", "true");
