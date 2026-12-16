@@ -127,3 +127,7 @@ CLI: `conferir-remessa --dados <pasta>` agora acha `sigtap.db` na pasta e avisa 
 - Advertência, **não confirmada**: sem rejeição real nem retorno oficial. Não vale para BPA (sem conceito de "documento").
 - Prova: 1 teste sintético (mesma APAC aponta; APAC diferentes, mesmo código repetido e par com exceção não apontam). Windows, APAC real 202608 com `--dados`: 0 ocorrências, **mas a medição não informa nada**: o arquivo tem 36 APAC com 1 procedimento distinto cada (nenhuma com 2 ou mais), então o risco de falso alerta com APAC de vários procedimentos (ex.: medicamentos) segue sem medir.
 - Falta: arquivo real com APAC de vários procedimentos; rejeição real para confirmar; entender a condição de `rl_excecao_compatibilidade`.
+
+
+## Regras por atributo complementar (P3, 16/12/2026)
+SIG-009 a SIG-014 e a dispensa de CBO pelo atributo 021 (não confirmadas). Estudo e atributos deixados de fora: [regras-por-atributo-sigtap.md](../fontes/regras-por-atributo-sigtap.md).
