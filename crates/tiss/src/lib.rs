@@ -11,11 +11,13 @@
 
 mod esquema;
 mod hash;
+mod instalar;
 mod regras;
 mod texto;
 
 pub use esquema::{EsquemaInvalido, Esquemas};
 pub use hash::{HashTiss, calcular_hash, hash_informado};
+pub use instalar::{Principal, achar_principal, instalar_pasta, instalar_zip};
 pub use regras::CATALOGO;
 
 use sa_validate::{Achado, Relatorio};

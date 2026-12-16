@@ -33,3 +33,6 @@
 .conf__selo--erro { color: var(--cor-rejeicao-texto); background: var(--cor-rejeicao-fundo); }
 .conf__selo--advertencia { color: var(--cor-atencao-texto); background: var(--cor-atencao-fundo); }
 .conf__selo--informacao { color: var(--cor-info-texto); background: var(--cor-info-fundo); }
+.conf__xsd { display: flex; flex-direction: column; gap: var(--esp-3); padding: var(--esp-3) var(--esp-4); background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); }
+.conf__xsd p { margin: 0; }
+.conf__subtitulo { margin: 0; font-size: 1rem; }

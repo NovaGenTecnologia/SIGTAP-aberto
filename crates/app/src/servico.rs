@@ -43,6 +43,10 @@ impl Pastas {
     pub fn territorio_db(&self) -> PathBuf {
         self.dados.join("territorio.db")
     }
+    /// XSD do padrão TISS (ANS), instalados pelo usuário; não vêm no programa.
+    pub fn tiss_xsd(&self) -> PathBuf {
+        self.dados.join("tiss_xsd")
+    }
 }
 
 /// Progresso de uma tarefa (evento `progresso`): uma barra só para o conjunto de ações.

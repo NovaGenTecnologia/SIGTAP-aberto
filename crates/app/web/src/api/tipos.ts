@@ -399,6 +399,23 @@ export interface RelatorioDaConferencia {
   linhas: number;
   achados: AchadoDaConferencia[];
 }
+export interface EstadoDosXsd {
+  instalado: boolean;
+  versao: string | null;
+  principal: string | null;
+  pasta: string;
+  /** Só logo depois de importar/baixar: quantos .xsd foram gravados. */
+  arquivos?: number;
+}
+export interface ResultadoDaConferenciaTiss {
+  arquivo: string;
+  tamanho_bytes: number;
+  usou_xsd: boolean;
+  /** Preenchido quando os XSD instalados não puderam ser usados. */
+  aviso_xsd: string | null;
+  texto: string;
+  relatorio: RelatorioDaConferencia;
+}
 export interface ResultadoDaConferencia {
   arquivo: string;
   tipo: "bpa" | "apac";

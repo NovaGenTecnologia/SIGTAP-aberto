@@ -96,3 +96,22 @@ inválido, 1002 CNS inválido, 1206 CPF/CNPJ inválido, 5076/5077/5078/5086 dive
 Receita (não conferível offline). Os demais códigos tratam de regras da operadora e da ANS
 (competência, registro ANS, duplicidade entre envios) que o programa não tem como conferir.
 O campo `moterro` das regras NÃO é usado: é código do SIH, não da ANS.
+
+## Tela "Conferir XML TISS" e instalação dos XSD (16/12/2026)
+
+- Interface nova: tela Conferir, aba "Conferir XML TISS" (`telas/conferir/ConferirTiss.tsx`). Escolhe o XML
+  (janela do sistema), confere e mostra o mesmo relatório da aba BPA/APAC (componente
+  `RelatorioDeAchados`, compartilhado), com "Salvar relatório (.txt)" e a marca "regra não confirmada".
+- XSD da ANS não vão no programa nem no repositório. Ficam em `tiss_xsd\` na pasta de dados (ao lado do
+  executável). Três caminhos: "Baixar da ANS", "Importar ZIP…" e "Importar pasta…". A instalação grava numa
+  pasta vizinha (`tiss_xsd_novo`) e só troca a antiga se o XSD principal (`tissV<a>_<b>_<c>.xsd`) estiver lá.
+  Só entram arquivos `.xsd`; caminhos que escapam da pasta, ZIP com mais de 2.000 entradas, XSD > 32 MB ou
+  total > 256 MB são recusados.
+- O download (`sa-download::tiss`) lê a página do padrão no gov.br, acha o ZIP cujo nome fala de
+  "comunicação" e baixa (cortesia padrão, limite de 64 MB). **Não provado contra o portal**: a nuvem toma
+  403 do gov.br; no Windows do cliente falta provar. Se o portal recusar, a mensagem manda baixar no
+  navegador e importar o ZIP (alternativa manual, já provada com o ZIP da ANS de 202511 em `leiautes\`).
+- Sem XSD instalados a conferência segue com bem-formado, raiz e hash, e a regra TIS-010 avisa.
+- A aba antiga passou a se chamar "Conferir BPA e APAC" (AIH saiu do escopo de conferência em 16/12).
+- Testes: Rust (extração, zip-slip, versão do nome, troca atômica da pasta, localizador de ZIP) e vitest
+  (contrato dos comandos e a tela). Não testado: janela do Tauri no Windows, download real do gov.br.

@@ -5,6 +5,8 @@ import type {
   Situacao, SituacaoCnesCompleta, SituacaoProducao, Painel, Impacto, Mudancas,
   ResumoVer, PaginaVer,
   ResultadoDaConferencia,
+  ResultadoDaConferenciaTiss,
+  EstadoDosXsd,
   UnidadeCompleta, AptidaoUnidade, GrupoDeAptidao, UnidadeComNome, FaturamentoUnidade, FaturamentoIndisponivel, ProcedimentosDaUnidade,
 } from "./tipos";
 
@@ -122,5 +124,15 @@ export const escolherArquivoRemessa = () => chamar<string | null>("escolher_arqu
 /** Confere o arquivo na máquina (tipo `auto` pelo cabeçalho). Cruza com o SIGTAP da competência, se carregado. */
 export const conferirArquivo = (caminho: string, tipo: "auto" | "bpa" | "apac" = "auto") =>
   chamar<ResultadoDaConferencia>("conferir_arquivo", { caminho, tipo });
+/** XSD do padrão TISS (ANS) instalados neste programa. */
+export const tissXsdEstado = () => chamar<EstadoDosXsd>("tiss_xsd_estado");
+export const escolherZipXsd = () => chamar<string | null>("escolher_zip_xsd");
+export const escolherPastaXsd = () => chamar<string | null>("escolher_pasta_xsd");
+/** Instala os XSD a partir de um ZIP baixado do portal da ANS ou de uma pasta já extraída. */
+export const tissXsdImportar = (caminho: string) => chamar<EstadoDosXsd>("tiss_xsd_importar", { caminho });
+/** Baixa do portal da ANS (página do padrão ou link do ZIP); sem endereço usa a página padrão. */
+export const tissXsdBaixar = (endereco?: string) => chamar<EstadoDosXsd>("tiss_xsd_baixar", { endereco: endereco ?? null });
+export const escolherArquivoTiss = () => chamar<string | null>("escolher_arquivo_tiss");
+export const conferirTiss = (caminho: string) => chamar<ResultadoDaConferenciaTiss>("conferir_tiss", { caminho });
 /** "Salvar como" do relatório em texto; devolve o caminho salvo ou `null`. */
 export const salvarRelatorio = (nome: string, texto: string) => chamar<string | null>("salvar_relatorio", { nome, texto });
