@@ -22,8 +22,13 @@ Amostra de 400 TUSS mapeados, vigentes; candidatos por similaridade de texto (TF
 
 Conclusão: o candidato automático acelera, mas **nunca** decide; 1 em cada 3 casos não tem o par certo nos 3 primeiros. Por isso a revisão humana é obrigatória e cada par guarda `origem` (ANS 2017 / revisão manual / sugestão aceita), `grau` e `data`.
 
-## Desenho proposto (a implementar)
+## Feito neste PR
+- Crate `sa-tuss` (mapa, conferência, candidatos) e `catalogo/tuss_sigtap.csv`: 4.270 pares de 3.172 códigos TUSS, `origem=ans-2017`, graus da ANS (544 pares sem grau, como na fonte). Gerado só com os pares com status "Mapeado"; nenhum texto da TUSS no arquivo.
+- CLI: `tuss-mapa` (confere e resume), `tuss-candidatos <termos.csv>` (sugere até N procedimentos do SIGTAP vigente para cada TUSS sem par) e `tuss-aceitar` (grava par revisado, origem `revisao-manual`, data do dia).
+- Provado no Linux: 6 testes unitários e execução ponta a ponta com o banco de teste (202609) e termos sintéticos. NÃO provado: Windows; leitura do arquivo real da TUSS baixada (o formato do download ainda não foi estudado; `termos.csv` é `codigo;termo` UTF-8 que a tela/etapa de download vai gerar); tela de revisão.
+
+## Desenho (o que falta)
 1. Mapa versionado em `catalogo/tuss_sigtap.csv`: `co_tuss, co_sigtap, grau, origem, revisado_em`.
-2. Importa a planilha da ANS (baixada) e a TUSS vigente (baixada) no pacote local; lista os TUSS vigentes sem par.
+2. Baixa a TUSS vigente (ANS) no pacote local e gera o `termos.csv`; lista os TUSS vigentes sem par.
 3. Tela/CLI de revisão: mostra até 5 candidatos (texto + grupo), a pessoa aceita, troca ou marca "sem equivalente". Saída vai para o mapa.
 4. A conferência exibe o grau e a data da fonte; correlação é apoio, não verdade.
