@@ -29,14 +29,14 @@ pub const CATALOGO: &[Regra] = &[
         Erro,
         "O arquivo não é um XML bem formado",
         "Gere o XML de novo no sistema de origem. Confira se o arquivo não foi cortado, editado à mão ou salvo em outra codificação.",
-        "XML 1.0 (W3C)",
+        "XML 1.0 (W3C). Erro ANS 5002 (por descrição, não confirmado)",
     ),
     r(
         "TIS-001",
         Erro,
         "A raiz não é ans:mensagemTISS do padrão TISS",
         "O arquivo precisa começar por <ans:mensagemTISS> no namespace http://www.ans.gov.br/padroes/tiss/schemas. Confira se é mesmo um arquivo de troca TISS.",
-        "Padrão TISS, componente de comunicação",
+        "Padrão TISS, componente de comunicação. Erro ANS 5001 (por descrição, não confirmado)",
     ),
     r(
         "TIS-002",
@@ -50,7 +50,7 @@ pub const CATALOGO: &[Regra] = &[
         Erro,
         "O hash do epílogo não confere com o conteúdo da mensagem",
         "O conteúdo foi alterado depois de gerado o hash (ou o hash foi calculado errado). Recalcule o hash no sistema de origem; não edite o XML à mão.",
-        "Padrão TISS: MD5 dos valores das tags, ISO-8859-1, em hexadecimal",
+        "Padrão TISS: MD5 dos valores das tags, ISO-8859-1, em hexadecimal. Erro ANS 5014 (por descrição, não confirmado)",
     ),
     r(
         "TIS-004",

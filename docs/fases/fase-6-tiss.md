@@ -77,3 +77,22 @@ Página "Padrão TISS – Tabelas relacionadas" (gov.br/ans), baixadas pelo clie
   Não analisada além da estrutura.
 - Termos de uso da TUSS: nas páginas "Códigos da TUSS" e na API OCL não há texto de licença;
   segue pendente. Nada da TUSS é empacotado nem cacheado.
+
+### Tabela de erros de envio à ANS × regras TIS-* (16/12/2026)
+
+Correspondência feita **só pela descrição** do erro (nenhuma rejeição real vista), por isso
+marcada "não confirmada" no campo de origem de cada regra:
+
+| Erro ANS | Descrição | Regra |
+|---|---|---|
+| 5001 | Mensagem eletrônica fora do padrão TISS | TIS-001 |
+| 5002 | Não foi possível validar o arquivo XML | TIS-000 |
+| 5014 | Código hash inválido; mensagem pode estar corrompida | TIS-003 |
+
+Sem regra ainda (candidatas, exigem cruzamento com SIGTAP/CNES/TUSS ou leitura dos campos):
+5028 versão do padrão, 5040 valor > 0, 1806 quantidade > 0, 5042 valor da guia ≠ soma dos itens,
+5063 par CNPJ×CNES inexistente no CNES, 1202 CNES inválido, 1509 CID inválido, 1801 procedimento
+inválido, 1002 CNS inválido, 1206 CPF/CNPJ inválido, 5076/5077/5078/5086 divergência com a
+Receita (não conferível offline). Os demais códigos tratam de regras da operadora e da ANS
+(competência, registro ANS, duplicidade entre envios) que o programa não tem como conferir.
+O campo `moterro` das regras NÃO é usado: é código do SIH, não da ANS.
