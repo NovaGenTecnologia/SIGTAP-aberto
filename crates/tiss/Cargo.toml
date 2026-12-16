@@ -1,0 +1,17 @@
+[package]
+name = "sa-tiss"
+description = "Conferência de XML TISS: hash do epílogo e validação contra os XSD da ANS"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+sa-validate = { path = "../validate" }
+md-5 = "0.10"
+roxmltree = "0.21"
+xsd-schema = "0.4"

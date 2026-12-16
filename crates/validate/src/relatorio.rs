@@ -25,7 +25,7 @@ pub struct Achado {
 }
 
 impl Achado {
-    pub(crate) fn novo(regra: &'static Regra) -> Achado {
+    pub fn novo(regra: &'static Regra) -> Achado {
         Achado {
             regra: regra.id,
             severidade: regra.severidade,
