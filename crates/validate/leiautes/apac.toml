@@ -374,6 +374,7 @@ ini = 267
 fim = 281
 tipo = "num"
 obrigatorio = "sim"
+papel = "cns"
 descricao = "CNS do paciente"
 verificador = "cns"
 
@@ -550,6 +551,7 @@ ini = 512
 fim = 522
 tipo = "num"
 obrigatorio = "nao"
+papel = "cpf"
 descricao = "CPF do paciente"
 verificador = "cpf"
 
@@ -665,6 +667,7 @@ fim = 58
 tipo = "alfa"
 verificador = "cnpj"
 obrigatorio = "nao"
+papel = "cnpj_fornecedor"
 descricao = "CNPJ, no caso de cessão de crédito"
 
 [[registro.campo]]

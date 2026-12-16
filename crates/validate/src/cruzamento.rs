@@ -134,11 +134,84 @@ pub(crate) fn cruzar(
     {
         ac.marcar("SIG-007", Some(reg), Some(c), Some(n), None);
     }
+    conferir_atributos(reg, linha, n, proc_, ac);
     if let Some((c, f)) = faixa
         && idade_fora(proc_, f)
     {
         ac.marcar("SIG-006", Some(reg), Some(c), Some(n), None);
     }
+}
+
+/// Atributos complementares do SIGTAP (`rl_procedimento_detalhe`) que mudam o que a linha
+/// precisa trazer. Só entram atributos cuja aplicação está escrita nos manuais oficiais do
+/// SIA (BPA, APAC) ou no nome do atributo no `tb_detalhe` do SIGTAP.
+fn conferir_atributos(
+    reg: &Registro,
+    linha: &[u8],
+    n: usize,
+    p: &ProcedimentoSigtap,
+    ac: &mut Acum,
+) {
+    let tem = |a: &str| p.atributos.contains(a);
+    let campos = |papel: Papel| reg.campos.iter().filter(move |c| c.papel == Some(papel));
+    let vazio = |papel: Papel| {
+        let mut it = campos(papel).peekable();
+        it.peek().is_some() && it.all(|c| sem_valor(linha, c, papel))
+    };
+    // 021 Não Exige CBO: o CBO em branco deixa de ser falta (Manual do BPA, BPA-C).
+    if tem("021") {
+        for c in campos(Papel::Cbo).filter(|c| em_branco(valor(linha, c))) {
+            ac.desmarcar("LEI-005", reg, c, n);
+        }
+    }
+    let primeiro = |papel: Papel| campos(papel).next();
+    // 009 Exige CPF/CNS: um dos dois basta. 034 (Não exige) e 058 (CPF) são independentes.
+    if tem("009")
+        && vazio(Papel::Cns)
+        && vazio(Papel::Cpf)
+        && let Some(c) = primeiro(Papel::Cns)
+    {
+        ac.marcar("SIG-009", Some(reg), Some(c), Some(n), None);
+    }
+    if tem("058")
+        && vazio(Papel::Cpf)
+        && let Some(c) = primeiro(Papel::Cpf)
+    {
+        ac.marcar("SIG-010", Some(reg), Some(c), Some(n), None);
+    }
+    if tem("048")
+        && vazio(Papel::Cid)
+        && let Some(c) = primeiro(Papel::Cid)
+    {
+        ac.marcar("SIG-011", Some(reg), Some(c), Some(n), None);
+    }
+    // 012 vale para o BPA consolidado, onde a idade é campo do papel idade_anos sem data de nascimento.
+    if tem("012")
+        && reg.instrumentos.iter().any(|i| i == "01")
+        && vazio(Papel::IdadeAnos)
+        && let Some(c) = primeiro(Papel::IdadeAnos)
+    {
+        ac.marcar("SIG-012", Some(reg), Some(c), Some(n), None);
+    }
+    if tem("037")
+        && vazio(Papel::CnpjFornecedor)
+        && let Some(c) = primeiro(Papel::CnpjFornecedor)
+    {
+        ac.marcar("SIG-013", Some(reg), Some(c), Some(n), None);
+    }
+    if tem("038")
+        && (vazio(Papel::Servico) || vazio(Papel::Classificacao))
+        && let Some(c) = primeiro(Papel::Servico)
+    {
+        ac.marcar("SIG-014", Some(reg), Some(c), Some(n), None);
+    }
+}
+
+/// Campo em branco; para CNS e CPF, também só zeros (zerado vale como ausente).
+fn sem_valor(linha: &[u8], c: &crate::manifesto::Campo, papel: Papel) -> bool {
+    let v = valor(linha, c);
+    em_branco(v)
+        || (matches!(papel, Papel::Cns | Papel::Cpf) && v.iter().all(|b| *b == b'0' || *b == b' '))
 }
 
 /// Procedimento de uma linha de APAC, guardado para a conferência de incompatibilidade.

@@ -55,6 +55,27 @@ impl Acum {
             a.detalhe = detalhe;
         }
     }
+
+    /// Desfaz uma ocorrência já marcada (a regra não vale para esta linha, por causa de um
+    /// atributo do SIGTAP). Achados que ficam sem ocorrência saem do relatório.
+    pub(crate) fn desmarcar(
+        &mut self,
+        id: &'static str,
+        registro: &Registro,
+        campo: &Campo,
+        linha: usize,
+    ) {
+        let chave = (
+            id,
+            registro.id.clone(),
+            format!("{} ({}-{})", campo.nome, campo.ini, campo.fim),
+        );
+        if let Some(&i) = self.indice.get(&chave) {
+            let a = &mut self.achados[i];
+            a.ocorrencias = a.ocorrencias.saturating_sub(1);
+            a.exemplos.retain(|l| *l != linha);
+        }
+    }
 }
 
 pub(crate) fn valor<'a>(linha: &'a [u8], c: &Campo) -> &'a [u8] {
@@ -481,6 +502,7 @@ fn conferir_interno(
     }
 
     let mut achados = ac.achados;
+    achados.retain(|a| a.ocorrencias > 0);
     achados.sort_by(|a, b| b.severidade.cmp(&a.severidade).then(a.regra.cmp(b.regra)));
     Relatorio {
         leiaute: g.nome.clone(),
@@ -1397,6 +1419,124 @@ mod testes {
         r.procedimentos.get_mut("0301010030").unwrap().qt_maxima = None;
         let rel = conferir_com_sigtap(&l, &b, Some(&r));
         assert!(!ids(&rel).contains(&"SIG-007"), "9999 = sem limite");
+    }
+
+    /// Preenche com `v` (ou espaços, se `v` vazio) o campo do primeiro registro `reg_id` do arquivo.
+    fn pr_campo(l: &Leiaute, b: &mut [u8], reg_id: &str, nome: &str, v: &str) {
+        let reg = l.registro(reg_id).unwrap();
+        let c = reg.campo(nome).unwrap();
+        let mut ini = 0;
+        for lin in b
+            .split_inclusive(|x| *x == b'\n')
+            .map(<[u8]>::len)
+            .collect::<Vec<_>>()
+        {
+            if b[ini..].starts_with(reg_id.as_bytes()) {
+                let w = c.tamanho();
+                let txt = format!("{v:<w$}");
+                b[ini + c.ini - 1..ini + c.fim].copy_from_slice(txt.as_bytes());
+                return;
+            }
+            ini += lin;
+        }
+        panic!("registro {reg_id} ausente");
+    }
+
+    fn com_atributos(cod: &str, attrs: &[&str]) -> ReferenciaSigtap {
+        let mut r = referencia();
+        r.procedimentos
+            .get_mut(cod)
+            .unwrap()
+            .atributos
+            .extend(attrs.iter().map(|a| a.to_string()));
+        r
+    }
+
+    #[test]
+    fn atributos_do_sigtap_exigem_cpf_cns_cid_e_servico_no_bpa_i() {
+        let (l, mut b) = bpa_ok();
+        for (c, v) in [
+            ("prd-cnspac", ""),
+            ("prd-cpf-pcnte", ""),
+            ("prd-cid", ""),
+            ("prd-srv", ""),
+            ("prd-clf", ""),
+        ] {
+            pr_campo(&l, &mut b, "03", c, v);
+        }
+        // Sem atributo nenhum, nada dispara.
+        let rel = conferir_com_sigtap(&l, &b, Some(&referencia()));
+        for id in ["SIG-009", "SIG-010", "SIG-011", "SIG-014"] {
+            assert!(!ids(&rel).contains(&id), "{id}: {}", rel.texto());
+        }
+        let r = com_atributos("0301010030", &["009", "058", "048", "038"]);
+        let rel = conferir_com_sigtap(&l, &b, Some(&r));
+        for id in ["SIG-009", "SIG-010", "SIG-011", "SIG-014"] {
+            assert!(ids(&rel).contains(&id), "{id}: {}", rel.texto());
+        }
+        // Com o CPF preenchido, 009 (CPF ou CNS) e 058 ficam satisfeitos.
+        pr_campo(&l, &mut b, "03", "prd-cpf-pcnte", "52998224725");
+        let rel = conferir_com_sigtap(&l, &b, Some(&r));
+        assert!(
+            !ids(&rel).contains(&"SIG-009") && !ids(&rel).contains(&"SIG-010"),
+            "{}",
+            rel.texto()
+        );
+        assert!(ids(&rel).contains(&"SIG-011"));
+        // CPF zerado vale como ausente.
+        pr_campo(&l, &mut b, "03", "prd-cpf-pcnte", "00000000000");
+        let rel = conferir_com_sigtap(&l, &b, Some(&r));
+        assert!(ids(&rel).contains(&"SIG-010"), "{}", rel.texto());
+    }
+
+    #[test]
+    fn atributo_012_exige_idade_no_bpa_c_e_021_dispensa_o_cbo() {
+        let (l, mut b) = bpa_ok();
+        pr_campo(&l, &mut b, "02", "prd-ldade", "");
+        pr_campo(&l, &mut b, "03", "prd-cbo", "");
+        let rel = conferir_com_sigtap(&l, &b, Some(&referencia()));
+        assert!(!ids(&rel).contains(&"SIG-012"));
+        assert!(ids(&rel).contains(&"LEI-005"), "{}", rel.texto());
+        let mut r = com_atributos("0301010072", &["012"]);
+        r.procedimentos
+            .get_mut("0301010030")
+            .unwrap()
+            .atributos
+            .insert("021".into());
+        let rel = conferir_com_sigtap(&l, &b, Some(&r));
+        assert!(ids(&rel).contains(&"SIG-012"), "{}", rel.texto());
+        assert!(
+            !ids(&rel).contains(&"LEI-005"),
+            "021 dispensa o CBO: {}",
+            rel.texto()
+        );
+        // Idade informada (inclusive 000): 012 satisfeito.
+        pr_campo(&l, &mut b, "02", "prd-ldade", "000");
+        let rel = conferir_com_sigtap(&l, &b, Some(&r));
+        assert!(!ids(&rel).contains(&"SIG-012"), "{}", rel.texto());
+    }
+
+    #[test]
+    fn atributo_037_exige_cnpj_do_fornecedor_na_linha_13_da_apac() {
+        let (l, mut b) = apac_ok(true, "1234567890123");
+        pr_campo(&l, &mut b, "13", "pap-cgc", "");
+        let mut r = referencia();
+        r.procedimentos.insert(
+            "0304100010".to_string(),
+            crate::sigtap::ProcedimentoSigtap {
+                registros: ["06".to_string()].into(),
+                ..Default::default()
+            },
+        );
+        let rel = conferir_com_sigtap(&l, &b, Some(&r));
+        assert!(!ids(&rel).contains(&"SIG-013"), "{}", rel.texto());
+        r.procedimentos
+            .get_mut("0304100010")
+            .unwrap()
+            .atributos
+            .insert("037".into());
+        let rel = conferir_com_sigtap(&l, &b, Some(&r));
+        assert!(ids(&rel).contains(&"SIG-013"), "{}", rel.texto());
     }
 
     #[test]

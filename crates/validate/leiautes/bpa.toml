@@ -334,6 +334,7 @@ ini = 60
 fim = 74
 tipo = "num"
 obrigatorio = "nao"
+papel = "cns"
 descricao = "CNS do paciente (obrigatório quando o procedimento exigir; use CPF ou CNS, nunca os dois)"
 verificador = "cns"
 
@@ -454,6 +455,7 @@ ini = 160
 fim = 162
 tipo = "num"
 obrigatorio = "nao"
+papel = "servico"
 descricao = "Código do serviço (obrigatório quando o procedimento exigir)"
 
 [[registro.campo]]
@@ -462,6 +464,7 @@ ini = 163
 fim = 165
 tipo = "num"
 obrigatorio = "nao"
+papel = "classificacao"
 descricao = "Código da classificação (obrigatório quando o procedimento exigir)"
 
 [[registro.campo]]
@@ -570,6 +573,7 @@ ini = 339
 fim = 349
 tipo = "num"
 obrigatorio = "nao"
+papel = "cpf"
 descricao = "CPF do paciente (use CPF ou CNS, nunca os dois)"
 verificador = "cpf"
 

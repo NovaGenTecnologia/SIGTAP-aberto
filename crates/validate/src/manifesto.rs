@@ -45,6 +45,16 @@ pub enum Papel {
     Cnes,
     /// Quantidade de procedimentos produzidos (só onde a linha é de um paciente: BPA-I, APAC).
     Quantidade,
+    /// CNS do paciente.
+    Cns,
+    /// CPF do paciente.
+    Cpf,
+    /// Código do serviço (serviço/classificação do CNES).
+    Servico,
+    /// Código da classificação (serviço/classificação do CNES).
+    Classificacao,
+    /// CNPJ do fornecedor do material (cessão de crédito).
+    CnpjFornecedor,
 }
 
 /// Obrigatoriedade de um campo.

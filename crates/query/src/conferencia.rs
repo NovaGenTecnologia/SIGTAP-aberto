@@ -98,6 +98,7 @@ pub(crate) fn referencia(
         (("rl_procedimento_registro", "co_registro"), 0),
         (("rl_procedimento_ocupacao", "co_ocupacao"), 1),
         (("rl_procedimento_cid", "co_cid"), 2),
+        (("rl_procedimento_detalhe", "co_detalhe"), 3),
     ] {
         let mut achados: Vec<(String, String)> = Vec::new();
         ler_ligacao(conn, seq, &presentes, lig, codigos, |p, v| {
@@ -108,7 +109,8 @@ pub(crate) fn referencia(
                 match destino {
                     0 => proc_.registros.insert(v),
                     1 => proc_.cbos.insert(v),
-                    _ => proc_.cids.insert(v),
+                    2 => proc_.cids.insert(v),
+                    _ => proc_.atributos.insert(v),
                 };
             }
         }

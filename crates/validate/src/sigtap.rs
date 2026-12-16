@@ -22,6 +22,8 @@ pub struct ProcedimentoSigtap {
     pub idade_max_meses: Option<u32>,
     /// `qt_maxima_execucao`: quantidade máxima por execução; `None` quando é 9999 (não se aplica).
     pub qt_maxima: Option<u32>,
+    /// Atributos complementares (`rl_procedimento_detalhe.co_detalhe`: `009`, `012`, `021`...).
+    pub atributos: BTreeSet<String>,
 }
 
 /// Procedimentos vigentes de uma competência do SIGTAP que o arquivo cita.
