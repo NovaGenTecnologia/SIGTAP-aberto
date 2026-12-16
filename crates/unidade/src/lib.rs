@@ -40,6 +40,85 @@ impl Pastas {
     }
 }
 
+/// Bytes legíveis, com vírgula decimal ("12,3 MB").
+pub(crate) fn bytes_legiveis(b: u64) -> String {
+    if b >= 1_000_000_000 {
+        format!("{:.2} GB", b as f64 / 1e9)
+    } else if b >= 1_000_000 {
+        format!("{:.1} MB", b as f64 / 1e6)
+    } else {
+        format!("{} KB", b / 1000)
+    }
+    .replace('.', ",")
+}
+
+/// Mede a velocidade do arquivo em andamento e escreve a mensagem de download com bytes, total e
+/// velocidade (a mesma frase para o CNES e para a produção).
+pub(crate) struct Medidor {
+    // (início da medição, bytes já existentes naquele instante)
+    base: Mutex<Option<(std::time::Instant, u64)>>,
+}
+
+impl Medidor {
+    pub(crate) fn novo() -> Self {
+        Self {
+            base: Mutex::new(None),
+        }
+    }
+
+    fn velocidade(&self, feito: u64) -> Option<String> {
+        let g = self.base.lock().ok()?;
+        let (t0, f0) = (*g)?;
+        let s = t0.elapsed().as_secs_f64();
+        (s >= 1.0 && feito > f0)
+            .then(|| format!("{}/s", bytes_legiveis(((feito - f0) as f64 / s) as u64)))
+    }
+
+    /// Texto do andamento; `None` para o evento que não muda a frase (concluído é tratado fora).
+    pub(crate) fn mensagem(&self, e: &Evento) -> String {
+        match e {
+            Evento::Iniciando {
+                arquivo,
+                total,
+                retomando_de,
+            } => {
+                if let Ok(mut g) = self.base.lock() {
+                    *g = Some((std::time::Instant::now(), *retomando_de));
+                }
+                format!("Baixando {arquivo} ({})", bytes_legiveis(*total))
+            }
+            Evento::Progresso {
+                arquivo,
+                feito,
+                total,
+            } => {
+                let mut t = if *total > 0 {
+                    format!(
+                        "Baixando {arquivo}: {} de {}",
+                        bytes_legiveis(*feito),
+                        bytes_legiveis(*total)
+                    )
+                } else {
+                    format!("Baixando {arquivo}: {}", bytes_legiveis(*feito))
+                };
+                if let Some(v) = self.velocidade(*feito) {
+                    t.push_str(&format!(" · {v}"));
+                }
+                t
+            }
+            Evento::NovaTentativa {
+                arquivo,
+                tentativa,
+                espera_s,
+                motivo,
+            } => {
+                format!("{arquivo}: nova tentativa ({tentativa}) em {espera_s} s. Motivo: {motivo}")
+            }
+            Evento::Concluido { arquivo } => format!("{arquivo} baixado"),
+        }
+    }
+}
+
 /// Andamento de uma tarefa longa.
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct Progresso {
@@ -775,42 +854,31 @@ pub fn baixar_cnes_de(
     // Etapas: cada arquivo, mais (com auxiliares) 3 trechos deles, mais a carga.
     let etapas = (tipos.len() + if com_auxiliares { 4 } else { 1 }) as f64;
     let feitos = std::sync::atomic::AtomicUsize::new(0);
+    let medidor = Medidor::novo();
     let progresso = |e: Evento| {
         use std::sync::atomic::Ordering::SeqCst;
         let n = feitos.load(SeqCst) as f64;
-        let (msg, parte) = match &e {
-            Evento::Iniciando { arquivo, total, .. } => {
-                (format!("Baixando {arquivo} ({} KB)", total / 1024), 0.0)
-            }
-            Evento::Progresso {
-                arquivo,
-                feito,
-                total,
-            } => (
-                format!("Baixando {arquivo}"),
+        let parte = match &e {
+            Evento::Iniciando { .. } | Evento::NovaTentativa { .. } => 0.0,
+            Evento::Progresso { feito, total, .. } => {
                 if *total > 0 {
                     *feito as f64 / *total as f64
                 } else {
                     0.0
-                },
-            ),
-            Evento::NovaTentativa {
-                arquivo,
-                tentativa,
-                espera_s,
-                motivo,
-            } => (
-                format!(
-                    "{arquivo}: nova tentativa ({tentativa}) em {espera_s} s. Motivo: {motivo}"
-                ),
-                0.0,
-            ),
-            Evento::Concluido { arquivo } => {
+                }
+            }
+            Evento::Concluido { .. } => {
                 feitos.fetch_add(1, SeqCst);
-                (format!("{arquivo} baixado"), 1.0)
+                1.0
             }
         };
-        emitir(emissor, &resumo, &msg, (n + parte) / etapas, false);
+        emitir(
+            emissor,
+            &resumo,
+            &medidor.mensagem(&e),
+            (n + parte) / etapas,
+            false,
+        );
     };
     // Mesma competência já guardada, com o cadastro de nomes: não baixa os auxiliares de novo
     // (é o caso de "baixar os profissionais" depois de escolher a unidade).
@@ -851,6 +919,10 @@ pub fn baixar_cnes_de(
             " Os nomes dos estabelecimentos e as descrições de órgão responsável, natureza jurídica e esfera estão indisponíveis no momento: o servidor do DATASUS não entregou o arquivo auxiliar ({e}). Não é falha do programa; tente \"Baixar de novo\" mais tarde."
         ),
     };
+    // Gravar no banco não pode ser interrompido no meio; quem cancelou até aqui não espera a carga.
+    if cancelar.load(std::sync::atomic::Ordering::Relaxed) {
+        return Err(sa_download::cortesia::ErroDownload::Cancelado.to_string());
+    }
     emitir(
         emissor,
         &resumo,
@@ -2171,5 +2243,44 @@ pub(crate) mod testes {
                 .contains(".xlsx")
         );
         let _ = std::fs::remove_dir_all(&d);
+    }
+}
+
+#[cfg(test)]
+mod medidor_testes {
+    use super::*;
+
+    #[test]
+    fn mensagem_de_download_traz_bytes_total_e_velocidade() {
+        let m = Medidor::novo();
+        let ini = Evento::Iniciando {
+            arquivo: "ST.dbc".into(),
+            total: 40_000_000,
+            retomando_de: 0,
+        };
+        assert_eq!(m.mensagem(&ini), "Baixando ST.dbc (40,0 MB)");
+        let p = Evento::Progresso {
+            arquivo: "ST.dbc".into(),
+            feito: 12_300_000,
+            total: 40_000_000,
+        };
+        // Sem 1 s de medição ainda não há velocidade.
+        assert_eq!(m.mensagem(&p), "Baixando ST.dbc: 12,3 MB de 40,0 MB");
+        *m.base.lock().unwrap() = Some((
+            std::time::Instant::now() - std::time::Duration::from_secs(4),
+            0,
+        ));
+        let t = m.mensagem(&p);
+        assert!(
+            t.starts_with("Baixando ST.dbc: 12,3 MB de 40,0 MB · 3,"),
+            "{t}"
+        );
+        assert!(t.ends_with(" MB/s"), "{t}");
+    }
+
+    #[test]
+    fn bytes_legiveis_por_faixa() {
+        assert_eq!(bytes_legiveis(512_000), "512 KB");
+        assert_eq!(bytes_legiveis(2_500_000_000), "2,50 GB");
     }
 }

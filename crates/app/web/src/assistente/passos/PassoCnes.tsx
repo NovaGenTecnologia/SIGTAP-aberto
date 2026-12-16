@@ -21,12 +21,21 @@ export function PassoCnes({ tarefa, uf, escopo, aoIniciarBusca }: { tarefa: Tare
   }, []);
 
   const parado = !tarefa.ativa;
+  const cancelada = parado && !!tarefa.fim?.cancelada;
   return (
     <div className="passo">
       {tarefa.ativa && <PainelDeTarefa tarefa={tarefa} aoCancelar={cancelar} />}
       {parado && falhou && <PainelDeTarefa tarefa={tarefa} aoCancelar={cancelar} aoTentarDeNovo={baixar} />}
       {parado && erro && <EstadoErro mensagem={erro} aoTentar={baixar} />}
-      {parado && (falhou || erro) && (
+      {cancelada && !erro && (
+        <>
+          <p role="status">Download cancelado. O que já veio fica guardado.</p>
+          <div className="passo__acoes">
+            <Botao variante="primario" onPress={baixar}>Baixar de novo</Botao>
+          </div>
+        </>
+      )}
+      {parado && (falhou || erro || cancelada) && (
         <div className="passo__acoes">
           <Botao onPress={() => void daPasta((pasta) => cnesImportar(pasta, uf))} isDisabled={escolhendo}>Escolher pasta com os arquivos</Botao>
         </div>

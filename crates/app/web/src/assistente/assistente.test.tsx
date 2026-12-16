@@ -235,6 +235,25 @@ test("busca do CNES cancelada ou com erro não enfileira o restante", async () =
   expect(m.cnesBaixar).toHaveBeenCalledTimes(1);
 });
 
+test("cancelar na etapa do CNES mostra o aviso e deixa baixar de novo", async () => {
+  const u = userEvent.setup();
+  await irParaCnes(u);
+  await waitFor(() => expect(m.cnesBaixar).toHaveBeenCalledTimes(1));
+  act(() => aoProgresso({ fonte: "cnes", tarefa: 1, rotulo: "CNES", fase: "baixando", resumo: "Baixando o CNES de SP", mensagem: "Baixando STSP2608.dbc: 12,3 MB de 40,0 MB · 2,1 MB/s", fracao: 0.12, indeterminado: false }));
+  expect(await screen.findByText(/12,3 MB de 40,0 MB · 2,1 MB\/s/)).toBeInTheDocument();
+  expect(screen.getByText(/· 12%/)).toBeInTheDocument();
+  await u.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(m.cancelar).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("status")).toHaveTextContent("Cancelando");
+  expect(screen.getByRole("button", { name: "Cancelar" })).toBeDisabled();
+  act(() => aoFim({ fonte: "cnes", tarefa: 1, ok: false, cancelada: true, mensagem: "cancelado" }));
+  expect(await screen.findByText(/Download cancelado/)).toBeInTheDocument();
+  expect(m.cnesBaixar).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("button", { name: "Escolher pasta com os arquivos" })).toBeInTheDocument();
+  await u.click(screen.getByRole("button", { name: "Baixar de novo" }));
+  await waitFor(() => expect(m.cnesBaixar).toHaveBeenCalledTimes(2));
+});
+
 test("falha no CNES mostra a causa, tenta de novo e aceita importar de uma pasta", async () => {
   const u = userEvent.setup();
   await irParaCnes(u);
