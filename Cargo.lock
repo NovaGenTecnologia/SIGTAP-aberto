@@ -3090,7 +3090,9 @@ dependencies = [
 name = "sa-tuss"
 version = "0.3.4"
 dependencies = [
+ "roxmltree 0.21.3",
  "rusqlite",
+ "zip",
 ]
 
 [[package]]

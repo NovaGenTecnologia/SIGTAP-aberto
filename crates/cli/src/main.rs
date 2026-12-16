@@ -38,6 +38,12 @@ Comandos:
                                   não traz valor do XML
   tuss-mapa [--mapa catalogo/tuss_sigtap.csv]
                                   confere o mapa de correlação TUSS x SIGTAP e mostra o resumo
+  tuss-termos <TUSS 22 ... .xlsx> [--mapa M] [--saida termos.csv]
+                                  lê a planilha oficial da TUSS 22 (baixada da ANS), conta os termos
+                                  vigentes sem par no mapa e, com --saida, grava codigo;termo
+  tuss-revisar <TUSS 22.xlsx ou termos.csv> [--mapa M] [--banco sigtap.db] [--quantos 5]
+                                  revisão no terminal: mostra cada TUSS sem par com candidatos e
+                                  grava no mapa o que você aceitar (origem revisao-manual)
   tuss-candidatos <termos.csv> [--mapa M] [--banco sigtap.db] [--quantos 5] [--saida candidatos.csv]
                                   para cada TUSS sem par no mapa (termos.csv: linhas codigo;termo, da TUSS
                                   baixada da ANS), sugere procedimentos do SIGTAP vigente para revisão
@@ -728,6 +734,131 @@ fn ler_texto(p: &Path, o_que: &str) -> Result<String, String> {
     })
 }
 
+/// Aceita o xlsx oficial da TUSS 22 (só os termos vigentes) ou um CSV `codigo;termo`.
+fn carregar_termos(p: &Path) -> Result<Vec<(String, String)>, String> {
+    if p.extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("xlsx"))
+    {
+        let t = sa_tuss::ler_tuss22_xlsx(p)?;
+        return sa_tuss::ler_termos(&sa_tuss::termos_vigentes_csv(&t));
+    }
+    sa_tuss::ler_termos(&ler_texto(p, "os termos")?)
+}
+
+fn cmd_tuss_termos(o: &Opcoes) -> Result<(), String> {
+    let [xlsx] = o.livres.as_slice() else {
+        return Err(
+            "use: tuss-termos <TUSS 22 ... .xlsx baixado da ANS> [--saida termos.csv]".into(),
+        );
+    };
+    let t = sa_tuss::ler_tuss22_xlsx(xlsx)?;
+    let mapa = sa_tuss::ler_mapa(&ler_texto(&o.mapa, "o mapa")?)?;
+    let vig = t.iter().filter(|x| x.fim_vigencia.is_none()).count();
+    println!(
+        "TUSS 22: {} códigos, {vig} vigentes, {} vigentes sem par no mapa.",
+        t.len(),
+        sa_tuss::sem_par(&t, &mapa).len()
+    );
+    if let Some(p) = &o.saida {
+        std::fs::write(p, sa_tuss::termos_vigentes_csv(&t))
+            .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?;
+        println!("Termos vigentes gravados em {}.", p.display());
+    }
+    Ok(())
+}
+
+/// Revisão no terminal: mostra cada TUSS sem par com candidatos; número aceita, p pula, s sai.
+fn cmd_tuss_revisar(o: &Opcoes) -> Result<(), String> {
+    use std::io::{BufRead, Write};
+    let [termos] = o.livres.as_slice() else {
+        return Err(
+            "use: tuss-revisar <TUSS 22.xlsx ou termos.csv> [--mapa M] [--banco sigtap.db]".into(),
+        );
+    };
+    let termos = carregar_termos(termos)?;
+    let mut mapa = sa_tuss::ler_mapa(&ler_texto(&o.mapa, "o mapa")?)?;
+    let ix = sa_tuss::Indice::novo(&sa_tuss::procedimentos_vigentes(&o.banco)?);
+    let pendentes: Vec<_> = {
+        let ja: std::collections::HashSet<String> = mapa.iter().map(|p| p.tuss.clone()).collect();
+        termos
+            .into_iter()
+            .filter(|(c, _)| !ja.contains(c))
+            .collect()
+    };
+    println!(
+        "{} código(s) TUSS sem par. Digite o número do candidato (ex.: 2, ou 2/3 para já informar o grau), p para pular, s para sair.",
+        pendentes.len()
+    );
+    let stdin = std::io::stdin();
+    let mut aceitos = 0usize;
+    'cada: for (cod, termo) in &pendentes {
+        let sub = sa_tuss::subgrupos_do_grupo(&mapa, cod, 6);
+        let cands = ix.candidatos(termo, sub.as_ref(), o.quantos);
+        println!("\nTUSS {cod}: {termo}");
+        for (i, c) in cands.iter().enumerate() {
+            println!("  {}) {} {} ({:.2})", i + 1, c.sigtap, c.nome, c.pontuacao);
+        }
+        loop {
+            print!("> ");
+            let _ = std::io::stdout().flush();
+            let mut l = String::new();
+            if stdin.lock().read_line(&mut l).map_err(|e| e.to_string())? == 0 {
+                break 'cada;
+            }
+            let l = l.trim();
+            match l {
+                "" | "p" => break,
+                "s" => break 'cada,
+                _ => {
+                    let (n, g) = match l.split_once('/') {
+                        Some((a, b)) => (a, b.parse::<u8>().ok()),
+                        None => (l, o.grau),
+                    };
+                    let Some(c) = n
+                        .parse::<usize>()
+                        .ok()
+                        .and_then(|n| n.checked_sub(1))
+                        .and_then(|i| cands.get(i))
+                    else {
+                        println!("Não entendi. Digite o número de um candidato, p ou s.");
+                        continue;
+                    };
+                    if g.is_some_and(|g| !(1..=5).contains(&g)) {
+                        println!("O grau vai de 1 a 5.");
+                        continue;
+                    }
+                    let par = sa_tuss::Par {
+                        tuss: cod.clone(),
+                        sigtap: c.sigtap.clone(),
+                        grau: g,
+                        origem: "revisao-manual".into(),
+                        data: sa_tuss::hoje(),
+                    };
+                    mapa.push(par.clone());
+                    gravar_mapa(&o.mapa, &mapa)?;
+                    println!("Gravado: {}", par.linha());
+                    aceitos += 1;
+                    break;
+                }
+            }
+        }
+    }
+    println!("\n{aceitos} par(es) gravado(s) em {}.", o.mapa.display());
+    Ok(())
+}
+
+fn gravar_mapa(caminho: &Path, m: &[sa_tuss::Par]) -> Result<(), String> {
+    let mut t = String::from(sa_tuss::CABECALHO);
+    t.push('\n');
+    for p in m {
+        t.push_str(&p.linha());
+        t.push('\n');
+    }
+    sa_tuss::ler_mapa(&t)?; // não grava mapa inválido
+    std::fs::write(caminho, t)
+        .map_err(|e| format!("não consegui gravar {}: {e}", caminho.display()))
+}
+
 fn cmd_tuss_mapa(o: &Opcoes) -> Result<(), String> {
     let m = sa_tuss::ler_mapa(&ler_texto(&o.mapa, "o mapa")?)?;
     let (pares, tuss, sigtap, sem_grau) = sa_tuss::resumo(&m);
@@ -743,7 +874,7 @@ fn cmd_tuss_candidatos(o: &Opcoes) -> Result<(), String> {
             "use: tuss-candidatos <termos.csv> (linhas \"codigo;termo\", da TUSS baixada)".into(),
         );
     };
-    let termos = sa_tuss::ler_termos(&ler_texto(termos, "os termos")?)?;
+    let termos = carregar_termos(termos)?;
     let mapa = sa_tuss::ler_mapa(&ler_texto(&o.mapa, "o mapa")?)?;
     let procs = sa_tuss::procedimentos_vigentes(&o.banco)?;
     let ix = sa_tuss::Indice::novo(&procs);
@@ -1347,6 +1478,8 @@ fn main() -> ExitCode {
         "conferir-remessa" => cmd_conferir_remessa(&o),
         "conferir-tiss" => cmd_conferir_tiss(&o),
         "tuss-mapa" => cmd_tuss_mapa(&o),
+        "tuss-termos" => cmd_tuss_termos(&o),
+        "tuss-revisar" => cmd_tuss_revisar(&o),
         "tuss-candidatos" => cmd_tuss_candidatos(&o),
         "tuss-aceitar" => cmd_tuss_aceitar(&o),
         "listar-ftp" => cmd_listar_ftp(),

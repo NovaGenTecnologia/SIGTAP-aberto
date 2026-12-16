@@ -11,4 +11,6 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+roxmltree = "0.21"
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
