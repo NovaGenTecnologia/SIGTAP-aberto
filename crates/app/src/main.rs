@@ -1394,6 +1394,194 @@ async fn conferir_arquivo(
     .map_err(|e| format!("falha interna ao conferir o arquivo ({e})"))?
 }
 
+// ---- Conferência de XML TISS ----
+
+/// Estado dos XSD da ANS instalados (a conferência funciona sem eles, só avisa com TIS-010).
+fn estado_xsd(pasta: &std::path::Path) -> serde_json::Value {
+    match sa_tiss::achar_principal(pasta) {
+        Some(p) => serde_json::json!({
+            "instalado": true,
+            "versao": p.versao,
+            "principal": p.caminho.display().to_string(),
+            "pasta": pasta.display().to_string(),
+        }),
+        None => serde_json::json!({
+            "instalado": false,
+            "versao": null,
+            "principal": null,
+            "pasta": pasta.display().to_string(),
+        }),
+    }
+}
+
+#[tauri::command]
+async fn tiss_xsd_estado(s: Estado<'_>) -> Result<serde_json::Value, String> {
+    json(estado_xsd(&s.pastas.tiss_xsd()))
+}
+
+/// Troca a pasta dos XSD pela nova instalação (grava numa pasta vizinha e só então substitui,
+/// para uma falha no meio não apagar o que já funcionava).
+fn instalar_xsd(
+    pasta: &std::path::Path,
+    gravar: impl FnOnce(&std::path::Path) -> Result<usize, String>,
+) -> Result<serde_json::Value, String> {
+    let novo = pasta.with_file_name("tiss_xsd_novo");
+    let _ = std::fs::remove_dir_all(&novo);
+    std::fs::create_dir_all(&novo)
+        .map_err(|e| format!("Não consegui criar a pasta dos XSD ({e})."))?;
+    let r = gravar(&novo).and_then(|n| {
+        sa_tiss::achar_principal(&novo).map(|_| n).ok_or_else(|| {
+            "Os arquivos não incluem o XSD principal (tissV…_…_….xsd). Use o ZIP do Componente de Comunicação do padrão TISS.".to_string()
+        })
+    });
+    let n = match r {
+        Ok(n) => n,
+        Err(e) => {
+            let _ = std::fs::remove_dir_all(&novo);
+            return Err(e);
+        }
+    };
+    let _ = std::fs::remove_dir_all(pasta);
+    std::fs::rename(&novo, pasta)
+        .map_err(|e| format!("Não consegui ativar os XSD ({e}). Feche outros programas que usem a pasta e tente de novo."))?;
+    let mut est = estado_xsd(pasta);
+    est["arquivos"] = n.into();
+    Ok(est)
+}
+
+/// Janela para escolher o ZIP (ou um .xsd) do padrão TISS baixado do portal da ANS.
+#[tauri::command]
+async fn escolher_zip_xsd(app: AppHandle) -> Option<String> {
+    use tauri_plugin_dialog::DialogExt;
+    app.dialog()
+        .file()
+        .set_title("Escolha o ZIP do Componente de Comunicação do padrão TISS")
+        .add_filter("ZIP do padrão TISS", &["zip", "ZIP"])
+        .blocking_pick_file()
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.display().to_string())
+}
+
+/// Janela para escolher a pasta onde o ZIP do padrão TISS foi extraído.
+#[tauri::command]
+async fn escolher_pasta_xsd(app: AppHandle) -> Option<String> {
+    use tauri_plugin_dialog::DialogExt;
+    app.dialog()
+        .file()
+        .set_title("Escolha a pasta com os XSD do padrão TISS")
+        .blocking_pick_folder()
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.display().to_string())
+}
+
+/// Instala os XSD a partir de um ZIP ou de uma pasta já extraída.
+#[tauri::command]
+async fn tiss_xsd_importar(s: Estado<'_>, caminho: String) -> Result<serde_json::Value, String> {
+    let pasta = s.pastas.tiss_xsd();
+    tauri::async_runtime::spawn_blocking(move || {
+        let origem = PathBuf::from(caminho);
+        let meta = std::fs::metadata(&origem).map_err(|e| {
+            format!("Não consegui abrir o que você escolheu ({e}). Escolha de novo.")
+        })?;
+        if meta.is_dir() {
+            instalar_xsd(&pasta, |d| sa_tiss::instalar_pasta(&origem, d))
+        } else {
+            if meta.len() > 64 * 1024 * 1024 {
+                return Err("O arquivo é grande demais para ser o ZIP do padrão TISS.".into());
+            }
+            let bytes = std::fs::read(&origem).map_err(|e| {
+                format!("Não consegui ler o arquivo ({e}). Feche-o em outro programa.")
+            })?;
+            instalar_xsd(&pasta, |d| sa_tiss::instalar_zip(&bytes, d))
+        }
+    })
+    .await
+    .map_err(|e| format!("falha interna ao importar os XSD ({e})"))?
+}
+
+/// Baixa os XSD do portal da ANS (página do padrão ou link do ZIP). Se o portal bloquear, a
+/// mensagem manda baixar no navegador e importar.
+#[tauri::command]
+async fn tiss_xsd_baixar(
+    s: Estado<'_>,
+    endereco: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let pasta = s.pastas.tiss_xsd();
+    tauri::async_runtime::spawn_blocking(move || {
+        let end = endereco
+            .filter(|e| !e.trim().is_empty())
+            .unwrap_or_else(|| sa_download::tiss::PAGINA_PADRAO.to_string());
+        let parar = std::sync::atomic::AtomicBool::new(false);
+        let bytes = sa_download::tiss::baixar_zip(&end, &parar, &mut |_| {})?;
+        instalar_xsd(&pasta, |d| sa_tiss::instalar_zip(&bytes, d))
+    })
+    .await
+    .map_err(|e| format!("falha interna ao baixar os XSD ({e})"))?
+}
+
+/// Janela para escolher o XML TISS a conferir.
+#[tauri::command]
+async fn escolher_arquivo_tiss(app: AppHandle) -> Option<String> {
+    use tauri_plugin_dialog::DialogExt;
+    app.dialog()
+        .file()
+        .set_title("Escolha o arquivo XML TISS para conferir")
+        .add_filter("XML TISS", &["xml", "XML"])
+        .add_filter("Todos os arquivos", &["*"])
+        .blocking_pick_file()
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.display().to_string())
+}
+
+/// Maior XML aceito (lotes de guias grandes passam de dezenas de MB, mas não de centenas).
+const MAX_TISS: u64 = 256 * 1024 * 1024;
+
+/// Confere um XML TISS: bem-formado, raiz, hash do epílogo e, com os XSD instalados, o esquema.
+/// O arquivo é lido só na máquina; o relatório nunca traz valor de campo.
+#[tauri::command]
+async fn conferir_tiss(s: Estado<'_>, caminho: String) -> Result<serde_json::Value, String> {
+    let pasta = s.pastas.tiss_xsd();
+    tauri::async_runtime::spawn_blocking(move || {
+        let caminho = PathBuf::from(caminho);
+        let meta = std::fs::metadata(&caminho)
+            .map_err(|e| format!("Não consegui abrir o arquivo ({e}). Escolha o arquivo de novo."))?;
+        if !meta.is_file() {
+            return Err("O caminho escolhido não é um arquivo. Escolha o XML TISS.".into());
+        }
+        if meta.len() > MAX_TISS {
+            return Err(format!(
+                "O arquivo tem {} MB, mais do que o programa confere ({} MB). Confira se é mesmo um XML TISS.",
+                meta.len() / 1_048_576,
+                MAX_TISS / 1_048_576
+            ));
+        }
+        let dados = std::fs::read(&caminho)
+            .map_err(|e| format!("Não consegui ler o arquivo ({e}). Feche-o em outro programa e tente de novo."))?;
+        let (esquemas, aviso_xsd) = match sa_tiss::achar_principal(&pasta) {
+            Some(p) => match sa_tiss::Esquemas::carregar(&p.caminho) {
+                Ok(e) => (Some(e), None),
+                Err(e) => (None, Some(format!("Os XSD instalados não puderam ser usados ({e}). Importe-os de novo."))),
+            },
+            None => (None, None),
+        };
+        let rel = sa_tiss::conferir_xml(&dados, esquemas.as_ref());
+        let nome = caminho
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        json(serde_json::json!({
+            "arquivo": nome,
+            "tamanho_bytes": meta.len(),
+            "usou_xsd": esquemas.is_some(),
+            "aviso_xsd": aviso_xsd,
+            "texto": rel.texto(),
+            "relatorio": rel,
+        }))
+    })
+    .await
+    .map_err(|e| format!("falha interna ao conferir o XML ({e})"))?
+}
+
 /// Salva o relatório da conferência em texto (janela "Salvar como"). Devolve `null` se desistir.
 #[tauri::command]
 async fn salvar_relatorio(
@@ -1534,6 +1722,13 @@ fn main() {
             situacao,
             escolher_arquivo_remessa,
             conferir_arquivo,
+            tiss_xsd_estado,
+            escolher_zip_xsd,
+            escolher_pasta_xsd,
+            tiss_xsd_importar,
+            tiss_xsd_baixar,
+            escolher_arquivo_tiss,
+            conferir_tiss,
             salvar_relatorio,
             arvore,
             arvore_cid,
@@ -1665,8 +1860,37 @@ impl Servico {
 
 #[cfg(test)]
 mod testes {
-    use super::{pasta_para, url_permitida};
+    use super::{instalar_xsd, pasta_para, url_permitida};
     use std::path::{Path, PathBuf};
+
+    #[test]
+    fn instalar_xsd_so_troca_a_pasta_quando_tem_o_xsd_principal() {
+        let t = std::env::temp_dir().join(format!("sa_xsd_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&t);
+        let pasta = t.join("tiss_xsd");
+        std::fs::create_dir_all(&pasta).unwrap();
+        std::fs::write(pasta.join("antigo.txt"), "x").unwrap();
+        // Sem o XSD principal: recusa e preserva o que já estava instalado.
+        let e = instalar_xsd(&pasta, |d| {
+            std::fs::write(d.join("outro.xsd"), "<a/>").unwrap();
+            Ok(1)
+        })
+        .unwrap_err();
+        assert!(e.contains("XSD principal"));
+        assert!(pasta.join("antigo.txt").exists());
+        assert!(!t.join("tiss_xsd_novo").exists());
+        // Com o principal: substitui e informa a versão.
+        let ok = instalar_xsd(&pasta, |d| {
+            std::fs::create_dir_all(d.join("v040300")).unwrap();
+            std::fs::write(d.join("v040300/tissV4_03_00.xsd"), "<a/>").unwrap();
+            Ok(1)
+        })
+        .unwrap();
+        assert_eq!(ok["versao"], "4.03.00");
+        assert_eq!(ok["instalado"], true);
+        assert!(!pasta.join("antigo.txt").exists());
+        let _ = std::fs::remove_dir_all(&t);
+    }
 
     #[test]
     fn pasta_de_dados_em_cada_sistema() {

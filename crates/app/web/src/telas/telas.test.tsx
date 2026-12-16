@@ -48,7 +48,7 @@ test("Consultar com código na rota mostra o código", async () => {
 test("Conferir arquivo marca a conferência como não confirmada", async () => {
   const u = userEvent.setup();
   com("#/conferir");
-  await u.click(await screen.findByRole("tab", { name: "Conferir BPA, APAC e AIH" }));
+  await u.click(await screen.findByRole("tab", { name: "Conferir BPA e APAC" }));
   expect(await screen.findAllByText("Não confirmada")).not.toHaveLength(0);
 });
 
