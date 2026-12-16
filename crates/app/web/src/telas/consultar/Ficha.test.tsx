@@ -167,3 +167,15 @@ test("Voltar na faixa da ficha volta uma página do histórico", async () => {
   expect(voltar).toHaveBeenCalledTimes(1);
   voltar.mockRestore();
 });
+
+test("imprimir: botão chama a impressão e a ficha traz a fonte e a competência para a folha", async () => {
+  const u = userEvent.setup();
+  const imprimir = vi.fn();
+  vi.stubGlobal("print", imprimir);
+  montar();
+  const botao = await screen.findByRole("button", { name: "Imprimir" });
+  await u.click(botao);
+  expect(imprimir).toHaveBeenCalledTimes(1);
+  expect(document.querySelector(".ficha__fonte-impressa")).toHaveTextContent(/SIGTAP, competência .*ferramenta não oficial/);
+  vi.unstubAllGlobals();
+});
