@@ -1,0 +1,1226 @@
+# Tabela de erros de envio para a ANS (padrão TISS, monitoramento).
+# Fonte: planilha oficial "Tabela de erros envio para ANS padrão TISS" (227 linhas, 78 códigos),
+# lida em leiautes\Tabelaerrosenvioparaanspadraotiss__1_.xlsx. Aqui ficam só códigos, descrições e
+# critérios (texto normativo da ANS); nenhum dado de paciente.
+# ATENÇÃO: são críticas do envio de monitoramento operadora -> ANS, não da troca prestador -> operadora.
+# Servem de referência de código e descrição; as ligações com as regras ficam em ligacoes.toml.
+
+[[critica]]
+codigo = "1002"
+descricao = "NÚMERO DO CARTÃO NACIONAL DE SAÚDE INVÁLIDO"
+[[critica.campo]]
+id = "16"
+nome = "Número do Cartão Nacional de Saúde do beneficiário"
+criterio = "Quando informado seu conteúdo deve ser válido pelo cálculo do digito verificador."
+[[critica.campo]]
+id = "96"
+nome = "Número do Cartão Nacional de Saúde do beneficiário"
+criterio = "Quando informado seu conteúdo deve ser válido pelo cálculo do digito verificador."
+
+[[critica]]
+codigo = "1024"
+descricao = "PLANO NÃO EXISTENTE"
+[[critica.campo]]
+id = "20"
+nome = "Número do registro do plano"
+criterio = "Deve ser um número de registro de plano válido na base de dados de planos da operadora que realizou o envio do arquivo."
+[[critica.campo]]
+id = "100"
+nome = "Número do registro do plano (fornecimento direto)"
+criterio = "Deve ser um número de registro de plano válido na base de dados de planos da operadora que realizou o envio do arquivo."
+
+[[critica]]
+codigo = "1202"
+descricao = "NÚMERO DO CNES INVÁLIDO"
+[[critica.campo]]
+id = "12"
+nome = "CNES do executante"
+criterio = "Deve ser um código de CNES existente no Ministério da Saúde ou igual a '999999'."
+[[critica.campo]]
+id = "88"
+nome = "CNES do executante (pré-estabelecido)"
+criterio = "Deve ser um código de CNES existente no Ministério da Saúde ou igual a '999999'."
+
+[[critica]]
+codigo = "1206"
+descricao = "CPF / CNPJ INVÁLIDO"
+[[critica.campo]]
+id = "14"
+nome = "CPF/CNPJ do executante"
+criterio = "O CPF/CNPJ deve ser existente na base da Receita Federal."
+[[critica.campo]]
+id = "75"
+nome = "CNPJ do fornecedor"
+criterio = "O CNPJ deve ser existente na base da Receita Federal."
+[[critica.campo]]
+id = "90"
+nome = "CNPJ do executante (pré-estabelecido)"
+criterio = "O CNPJ deve ser existente na base da Receita Federal."
+[[critica.campo]]
+id = "115"
+nome = "Número de cadastro do recebedor na Receita Federal (outras formas)"
+criterio = "O CPF/CNPJ deve ser existente na base da Receita Federal."
+[[critica.campo]]
+id = "121"
+nome = "CPF do beneficiário"
+criterio = "No lançamento de inclusão (do segundo em diante para a mesma guia) ou alteração caso o número do CPF seja informado, este deve ser igual ao que já estava na base de dados para esta guia."
+
+[[critica]]
+codigo = "1213"
+descricao = "CBO (ESPECIALIDADE) INVÁLIDO"
+[[critica.campo]]
+id = "35"
+nome = "CBO do executante"
+criterio = "Deve ser preenchido quando tipo de guia for igual a 1 (consulta); ou 2 (SP/SPDAT) e o tipo de atendimento for igual a 4 (Consulta); ou 4 (Tratamento Odontológico) e o tipo de atendimento for igual a 4 (Consulta); e a origem da guia for uma das seguintes opções: 1 (Rede Contratada, referenciada ou credenciada); ou 2 (Rede Própria - Cooperados); ou 3 (Rede Própria - Demais prestadores). Não deve ser preenchido quando o tipo de guia for igual a 3 (Internação); ou 5 (Honorários). O CBO do executante não pode ser igual a 999999."
+
+[[critica]]
+codigo = "1304"
+descricao = "COBRANÇA EM GUIA INDEVIDA"
+[[critica.campo]]
+id = "47"
+nome = "Número de diárias de acompanhante"
+criterio = "Só pode ser preenchido quando o tipo de guia for igual a 3(internação)."
+[[critica.campo]]
+id = "48"
+nome = "Número de diárias de UTI"
+criterio = "Só pode ser preenchido quando o tipo de guia for igual a 3(internação)."
+
+[[critica]]
+codigo = "1307"
+descricao = "NÚMERO DA GUIA INVÁLIDO"
+[[critica.campo]]
+id = "23"
+nome = "Número da guia no prestador"
+criterio = "Caso a operadora solicite a alteração ou exclusão de um lançamento de uma guia que não conste na base de dados ou não esteja ativo. Quando a origem da guia for igual a 1 (rede contratada), 2 (rede própria-cooperados) ou 3 (rede própria-demais prestadores), o campo deve ser preenchido com o número da guia no prestador. Quando a origem da guia for igual a 4 (reembolso) ou 5 (Prestador eventual), o campo deve ser preenchido com uma sequência de 20 zeros nas operação de “Inclusão\" e \"Alteração”."
+[[critica.campo]]
+id = "24"
+nome = "Número da guia na operadora"
+criterio = "Quando a origem da guia for igual a 1 (rede contratada), 2 (rede própria-cooperados) ou 3 (rede própria-demais prestadores) o campo deve ser preenchido com o código atribuído pela operadora. Caso a operadora não possua um código ou a origem da guia for igual a 4(reembolso) ou 5 (Prestador eventual), ela deverá informar uma sequência de 20 zeros nas operações de “Inclusão\" ou \"Alteração”."
+[[critica.campo]]
+id = "25"
+nome = "Identificação do reembolso"
+criterio = "Quando a origem da guia for igual a 4(reembolso) o campo deve ser preenchido com o número de identificação de reembolso atribuído pela operadora e deve ser diferente de uma sequência de 20 zeros. Quando a origem da guia – origemEventoAtencao for igual a 5 (Prestador Eventual) o campo identificação de reembolso deve ser preenchido com o número que identifica o pagamento a prestador não pertencente à rede da operadora e dever ser diferente de uma sequência de 20 números 0."
+[[critica.campo]]
+id = "26"
+nome = "Número da guia de solicitação de internação"
+criterio = "Deve ser preenchido quando o tipo de guia for igual 3(internação) ou 5(honorários) e a origem da guia for igual a 1(rede contratada), 2(rede própria-cooperados) ou 3(rede própria-demais prestadores) nas transações de inclusão ou alteração. Este número não pode ser informado nas guias odontológicas (GTO) nem nas guias de consultas. O número da guia de solicitação, quando informado, não deve ser preenchido com zeros."
+[[critica.campo]]
+id = "83"
+nome = "Número da guia principal de SP/SADT ou de tratamento odontológico"
+criterio = "Quando o tipo da guia for igual a 2 (SP/SADT) ou 4 (GTO) e a origem da guia for igual a 1(rede contratada), 2(rede própria-cooperados) ou 3(rede própria-demais prestadores), o número da guia principal de SP/SADT ou da guia principal de tratamento odontológico deve ser preenchido com o número da guia atribuído pelo prestador. Quando a origem da guia for igual a 4(reembolso) e o número da guia principal de SP/SADT for informado no arquivo, seu valor deve ser preenchido com uma sequência de 20 zeros. O número da guia principal de SADT só deve ser informado em uma guia de SP/SADT ou guia de tratamento odontológico. Não deve ser preenchido quando o tipo de guia for igual a 1 – Consulta, 3 – Internação ou 5 – Honorários."
+
+[[critica]]
+codigo = "1308"
+descricao = "GUIA JÁ APRESENTADA"
+[[critica.campo]]
+id = "23"
+nome = "Número da guia no prestador"
+criterio = "Inclusão de guia (chave completa) que já existe na base de dados da ANS."
+
+[[critica]]
+codigo = "1323"
+descricao = "DATA PREENCHIDA INCORRETAMENTE"
+[[critica.campo]]
+id = "18"
+nome = "Data de nascimento do beneficiário"
+criterio = "Quando informada, deve ser uma data positiva, menor ou igual à data de realização do procedimento e preenchida no formato AAAA–MM–DD."
+[[critica.campo]]
+id = "27"
+nome = "Data de solicitação de autorização de procedimento a operadora"
+criterio = "Deve ser uma data positiva e preenchida no formato AAAA–MM–DD."
+[[critica.campo]]
+id = "28"
+nome = "Data em que a autorização para realização do atendimento/procedimento foi concedida pela operadora."
+criterio = "Quando informada, deve ser uma data positiva e preenchida no formato AAAA–MM–DD."
+[[critica.campo]]
+id = "29"
+nome = "Data de realização ou data inicial do período de atendimento"
+criterio = "Deve ser uma data positiva, menor que a data atual, menor ou igual à data de registro da transação e preenchida no formato AAAA–MM–DD."
+[[critica.campo]]
+id = "30"
+nome = "Data de início do faturamento"
+criterio = "Quando informada, deve ser uma data positiva, menor que a data atual, menor ou igual à data de registro da transação e preenchida no formato AAAA–MM–DD."
+[[critica.campo]]
+id = "31"
+nome = "Data final do período de atendimento ou data do fim do faturamento"
+criterio = "Deve ser uma data positiva, menor que a data atual, menor ou igual à data de registro da transação, maior ou igual à data de início do faturamento, maior ou igual a data de realização e preenchida no formato AAAA–MM–DD. Esta data é de preenchimento obrigatório em guias de resumo de internação."
+[[critica.campo]]
+id = "32"
+nome = "Data de protocolo de cobrança"
+criterio = "Deve ser uma data positiva, menor que a data atual, menor ou igual à data de registro da transação e preenchida no formato AAAA–MM–DD."
+[[critica.campo]]
+id = "33"
+nome = "Data de pagamento"
+criterio = "Deve ser uma data positiva, menor que a data atual e preenchida no formato AAAA–MM–DD."
+[[critica.campo]]
+id = "80"
+nome = "Data em que a operadora realizou o processamento da guia."
+criterio = "Deve ser uma data positiva, menor que a data atual e preenchida no formato AAAA–MM–DD."
+[[critica.campo]]
+id = "98"
+nome = "Data de nascimento do beneficiário no fornecimento direto"
+criterio = "A data deve ser preenchida no formato AAAA–MM–DD, ser menor que a data atual e menor ou igual a data de registro da transacao (campo 004)."
+[[critica.campo]]
+id = "102"
+nome = "Data de fornecimento dos itens assistenciais"
+criterio = "A data deve ser preenchida no formato AAAA–MM–DD, ser menor que a data atual e seu ano e mês devem ser equivalentes ao ano e mês contidos no campo competencia dos dados (campo 003)."
+[[critica.campo]]
+id = "113"
+nome = "Data de processamento (outras formas)"
+criterio = "Deve ser menor que a data atual e seu ano e mês devem ser equivalentes ao ano e mês contidos no campo de competência dos dados (campo 003)"
+[[critica.campo]]
+id = "119"
+nome = "Competência da cobertura contratada no valor pré-estabelecido"
+criterio = "A competência da cobertura contratada, preenchida no formato AAAAMM, deve ser menor que o mês/ano da data atual e seu ano e mês deve ser equivalente ao ano e mês contido no campo competenciado dos dados (campo 003)."
+
+[[critica]]
+codigo = "1506"
+descricao = "TIPO DE INTERNAÇÃO INVÁLIDO"
+[[critica.campo]]
+id = "39"
+nome = "Tipo de internação"
+criterio = "Deve ser preenchido quando o tipo de guia for igual a 3 (internação) e a origem da guia for igual a 1 (rede contratada), 2 (rede própria-cooperados) ou 3 (rede própria-demais prestadores). Não deve ser preenchido quando o tipo de guia for igual a 1 (Consulta), 2 (SP/SADT), 4 (Tratamento Odontológico) ou 5 (Honorários)."
+
+[[critica]]
+codigo = "1509"
+descricao = "CÓDIGO CID INVÁLIDO"
+[[critica.campo]]
+id = "41"
+nome = "Diagnóstico principal CID"
+criterio = "Quando informado deve ser um código de CID válido na base de dados de CID e estar vigente."
+[[critica.campo]]
+id = "42"
+nome = "Diagnóstico secundário CID"
+criterio = "Quando informado deve ser um código de CID válido na base de dados de CID e estar vigente."
+[[critica.campo]]
+id = "43"
+nome = "Terceiro diagnóstico CID"
+criterio = "Quando informado deve ser um código de CID válido na base de dados de CID e estar vigente."
+[[critica.campo]]
+id = "44"
+nome = "Quarto diagnóstico CID"
+criterio = "Quando informado deve ser um código de CID válido na base de dados de CID e estar vigente."
+
+[[critica]]
+codigo = "1602"
+descricao = "TIPO DE ATENDIMENTO INVÁLIDO OU NÃO INFORMADO"
+[[critica.campo]]
+id = "45"
+nome = "Tipo de atendimento"
+criterio = "Deve ser preenchido quando o tipo de guia for igual 2 (SP/SADT) e a origem da guia for igual a 1 (rede contratada), 2 (rede própria-cooperados) ou 3 (rede própria-demais prestadores). Na inclusão do primeiro lançamento não poderá haver as seguintes opções para o tipo de atendimento: 05,06,07,11,14,15,16,17,18,19,20,21 ou 22. Quando a versão enviada pelo prestador for menor que 23, não poderá ser informado código de tipo de atendimento maior que 22. Caso a operadora tente incluir um lançamento ou alterar o único lançamento ativo de uma guia de atendimento presente na base de dados e o tipo de atendimento informado no lançamento for diferente do que consta no primeiro lançamento ativo da guia de atendimento, o lançamento será rejeitado."
+
+[[critica]]
+codigo = "1603"
+descricao = "TIPO DE CONSULTA INVÁLIDO"
+[[critica.campo]]
+id = "34"
+nome = "Tipo de consulta"
+criterio = "Deve ser preenchido quando tipo de guia for igual a 1 (consulta) e a origem da guia for igual a 1 (rede contratada), 2 (rede própria-cooperados) ou 3 (rede própria-demais prestadores); - OU - tipo de guia for igual a 2 (SP/SADT), o tipo de atendimento for igual a 4 e a origem da guia for igual a 1 (rede contratada), 2 (rede própria-cooperados) ou 3 (rede própria-demais prestadores)."
+
+[[critica]]
+codigo = "1705"
+descricao = "VALOR APRESENTADO A MAIOR"
+[[critica.campo]]
+id = "50"
+nome = "Valor total informado"
+criterio = "Caso seja enviado um lançamento de inclusão para uma guia que já exista no banco de dados da ANS, o valor total informado da guia enviado no arquivo não pode ser maior que o valor total informado existente no banco de dados. Caso seja enviado um lançamento de alteração e já houver mais de um lançamento da guia no banco de dados, o valor total informado no arquivo enviado não pode ser maior que o valor que está no banco de dados da ANS."
+
+[[critica]]
+codigo = "1706"
+descricao = "VALOR APRESENTADO A MENOR"
+[[critica.campo]]
+id = "50"
+nome = "Valor total informado"
+criterio = "Caso seja enviado um lançamento de inclusão para uma guia que já exista no banco de dados da ANS, o valor total informado da lançamento enviado no arquivo não pode ser menor que o valor total informado existente no banco de dados. Caso seja enviado um lançamento de alteração e já houver mais de um lançamento da guia no banco de dados, o valor total informado no lançamento enviado não pode ser menor que o valor que está no banco de dados da ANS. Caso seja enviado um lançamento de inclusão e já exista um lançamento ativo desta mesma guia na base de dados da ANS, o valor total informado no lançamento deve ser igual ou maior que o valor informado nos itens deste lançamento."
+[[critica.campo]]
+id = "103"
+nome = "Valor total dos itens fornecidos"
+criterio = "O valor total dos itens fornecidos deve ser maior ou igual a soma do valor fornecido dos procedimentos/itens assistenciais informados no arquivo e já existentes na base de dados."
+[[critica.campo]]
+id = "105"
+nome = "Valor total da coparticipação do beneficiário referente aos itens assistenciais fornecidos"
+criterio = "No caso de um lançamento de alteração de fornecimento direto, o valor total de coparticipação deve ser maior ou igual a soma do valor de coparticipação dos itens informados no lançamento e deve ser igual ao somatório do valor de coparticipação dos itens alterados mais o valor dos outros itens que por ventura já existam para o mesmo lançamento."
+
+[[critica]]
+codigo = "1713"
+descricao = "FATURAMENTO INVÁLIDO"
+[[critica.campo]]
+id = "46"
+nome = "Tipo de faturamento"
+criterio = "Deve ser preenchido quando o tipo de guia for igual 3 (internação) ou 4 (GTO) e a origem da guia for igual a 1 (rede contratada), 2 (rede própria-cooperados) ou 3 (rede própria-demais prestadores)."
+
+[[critica]]
+codigo = "1740"
+descricao = "ESTORNO DO VALOR DE PROCEDIMENTO PAGO"
+[[critica.campo]]
+id = "52"
+nome = "Valor total pago de procedimentos"
+criterio = "O valor do total pago de procedimento enviado no lançamento somado ao valor total pago de procedimentos já existente na base de dados da ANS não deve ser negativo. Caso isso ocorra, é sinal que a operadora está enviando um valor pago negativo (estorno) maior que o valor que já foi pago pela guia. Quando houver um lançamento de exclusão, o valor total pago de procedimentos deve permanecer positivo nos lançamentos restantes na base para a mesma guia."
+[[critica.campo]]
+id = "53"
+nome = "Valor total pago de diárias"
+criterio = "O valor do total pago de diárias enviado no lançamento somado ao valor total pago de diárias já existente na base de dados da ANS não deve ser negativo. Caso isso ocorra, é sinal que a operadora está enviando um valor pago negativo (estorno) maior que o valor que já foi pago pela guia. Quando houver um lançamento de exclusão, o valor total pago de diárias deve permanecer positivo nos lançamentos restantes na base para a mesma guia."
+[[critica.campo]]
+id = "54"
+nome = "Valor total pago de taxas"
+criterio = "O valor do total pago de taxas enviado no lançamento somado ao valor total pago de taxas já existente na base de dados da ANS não deve ser negativo. Caso isso ocorra, é sinal que a operadora está enviando um valor pago negativo (estorno) maior que o valor que já foi pago pela guia. Quando houver um lançamento de exclusão, o valor total pago de taxas deve permanecer positivo nos lançamentos restantes na base para a mesma guia."
+[[critica.campo]]
+id = "55"
+nome = "Valor total pago de materiais"
+criterio = "O valor do total pago de materiais enviado no lançamento somado ao valor total pago de materiais já existente na base de dados da ANS não deve ser negativo. Caso isso ocorra, é sinal que a operadora está enviando um valor pago negativo (estorno) maior que o valor que já foi pago pela guia. Quando houver um lançamento de exclusão, o valor total pago de materiais deve permanecer positivo nos lançamentos restantes na base para a mesma guia."
+[[critica.campo]]
+id = "56"
+nome = "Valor total pago de OPME"
+criterio = "O valor do total pago de OPME enviado no lançamento somado ao valor total pago de OPME já existente na base de dados da ANS não deve ser negativo. Caso isso ocorra, é sinal que a operadora está enviando um valor pago negativo (estorno) maior que o valor que já foi pago pela guia. Quando houver um lançamento de exclusão, o valor total pago de OPME deve permanecer positivo nos lançamentos restantes na base para a mesma guia."
+[[critica.campo]]
+id = "57"
+nome = "Valor total pago de medicamentos"
+criterio = "O valor do total pago de medicamentos enviado no lançamento somado ao valor total pago de medicamentos já existente na base de dados da ANS não deve ser negativo. Caso isso ocorra, é sinal que a operadora está enviando um valor pago negativo (estorno) maior que o valor que já foi pago pela guia. Quando houver um lançamento de exclusão, o valor total pago de medicamentos deve permanecer positivo nos lançamentos restantes na base para a mesma guia."
+[[critica.campo]]
+id = "59"
+nome = "Valor total pago do lançamento"
+criterio = "O valor do total pago enviado no lançamento somado ao valor total pago na base de dados da ANS não deve ser negativo. Caso isso ocorra, é sinal que a operadora está enviando um valor pago negativo (estorno) maior que o valor que já foi pago pela guia. Quando houver um lançamento de exclusão, o valor total pago deve permanecer positivo nos lançamentos restantes na base para a mesma guia."
+[[critica.campo]]
+id = "60"
+nome = "Valor total pago diretamente aos fornecedores"
+criterio = "O valor do total pago diretamente aos fornecedores enviado no lançamento somado ao valor total pago diretamente aos fornecedores existente na base de dados da ANS não deve ser negativo. Caso isso ocorra, é sinal que a operadora está enviando um valor pago negativo (estorno) maior que o valor que já foi pago pela guia. .Quando houver um lançamento de exclusão, o valor total pago aos fornecedores deve permanecer positivo nos lançamentos restantes na base para a mesma guia."
+[[critica.campo]]
+id = "61"
+nome = "Valor total pago em tabela própria da operadora"
+criterio = "O valor do total pago em tabela própria enviado no lançamento somado ao valor total pago em tabela própria existente na base de dados da ANS não deve ser negativo. Caso isso ocorra, é sinal que a operadora está enviando um valor pago negativo (estorno) maior que o valor que já foi pago pela guia. Quando houver um lançamento de exclusão, o valor total pago em tabela própria deve permanecer positivo nos lançamentos restantes na base para a mesma guia."
+[[critica.campo]]
+id = "73"
+nome = "Valor pago do item ao prestador executante ou reembolsado ao beneficiário."
+criterio = "O valor pago do procedimento enviado no lançamento somado ao valor pago do procedimento existente na base de dados da ANS não deve ser negativo. Caso isso ocorra, é sinal que a operadora está enviando um valor pago negativo (estorno) maior que o valor que já foi pago pela guia. Quando houver um lançamento de exclusão, o valor pago do procedimento deve permanecer positivo nos lançamentos restantes na base para a mesma guia."
+[[critica.campo]]
+id = "74"
+nome = "Valor pago do item diretamente ao fornecedor"
+criterio = "O valor pago ao fornecedor enviado no lançamento somado ao valor pago ao fornecedor existente na base de dados da ANS não deve ser negativo. Caso isso ocorra, é sinal que a operadora está enviando um valor pago negativo (estorno) maior que o valor que já foi pago pela guia. Quando houver um lançamento de exclusão, o valor pago diretamente ao fornecedor deve permanecer positivo nos lançamentos restantes na base para a mesma guia."
+
+[[critica]]
+codigo = "1801"
+descricao = "PROCEDIMENTO INVÁLIDO"
+[[critica.campo]]
+id = "66"
+nome = "Código do procedimento realizado"
+criterio = "Quando não for código próprio da operadora ou pacote (indicados pelos códigos 00, 90 ou 98 no campo 64), deve ser um código existente na TUSS, conforme código da tabela de referência informada."
+[[critica.campo]]
+id = "78"
+nome = "Código do procedimento ou item assistencial no pacote"
+criterio = "Quando não for código próprio da operadora ou pacote (indicados pelos códigos 00, 90 ou 98 no campo 77), deve ser um código existente na TUSS, conforme código da tabela de referência informada. A partir do segundo lançamento de uma guia, o procedimento informado no campo 78 já deve existir no primeiro lançamento."
+[[critica.campo]]
+id = "108"
+nome = "Código do item assistencial fornecido"
+criterio = "Quando não for código próprio da operadora ou pacote (indicados pelos códigos 00, 90 ou 98 no campo 106) deve ser um código existente na TUSS."
+[[critica.campo]]
+id = "64 e 65"
+nome = "Tabela de referência e código do grupo"
+criterio = "A partir do segundo lançamento de uma guia, o par informado nos campos 64 e 65 já devem existir no primeiro lançamento."
+[[critica.campo]]
+id = "64 e 66"
+nome = "Tabela de referência e código do procedimento"
+criterio = "A partir do segundo lançamento de uma guia, o par informado nos campos 64 e 66 já devem existir no primeiro lançamento."
+
+[[critica]]
+codigo = "1806"
+descricao = "QUANTIDADE DE PROCEDIMENTO DEVE SER MAIOR QUE ZERO"
+[[critica.campo]]
+id = "70"
+nome = "Quantidade informada de procedimentos"
+criterio = "A quantidade informada de procedimentos deve ser maior que zero."
+[[critica.campo]]
+id = "72"
+nome = "quantidade paga de itens"
+criterio = "Se o valor pago do procedimento for maior que zero, a quantidade de procedimentos paga deve ser maior que zero."
+[[critica.campo]]
+id = "79"
+nome = "Quantidade paga de procedimentos no pacote"
+criterio = "A quantidade informada de procedimentos no pacote deve ser maior que zero."
+[[critica.campo]]
+id = "109"
+nome = "Quantidade do item assistencial fornecido ao beneficiário"
+criterio = "A quantidade de itens fornecidos deve ser maior que zero."
+
+[[critica]]
+codigo = "2601"
+descricao = "CODIFICAÇÃO INCORRETA/INADEQUADA DO PROCEDIMENTO"
+[[critica.campo]]
+id = "66"
+nome = "Código do procedimento realizado"
+criterio = "A forma de envio do procedimento informado deve ser consolidado (informação na tabela TUSS 64)."
+[[critica.campo]]
+id = "78"
+nome = "Código do procedimento ou item assistencial no pacote"
+criterio = "A forma de envio do procedimento informado deve ser consolidado (informação na tabela TUSS 64)."
+[[critica.campo]]
+id = "108"
+nome = "Código do item assistencial fornecido"
+criterio = "A forma de envio do item informado deve ser consolidado (informação na tabela TUSS 64)."
+
+[[critica]]
+codigo = "5001"
+descricao = "MENSAGEM ELETRÔNICA FORA DO PADRÃO TISS"
+[[critica.campo]]
+id = "x"
+nome = ""
+criterio = "Erro de estrutura em relação ao XSD. Entende-se como erro de estrutura a informação de conteúdo no XML enviado pelas operadoras não previsto nos campos do XSD que define as terminologias da TUSS ou a falta de campos obrigatórios previstos neste mesmo XSD."
+
+[[critica]]
+codigo = "5002"
+descricao = "NÃO FOI POSSÍVEL VALIDAR O ARQUIVO XML"
+[[critica.campo]]
+id = "x"
+nome = ""
+criterio = "Caso o formato de compactação do arquivo enviado seja diferente de ZIP ou o método de compressão seja diferente de DEFLATE. Caso a operadora envie um arquivo ZTE que não possua nenhum arquivo a ser descompactado."
+
+[[critica]]
+codigo = "5014"
+descricao = "CÓDIGO HASH INVÁLIDO. MENSAGEM PODE ESTAR CORROMPIDA."
+[[critica.campo]]
+id = "x"
+nome = ""
+criterio = "O código HASH não está de acordo com o conteúdo do arquivo, o arquivo pode ter sido alterado após ser gerado ou está corrompido."
+
+[[critica]]
+codigo = "5016"
+descricao = "SEM NENHUMA OCORRÊNCIA DE MOVIMENTO DE INCLUSÃO NA COMPETÊNCIA PARA ENVIO A ANS"
+[[critica.campo]]
+id = "x"
+nome = ""
+criterio = "Este código informa a ANS que a operadora não teve nenhum movimento em determinada competencia. Este código é enviado pela operadora para a ANS."
+
+[[critica]]
+codigo = "5017"
+descricao = "ARQUIVO PROCESSADO PELA ANS."
+[[critica.campo]]
+id = "x"
+nome = ""
+criterio = "Este código no arquivo de retorno indica que o arquivo foi processado pela ANS."
+
+[[critica]]
+codigo = "5023"
+descricao = "COMPETÊNCIA NÃO ESTÁ ABERTA PARA ENVIO DE DADOS"
+[[critica.campo]]
+id = "102"
+nome = "Data de fornecimento dos itens assistenciais"
+criterio = "O ano e mês da data de fornecimento informada no arquivo devem corresponder a uma competência vigente na base de dados de competências na data em que o arquivo foi recepcionado na base de dados do PTA."
+[[critica.campo]]
+id = "113"
+nome = "Data de processamento (outras formas)"
+criterio = "O ano e mês da data de processamento informada no arquivo devem corresponder a uma competência vigente na base de dados de competências na data em que o arquivo foi recepcionado na base de dados do PTA."
+[[critica.campo]]
+id = "119"
+nome = "Competência da cobertura contratada no valor pré-estabelecido"
+criterio = "A competência não deve ser diferente das competências vigentes na base de dados de competências do TISS."
+[[critica.campo]]
+id = "x"
+nome = ""
+criterio = "Caso a competência informada no nome do arquivo não esteja aberta para envio de dados e a operadora não possua uma exceção da competência cadastrada, ou a exceção da competência cadastrada possua uma data fim de envio menor que a data de recepção do arquivo, o arquivo será rejeitado."
+
+[[critica]]
+codigo = "5024"
+descricao = "OPERADORA INATIVA NA COMPETÊNCIA DOS DADOS"
+[[critica.campo]]
+id = "3"
+nome = "Competencia dos dados"
+criterio = "Caso a operadora já esteja descredenciada na base de dados de operadoras da ANS, a competência dos dados enviados deve ser menor ou igual ao mês/ano da data de descredenciamento."
+
+[[critica]]
+codigo = "5025"
+descricao = "DATA DE REGISTRO DA TRANSAÇÃO INVÁLIDA"
+[[critica.campo]]
+id = "4"
+nome = "Data de registro da transação"
+criterio = "Deve ser uma data positiva, menor ou igual à data atual e preenchida no formato AAAA–MM–DD."
+[[critica.campo]]
+id = "80"
+nome = "Data em que a operadora realizou o processamento da guia."
+criterio = "O mês/ano da data de processamento deve ser igual ao mês/ano da competência do arquivo nos casos de transação de inclusão."
+
+[[critica]]
+codigo = "5026"
+descricao = "HORA DE REGISTRO DA TRANSAÇÃO INVÁLIDA"
+[[critica.campo]]
+id = "5"
+nome = "Hora de registro da transação"
+criterio = "Deve ser preenchida no formato HH:MM:SS. Se a data de registro da transação for igual à data atual, a hora de registro da transação deve ser menor ou igual à hora atual."
+
+[[critica]]
+codigo = "5027"
+descricao = "REGISTRO ANS DA OPERADORA INVÁLIDO"
+[[critica.campo]]
+id = "6"
+nome = "registro ANS"
+criterio = "Deve ser um número de registro existente na base de dados de operadoras da ANS O número de registro da operadora informado no nome do arquivo enviado, deverá ser equivalente à operadora que enviou o arquivo via PTA. O número de registro da operadora que constar no cabeçalho do arquivo deve ser equivalente ao número de registro informado no nome do arquivo enviado e equivalente à operadora que enviou o arquivo via PTA."
+[[critica.campo]]
+id = "81"
+nome = "Registro ANS da operadora intermediária"
+criterio = "O registro deve corresponder a uma operadora existente na base de dados de operadoras e deve ser diferente da operadora que realizou o envio do arquivo. Caso já exista um lançamento da mesma guia na base de dados, o registro da operadora intermediária deve ser igual ao registro da operadora informado no lançamento anterior."
+[[critica.campo]]
+id = "92"
+nome = "Registro ANS da operadora intermediária no valor preestabelecido"
+criterio = "O registro deve corresponder a uma operadora existente na base de dados de operadoras e deve ser diferente da operadora que realizou o envio do arquivo."
+
+[[critica]]
+codigo = "5028"
+descricao = "VERSÃO DO PADRÃO INVÁLIDA"
+[[critica.campo]]
+id = "10"
+nome = "Versão do componente de comunicação utilizada pelo prestador para envio da guia, conforme tabela de domínio nº 69"
+criterio = "Deve ser preenchida quando a origem da guia for igual a 1 (Rede Contratada, referenciada ou credenciada), 2 (Rede Própria – Cooperados) ou 3 (Rede Própria – Demais prestadores). Caso a guia de atendimento possua mais de um lançamento ativo, a operadora tentar incluir um novo lançamento ou tentar alterar um de seus lançamentos e a versão TISS do Prestador informado no lançamento for diferente do que consta no primeiro lançamento ativo da guia de atendimento, o lançamento será rejeitado."
+
+[[critica]]
+codigo = "5029"
+descricao = "INDICADOR INVÁLIDO"
+[[critica.campo]]
+id = "2"
+nome = "Número do lote"
+criterio = "Se neste campo for informado apenas espaços em branco, caractere de quebra de linha ou de tabulação, o lançamento será rejeitado."
+[[critica.campo]]
+id = "12"
+nome = "CNES do executante"
+criterio = "Se neste campo for informado apenas espaços em branco, caractere de quebra de linha ou de tabulação, o lançamento será rejeitado."
+[[critica.campo]]
+id = "13"
+nome = "Indicador de CPF ou CNPJ"
+criterio = "Verifica se o identificador do executante é válido (1–CNPJ ou 2–CPF). Em guias de resumo de internação deve ser obrigatoriamente igual a 1-CNPJ."
+[[critica.campo]]
+id = "14"
+nome = "CPF/CNPJ do executante"
+criterio = "Se neste campo for informado apenas espaços em branco, caractere de quebra de linha ou de tabulação, o lançamento será rejeitado."
+[[critica.campo]]
+id = "15"
+nome = "Municipio do executante"
+criterio = "Se neste campo for informado apenas espaços em branco, caractere de quebra de linha ou de tabulação, o lançamento será rejeitado."
+[[critica.campo]]
+id = "16"
+nome = "Número do Cartão Nacional de Saúde do beneficiário"
+criterio = "Se neste campo for informado apenas espaços em branco, caractere de quebra de linha ou de tabulação, o lançamento será rejeitado."
+[[critica.campo]]
+id = "17"
+nome = "Sexo"
+criterio = "Deve ser um código válido na TUSS."
+[[critica.campo]]
+id = "19"
+nome = "Municipio do beneficiário"
+criterio = "Se neste campo for informado apenas espaços em branco, caractere de quebra de linha ou de tabulação, o lançamento será rejeitado."
+[[critica.campo]]
+id = "20"
+nome = "Número do registro do plano"
+criterio = "Se neste campo for informado apenas espaços em branco, caractere de quebra de linha ou de tabulação, o lançamento será rejeitado."
+[[critica.campo]]
+id = "21"
+nome = "Tipo de guia"
+criterio = "Deve ser um código válido na TUSS."
+[[critica.campo]]
+id = "22"
+nome = "Origem da guia"
+criterio = "Deve ser um código válido na TUSS."
+[[critica.campo]]
+id = "23"
+nome = "Número da guia no prestador"
+criterio = "Se neste campo for informado apenas espaços em branco, caractere de quebra de linha ou de tabulação, o lançamento será rejeitado."
+[[critica.campo]]
+id = "24"
+nome = "Número da guia na operadora"
+criterio = "Se neste campo for informado apenas espaços em branco, caractere de quebra de linha ou de tabulação, o lançamento será rejeitado."
+[[critica.campo]]
+id = "25"
+nome = "Identificação do reembolso"
+criterio = "Se neste campo for informado apenas espaços em branco, caractere de quebra de linha ou de tabulação, o lançamento será rejeitado."
+[[critica.campo]]
+id = "35"
+nome = "CBO do executante"
+criterio = "Deve ser um código válido na TUSS."
+[[critica.campo]]
+id = "37"
+nome = "Indicação de acidente"
+criterio = "Deve ser um código válido na TUSS. Deve ser preenchido quando o tipo de guia for igual a 1-Consulta, 2-SP/SADT ou 3-Resumo de Internação e a origem da guia for igual a 1 - Rede Contratada, referenciada ou credenciada, 2 - Rede Própria - Cooperados ou 3 - Rede Própria - Demais prestadores. Não deve ser preenchido quando os tipos de guia forem iguais a 4 - Tratamento Odontológico ou 5 - Honorários"
+[[critica.campo]]
+id = "38"
+nome = "Carater do atendimento"
+criterio = "Deve ser um código válido na TUSS."
+[[critica.campo]]
+id = "39"
+nome = "Tipo de internação"
+criterio = "Deve ser um código válido na TUSS."
+[[critica.campo]]
+id = "40"
+nome = "Regime de internação"
+criterio = "Deve ser um código válido na TUSS. Deve ser preenchido quando o tipo de guia for igual 3-Resumo de Internação e a origem da guia for igual a 1 - Rede Contratada, referenciada ou credenciada, 2 - Rede Própria - Cooperados ou 3 - Rede Própria - Demais prestadores."
+[[critica.campo]]
+id = "45"
+nome = "Tipo de atendimento"
+criterio = "Deve ser um código válido na TUSS."
+[[critica.campo]]
+id = "46"
+nome = "Tipo de faturamento"
+criterio = "Deve ser um código válido na TUSS."
+[[critica.campo]]
+id = "62"
+nome = "Número da Declaração de Nascido Vivo"
+criterio = "A informação da Declaração de Nascido Vivo só deve constar em guias de Resumo de Internação."
+[[critica.campo]]
+id = "63"
+nome = "Número da declaração de óbito"
+criterio = "A Declaração de Óbito só deve constar em guias de resumo de internação."
+[[critica.campo]]
+id = "93"
+nome = "Identificador de contratação por valor pré-estabelecido"
+criterio = "Se neste campo for informado apenas espaços em branco, caractere de quebra de linha ou de tabulação, o lançamento será rejeitado."
+[[critica.campo]]
+id = "97"
+nome = "Sexo"
+criterio = "Deve ser um código válido na TUSS."
+[[critica.campo]]
+id = "101"
+nome = "Identificador da operação de fornecimento de materiais e medicamentos"
+criterio = "Se neste campo for informado apenas espaços em branco, caractere de quebra de linha ou de tabulação, o lançamento será rejeitado."
+[[critica.campo]]
+id = "124"
+nome = "Saúde ocupacional"
+criterio = "Não deve ser preenchido quando a versão enviada pelo prestador à operadora for menor que 023 ou tipo de guia for igual a 3 (Internação), 4 (Tratamento Odontológico) ou 5 (Honorários). Caso exista um ou mais lançamentos ativos na base de dados, a operadora tentar incluir um novo lançamento para a guia de atendimento ou tentar alterar um de seus lançamentos e o código de saúde ocupacional informado no lançamento for diferente do que consta no primeiro lançamento ativo da guia de atendimento, o lançamento será rejeitado."
+[[critica.campo]]
+id = "125"
+nome = "Unidade de medida"
+criterio = "Caso exista um ou mais lançamentos ativos na base de dados, a operadora tentar incluir um novo lançamento para a guia de atendimento ou tentar alterar um de seus lançamentos e a Unidade de Medida informada no lançamento for diferente do que consta no primeiro lançamento ativo da guia de atendimento, o lançamento será rejeitado."
+[[critica.campo]]
+id = "129"
+nome = "Unidade de medida"
+criterio = "Caso exista um ou mais lançamentos ativos na base de dados, a operadora tentar incluir um novo lançamento para a guia de atendimento ou tentar alterar um de seus lançamentos e a Unidade de Medida (no elemento ‘detalhePacote’) informada for diferente do que consta no primeiro lançamento ativo da guia de atendimento, o lançamento será rejeitado."
+
+[[critica]]
+codigo = "5030"
+descricao = "CÓDIGO DO MUNICÍPIO INVÁLIDO"
+[[critica.campo]]
+id = "15"
+nome = "Municipio do executante"
+criterio = "Deve ser um código de município válido na base de dados de municípios do IBGE."
+[[critica.campo]]
+id = "19"
+nome = "Municipio do beneficiário"
+criterio = "Deve ser um código de município válido na base de dados de municípios do IBGE."
+[[critica.campo]]
+id = "91"
+nome = "Municipio do executante (pré-estabelecido)"
+criterio = "Deve ser um código de município válido na base de dados de municípios do IBGE."
+[[critica.campo]]
+id = "99"
+nome = "Municipio do beneficiário (fornecimento direto)"
+criterio = "Deve ser um código de município válido na base de dados de municípios do IBGE."
+
+[[critica]]
+codigo = "5031"
+descricao = "CARÁTER DE ATENDIMENTO INVÁLIDO"
+[[critica.campo]]
+id = "38"
+nome = "Carater do atendimento"
+criterio = "Deve ser preenchido quando o tipo de guia for igual 2 (SP/SADT) ou 3 (internação) e a origem da guia for uma das seguintes opções: 1 (Rede Contratada, referenciada ou credenciada); ou 2 (Rede Própria - Cooperados); ou 3 (Rede Própria - Demais prestadores). Não deve ser preenchido quando o tipo de guia for igual a 1 (Consulta), 4 (Tratamento Odontológico) ou 5 (Honorários)."
+
+[[critica]]
+codigo = "5032"
+descricao = "INDICADOR DE RECÉM–NATO INVÁLIDO"
+[[critica.campo]]
+id = "36"
+nome = "Indicador de atendimento ao recém-nato"
+criterio = "Deve ser preenchido quando o tipo de guia for igual a 1(consulta), 2(SP/SADT) ou 3(internação)."
+
+[[critica]]
+codigo = "5033"
+descricao = "MOTIVO DE ENCERRAMENTO INVÁLIDO"
+[[critica.campo]]
+id = "49"
+nome = "Motivo de saida"
+criterio = "Deve ser preenchido quando o tipo de guia for igual a 3 (internação) e a origem da guia for igual a 1 (rede contratada), 2 (rede própria-cooperados) ou 3 (rede própria-demais prestadores). Deve ser um código válido na base de dados de termos da tabela TUSS, vinculado a tabela TUSS 39."
+
+[[critica]]
+codigo = "5034"
+descricao = "VALOR NÃO INFORMADO"
+[[critica.campo]]
+id = "51"
+nome = "Valor processado da guia"
+criterio = "O valor processado da guia deve ser maior ou igual a zero nas operações de Inclusão ou Alteração."
+[[critica.campo]]
+id = "52"
+nome = "Valor total pago de procedimentos"
+criterio = "O valor total pago de procedimentos da guia deve ser maior ou igual a zero nas operações de Inclusão ou Alteração."
+[[critica.campo]]
+id = "53"
+nome = "Valor total pago de diárias"
+criterio = "O valor total pago de diárias da guia deve ser maior ou igual a zero nas operações de Inclusão ou Alteração."
+[[critica.campo]]
+id = "54"
+nome = "Valor total pago de taxas"
+criterio = "O valor total pago de taxas da guia deve ser maior ou igual a zero nas operações de Inclusão ou Alteração."
+[[critica.campo]]
+id = "55"
+nome = "Valor total pago de materiais"
+criterio = "O valor total pago de materiais da guia deve ser maior ou igual a zero nas operações de Inclusão ou Alteração."
+[[critica.campo]]
+id = "56"
+nome = "Valor total pago de OPME"
+criterio = "O valor total pago de OPME da guia deve ser maior ou igual a zero nas operações de Inclusão ou Alteração."
+[[critica.campo]]
+id = "57"
+nome = "Valor total pago de Medicamentos"
+criterio = "O valor total pago de medicamentos da guia deve ser maior ou igual a zero nas operações de Inclusão ou Alteração."
+[[critica.campo]]
+id = "58"
+nome = "Valor total de glosa"
+criterio = "O valor total pago de glosa da guia deve ser maior ou igual a zero nas operações de Inclusão ou Alteração."
+[[critica.campo]]
+id = "59"
+nome = "Valor total pago do lançamento"
+criterio = "O valor total pago deve ser igual a soma do 'valorTotalPagoProcedimentos', 'valorTotalDiarias', 'valorTotalTaxas', 'valorTotalMateriais', 'valorTotalOPME', 'valorTotalMedicamentos', informados no mesmo lançamento. O valor total pago da guia deve ser maior ou igual a zero nas operações de Inclusão ou Alteração."
+[[critica.campo]]
+id = "60"
+nome = "Valor total pago diretamente aos fornecedores"
+criterio = "O valor total pago diretamente ao fornecedor deve ser maior ou igual a zero."
+[[critica.campo]]
+id = "61"
+nome = "Valor total pago em tabela própria da operadora"
+criterio = "O valor total pago em tabela própria deve ser maior ou igual a zero nas operações de Inclusão ou Alteração."
+[[critica.campo]]
+id = "63"
+nome = "Número da declaração de óbito"
+criterio = "Deve ser preenchida quando o tipo de guia for igual a 3 (Resumo de Internação, e a origem da guia for uma das seguintes opções: 1 (Rede Contratada, referenciada ou credenciada), 2 (Rede Própria - Cooperados) ou 3 (Rede Própria - Demais prestadores), e quando o ‘motivoSaida’ for igual a 41 (Óbito com declaração de óbito fornecida pelo médico assistente), 63 (Alta da mãe/puérpera e óbito do recém-nascido), 65 (Óbito da gestante e do concepto), 66 (Óbito da mãe/puérpera e alta do recém-nascido) ou 67 (Óbito da mãe/puérpera e permanência do recém-nascido)."
+[[critica.campo]]
+id = "71"
+nome = "Valor informado do procedimento ou item"
+criterio = "O valor informado do item deve ser maior ou igual a zero nas operações de Inclusão ou Alteração."
+[[critica.campo]]
+id = "72"
+nome = "quantidade paga de itens"
+criterio = "A quantidade paga de itens deve ser maior ou igual a zero."
+[[critica.campo]]
+id = "73"
+nome = "Valor pago do item ao prestador executante ou reembolsado ao beneficiário."
+criterio = "O valor pago do item deve ser maior ou igual a zero. Se a quantidade paga do item for maior que zero, o valor pago do item deve ser maior que zero."
+[[critica.campo]]
+id = "74"
+nome = "Valor pago do item diretamente ao fornecedor"
+criterio = "O valor pago do item diretamente ao fornecedor deve ser maior ou igual a zero."
+[[critica.campo]]
+id = "84"
+nome = "Valor total de coparticipação"
+criterio = "O valor total de coparticipação deve ser maior ou igual a zero."
+[[critica.campo]]
+id = "85"
+nome = "Valor de coparticipação no item"
+criterio = "O valor de coparticipação no item deve ser maior ou igual a zero."
+[[critica.campo]]
+id = "85"
+nome = "valor de coparticipação do item"
+criterio = "Caso o valor de coparticipação do item seja nulo (tag vazia) o lançamento será rejeitado."
+[[critica.campo]]
+id = "94"
+nome = "Valor preestabelecido na competência"
+criterio = "O valor preestabelecido deve ser maior que zero."
+[[critica.campo]]
+id = "103"
+nome = "Valor total dos itens fornecidos"
+criterio = "O valor total dos itens fornecidos deve ser maior ou igual a zero."
+[[critica.campo]]
+id = "104"
+nome = "valor total dos itens fornecidos com código em tabela propria"
+criterio = "O valor total dos itens fornecidos com código em tabela própria deve ser maior ou igual a zero."
+[[critica.campo]]
+id = "105"
+nome = "Valor total da coparticipação do beneficiário referente aos itens assistenciais fornecidos"
+criterio = "O valor total da coparticipação deve ser maior ou igual a zero."
+[[critica.campo]]
+id = "111"
+nome = "Valor da coparticipação do beneficiário referente ao item assistencial fornecido"
+criterio = "O valor da coparticipação deve ser maior ou igual a zero."
+[[critica.campo]]
+id = "117"
+nome = "Valor total da glosa em outras formas"
+criterio = "O valor total da glosa deve ser maior ou igual a zero."
+[[critica.campo]]
+id = "118"
+nome = "Valor total pago em outras formas"
+criterio = "O valor total pago deve ser maior ou igual a zero."
+[[critica.campo]]
+id = "128"
+nome = "Valor informado do modelo de remuneração"
+criterio = "Deve ser maior ou igual a zero."
+
+[[critica]]
+codigo = "5035"
+descricao = "CÓDIGO DA TABELA DE REFERÊNCIA NÃO INFORMADO"
+[[critica.campo]]
+id = "64"
+nome = "Código da tabela de referência do item"
+criterio = "Deve ser um código válido na base de dados de termos da tabela TUSS 87."
+
+[[critica]]
+codigo = "5036"
+descricao = "CÓDIGO DO GRUPO DO PROCEDIMENTO INVÁLIDO"
+[[critica.campo]]
+id = "65"
+nome = "Código do grupo ou item assistencial"
+criterio = "Deve ser um código válido na base de termos da tabela TUSS 63."
+[[critica.campo]]
+id = "107"
+nome = "Código do grupo do procedimento ou item assistencial no fornecimento direto"
+criterio = "Deve ser um código válido na base de termos da tabela TUSS 63."
+
+[[critica]]
+codigo = "5039"
+descricao = "CÓDIGO DA FACE DO DENTE INVÁLIDO"
+[[critica.campo]]
+id = "69"
+nome = "Face do dente"
+criterio = "Não pode ser informado quando o tipo de guia for diferente de 4 (GTO). Quando preenchido, o campo poderá ser composto por até 5 códigos de termos concatenados. Dentre esses 5 códigos, não poderá haver repetição de código e os códigos devem ser válidos na tabela TUSS 32."
+
+[[critica]]
+codigo = "5040"
+descricao = "VALOR DEVE SER MAIOR QUE ZERO"
+[[critica.campo]]
+id = "110"
+nome = "valor do item assistencial fornecido"
+criterio = "O valor deve ser maior que zero."
+[[critica.campo]]
+id = "116"
+nome = "valor total informado de outras formas de remuneração"
+criterio = "O valor total informado deve ser maior que zero."
+
+[[critica]]
+codigo = "5042"
+descricao = "VALOR INFORMADO DA GUIA DIFERENTE DO SOMATÓRIO DO VALOR INFORMADO DOS ITENS"
+[[critica.campo]]
+id = "50"
+nome = "Valor total informado"
+criterio = "Se o 'tipoRegistro' for igual a Inclusão e não exista lançamentos na base de dados para a mesma guia ou o 'tipoRegistro' for igual a Alteração e exista apenas um lançamento do tipo Inclusão na base de dados para a mesma guia, o 'valorTotalInformado' deve ser igual à soma do 'valorInformado' dos procedimentos/itens assistenciais informados no arquivo e já existentes na base de dados em outros lançamentos ativos da mesma guia."
+[[critica.campo]]
+id = "59"
+nome = "Valor total pago do lançamento"
+criterio = "Se o 'tipoRegistro' for igual a Inclusão ou Alteração, o 'valorPagoGuia' informado no arquivo deve ser igual à soma do 'valorPagoProc' dos procedimentos/itens assistenciais informados no arquivo e já existentes na base de dados de procedimentos para o mesmo lançamento da guia."
+[[critica.campo]]
+id = "60"
+nome = "Valor total pago diretamente aos fornecedores"
+criterio = "Se o 'tipoRegistro' for igual a Inclusão ou Alteração, o 'valorPagoFornecedores' informado no arquivo deve ser igual à soma do 'valorPagoFornecedor' dos procedimentos/itens assistenciais informados no arquivo e já existentes na base de dados de procedimentos para o mesmo lançamento da guia."
+
+[[critica]]
+codigo = "5044"
+descricao = "JÁ EXISTEM INFORMAÇÕES NA ANS PARA A COMPETÊNCIA INFORMADA."
+[[critica.campo]]
+id = "x"
+nome = ""
+criterio = "Este erro ocorre quando a operadora envia um arquivo sem movimento (5016) e já existem lançamentos para aquela competência na base de dados da ANS."
+
+[[critica]]
+codigo = "5045"
+descricao = "COMPETENCIA ANTERIOR NÃO ENVIADA"
+[[critica.campo]]
+id = "119"
+nome = "Competência da cobertura contratada no valor pré-estabelecido"
+criterio = "Acontece quando há uma lacuna (falta de informação) entre a competência enviada e a última incorporada ao banco de dados da ANS."
+[[critica.campo]]
+id = "x"
+nome = ""
+criterio = "A competência anterior a que está sendo enviada não contem nenhum registro ativo na base de dados da ANS. Esta verificação só é realizada a partir da competência 02/2016."
+
+[[critica]]
+codigo = "5046"
+descricao = "COMPETÊNCIA INVÁLIDA"
+[[critica.campo]]
+id = "x"
+nome = ""
+criterio = "Arquivos que forem descompactados devem possuir no seu nome a mesma competência informada no nome do seu arquivo ZTE de origem. A competência informada no nome do arquivo deve ser maior ou igual ao ano e mês da data de registro da operadora. A competencia informada no nome do arquivo não existe no sistema de recepção da ANS. A competência expressa no nome do arquivo deve ser igual a competencia registrada internamente no cabeçalho deste mesmo arquivo."
+
+[[critica]]
+codigo = "5050"
+descricao = "VALOR INFORMADO INVÁLIDO"
+[[critica.campo]]
+id = "82"
+nome = "Identificador de contratação por valor pré-estabelecido"
+criterio = "Se já existir um lançamento no banco de dados da ANS para a mesma guia, o identificador de contratação por valor pré-estabelecido deve ser o mesmo enviado anteriormente."
+[[critica.campo]]
+id = "84"
+nome = "Valor total de coparticipação"
+criterio = "O valor total de coparticipação deve ser igual ao somatório do valor de coparticipação dos itens (campo 085) nas guias de consulta, SP/SADT de beneficiário não internado e guia de tratamento odontológico. No caso da guia de resumo de internação, honorário profissional e da guia de SP/SADT de beneficiário internado, deve-se preencher apenas o valor total de coparticipação sem indicar valor de coparticipação nos itens. No caso de um lançamento de alteração, o valor total de coparticipação deve ser igual ao valor dos itens que estão no arquivo para alteração mais o valor dos itens de coparticipação que por ventura já existam no banco de dados para o mesmo lançamento. A crítica na alteração obedece a mesma lógica da transação de inclusão quanto ao tipo de guia que está sendo enviado."
+[[critica.campo]]
+id = "85"
+nome = "valor de coparticipação do item"
+criterio = "O valor de coparticipação do item deve ser igual a zero nas guias de resumo de internação, honorário profissional e SP/SADT de beneficiário internado. Nas outras situações ele deve ser maior ou igual a zero."
+[[critica.campo]]
+id = "103"
+nome = "Valor total dos itens fornecidos"
+criterio = "O valor total dos itens fornecidos deve ser igual a soma do valor fornecido dos procedimentos/itens assistenciais (campo 110)."
+[[critica.campo]]
+id = "105"
+nome = "Valor total da coparticipação do beneficiário referente aos itens assistenciais fornecidos"
+criterio = "No caso de um lançamento de inclusão de fornecimento direto, o valor total de coparticipação deve ser igual a soma do valor de coparticipação dos itens."
+[[critica.campo]]
+id = "128"
+nome = "Valor informado do modelo de remuneração"
+criterio = "No lançamento de Inclusão/Alteração, caso já exista no mínimo um lançamento ativo na base de dados para a mesma guia, o valor informado do modelo de remuneração deve ser igual ao já existente na base de dados nos outros lançamentos da mesma guia, para o mesmo modelo de remuneração."
+
+[[critica]]
+codigo = "5052"
+descricao = "IDENTIFICADOR INEXISTENTE"
+[[critica.campo]]
+id = "82"
+nome = "Identificador de contratação por valor pré-estabelecido"
+criterio = "Quando o tipo de guia for igual a internação (3), a identificacao do valor preestabelecido deve existir na base de dados dos valores preestabelecidos para o mesmo prestador ou para a operadora intermediária informado no lançamento e estar ativo. Quando o tipo de guia for diferente de internação, a identificacao do valor preestabelecido deve existir na base de dados dos valores preestabelecidos para o mesmo prestador ou para a operadora intermediária informado no lançamento, na competência equivalente ao mês e ano da data de realizacao informada no lançamento e estar ativo."
+
+[[critica]]
+codigo = "5053"
+descricao = "IDENTIFICADOR JÁ INFORMADO"
+[[critica.campo]]
+id = "64"
+nome = "Código da tabela de referência do item"
+criterio = "Não deve haver repetição do campo tabela de referência e código do grupo ou item assistencial. Quando for guia odontológica, a regra verificará também código do dente, face e região da boca, sendo considerado duplicidade apenas se estes campos forem iguais."
+[[critica.campo]]
+id = "65"
+nome = "Código do grupo ou item assistencial"
+criterio = "Não deve haver repetição do campo tabela de referência e código do grupo ou item assistencial. Quando for guia odontológica, a regra verificará também código do dente, face e região da boca, sendo considerado duplicidade apenas se estes campos forem iguais."
+[[critica.campo]]
+id = "77"
+nome = "Código da tabela de referência do item"
+criterio = "Não deve haver repetição dos campos tabela de referencia e código do item dentro do pacote."
+[[critica.campo]]
+id = "78"
+nome = "Código do procedimento ou item assistencial no pacote"
+criterio = "Não deve haver repetição dos campos tabela de referencia e código do item dentro do pacote."
+[[critica.campo]]
+id = "93"
+nome = "Identificador de contratação por valor pré-estabelecido"
+criterio = "Não deve haver repetição do identificador do valor pré-estabelecido para outra contratação informada à ANS. Quando o campo Operadora Intermediária for informado a chave será: -Número do registro da operadora na ANS que realizou o envio do arquivo; -Número do registro da operadora na ANS intermediária; -Competência da Cobertura Contratada; -Número de identificação do valor preestabelecido. Quando o campo Operadora Intermediária não for informado a chave será: -Número do registro da operadora na ANS que realizou o envio do arquivo; -Número do CNES do prestador recebedor; -Indicador de identificador do prestador; -Número do CPF/CNPJ do prestador; -Código do município do prestador; -Competência da Cobertura Contratada; -Número de identificação do valor preestabelecido."
+[[critica.campo]]
+id = "101"
+nome = "Identificador da operação de fornecimento de materiais e medicamentos"
+criterio = "Não deve haver repetição de identificador de fornecimento direto de materiais e medicamentos. Chave para identificação de um fornecimento direto: -Número do registro da operadora na ANS que realizou o enviou do arquivo; -Número de identificação do fornecimento direto; -Data do fornecimento"
+[[critica.campo]]
+id = "106"
+nome = "Código da tabela de referência do item"
+criterio = "Não deve haver repetição da tabela de referência em conjunto com o código do grupo ou item assistencial no fornecimento direto de materiais e medicamentos."
+[[critica.campo]]
+id = "107"
+nome = "Código do grupo do procedimento ou item assistencial no fornecimento direto"
+criterio = "Não deve haver repetição da tabela de referência em conjunto com o código do grupo ou item assistencial no fornecimento direto de materiais e medicamentos. Chave para identificação de um item de fornecimento direto: -Número do registro da operadora na ANS que realizou o enviou do arquivo; -Número de identificação do fornecimento direto; -Data do fornecimento; -Código da tabela TUSS do procedimento; -Código do procedimento ou grupo de procedimento, de acordo com o informado no arquivo"
+[[critica.campo]]
+id = "108"
+nome = "Código do item assistencial fornecido"
+criterio = "Não deve haver repetição da tabela de referência em conjunto com o código do item assistencial no fornecimento direto de materiais e medicamentos. Chave para identificação de um item de fornecimento direto: -Número do registro da operadora na ANS que realizou o enviou do arquivo; -Número de identificação do fornecimento direto; -Data do fornecimento; -Código da tabela TUSS do procedimento; -Código do procedimento ou grupo de procedimento, de acordo com o informado no arquivo"
+
+[[critica]]
+codigo = "5054"
+descricao = "IDENTIFICADOR NÃO ENCONTRADO"
+[[critica.campo]]
+id = "93"
+nome = "Identificador de contratação por valor pré-estabelecido"
+criterio = "Acontece quando a operadora envia um lançamento de alteração ou exclusão de contratação por valor pré-estabelecido e o registro não é encontrado no banco de dados da ANS."
+[[critica.campo]]
+id = "101"
+nome = "Identificador da operação de fornecimento de materiais e medicamentos"
+criterio = "Acontece quando a operadora envia um lançamento de alteração ou exclusão de fornecimento de materiais e medicamentos e o registro não é encontrado no banco de dados da ANS."
+[[critica.campo]]
+id = "106"
+nome = "Código da tabela de referência do item"
+criterio = "Se o 'tipoRegistro' for igual a Alteração o 'códigoTabela' já deve existir na base de dados para o mesmo lançamento em alteração."
+[[critica.campo]]
+id = "107"
+nome = "Código do grupo do procedimento ou item assistencial no fornecimento direto"
+criterio = "Se o 'tipoRegistro' for igual a Alteração o 'grupoProcedimento' já deve existir na base de dados para o mesmo lançamento em alteração."
+[[critica.campo]]
+id = "108"
+nome = "Código do item assistencial fornecido"
+criterio = "Se o 'tipoRegistro' for igual a Alteração o 'codigoProcedimento' já deve existir na base de dados para o mesmo lançamento em alteração."
+
+[[critica]]
+codigo = "5055"
+descricao = "IDENTIFICADOR JÁ INFORMADO NA COMPETÊNCIA"
+[[critica.campo]]
+id = "115"
+nome = "Número de cadastro do recebedor na Receita Federal (outras formas)"
+criterio = "Acontece quando é enviado um lançamento de outras formas de remuneração que já conste na base de dados da ANS Chave utilizada nesta pesquisa: -Número do registro da operadora na ANS; -Tipo de identificação do recebedor; -Número do CPF/CNPJ do recebedor; -Data do processamento da outra remuneração;"
+
+[[critica]]
+codigo = "5056"
+descricao = "IDENTIFICADOR NÃO INFORMADO NA COMPETÊNCIA"
+[[critica.campo]]
+id = "115"
+nome = "Número de cadastro do recebedor na Receita Federal (outras formas)"
+criterio = "Acontece quando é enviado um lançamento de alteração ou exclusão de outras formas de remuneração que não conste na base de dados da ANS. Chave utilizada nesta pesquisa: -Número do registro da operadora na ANS; -Tipo de identificação do recebedor; -Número do CPF/CNPJ do recebedor; -Data do processamento da outra remuneração."
+
+[[critica]]
+codigo = "5059"
+descricao = "EXCLUSÃO INVÁLIDA – EXISTEM LANÇAMENTOS VINCULADOS A ESTA FORMA DE CONTRATAÇÃO"
+[[critica.campo]]
+id = "93"
+nome = "Identificador de contratação por valor pré-estabelecido"
+criterio = "Não é possível excluir um registro de identificação de valor pré-estabelecido enquanto houver lançamentos vinculados a ele."
+
+[[critica]]
+codigo = "5061"
+descricao = "TIPO DE ATENDIMENTO OPERADORA INTERMEDIÁRIA NÃO INFORMADO"
+[[critica.campo]]
+id = "120"
+nome = "Código do tipo de atendimento por operadora intermediária: 1-Atendimento eventual 2-Atendimento continuado"
+criterio = "Caso o primeiro lançamento da guia seja de competência posterior a dezembro de 2017 e o campo 081 que identifica a operadora intermediária tenha sido informado, o tipo de atendimento por operadora intermediária deve ser informado."
+
+[[critica]]
+codigo = "5062"
+descricao = "REGISTRO ANS DA OPERADORA INTERMEDIÁRIA NÃO INFORMADO"
+[[critica.campo]]
+id = "81"
+nome = "Registro ANS da operadora intermediária"
+criterio = "O campo \"Tipo de atendimento por operadora intermediária\" foi informado e o campo \"Registro ANS da operadora intermediária\" não está preenchido."
+
+[[critica]]
+codigo = "5063"
+descricao = "PAR CNPJ X CNES NAO ENCONTRADO NA BASE DO CNES"
+[[critica.campo]]
+id = "12"
+nome = "CNES do executante"
+criterio = "O par CNPJ do estabelecimento X CNES do prestador ou CNPJ da mantenedora X CNES do prestador deve existir na base de dados do CNES."
+
+[[critica]]
+codigo = "5064"
+descricao = "TIPO DE ESTABELECIMENTO NO CNES NÃO É APTO PARA INTERNAÇÃO"
+[[critica.campo]]
+id = "12"
+nome = "CNES do executante"
+criterio = "Quando o tipo de guia for igual a 3 – Internação, o CNES for diferente de ‘9999999’ e o tipo de prestador for pessoa jurídica, o tipo do estabelecimento do prestador, conforme registro na base do CNES, deve ser apto a realizar internações (HOSPITAL GERAL; HOSPITAL ESPECIALIZADO; UNIDADE MISTA; PRONTO SOCORRO GERAL; PRONTO SOCORRO ESPECIALIZADO; CLINICA/CENTRO DE ESPECIALIDADE; CENTRO DE PARTO NORMAL - ISOLADO; HOSPITAL/DIA - ISOLADO; SERVICO DE ATENCAO DOMICILIAR ISOLADO(HOME CARE))."
+
+[[critica]]
+codigo = "5065"
+descricao = "TIPO DE ATIVIDADE ECONOMICA DO CNPJ NÃO É APTO PARA INTERNAÇÃO"
+[[critica.campo]]
+id = "14"
+nome = "CPF/CNPJ do executante"
+criterio = "Quando o tipo de guia for igual a 3 – Internação e o tipo de prestador for pessoa jurídica, o tipo de atividade econômica (CNAE) do prestador, conforme registro na base de pessoas jurídicas da Receita Federal, deve ser apto a realizar internações."
+
+[[critica]]
+codigo = "5066"
+descricao = "NÚMERO DA DECLARAÇÃO EM DUPLICIDADE"
+[[critica.campo]]
+id = "62"
+nome = "Número da Declaração de Nascido Vivo"
+criterio = "Não pode haver repetição do mesmo número nas ocorrências deste campo."
+[[critica.campo]]
+id = "63"
+nome = "Número da Declaração de Óbito"
+criterio = "Não pode haver repetição do mesmo número nas ocorrências deste campo."
+
+[[critica]]
+codigo = "5067"
+descricao = "DIAGNÓSTICO EM DUPLICIDADE"
+[[critica.campo]]
+id = "42"
+nome = "Diagnóstico secundário CID"
+criterio = "Não deve haver repetição do conteúdo do CID nos campos 41,42,43 e 44. Este campo só pode ser informado em guias de resumo de internação."
+[[critica.campo]]
+id = "43"
+nome = "Terceiro diagnóstico CID"
+criterio = "Não deve haver repetição do conteúdo do CID nos campos 41,42,43 e 44. Este campo só pode ser informado em guias de resumo de internação."
+[[critica.campo]]
+id = "44"
+nome = "Quarto diagnóstico CID"
+criterio = "Não deve haver repetição do conteúdo do CID nos campos 41,42,43 e 44. Este campo só pode ser informado em guias de resumo de internação."
+[[critica.campo]]
+id = "41"
+nome = "Diagnóstico principal CID"
+criterio = "Não deve haver repetição do conteúdo do CID nos campos 41,42,43 e 44. Este campo só pode ser informado em guias de resumo de internação."
+
+[[critica]]
+codigo = "5068"
+descricao = "DECLARAÇÃO DIFERENTE DO LANÇAMENTO ANTERIOR DA GUIA"
+[[critica.campo]]
+id = "63"
+nome = "Número da declaração de óbito"
+criterio = "No lançamento de inclusão (do segundo em diante para a mesma guia) ou alteração caso o número da declaração de óbito seja informado, este deve ser igual ao que já estava na base de dados para esta guia."
+[[critica.campo]]
+id = "62"
+nome = "Número da Declaração de Nascido Vivo"
+criterio = "No lançamento de inclusão (do segundo em diante para a mesma guia) ou alteração, caso o numero da declaração de nascido vivo seja informado, este deve ser igual ao que já estava na base de dados para esta guia."
+
+[[critica]]
+codigo = "5069"
+descricao = "CÓDIGO DO DENTE DIFERENTE DO LANÇAMENTO ANTERIOR DA GUIA"
+[[critica.campo]]
+id = "67"
+nome = "Identificação do dente"
+criterio = "Deve ser um código válido na TUSS. No lançamento de inclusão ou alteração o código do dente deve ser o mesmo para o item/procedimento já informado em lançamento anterior da mesma guia."
+
+[[critica]]
+codigo = "5070"
+descricao = "CÓDIGO DA REGIÃO DA BOCA DIFERENTE DO LANÇAMENTO ANTERIOR DA GUIA"
+[[critica.campo]]
+id = "68"
+nome = "Região da boca"
+criterio = "Deve ser um código válido na TUSS. No lançamento de inclusão ou alteração a identificação da região da boca deve ser a mesma para o item/procedimento já informado em lançamento anterior da mesma guia."
+
+[[critica]]
+codigo = "5071"
+descricao = "CÓDIGO DA FACE DO DENTE DIFERENTE DO LANÇAMENTO ANTERIOR DA GUIA"
+[[critica.campo]]
+id = "69"
+nome = "Face do dente"
+criterio = "No lançamento de inclusão ou alteração a identificação da face do dente deve ser a mesma para o item/procedimento já informado em lançamento anterior da mesma guia."
+
+[[critica]]
+codigo = "5072"
+descricao = "VALOR INFORMADO DIFERENTE DO LANÇAMENTO ANTERIOR DA GUIA"
+[[critica.campo]]
+id = "71"
+nome = "Valor informado do procedimento ou item"
+criterio = "O valor informado no lançamento de inclusão ou alteração deve ser igual ao já existente em outro lançamento da mesma guia para o mesmo procedimento/item."
+
+[[critica]]
+codigo = "5073"
+descricao = "O PRIMEIRO LANCAMENTO DA GUIA SÓ PODE SER EXCLUIDO SE ELE FOR O ÚNICO"
+[[critica.campo]]
+id = "23"
+nome = "Número da guia no prestador"
+criterio = "Caso seja enviado uma exclusão do primeiro lançamento de uma guia e já existam outros lançamentos desta guia no banco de dados, este lançamento será rejeitado."
+
+[[critica]]
+codigo = "5074"
+descricao = "REGIME DE ATENDIMENTO INVÁLIDO"
+[[critica.campo]]
+id = "123"
+nome = "Regime de atendimento"
+criterio = "Deve ser preenchido no lançamento de inclusão ou alteração, se o tipo de guia for igual a 1 (Consulta) ou 2 (SP/SADT); e a origem da guia for uma das seguintes opções: 1 (Rede Contratada, referenciada ou credenciada), 2 (Rede Própria - Cooperados) ou 3 (Rede Própria - Demais prestadores); e a versão enviada pelo prestador à operadora é igual ou maior a 023 (versão 4.00.00). Não deve ser preenchido se a versão enviada pelo prestador à operadora for menor que 023 ou tipo de guia for igual a 3 (Internação), 4 (Tratamento Odontológico) ou 5 (Honorários). No lançamento de inclusão (do segundo em diante para a mesma guia) ou alteração, deve ser igual ao que já estava na base de dados para esta guia."
+
+[[critica]]
+codigo = "5075"
+descricao = "CID DIFERENTE DO LANÇAMENTO ANTERIOR DA GUIA"
+[[critica.campo]]
+id = "41"
+nome = "Diagnóstico principal CID"
+criterio = "No lançamento de inclusão (do segundo em diante para a mesma guia) caso o CID seja informado, este deve ser igual ao que já estava na base de dados para esta guia."
+[[critica.campo]]
+id = "42"
+nome = "Diagnóstico secundário CID"
+criterio = "No lançamento de inclusão (do segundo em diante para a mesma guia) caso o CID seja informado, este deve ser igual ao que já estava na base de dados para esta guia."
+[[critica.campo]]
+id = "43"
+nome = "Terceiro diagnóstico CID"
+criterio = "No lançamento de inclusão (do segundo em diante para a mesma guia) caso o CID seja informado, este deve ser igual ao que já estava na base de dados para esta guia."
+[[critica.campo]]
+id = "44"
+nome = "Quarto diagnóstico CID"
+criterio = "No lançamento de inclusão (do segundo em diante para a mesma guia) caso o CID seja informado, este deve ser igual ao que já estava na base de dados para esta guia."
+
+[[critica]]
+codigo = "5076"
+descricao = "CPF NÃO ENCONTRADO NA RECEITA FEDERAL"
+[[critica.campo]]
+id = "121"
+nome = "CPF do beneficiário"
+criterio = "Deve ser de um CPF válido (ter 11 caracteres) e existir na base de dados da Receita Federal."
+[[critica.campo]]
+id = "126"
+nome = "CPF do beneficiário"
+criterio = "Deve ser de um CPF válido (ter 11 caracteres) e existir na base de dados da Receita Federal."
+
+[[critica]]
+codigo = "5077"
+descricao = "SEXO NA RECEITA FEDERAL DIFERENTE DO INFORMADO PARA O CPF"
+[[critica.campo]]
+id = "17"
+nome = "Sexo"
+criterio = "O sexo relacionado ao CPF informado deve ser igual ao registrado na base de dados da Receita Federal."
+[[critica.campo]]
+id = "97"
+nome = "Sexo"
+criterio = "O sexo relacionado ao CPF informado deve ser igual ao registrado na base de dados da Receita Federal."
+
+[[critica]]
+codigo = "5078"
+descricao = "DATA DE NASCIMENTO NA RECEITA FEDERAL DIFERENTE DA INFORMADA PARA O CPF"
+[[critica.campo]]
+id = "18"
+nome = "Data de nascimento do beneficiário"
+criterio = "A data de nascimento relacionada ao CPF informado deve ser igual ao registrado na base de dados da Receita Federal."
+[[critica.campo]]
+id = "98"
+nome = "Data de nascimento do beneficiário no fornecimento direto"
+criterio = "A data de nascimento relacionada ao CPF informado deve ser igual ao registrado na base de dados da Receita Federal."
+
+[[critica]]
+codigo = "5079"
+descricao = "MODELO DE REMUNERAÇÃO EM DUPLICIDADE"
+[[critica.campo]]
+id = "122"
+nome = "Modelo de remuneração"
+criterio = "No lançamento de Inclusão ou Alteração não deve haver repetição do mesmo código no campo modelo de remuneração."
+
+[[critica]]
+codigo = "5080"
+descricao = "MODELO DE REMUNERAÇÃO NÃO INFORMADO"
+[[critica.campo]]
+id = "122"
+nome = "Modelo de remuneração"
+criterio = "Deve ser preenchido quando a origem da guia for igual a 1 (Rede Contratada, referenciada ou credenciada), 2 (Rede Própria - Cooperados) ou 3 (Rede Própria - Demais prestadores)."
+
+[[critica]]
+codigo = "5081"
+descricao = "MODELO DE REMUNERAÇÃO NÃO DEVE SER INFORMADO PARA REEMBOLSO/PRESTADOR EVENTUAL"
+[[critica.campo]]
+id = "122"
+nome = "Modelo de remuneração"
+criterio = "Não deve ser preenchido se a origem da guia foi 4 (Reembolso) ou 5 (Prestador eventual)."
+
+[[critica]]
+codigo = "5082"
+descricao = "MODELO DE REMUNERAÇÃO NÃO DEVE SER INFORMADO PARA REDE PRÓPRIA COM MESMO CNPJ"
+[[critica.campo]]
+id = "122"
+nome = "Modelo de remuneração"
+criterio = "Não deve ser preenchido nos atendimentos em rede própria de mesmo CNPJ."
+
+[[critica]]
+codigo = "5083"
+descricao = "SOMA DOS VALORES DOS MODELOS DE REMUNERAÇÃO DIFERENTE DO VALOR INFORMADO DA GUIA"
+[[critica.campo]]
+id = "50"
+nome = "Valor total informado"
+criterio = "A soma de todos os valores das formas de remuneração deve ser igual ao valor total informado da guia."
+
+[[critica]]
+codigo = "5084"
+descricao = "UNIDADE DE MEDIDA NÃO DEVE SER PREENCHIDA PARA A TABELA TUSS INFORMADA"
+[[critica.campo]]
+id = "125"
+nome = "Unidade de medida"
+criterio = "Deve ser preenchido quando o item fornecido possuir unidade de medida. Não se aplica às tabelas TUSS 22, 63, 90 e 98."
+[[critica.campo]]
+id = "127"
+nome = "Unidade de medida"
+criterio = "Deve ser preenchido quando o item fornecido possuir unidade de medida. Não se aplica à tabelas TUSS 22, 63, 90 e 98."
+[[critica.campo]]
+id = "129"
+nome = "Unidade de medida de itens assistenciais que compõem o pacote"
+criterio = "Deve ser preenchido quando o item fornecido possuir unidade de medida. Não se aplica à tabela TUSS 22."
+
+[[critica]]
+codigo = "5085"
+descricao = "UNIDADE DE MEDIDA É OBRIGATÓRIA PARA A TABELA TUSS INFORMADA"
+[[critica.campo]]
+id = "125"
+nome = "Unidade de medida"
+criterio = "No lançamento de Inclusão ou Alteração quando o elemento ‘unidadeMedida’for informado no registro de um procedimento/item assistencial, deve ser de um tipo válido (Tabela 60 da TUSS - Terminologia de unidade de medida). É obrigatório para itens da TUSS de Medicamentos (Tabela 20)."
+[[critica.campo]]
+id = "127"
+nome = "Unidade de medida"
+criterio = "No lançamento de Inclusão ou Alteração quando o elemento ‘unidadeMedida’for informado no registro de um procedimento/item assistencial, deve ser de um tipo válido (Tabela 60 da TUSS - Terminologia de unidade de medida). É obrigatório para itens da TUSS de Medicamentos (Tabela 20)."
+[[critica.campo]]
+id = "129"
+nome = "Unidade de medida de itens assistenciais que compõem o pacote"
+criterio = "No lançamento de Inclusão ou Alteração quando o elemento ‘unidadeMedida’for informado no registro de um procedimento/item assistencial, deve ser de um tipo válido (Tabela 60 da TUSS - Terminologia de unidade de medida). É obrigatório para itens da TUSS de Medicamentos (Tabela 20)."
+
+[[critica]]
+codigo = "5086"
+descricao = "DADO DIVERGENTE COM A RECEITA FEDERAL PARA ESTE CNS (CPF/SEXO/DATA NASCIMENTO)"
+[[critica.campo]]
+id = "16"
+nome = "Número do Cartão Nacional de Saúde do beneficiário"
+criterio = "Quando o número do CNS for encontrado na base de cadeia de CNS do SIB; e existir na base de cadeia de CNS do SIB apenas uma combinação das informações do beneficiário (CPF, sexo e data de nascimento) as informações de CPF (quando informado), sexo e data de nascimento devem ser iguais às informadas no SIB."
+[[critica.campo]]
+id = "96"
+nome = "Número do Cartão Nacional de Saúde do beneficiário"
+criterio = "Quando o número do CNS for encontrado na base de cadeia de CNS do SIB; e existir na base de cadeia de CNS do SIB apenas uma combinação das informações do beneficiário (CPF, sexo e data de nascimento) as informações de CPF (quando informado), sexo e data de nascimento devem ser iguais às informadas no SIB."

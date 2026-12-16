@@ -88,3 +88,16 @@ pub fn regra(id: &str) -> &'static Regra {
         .find(|r| r.id == id)
         .unwrap_or_else(|| panic!("regra TISS inexistente: {id}"))
 }
+
+#[cfg(test)]
+mod testes_criticas {
+    use super::*;
+    use sa_validate::criticas::ligacoes;
+
+    #[test]
+    fn toda_ligacao_tis_aponta_para_regra_do_catalogo() {
+        for l in ligacoes().iter().filter(|l| l.regra.starts_with("TIS-")) {
+            assert!(CATALOGO.iter().any(|r| r.id == l.regra), "{}", l.regra);
+        }
+    }
+}

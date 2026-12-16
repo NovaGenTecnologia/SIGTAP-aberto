@@ -95,7 +95,14 @@ Sem regra ainda (candidatas, exigem cruzamento com SIGTAP/CNES/TUSS ou leitura d
 inválido, 1002 CNS inválido, 1206 CPF/CNPJ inválido, 5076/5077/5078/5086 divergência com a
 Receita (não conferível offline). Os demais códigos tratam de regras da operadora e da ANS
 (competência, registro ANS, duplicidade entre envios) que o programa não tem como conferir.
-O campo `moterro` das regras NÃO é usado: é código do SIH, não da ANS.
+O campo `moterro` das regras NÃO é usado: é código do SIH, não da ANS. Os códigos da ANS entram em `criticas` (ver a seção abaixo).
+
+## Códigos oficiais de crítica ligados às regras (16/12/2026)
+
+- Dados em `crates/validate/criticas/`: `ans_monitoramento.toml` (tabela de erros de envio da ANS: 78 códigos, 227 linhas código × campo, lida da planilha oficial) e `ligacoes.toml` (regra → código, com grau `equivalente` ou `parecida` e nota). Código em `sa-validate::criticas`; o `Achado` ganhou `criticas`, mostrado no relatório e na tela. `moterro` continua vazio: só preenche com prova forte.
+- Ligações feitas: TIS-003 → 5014 (equivalente), TIS-011 → 5001 (equivalente), TIS-000/001 → 5001 e TIS-002 → 5014 (parecidas). Todas continuam **não confirmadas**.
+- Achado: a tabela da ANS é do **monitoramento operadora → ANS**, não da troca prestador → operadora; 5002 trata de compactação ZIP, não de XSD, por isso não foi ligado a TIS-011. Não há crítica da ANS para BPA/APAC (CNE-*, SIG-*, DVR-*), então nada foi ligado a elas.
+- **Pendente (CNES):** o Glossário de Críticas e o Dicionário de Dados do CNES (.xls) não estão em `leiautes\`, `dados_dev\` nem `SIGTAP Aberto\`; só o Caderno de Layout de Arquivos Outros do SCNES e o de SIA/SIH/CIHA (sem códigos de crítica). Ligar CNE-001..003 depende de o cliente indicar onde estão ou de baixá-los de novo. A estrutura de `ligacoes.toml` já aceita nova `[[fonte]]`.
 
 ## Tela "Conferir XML TISS" e instalação dos XSD (16/12/2026)
 

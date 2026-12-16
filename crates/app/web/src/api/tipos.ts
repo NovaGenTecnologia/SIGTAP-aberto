@@ -381,6 +381,15 @@ export interface ConferenciaVer {
 
 /** Conferência pré-envio de BPA/APAC (`sa-validate`). O relatório nunca traz o conteúdo de um campo. */
 export type SeveridadeDaRegra = "erro" | "advertencia" | "informacao";
+export interface CriticaOficial {
+  fonte: string;
+  fonte_nome: string;
+  codigo: string;
+  descricao: string;
+  grau: "equivalente" | "parecida";
+  nota: string;
+  aviso: string;
+}
 export interface AchadoDaConferencia {
   regra: string;
   severidade: SeveridadeDaRegra;
@@ -388,6 +397,8 @@ export interface AchadoDaConferencia {
   titulo: string;
   orientacao: string;
   moterro: string | null;
+  /** Críticas oficiais (ex.: ANS) que costumam corresponder à regra. Apoio, não prova. */
+  criticas?: CriticaOficial[];
   registro: string | null;
   campo: string | null;
   ocorrencias: number;

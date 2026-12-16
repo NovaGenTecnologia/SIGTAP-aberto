@@ -13,6 +13,8 @@ pub struct Achado {
     pub titulo: &'static str,
     pub orientacao: &'static str,
     pub moterro: Option<&'static str>,
+    /// Críticas oficiais (ex.: ANS) que costumam corresponder à regra. Apoio, não prova.
+    pub criticas: Vec<crate::criticas::CriticaOficial>,
     /// Tipo de linha (registro), quando se aplica.
     pub registro: Option<String>,
     /// Campo e posição (`nome (ini-fim)`), quando se aplica.
@@ -33,6 +35,7 @@ impl Achado {
             titulo: regra.titulo,
             orientacao: regra.orientacao,
             moterro: regra.moterro,
+            criticas: crate::criticas::da_regra(regra.id),
             registro: None,
             campo: None,
             ocorrencias: 0,
@@ -112,6 +115,13 @@ impl Relatorio {
             let _ = writeln!(s, "  O que fazer: {}", a.orientacao);
             if let Some(m) = a.moterro {
                 let _ = writeln!(s, "  Código oficial (MOTERRO): {m}");
+            }
+            for c in &a.criticas {
+                let _ = writeln!(
+                    s,
+                    "  Crítica oficial {} {} ({}): {}",
+                    c.fonte_nome, c.codigo, c.grau, c.descricao
+                );
             }
             if a.estado == Estado::NaoConfirmada {
                 let _ = writeln!(

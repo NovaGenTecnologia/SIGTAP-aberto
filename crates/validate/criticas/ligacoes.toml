@@ -1,0 +1,46 @@
+# Ligações entre regras do programa e códigos oficiais de crítica, como dados.
+# Toda ligação é APOIO para o faturista achar o termo oficial; não prova a regra
+# (a regra continua "não confirmada" até haver arquivo rejeitado + retorno oficial).
+# grau: "equivalente" = mesma condição descrita pela fonte; "parecida" = mesmo assunto, condição não idêntica.
+# Só há ligação onde a descrição da fonte foi lida e comparada. Sem ligação = sem crítica oficial conhecida.
+
+[[fonte]]
+id = "ans-monitoramento"
+nome = "ANS: tabela de erros do envio de monitoramento (padrão TISS)"
+arquivo = "criticas/ans_monitoramento.toml"
+aviso = "Crítica do monitoramento operadora -> ANS; o prestador pode ver outro texto na sua operadora."
+
+[[ligacao]]
+regra = "TIS-003"
+fonte = "ans-monitoramento"
+codigo = "5014"
+grau = "equivalente"
+nota = "5014: hash não confere com o conteúdo do arquivo."
+
+[[ligacao]]
+regra = "TIS-011"
+fonte = "ans-monitoramento"
+codigo = "5001"
+grau = "equivalente"
+nota = "5001: erro de estrutura em relação ao XSD (campo não previsto ou obrigatório ausente)."
+
+[[ligacao]]
+regra = "TIS-000"
+fonte = "ans-monitoramento"
+codigo = "5001"
+grau = "parecida"
+nota = "XML malformado não é citado de forma explícita; cai em 'fora do padrão TISS'."
+
+[[ligacao]]
+regra = "TIS-001"
+fonte = "ans-monitoramento"
+codigo = "5001"
+grau = "parecida"
+nota = "Raiz diferente de mensagemTISS é estrutura fora do XSD."
+
+[[ligacao]]
+regra = "TIS-002"
+fonte = "ans-monitoramento"
+codigo = "5014"
+grau = "parecida"
+nota = "Hash ausente: a fonte só descreve hash que não confere."
