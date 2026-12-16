@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SortDescriptor } from "react-aria-components";
 import { buscarExportar } from "../../api/comandos";
-import type { BuscaPaginada, ItemDeApoio, ItemProcedimento } from "../../api/tipos";
+import type { BuscaPaginada, ItemDeApoio, ItemProcedimento, VolumeNaBusca } from "../../api/tipos";
 import { Botao } from "../../componentes/base/Botao";
 import { GrupoOpcoes } from "../../componentes/base/GrupoOpcoes";
 import { TabelaDeDados, type Coluna } from "../../componentes/base/TabelaDeDados";
 import { Carregando, EstadoErro } from "../../componentes/dominio/Estados";
 import { useBuscaPaginada, useLigados } from "../../dados/consultar";
 import { useMarcados } from "../../dados/marcados";
+import { useVolumeNaBusca } from "../../dados/producao";
 import { FILTROS_NA_ROTA_VAZIOS, type FiltrosNaRota } from "../../shell/rotas";
 import { inteiro, reais, rotuloCompetencia } from "../../util/formatos";
 import { ApoioRecolhido } from "./ApoioRecolhido";
@@ -19,6 +20,7 @@ import { paraFiltrosDaBusca } from "./modelo/filtros";
 import { planilhaDeProcedimentos } from "./modelo/planilha";
 import { complexidadeCurta, instrumentosCurtos } from "./modelo/procedimento";
 import { Paginacao } from "./Paginacao";
+import { SeloDeProducao } from "./SeloDeProducao";
 
 const ALTURA_LINHA = 36;
 
@@ -35,8 +37,8 @@ const comId = (itens: ItemProcedimento[]): LinhaProcedimento[] => itens.map((i) 
 const pesoDaComplexidade = (c: string) => (/b[áa]sica/i.test(c) ? 1 : /m[ée]dia/i.test(c) ? 2 : /alta/i.test(c) ? 3 : 0);
 
 /** Colunas da lista; as marcas (favorito e anotação) entram no fim da linha. */
-function colunasDe(marcas: Map<string, MarcasDoItem>): Coluna<LinhaProcedimento>[] {
-  return [
+function colunasDe(marcas: Map<string, MarcasDoItem>, volume: Extract<VolumeNaBusca, { disponivel: true }> | null): Coluna<LinhaProcedimento>[] {
+  const colunas: Coluna<LinhaProcedimento>[] = [
     { id: "codigo", rotulo: "Código", ordenavel: true, largura: "16%", larguraMinima: 150, celula: (l) => <span className="num consultar__codigo">{l.codigo_mascarado}</span> },
     {
       id: "nome", rotulo: "Nome", ordenavel: true, largura: "30%", larguraMinima: 200,
@@ -52,6 +54,14 @@ function colunasDe(marcas: Map<string, MarcasDoItem>): Coluna<LinhaProcedimento>
     { id: "instrumento", rotulo: "Instrumento", ordenavel: true, largura: "17%", larguraMinima: 120, celula: (l) => <span title={l.instrumentos.join(", ")}>{instrumentosCurtos(l.instrumentos)}</span> },
     { id: "marcas", rotulo: "Marcas", largura: "7%", larguraMinima: 72, celula: (l) => <MarcasDaLinha marcas={marcas.get(l.codigo)} /> },
   ];
+  if (volume) {
+    // O selo entra antes das marcas; só aparece com a produção da UF carregada.
+    colunas.splice(colunas.length - 1, 0, {
+      id: "producao", rotulo: `Produzido em ${volume.uf}`, largura: "14%", larguraMinima: 130,
+      celula: (l) => <SeloDeProducao uf={volume.uf} volume={volume.itens[l.codigo]} />,
+    });
+  }
+  return colunas;
 }
 
 const chaveDe = (l: LinhaProcedimento, coluna: string): string | number => {
@@ -87,7 +97,10 @@ interface TabelaProps { rotulo: string; itens: ItemProcedimento[]; aoAbrir: (cod
 
 function TabelaDeProcedimentos({ rotulo, itens, aoAbrir, altura }: TabelaProps) {
   const marcas = useMapaDeMarcas("procedimento");
-  const colunas = useMemo(() => colunasDe(marcas), [marcas]);
+  const codigos = useMemo(() => itens.map((i) => i.codigo), [itens]);
+  const produzido = useVolumeNaBusca(codigos).data;
+  const volume = produzido?.disponivel ? produzido : null;
+  const colunas = useMemo(() => colunasDe(marcas, volume), [marcas, volume]);
   const [ordem, setOrdem] = useState<SortDescriptor | undefined>(undefined);
   const linhas = useMemo(() => ordenar(comId(itens), ordem), [itens, ordem]);
   return (

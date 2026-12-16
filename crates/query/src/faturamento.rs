@@ -1268,6 +1268,41 @@ impl ConsultaProducao {
             .collect::<Result<Vec<_>, _>>()?)
     }
 
+    /// Quantidade e valor da UF só dos `codigos` (10 dígitos) nas competências dadas, pelos
+    /// totais da UF. Procedimento sem produção não aparece no mapa. Serve ao selo da busca.
+    pub fn volume_dos_procedimentos(
+        &self,
+        origem: Origem,
+        codigos: &[String],
+        comps: &[String],
+    ) -> Result<HashMap<String, (i64, i64)>, ErroConsulta> {
+        let mut m = HashMap::new();
+        if codigos.is_empty() || comps.is_empty() {
+            return Ok(m);
+        }
+        self.banco
+            .garantir_totais()
+            .map_err(|e| ErroConsulta::Entrada(e.to_string()))?;
+        let o = match origem {
+            Origem::Ambulatorial => "A",
+            Origem::Hospitalar => "H",
+        };
+        let ls = lista(comps)?;
+        let mut st = self.conn().prepare(&format!(
+            "SELECT sum(qtd), sum(valor_cent) FROM uf_proc_mes
+             WHERE origem = '{o}' AND proc = ?1 AND comp IN ({ls})"
+        ))?;
+        for c in codigos {
+            let p = crate::ficha::normalizar_codigo(c)?;
+            let (q, v): (Option<i64>, Option<i64>) =
+                st.query_row([&p], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            if let Some(q) = q.filter(|q| *q > 0) {
+                m.insert(p, (q, v.unwrap_or(0)));
+            }
+        }
+        Ok(m)
+    }
+
     /// Totais da UF por procedimento nas competências dadas.
     pub fn uf_por_procedimento(
         &self,
@@ -2404,6 +2439,28 @@ mod testes {
         assert_eq!(
             (sem.vigencia.clone(), sem.encerrado, sem.descricao.clone()),
             (None, false, None)
+        );
+    }
+
+    #[test]
+    fn volume_dos_procedimentos_soma_so_os_pedidos_na_janela() {
+        let q = banco_com_producao();
+        let c = vec!["202606".to_string()];
+        let cods = vec!["03.01.01.007-2".to_string(), "0101010010".to_string()];
+        let v = q
+            .volume_dos_procedimentos(Origem::Ambulatorial, &cods, &c)
+            .unwrap();
+        // 0301010072 em 202606: 19 (conferido em janela_da_unidade_e_totais_da_uf); o outro não produziu.
+        assert_eq!(v.get("0301010072").map(|x| x.0), Some(19));
+        assert!(!v.contains_key("0101010010"));
+        assert!(
+            q.volume_dos_procedimentos(Origem::Ambulatorial, &cods, &[])
+                .unwrap()
+                .is_empty()
+        );
+        assert!(
+            q.volume_dos_procedimentos(Origem::Ambulatorial, &["abc".to_string()], &c)
+                .is_err()
         );
     }
 

@@ -1029,6 +1029,43 @@ pub fn producao_do_procedimento(
     Ok(saida)
 }
 
+/// Selo "produzido na UF" da busca: quantidade e valor de cada código nos últimos 12 meses
+/// completos de cada sistema, na UF da unidade escolhida (ou na `uf` pedida). Sem produção
+/// carregada ou sem unidade escolhida, volta `disponivel: false` (a busca só não mostra o selo).
+pub fn volume_na_busca(
+    p: &Pastas,
+    uf: Option<&str>,
+    codigos: &[String],
+) -> Result<serde_json::Value, String> {
+    let Ok(uf) = uf_do_pedido(p, uf) else {
+        return Ok(serde_json::json!({ "disponivel": false, "motivo": "sem_unidade" }));
+    };
+    let Ok(q) = consulta_producao(p, &uf) else {
+        return Ok(serde_json::json!({ "disponivel": false, "uf": uf, "motivo": "sem_producao" }));
+    };
+    let mut itens = serde_json::Map::new();
+    let mut janelas = serde_json::Map::new();
+    for o in [Origem::Ambulatorial, Origem::Hospitalar] {
+        let comps = q.janela_do(o).map_err(|e| e.to_string())?;
+        let vol = q
+            .volume_dos_procedimentos(o, codigos, &comps)
+            .map_err(|e| e.to_string())?;
+        for (cod, (qtd, valor)) in vol {
+            itens.entry(cod).or_insert_with(|| serde_json::json!({}))[o.sistema()] =
+                serde_json::json!({ "quantidade": qtd, "valor_centavos": valor });
+        }
+        janelas.insert(
+            o.sistema().into(),
+            serde_json::json!({ "de": comps.first(), "ate": comps.last(), "meses": comps.len() }),
+        );
+    }
+    Ok(serde_json::json!({
+        "disponivel": true, "uf": uf, "janelas": janelas, "itens": itens,
+        "aviso": "Quantidade aprovada no SIA e AIH aprovadas no SIH nos últimos 12 meses completos da UF. Quem produziu não prova que a unidade possa cobrar hoje.",
+        "aviso_escopo": aviso_de_escopo(p, &uf),
+    }))
+}
+
 /// O que a unidade (a `alvo` ou a ativa) produziu e o que o SIH rejeitou nela, com o nome do
 /// procedimento na competência do SIGTAP.
 pub fn producao_da_unidade(

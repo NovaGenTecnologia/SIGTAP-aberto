@@ -254,6 +254,13 @@ export interface AptidaoUnidade {
   janela?: unknown;
 }
 
+// ---- Selo "produzido na UF" da busca (producao_volume) ----
+export interface VolumeNoSistema { quantidade: number; valor_centavos: number }
+export interface JanelaDoVolume { de: string | null; ate: string | null; meses: number }
+export type VolumeNaBusca =
+  | { disponivel: false; motivo: "sem_unidade" | "sem_producao"; uf?: string }
+  | { disponivel: true; uf: string; janelas: { sia: JanelaDoVolume; sih: JanelaDoVolume }; itens: Record<string, { sia?: VolumeNoSistema; sih?: VolumeNoSistema }>; aviso: string; aviso_escopo: string | null };
+
 // ---- Produção da unidade (faturamento_unidade e producao_procedimentos) ----
 /** Bloco opcional que não pôde ser lido: `sem_campo` (a coluna não veio nos meses carregados), `sem_dado` ou `sem_cadastro`. */
 export interface Ausente { ausente: true; motivo: "sem_campo" | "sem_dado" | "sem_cadastro"; campo?: string; meses?: string[] }
