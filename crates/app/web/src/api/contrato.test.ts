@@ -73,6 +73,8 @@ const casos: [string, () => Promise<unknown>, string, Record<string, unknown>?][
     { pedido: { uf: "SP", meses: 12, confirmado: true } }],
   ["produção importar", () => c.producaoImportar("D:/x", "SP"), "producao_importar", { pasta: "D:/x", uf: "SP" }],
   ["produção apagar", () => c.producaoApagar("SP"), "producao_apagar", { uf: "SP" }],
+  ["produção escopo opções", () => c.producaoEscopoOpcoes("MS"), "producao_escopo_opcoes", { uf: "MS" }],
+  ["produção escopo definir", () => c.producaoEscopoDefinir("MS", "regiao:50002"), "producao_escopo_definir", { uf: "MS", escopo: "regiao:50002" }],
   ["produção reconstruir", () => c.producaoReconstruir("SP"), "producao_reconstruir", { uf: "SP" }],
   ["produção apagar guardados", () => c.producaoApagarGuardados("SP"), "producao_apagar_guardados", { uf: "SP" }],
   ["manter brutos", () => c.manterBrutosDefinir(true), "manter_brutos_definir", { ligada: true }],

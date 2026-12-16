@@ -15,7 +15,8 @@ use sa_download::cnes::Fonte;
 use sa_download::cortesia::Evento;
 use sa_download::producao as dl;
 use sa_packs::cnes::sha256_hex;
-use sa_packs::producao::{BancoProducao, Origem as OrigemArquivo};
+use sa_packs::producao::{BancoProducao, EscopoCarga, Origem as OrigemArquivo};
+use sa_packs::territorio::Escopo;
 use sa_query::Consulta;
 use sa_query::producao::{ConsultaProducao, Origem};
 use sa_sources::dbc;
@@ -336,6 +337,61 @@ pub fn apagar_guardados(p: &Pastas, uf: &str) -> Result<String, String> {
     ))
 }
 
+/// O escopo da produção de uma UF (`uf`, `regiao:<código>` ou `municipio:<código>`). Sem escolha
+/// própria vale o do CNES da UF, para o assistente perguntar uma vez só.
+pub fn escopo_da_producao(p: &Pastas, uf: &str) -> Escopo {
+    if crate::banco_usuario(p).exists()
+        && let Some(e) = crate::usuario(p)
+            .ok()
+            .and_then(|u| u.config(&format!("producao_escopo_{uf}")).ok().flatten())
+            .and_then(|t| Escopo::de_texto(&t).ok())
+    {
+        return e;
+    }
+    crate::escopo_da_uf(p, uf)
+}
+
+/// Guarda o escopo da produção da UF. Se há arquivos guardados, refaz o banco só com o que o escopo
+/// cobre (sem rede); senão, os totais já somados ficam como estão e a situação avisa que o banco
+/// não bate com o escopo até baixar a produção de novo.
+pub fn definir_escopo_producao(
+    p: &Pastas,
+    uf: &str,
+    texto: &str,
+    emissor: Emissor<'_>,
+) -> Result<serde_json::Value, String> {
+    exigir_uf(uf)?;
+    let e = Escopo::de_texto(texto)?;
+    let n = crate::municipios_de(p, uf, &e)?.map(|m| m.len());
+    crate::usuario(p)?
+        .gravar_config(&format!("producao_escopo_{uf}"), Some(&e.texto()))
+        .map_err(|e| e.to_string())?;
+    let banco = banco_producao(p, uf);
+    let atual = escopo_do_banco(p, uf);
+    let mut refeito = false;
+    if banco.exists() && atual.as_deref() != Some(&e.texto()) && guardados(p, uf).0 > 0 {
+        reconstruir_producao(p, uf, emissor)?;
+        refeito = true;
+    }
+    let banco_ok = !banco.exists() || escopo_do_banco(p, uf).as_deref() == Some(&e.texto());
+    Ok(serde_json::json!({
+        "uf": uf, "escopo": e.texto(), "municipios": n, "refeito": refeito,
+        "banco_confere": banco_ok,
+        "aviso": (!banco_ok).then(|| format!(
+            "a produção já carregada de {uf} foi somada com outro escopo. Baixe a produção de novo (ou ligue \"Guardar os arquivos baixados\" para refazer sem rede nas próximas vezes)"
+        )),
+    }))
+}
+
+/// O escopo com que o banco de produção da UF foi somado (`misto` se os arquivos diferem).
+pub fn escopo_do_banco(p: &Pastas, uf: &str) -> Option<String> {
+    let b = banco_producao(p, uf);
+    if !b.exists() {
+        return None;
+    }
+    BancoProducao::abrir(&b).ok()?.escopo().ok()
+}
+
 fn carregar_de(
     p: &Pastas,
     uf: &str,
@@ -368,6 +424,14 @@ fn carregar_com(
         )
     })?;
     let mut banco = BancoProducao::abrir(&banco_producao(p, uf)).map_err(|e| e.to_string())?;
+    let escopo = escopo_da_producao(p, uf);
+    let municipios = crate::municipios_de(p, uf, &escopo)?;
+    let escopo_texto = escopo.texto();
+    let no_escopo = municipios.as_ref().map(|m| EscopoCarga {
+        texto: &escopo_texto,
+        municipios: m,
+    });
+    let mut fora = 0usize;
     let (mut linhas, mut arquivos) = (0usize, 0usize);
     let mut erros: Vec<(String, String)> = Vec::new();
     let mut avisos: Vec<String> = Vec::new();
@@ -379,7 +443,7 @@ fn carregar_com(
                 let dbf = dbc::para_dbf(&bruto, dbc::LIMITE_PADRAO)
                     .map_err(|e| format!("{nome}: {e}"))?;
                 banco
-                    .carregar(
+                    .carregar_no_escopo(
                         m,
                         tipo,
                         &OrigemArquivo {
@@ -389,6 +453,7 @@ fn carregar_com(
                             bytes: bruto.len() as u64,
                         },
                         &dbf,
+                        no_escopo,
                     )
                     .map_err(|e| e.to_string())
             });
@@ -399,6 +464,7 @@ fn carregar_com(
         match r {
             Ok(c) => {
                 linhas += c.gravadas;
+                fora += c.fora_do_escopo;
                 arquivos += 1;
                 avisos.extend(c.avisos);
             }
@@ -423,6 +489,11 @@ fn carregar_com(
     let mut msg = format!(
         "Produção de {uf} carregada: {arquivos} arquivo(s), {linhas} totais por estabelecimento e procedimento."
     );
+    if no_escopo.is_some() {
+        msg.push_str(&format!(
+            " Escopo {escopo_texto}: {fora} registro(s) de outros municípios deixados de fora."
+        ));
+    }
     if !erros.is_empty() {
         msg.push_str(&format!(
             " {} arquivo(s) recusado(s): {}.",
@@ -725,6 +796,8 @@ pub fn situacao_producao(p: &Pastas) -> serde_json::Value {
                     "arquivos": arqs,
                     "guardados": { "arquivos": guardados(p, uf).0, "bytes": guardados(p, uf).1 },
                     "defasagem": defasagem_da_uf(p, uf),
+                    "escopo": escopo_do_banco(p, uf),
+                    "escopo_configurado": escopo_da_producao(p, uf).texto(),
                     "bytes_banco": std::fs::metadata(banco_producao(p, uf)).map(|m| m.len()).unwrap_or(0),
                 }),
                 Err(e) => serde_json::json!({"uf": uf, "erro": e.to_string()}),
@@ -1458,6 +1531,65 @@ mod testes {
         std::fs::write(pasta.join("PAMS2607a.dbc"), dbc_pa("7", "")).unwrap();
         carregar_producao(&p, "MS", &|_| {}).unwrap();
         assert_eq!(arquivos_que_sobram(&p, "MS"), ["PAMS2607a.dbc"]);
+    }
+
+    #[test]
+    fn escopo_da_producao_limita_a_carga_e_refaz_dos_guardados_ao_mudar() {
+        sem_variavel_de_desenvolvimento();
+        let p = pastas("escopo");
+        crate::testes::territorio_de_teste(&p);
+        definir_manter_brutos(&p, true).unwrap();
+        let pasta = arquivos_producao(&p, "MS");
+        std::fs::create_dir_all(&pasta).unwrap();
+        let pa = de_dbf_sintetico(&sintetico::dbf(
+            &[
+                ("PA_CODUNI", 7),
+                ("PA_MVM", 6),
+                ("PA_PROC_ID", 10),
+                ("PA_QTDAPR", 8),
+                ("PA_VALAPR", 12),
+                ("PA_UFMUN", 6),
+            ],
+            &[
+                l(&["2000001", "202607", "0301010072", "7", "1.00", "500270"]),
+                l(&["2000002", "202607", "0301010072", "3", "1.00", "500320"]),
+            ],
+        ));
+        std::fs::write(pasta.join("PAMS2607a.dbc"), pa).unwrap();
+        // Sem escolha: a UF inteira.
+        assert_eq!(escopo_da_producao(&p, "MS"), Escopo::Uf);
+        carregar_producao(&p, "MS", &|_| {}).unwrap();
+        assert_eq!(soma_amb(&p, "MS"), 10);
+        assert_eq!(escopo_do_banco(&p, "MS").as_deref(), Some("uf"));
+        // Região: refaz dos guardados e fica só com o município dela.
+        let r = definir_escopo_producao(&p, "MS", "regiao:50002", &|_| {}).unwrap();
+        assert_eq!(r["refeito"], true, "{r}");
+        assert_eq!(r["banco_confere"], true, "{r}");
+        assert_eq!(soma_amb(&p, "MS"), 7);
+        assert_eq!(escopo_do_banco(&p, "MS").as_deref(), Some("regiao:50002"));
+        let r = definir_escopo_producao(&p, "MS", "municipio:500320", &|_| {}).unwrap();
+        assert_eq!(soma_amb(&p, "MS"), 3);
+        assert_eq!(r["municipios"], 1);
+        // Escopo que não existe na UF é recusado e nada muda.
+        assert!(definir_escopo_producao(&p, "MS", "regiao:35001", &|_| {}).is_err());
+        assert_eq!(
+            escopo_da_producao(&p, "MS"),
+            Escopo::Municipio("500320".into())
+        );
+        // Sem arquivos guardados, o banco antigo fica e o aviso diz para baixar de novo.
+        apagar_guardados(&p, "MS").unwrap();
+        let r = definir_escopo_producao(&p, "MS", "uf", &|_| {}).unwrap();
+        assert_eq!(
+            (r["refeito"].as_bool(), r["banco_confere"].as_bool()),
+            (Some(false), Some(false))
+        );
+        assert!(
+            r["aviso"]
+                .as_str()
+                .unwrap()
+                .contains("Baixe a produção de novo"),
+            "{r}"
+        );
     }
 
     #[test]

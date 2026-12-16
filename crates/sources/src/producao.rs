@@ -53,6 +53,10 @@ pub struct Tipo {
     /// procedimento que sai de unidade sem geração de crédito).
     #[serde(default)]
     pub dimensoes_uf: Vec<String>,
+    /// Campo com o município **do estabelecimento** (não o do paciente): serve ao escopo por região de
+    /// saúde ou município. Opcional no manifesto; com escopo menor que a UF o arquivo precisa tê-lo.
+    #[serde(default)]
+    pub municipio: Option<String>,
     /// Campos pessoais do arquivo: presentes, nunca gravados.
     pub pessoais: Vec<String>,
 }
@@ -87,6 +91,7 @@ impl Tipo {
             &self.valor_incremento,
             &self.dias,
             &self.dias_uti,
+            &self.municipio,
         ]
         .into_iter()
         .flatten()

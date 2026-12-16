@@ -94,6 +94,9 @@ Comandos:
                                   soma por estabelecimento e apaga os arquivos oficiais
   producao-importar <UF> --origem PASTA
                                   carrega arquivos PA, RD e ER baixados por conta própria
+  producao-escopo <UF> [uf|regiao:COD|municipio:COD]
+                                  mostra ou grava o escopo da produção (SIA e SIH) da UF; sem escolha
+                                  própria vale o do CNES. Com arquivos guardados, refaz o banco
   producao-situacao               UFs com produção carregada, em JSON
   producao-apagar <UF>            apaga a produção da UF
   manter-brutos [sim|nao]         mostra ou muda a chave guardar os arquivos baixados (padrao: nao).
@@ -1199,6 +1202,22 @@ fn cmd_unidade(cmd: &str, o: &Opcoes) -> Result<(), String> {
             );
             Ok(())
         }
+        "producao-escopo" => match livres.get(1) {
+            Some(e) => mostrar(un::producao::definir_escopo_producao(
+                &p,
+                arg(0, "a UF")?,
+                e,
+                &progresso,
+            )?),
+            None => {
+                let mut v = un::opcoes_de_escopo(&p, arg(0, "a UF")?)?;
+                v["atual"] = un::producao::escopo_da_producao(&p, arg(0, "a UF")?)
+                    .texto()
+                    .into();
+                v["banco"] = un::producao::escopo_do_banco(&p, arg(0, "a UF")?).into();
+                mostrar(v)
+            }
+        },
         "producao-situacao" => mostrar(un::producao::situacao_producao(&p)),
         "producao-apagar" => {
             println!("{}", un::producao::apagar_producao(&p, arg(0, "a UF")?)?);
@@ -1512,6 +1531,7 @@ fn main() -> ExitCode {
         | "producao-baixar"
         | "producao-importar"
         | "producao-situacao"
+        | "producao-escopo"
         | "producao-apagar"
         | "manter-brutos"
         | "producao-reconstruir"

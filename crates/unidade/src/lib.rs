@@ -142,14 +142,22 @@ pub fn escopo_da_uf(p: &Pastas, uf: &str) -> Escopo {
 /// Município(s) que o escopo da UF cobre. `None` = sem filtro. Escopo diferente de `uf` exige o
 /// território carregado (é ele que diz quais municípios formam a região).
 fn municipios_do_escopo(p: &Pastas, uf: &str) -> Result<Option<HashSet<String>>, String> {
-    let e = escopo_da_uf(p, uf);
-    if e == Escopo::Uf {
+    municipios_de(p, uf, &escopo_da_uf(p, uf))
+}
+
+/// Município(s) que um escopo cobre na UF (`None` = UF inteira), conferidos contra o território.
+pub(crate) fn municipios_de(
+    p: &Pastas,
+    uf: &str,
+    e: &Escopo,
+) -> Result<Option<HashSet<String>>, String> {
+    if *e == Escopo::Uf {
         return Ok(None);
     }
     let t = territorio(p).ok_or_else(|| {
         "o escopo por região ou município precisa do território: atualize o território em Módulos e dados".to_string()
     })?;
-    t.municipios_do_escopo(uf, &e).map_err(|e| e.to_string())
+    t.municipios_do_escopo(uf, e).map_err(|e| e.to_string())
 }
 
 /// Guarda o escopo do CNES da UF (`uf`, `regiao:<código>` ou `municipio:<código de 6 dígitos>`).
@@ -1489,7 +1497,7 @@ pub fn marcados_com_nome(
 }
 
 #[cfg(test)]
-mod testes {
+pub(crate) mod testes {
     //! Prova de ponta a ponta com os arquivos reais de MS (08/2026) servidos pelo FTP falso.
     //! Precisa de `SA_CNES_DBC`, `SA_SIGTAP_BANCO_CONSULTA` e `SA_TERRITORIO_JSON`.
     use super::*;
@@ -1499,7 +1507,7 @@ mod testes {
     use std::sync::{Arc, Mutex};
     use std::time::Duration;
 
-    fn territorio_de_teste(pastas: &Pastas) {
+    pub(crate) fn territorio_de_teste(pastas: &Pastas) {
         use sa_sources::territorio::{MunicipioIbge, MunicipioSaude};
         let ibge = |id: i64, uf: &str| MunicipioIbge {
             municipio_id: id,

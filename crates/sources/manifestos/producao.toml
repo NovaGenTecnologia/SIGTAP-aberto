@@ -42,6 +42,9 @@ dimensoes = ["PA_INDICA", "PA_CODOCO", "PA_FLQT", "PA_DOCORIG", "PA_REGCT", "PA_
 #   de privacidade (sa_query::faturamento::PISO_PRIVACIDADE): contagem abaixo dele não aparece.
 dimensoes_uf = ["PA_DOCORIG", "PA_REGCT", "PA_FLIDADE", "PA_FLER", "PA_CBOCOD", "PA_CIDPRI"]
 somas = ["PA_VL_CL", "PA_VL_CF", "PA_VL_CRD"]
+# Município do estabelecimento (escopo por região de saúde ou município). NOME AINDA NÃO CONFERIDO com arquivo real: se o
+# arquivo não o tiver, a carga com escopo menor que a UF recusa o arquivo e diz como proceder.
+municipio = "PA_UFMUN"
 pessoais = ["PA_CNSMED", "PA_IDADE", "PA_SEXO", "PA_MUNPCN", "PA_RACACOR"]
 
 [[tipo]]
@@ -61,6 +64,7 @@ dias_uti = "UTI_MES_TO"
 # Opcionais (esquema 3): regra contratual por valor; composição do valor da AIH (SH/SP federal e do gestor, UTI).
 dimensoes = ["REGCT"]
 somas = ["VAL_SH_FED", "VAL_SP_FED", "VAL_SH_GES", "VAL_SP_GES", "VAL_UTI"]
+municipio = "MUNIC_MOV"
 pessoais = ["N_AIH", "NASC", "SEXO", "CEP", "MUNIC_RES", "CNS_PAC"]
 
 [[tipo]]
@@ -72,6 +76,8 @@ cnes = "CNES"
 competencia = ["ANO", "MES"]
 motivo = "CO_ERRO"
 contar_registros = true
+# MUN_MOV: visto no cabeçalho real do ER; que seja o município do estabelecimento ainda não foi conferido.
+municipio = "MUN_MOV"
 # AIH = número da AIH; DT_INTER e DT_SAIDA = datas da internação; MUN_RES e UF_RES = residência do paciente.
 pessoais = ["AIH", "DT_INTER", "DT_SAIDA", "MUN_RES", "UF_RES"]
 
@@ -92,6 +98,8 @@ quantidade = "SP_QTD_ATO"
 valor = "SP_VALATO"
 financiamento = "IN_TP_VAL"
 dimensoes = ["SP_CO_FAEC", "SERV_CLA"]
+# SP_M_HOSP = município do hospital (nome do Informe Técnico, não conferido com arquivo real).
+municipio = "SP_M_HOSP"
 pessoais = ["SP_NAIH", "SP_DTINTER", "SP_DTSAIDA", "SP_CPFCGC", "SP_M_PAC", "SP_PF_CBO"]
 
 # Tabela oficial dos motivos de rejeição do SIH (MOTERRO), dentro do TAB_SIH.zip. Medido em 05/10/2026: 641 motivos;
