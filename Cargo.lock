@@ -3010,6 +3010,7 @@ dependencies = [
  "sa-query",
  "sa-sources",
  "sa-tiss",
+ "sa-tuss",
  "sa-unidade",
  "sa-validate",
  "serde_json",
@@ -3083,6 +3084,13 @@ dependencies = [
  "roxmltree 0.21.3",
  "sa-validate",
  "xsd-schema",
+]
+
+[[package]]
+name = "sa-tuss"
+version = "0.3.4"
+dependencies = [
+ "rusqlite",
 ]
 
 [[package]]
