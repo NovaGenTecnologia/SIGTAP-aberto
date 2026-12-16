@@ -31,6 +31,10 @@ Comandos:
                                   contagens e, com o SIGTAP da competência carregado, procedimento,
                                   instrumento, CBO, CID, sexo e idade); o relatório não traz dado
                                   de paciente
+  conferir-tiss <arquivo.xml> [--xsd tissV4_03_00.xsd] [--saida RELATORIO.txt]
+                                  confere um XML TISS: bem formado, hash do epílogo (MD5, ISO-8859-1)
+                                  e, com o XSD oficial da ANS informado, a estrutura; o relatório
+                                  não traz valor do XML
   listar-ftp                      lista os ZIPs disponíveis no FTP oficial do DATASUS
   baixar [--ultima | --competencia AAAAMM | --todas]
                                   baixa do FTP oficial para a pasta de ZIPs, com cortesia
@@ -122,6 +126,7 @@ struct Opcoes {
     competencia: Option<Competencia>,
     saida: Option<PathBuf>,
     origem: Option<PathBuf>,
+    xsd: Option<PathBuf>,
     ultima: bool,
     todas: bool,
     de: Option<Competencia>,
@@ -160,6 +165,7 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
         competencia: None,
         saida: None,
         origem: None,
+        xsd: None,
         ultima: false,
         todas: false,
         de: None,
@@ -200,6 +206,10 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
             }
             "--saida" => {
                 o.saida = Some(PathBuf::from(valor(i, "--saida")?));
+                i += 1;
+            }
+            "--xsd" => {
+                o.xsd = Some(PathBuf::from(valor(i, "--xsd")?));
                 i += 1;
             }
             "--origem" => {
@@ -656,6 +666,38 @@ fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
         None
     };
     let rel = sa_query::conferencia::conferir_remessa(q.as_ref(), tipo, &dados);
+    let texto = rel.texto();
+    match &o.saida {
+        Some(p) => std::fs::write(p, &texto)
+            .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
+        None => print!("{texto}"),
+    }
+    if rel.sem_erros() {
+        Ok(())
+    } else {
+        Err(format!(
+            "{} erro(s) encontrado(s); veja o relatório.",
+            rel.contar(sa_validate::Severidade::Erro)
+        ))
+    }
+}
+
+fn cmd_conferir_tiss(o: &Opcoes) -> Result<(), String> {
+    let arquivo = match o.livres.as_slice() {
+        [a] => a.clone(),
+        _ => return Err("use: conferir-tiss <arquivo.xml> [--xsd tissV4_03_00.xsd]".into()),
+    };
+    let dados = std::fs::read(&arquivo).map_err(|e| {
+        format!(
+            "não consegui ler {}: {e}. Confira o caminho do arquivo.",
+            arquivo.display()
+        )
+    })?;
+    let esquemas = match &o.xsd {
+        Some(p) => Some(sa_tiss::Esquemas::carregar(p).map_err(|e| e.to_string())?),
+        None => None,
+    };
+    let rel = sa_tiss::conferir_xml(&dados, esquemas.as_ref());
     let texto = rel.texto();
     match &o.saida {
         Some(p) => std::fs::write(p, &texto)
@@ -1180,6 +1222,7 @@ fn main() -> ExitCode {
         "reconstruir" => cmd_reconstruir(&o),
         "conferir" => cmd_conferir(&o),
         "conferir-remessa" => cmd_conferir_remessa(&o),
+        "conferir-tiss" => cmd_conferir_tiss(&o),
         "listar-ftp" => cmd_listar_ftp(),
         "baixar" => cmd_baixar(&o),
         "importar" => cmd_importar(&o),

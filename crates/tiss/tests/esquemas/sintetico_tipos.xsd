@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- XSD SINTÉTICO de teste do SIGTAP Aberto. Imita só a forma do padrão TISS (include,
+     tipos simples com padrão/enumeração/tamanho). Não é o XSD da ANS e não o substitui. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:ans="http://www.ans.gov.br/padroes/tiss/schemas"
+           targetNamespace="http://www.ans.gov.br/padroes/tiss/schemas"
+           elementFormDefault="qualified">
+  <xs:simpleType name="st_texto20">
+    <xs:restriction base="xs:string"><xs:maxLength value="20"/></xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="st_codigo">
+    <xs:restriction base="xs:string"><xs:pattern value="[0-9]{6}"/></xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="dm_tipo">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="A"/><xs:enumeration value="B"/>
+    </xs:restriction>
+  </xs:simpleType>
+</xs:schema>

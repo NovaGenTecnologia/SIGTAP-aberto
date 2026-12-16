@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- XSD SINTÉTICO de teste do SIGTAP Aberto (não é o XSD da ANS). -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:ans="http://www.ans.gov.br/padroes/tiss/schemas"
+           targetNamespace="http://www.ans.gov.br/padroes/tiss/schemas"
+           elementFormDefault="qualified">
+  <xs:include schemaLocation="sintetico_tipos.xsd"/>
+  <xs:element name="mensagemTISS">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="cabecalho">
+          <xs:complexType><xs:sequence>
+            <xs:element name="Padrao" type="ans:st_texto20"/>
+          </xs:sequence></xs:complexType>
+        </xs:element>
+        <xs:element name="corpo">
+          <xs:complexType><xs:sequence>
+            <xs:element name="codigo" type="ans:st_codigo"/>
+            <xs:element name="tipo" type="ans:dm_tipo"/>
+            <xs:element name="descricao" type="ans:st_texto20" minOccurs="0"/>
+          </xs:sequence></xs:complexType>
+        </xs:element>
+        <xs:element name="epilogo">
+          <xs:complexType><xs:sequence>
+            <xs:element name="hash" type="xs:string"/>
+          </xs:sequence></xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>
