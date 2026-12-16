@@ -68,6 +68,8 @@ export const producaoPlano = (uf: string, meses: number) => chamar<PlanoProducao
 export const producaoBaixar = (pedido: PedidoProducao, quando?: Quando) => chamar<void>("producao_baixar", { pedido, quando });
 export const producaoImportar = (pasta: string, uf: string, quando?: Quando) => chamar<void>("producao_importar", { pasta, uf, quando });
 export const producaoApagar = (uf: string) => chamar<string>("producao_apagar", { uf });
+export const producaoEscopoOpcoes = (uf: string) => chamar<unknown>("producao_escopo_opcoes", { uf });
+export const producaoEscopoDefinir = (uf: string, escopo: string) => chamar<void>("producao_escopo_definir", { uf, escopo });
 export const producaoReconstruir = (uf: string) => chamar<void>("producao_reconstruir", { uf });
 export const producaoApagarGuardados = (uf: string) => chamar<string>("producao_apagar_guardados", { uf });
 export const manterBrutosDefinir = (ligada: boolean) => chamar<boolean>("manter_brutos_definir", { ligada });

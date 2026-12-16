@@ -9,7 +9,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use sa_sources::dbf::Dbf;
 use sa_sources::producao::{Manifesto, Tipo};
 use serde::Serialize;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt;
 use std::path::Path;
 
@@ -180,6 +180,16 @@ pub struct Carga {
     pub gravadas: usize,
     /// Campos pessoais que o arquivo tem e que não foram lidos nem gravados.
     pub pessoais_descartados: Vec<String>,
+    /// Registros deixados de fora por ficarem fora do escopo (região de saúde ou município).
+    pub fora_do_escopo: usize,
+}
+
+/// Escopo geográfico de uma carga: o texto (`regiao:<cód>` ou `municipio:<cód>`) e os municípios
+/// (6 dígitos) que ele cobre. Sem escopo, a UF inteira.
+#[derive(Debug, Clone, Copy)]
+pub struct EscopoCarga<'a> {
+    pub texto: &'a str,
+    pub municipios: &'a HashSet<String>,
 }
 
 /// Um arquivo carregado.
@@ -454,6 +464,20 @@ impl BancoProducao {
         origem: &Origem<'_>,
         dbf: &[u8],
     ) -> Result<Carga, ErroProducao> {
+        self.carregar_no_escopo(manifesto, tipo, origem, dbf, None)
+    }
+
+    /// Como [`Self::carregar`], mas só soma os registros dos estabelecimentos dos municípios do
+    /// escopo (o campo `municipio` do manifesto diz onde está o município do estabelecimento). Com
+    /// escopo, um arquivo sem esse campo é recusado: somar tudo fingiria um recorte que não existe.
+    pub fn carregar_no_escopo(
+        &mut self,
+        manifesto: &Manifesto,
+        tipo: &str,
+        origem: &Origem<'_>,
+        dbf: &[u8],
+        escopo: Option<EscopoCarga<'_>>,
+    ) -> Result<Carga, ErroProducao> {
         let t: &Tipo = manifesto.tipo(tipo).ok_or_else(|| {
             ErroProducao::Arquivo(format!("tipo \"{tipo}\" não está no manifesto"))
         })?;
@@ -476,6 +500,24 @@ impl BancoProducao {
             )));
         }
         let ix = |n: &str| cab.indice(n).expect("conferido acima");
+        let i_mun = match (&escopo, t.municipio.as_deref()) {
+            (None, _) => None,
+            (Some(_), Some(c)) => Some(cab.indice(c).ok_or_else(|| {
+                let tem: Vec<&str> = cab.campos.iter().map(|c| c.nome.as_str()).collect();
+                ErroProducao::Arquivo(format!(
+                    "{}: o arquivo não tem o campo {c}, que diz o município do estabelecimento, e sem ele não dá para limitar a produção à região ou ao município escolhido. Campos do arquivo: {}. Confira o nome em manifestos/producao.toml ou volte o escopo da UF para \"uf\"",
+                    origem.arquivo,
+                    tem.join(", ")
+                ))
+            })?),
+            (Some(_), None) => {
+                return Err(ErroProducao::Arquivo(format!(
+                    "{}: o manifesto não diz onde está o município do estabelecimento em {}; volte o escopo da UF para \"uf\" ou complete manifestos/producao.toml",
+                    origem.arquivo, t.nome
+                )));
+            }
+        };
+        let mut fora = 0usize;
         let i_cnes = ix(&t.cnes);
         let i_comp: Vec<usize> = t.competencia.iter().map(|c| ix(c)).collect();
         let i_proc = t.procedimento.as_deref().map(ix);
@@ -525,6 +567,14 @@ impl BancoProducao {
         for r in d.registros() {
             lidos += 1;
             let n = lidos;
+            if let (Some(i), Some(e)) = (i_mun, &escopo) {
+                let m = r.texto(i);
+                // O município do estabelecimento vem com 6 dígitos (ou 7, com o dígito verificador).
+                if !m.get(..6).is_some_and(|m6| e.municipios.contains(m6)) {
+                    fora += 1;
+                    continue;
+                }
+            }
             let ruim = |o: &str| {
                 ErroProducao::Arquivo(format!(
                     "{}: registro {n} com {o} que não é válido",
@@ -637,6 +687,14 @@ impl BancoProducao {
 
         let tx = self.conn.transaction()?;
         Self::invalidar_totais(&tx)?;
+        // Escopo de cada arquivo somado (`escopo:<arquivo>` em sa_info); o do banco sai daí.
+        tx.execute(
+            "INSERT OR REPLACE INTO sa_info VALUES(?1, ?2)",
+            params![
+                format!("escopo:{}", origem.arquivo),
+                escopo.map_or("uf", |e| e.texto)
+            ],
+        )?;
         for tab in [
             "prod_amb",
             "prod_hosp",
@@ -761,6 +819,21 @@ impl BancoProducao {
             lidos,
             gravadas: soma.len(),
             pessoais_descartados: pessoais,
+            fora_do_escopo: fora,
+        })
+    }
+
+    /// O escopo com que o banco foi somado: `uf` (sem recorte), `regiao:<cód>`, `municipio:<cód>` ou
+    /// `misto` (arquivos somados com escopos diferentes; refaça a produção da UF).
+    pub fn escopo(&self) -> Result<String, ErroProducao> {
+        let mut st = self.conn.prepare(
+            "SELECT DISTINCT valor FROM sa_info WHERE chave LIKE 'escopo:%' ORDER BY valor",
+        )?;
+        let v: Vec<String> = st.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?;
+        Ok(match v.as_slice() {
+            [] => "uf".into(),
+            [um] => um.clone(),
+            _ => "misto".into(),
         })
     }
 
@@ -858,6 +931,10 @@ impl BancoProducao {
             tx.execute(&format!("DELETE FROM {tab} WHERE arq = ?1"), [arquivo])?;
         }
         tx.execute("DELETE FROM sa_arquivo WHERE arquivo = ?1", [arquivo])?;
+        tx.execute(
+            "DELETE FROM sa_info WHERE chave = ?1",
+            [format!("escopo:{arquivo}")],
+        )?;
         tx.commit()?;
         Ok(())
     }
@@ -1647,6 +1724,73 @@ mod testes {
             .unwrap();
         assert!(BancoProducao::abrir(&caminho).is_err());
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn escopo_soma_so_os_estabelecimentos_dos_municipios_e_recusa_arquivo_sem_o_campo() {
+        let campos = [
+            ("PA_CODUNI", 7),
+            ("PA_MVM", 6),
+            ("PA_PROC_ID", 10),
+            ("PA_QTDAPR", 8),
+            ("PA_VALAPR", 12),
+            ("PA_UFMUN", 6),
+        ];
+        let arq = dbf(
+            &campos,
+            &[
+                l(&["2000001", "202607", "0301010072", "10", "10.00", "500270"]),
+                l(&["2000002", "202607", "0301010072", "5", "5.00", "500320"]),
+                l(&["2000003", "202607", "0301010072", "1", "1.00", "500270"]),
+            ],
+        );
+        let m = Manifesto::carregar();
+        let ms: HashSet<String> = ["500270".to_string()].into();
+        let esc = EscopoCarga {
+            texto: "municipio:500270",
+            municipios: &ms,
+        };
+        let mut b = BancoProducao::em_memoria().unwrap();
+        assert_eq!(b.escopo().unwrap(), "uf");
+        let c = b
+            .carregar_no_escopo(&m, "PA", &origem("PAMS2607.dbc"), &arq, Some(esc))
+            .unwrap();
+        assert_eq!((c.lidos, c.gravadas, c.fora_do_escopo), (3, 2, 1));
+        let cnes: Vec<String> = b
+            .conexao()
+            .prepare("SELECT cnes FROM prod_amb ORDER BY cnes")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(cnes, ["2000001", "2000003"]);
+        assert_eq!(b.escopo().unwrap(), "municipio:500270");
+        // Outro arquivo com outro escopo: o banco passa a "misto" até refazer.
+        let todos: HashSet<String> = ["500270".to_string(), "500320".to_string()].into();
+        let esc2 = EscopoCarga {
+            texto: "regiao:1",
+            municipios: &todos,
+        };
+        b.carregar_no_escopo(&m, "PA", &origem("PAMS2608.dbc"), &arq, Some(esc2))
+            .unwrap();
+        assert_eq!(b.escopo().unwrap(), "misto");
+        b.remover_arquivo("PAMS2608.dbc").unwrap();
+        assert_eq!(b.escopo().unwrap(), "municipio:500270");
+        // Sem escopo, soma tudo.
+        let c = b.carregar(&m, "PA", &origem("PAMS2609.dbc"), &arq).unwrap();
+        assert_eq!((c.gravadas, c.fora_do_escopo), (3, 0));
+        // Arquivo sem o campo do município: recusado com orientação, nada gravado.
+        let sem = dbf(
+            &campos[..5],
+            &[l(&["2000001", "202607", "0301010072", "10", "10.00"])],
+        );
+        let e = b
+            .carregar_no_escopo(&m, "PA", &origem("PAMS2610.dbc"), &sem, Some(esc))
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("PA_UFMUN") && e.contains("\"uf\""), "{e}");
+        assert_eq!(b.arquivos().unwrap().len(), 2);
     }
 
     #[test]

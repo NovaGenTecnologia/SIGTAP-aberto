@@ -906,6 +906,46 @@ fn producao_reconstruir(
     )
 }
 
+/// Regiões de saúde e municípios da UF, com o escopo da produção (configurado e o do banco).
+#[tauri::command]
+async fn producao_escopo_opcoes(s: Estado<'_>, uf: String) -> Result<serde_json::Value, String> {
+    let p = unidade::local(&s.pastas);
+    let mut v = unidade::opcoes_de_escopo(&p, &uf)?;
+    v["atual"] = unidade::producao::escopo_da_producao(&p, &uf)
+        .texto()
+        .into();
+    v["banco"] = unidade::producao::escopo_do_banco(&p, &uf).into();
+    Ok(v)
+}
+
+/// Guarda o escopo da produção da UF; se há arquivos guardados, refaz o banco (sem rede).
+#[tauri::command]
+fn producao_escopo_definir(
+    app: AppHandle,
+    s: Estado<'_>,
+    uf: String,
+    escopo: String,
+    quando: Option<Quando>,
+) -> Result<Recibo, String> {
+    let s = s.inner().clone();
+    em_segundo_plano(
+        app,
+        s,
+        Fonte::Producao,
+        "Produção",
+        quando,
+        move |sv, _, emissor, _| {
+            unidade::producao::definir_escopo_producao(
+                &unidade::local(&sv.pastas),
+                &uf,
+                &escopo,
+                &unidade::repassar(emissor),
+            )
+            .map(|v| v.to_string())
+        },
+    )
+}
+
 #[tauri::command]
 async fn producao_apagar_guardados(s: Estado<'_>, uf: String) -> Result<String, String> {
     if s.agenda.ocupada(Fonte::Producao) {
@@ -1785,6 +1825,8 @@ fn main() {
             manter_brutos_obter,
             manter_brutos_definir,
             producao_reconstruir,
+            producao_escopo_opcoes,
+            producao_escopo_definir,
             producao_apagar_guardados,
             producao_procedimento,
             producao_unidade,
