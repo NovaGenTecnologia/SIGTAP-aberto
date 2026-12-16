@@ -881,10 +881,33 @@ pub fn faturamento_da_unidade(
     };
     let (v_sia, c_sia) = por_sistema(|m| m.sia_valor_centavos, &saida["meses_completos"]["sia"]);
     let (v_sih, c_sih) = por_sistema(|m| m.sih_valor_centavos, &saida["meses_completos"]["sih"]);
-    saida["mes_incompleto_da_unidade"] = json!({
+    let mut incompleto = json!({
         "sia": mes_incompleto_da_unidade(&v_sia, &c_sia),
         "sih": mes_incompleto_da_unidade(&v_sih, &c_sih),
     });
+    // Unidade sem nenhuma linha no mês: o cadastro do CNES diz se ela ainda existe (None: cadastro não carregado).
+    if ["sia", "sih"]
+        .iter()
+        .any(|s| incompleto[s]["ausente"] == json!(true))
+    {
+        let cadastro = consulta_cnes(p, &uf)
+            .ok()
+            .filter(|c| !c.competencia_dos_estabelecimentos().is_empty())
+            .map(|c| {
+                (
+                    c.tem_estabelecimento(&cnes),
+                    c.competencia_dos_estabelecimentos(),
+                )
+            });
+        for s in ["sia", "sih"] {
+            if incompleto[s]["ausente"] == json!(true) {
+                incompleto[s]["no_cadastro_cnes"] = json!(cadastro.as_ref().map(|c| c.0));
+                incompleto[s]["competencia_cadastro"] =
+                    json!(cadastro.as_ref().map(|c| c.1.clone()));
+            }
+        }
+    }
+    saida["mes_incompleto_da_unidade"] = incompleto;
     saida["sazonalidade"] = json!({
         "sia": sazonalidade(&v_sia, &c_sia),
         "sih": sazonalidade(&v_sih, &c_sih),
@@ -2133,6 +2156,8 @@ fn titulo_da_pendencia(tipo: &str, sistema: Option<&str>) -> String {
         "habilitacao_sem_producao" => "Habilitação sem produção".into(),
         "mes_incompleto" => "Mês incompleto na fonte".into(),
         "mes_incompleto_da_unidade" => format!("Mês incompleto da unidade no {nome_sistema}"),
+        "unidade_ausente_no_mes" => format!("Unidade sem produção no mês no {nome_sistema}"),
+        "unidade_possivelmente_desativada" => "Unidade possivelmente desativada".into(),
         "baixar_de_novo" => "Produção a baixar de novo".into(),
         outro => outro.replace('_', " "),
     }
@@ -2340,6 +2365,39 @@ pub(crate) fn montar_pendencias(alertas: &[Value], f: &Value, pr: Option<&Value>
     v.into_iter().map(|x| x.3).collect()
 }
 
+/// Tipo, gravidade e texto do alerta de mês incompleto da unidade: "ausente" (sem linha no mês; o cadastro do CNES
+/// diz se ela ainda existe) fica separado de "muito abaixo da mediana".
+fn alerta_do_mes_da_unidade(nome: &str, m: &Value) -> (&'static str, &'static str, String) {
+    let comp = rotulo(m["competencia"].as_str().unwrap_or(""));
+    let ausente = m["ausente"] == json!(true);
+    let texto = if ausente {
+        let mediana = reais_br(m["mediana_centavos"].as_i64().unwrap_or(0));
+        match m["no_cadastro_cnes"].as_bool() {
+            Some(false) => format!(
+                "A sua unidade não tem produção no {nome} de {comp} (costuma ter cerca de {mediana}) e não consta no cadastro do CNES de {}: ela pode ter sido desativada. Confira a situação do estabelecimento.",
+                rotulo(m["competencia_cadastro"].as_str().unwrap_or(""))
+            ),
+            _ => format!(
+                "O {nome} de {comp} está completo na UF, mas a sua unidade não tem produção nele (costuma ter cerca de {mediana}). Confira se o faturamento do mês foi enviado."
+            ),
+        }
+    } else {
+        format!(
+            "No {nome} de {comp}, a sua unidade aprovou {}, menos da metade do que costuma (mediana de {}). Confira se todo o faturamento do mês foi enviado.",
+            reais_br(m["valor_centavos"].as_i64().unwrap_or(0)),
+            reais_br(m["mediana_centavos"].as_i64().unwrap_or(0))
+        )
+    };
+    let (tipo, gravidade) = if !ausente {
+        ("mes_incompleto_da_unidade", "atencao")
+    } else if m["no_cadastro_cnes"] == json!(false) {
+        ("unidade_possivelmente_desativada", "info")
+    } else {
+        ("unidade_ausente_no_mes", "atencao")
+    };
+    (tipo, gravidade, texto)
+}
+
 /// Alerta da queda de valor aprovado de um sistema (`sistema`: "SIA" ou "SIH"; `queda_pct` positivo).
 fn alerta_de_queda(sistema: &str, queda_pct: f64) -> Value {
     json!({
@@ -2540,20 +2598,8 @@ pub fn painel_do_faturista(p: &Pastas, sig: &Consulta, comp: Competencia) -> Res
         if m.is_null() {
             continue;
         }
-        let comp = rotulo(m["competencia"].as_str().unwrap_or(""));
-        let texto = if m["ausente"] == json!(true) {
-            format!(
-                "O {nome} de {comp} está completo na UF, mas a sua unidade não tem produção nele (costuma ter cerca de {}). Confira se o faturamento do mês foi enviado.",
-                reais_br(m["mediana_centavos"].as_i64().unwrap_or(0))
-            )
-        } else {
-            format!(
-                "No {nome} de {comp}, a sua unidade aprovou {}, menos da metade do que costuma (mediana de {}). Confira se todo o faturamento do mês foi enviado.",
-                reais_br(m["valor_centavos"].as_i64().unwrap_or(0)),
-                reais_br(m["mediana_centavos"].as_i64().unwrap_or(0))
-            )
-        };
-        alerta("mes_incompleto_da_unidade", "atencao", texto);
+        let (tipo, gravidade, texto) = alerta_do_mes_da_unidade(nome, m);
+        alerta(tipo, gravidade, texto);
         if let Some(ultimo) = alertas.borrow_mut().last_mut() {
             ultimo["sistema"] = json!(s);
         }
@@ -2895,6 +2941,25 @@ mod testes {
     }
 
     #[test]
+    fn alerta_da_unidade_separa_ausente_desativada_e_muito_abaixo() {
+        let base = |ausente: bool, cad: Value| {
+            json!({ "competencia": "202607", "valor_centavos": 400, "mediana_centavos": 1000,
+                    "ausente": ausente, "no_cadastro_cnes": cad, "competencia_cadastro": "202609" })
+        };
+        let (t, g, x) = alerta_do_mes_da_unidade("SIA", &base(false, Value::Null));
+        assert_eq!((t, g), ("mes_incompleto_da_unidade", "atencao"));
+        assert!(x.contains("menos da metade"), "{x}");
+        let (t, g, x) = alerta_do_mes_da_unidade("SIA", &base(true, Value::Null));
+        assert_eq!((t, g), ("unidade_ausente_no_mes", "atencao"));
+        assert!(x.contains("não tem produção"), "{x}");
+        let (t, g, _) = alerta_do_mes_da_unidade("SIA", &base(true, json!(true)));
+        assert_eq!((t, g), ("unidade_ausente_no_mes", "atencao"));
+        let (t, g, x) = alerta_do_mes_da_unidade("SIH", &base(true, json!(false)));
+        assert_eq!((t, g), ("unidade_possivelmente_desativada", "info"));
+        assert!(x.contains("desativada"), "{x}");
+    }
+
+    #[test]
     fn alertas_de_perfil_so_aparecem_com_motivo_e_calam_quando_esta_tudo_certo() {
         assert!(
             tipos(&json!({})).is_empty(),
@@ -3063,6 +3128,8 @@ mod testes {
             alerta("habilitacao_sem_producao", "atencao"),
             alerta("mes_incompleto", "info"),
             alerta("mes_incompleto_da_unidade", "atencao"),
+            alerta("unidade_ausente_no_mes", "atencao"),
+            alerta("unidade_possivelmente_desativada", "info"),
             alerta("baixar_de_novo", "info"),
         ];
         for p in montar_pendencias(&a, &json!({}), None) {
