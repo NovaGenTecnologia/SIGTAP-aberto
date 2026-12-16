@@ -10,6 +10,12 @@ nome = "ANS: tabela de erros do envio de monitoramento (padrão TISS)"
 arquivo = "criticas/ans_monitoramento.toml"
 aviso = "Crítica do monitoramento operadora -> ANS; o prestador pode ver outro texto na sua operadora."
 
+[[fonte]]
+id = "cnes-glossario"
+nome = "CNES: Glossário de Críticas do SCNES"
+arquivo = "criticas/cnes_glossario.toml"
+aviso = "Crítica do cadastro no SCNES (estabelecimento, equipe, profissional), não do arquivo de faturamento."
+
 [[ligacao]]
 regra = "TIS-003"
 fonte = "ans-monitoramento"
@@ -44,3 +50,10 @@ fonte = "ans-monitoramento"
 codigo = "5014"
 grau = "parecida"
 nota = "Hash ausente: a fonte só descreve hash que não confere."
+
+[[ligacao]]
+regra = "CNE-003"
+fonte = "cnes-glossario"
+codigo = "estabelecimento:80"
+grau = "parecida"
+nota = "Mesmo assunto (unidade sem profissional para o que declara), mas a crítica do SCNES vale para serviço/classificação do cadastro; a regra do programa cruza procedimento e CBO."

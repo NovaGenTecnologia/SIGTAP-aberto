@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
 const ANS: &str = include_str!("../criticas/ans_monitoramento.toml");
+const CNES: &str = include_str!("../criticas/cnes_glossario.toml");
 const LIGACOES: &str = include_str!("../criticas/ligacoes.toml");
 
 #[derive(Debug, Deserialize)]
@@ -19,6 +20,9 @@ struct ArqCriticas {
 pub struct Critica {
     pub codigo: String,
     pub descricao: String,
+    /// Descrição completa, quando a fonte traz (glossário do CNES).
+    #[serde(default)]
+    pub completa: String,
     #[serde(default)]
     pub campo: Vec<CampoCritica>,
 }
@@ -68,6 +72,7 @@ pub struct CriticaOficial {
 
 struct Base {
     ans: Vec<Critica>,
+    cnes: Vec<Critica>,
     fontes: Vec<Fonte>,
     ligacoes: Vec<Ligacao>,
 }
@@ -76,13 +81,20 @@ fn base() -> &'static Base {
     static B: OnceLock<Base> = OnceLock::new();
     B.get_or_init(|| {
         let ans: ArqCriticas = toml::from_str(ANS).expect("criticas/ans_monitoramento.toml");
+        let cnes: ArqCriticas = toml::from_str(CNES).expect("criticas/cnes_glossario.toml");
         let l: ArqLigacoes = toml::from_str(LIGACOES).expect("criticas/ligacoes.toml");
         Base {
             ans: ans.critica,
+            cnes: cnes.critica,
             fontes: l.fonte,
             ligacoes: l.ligacao,
         }
     })
+}
+
+/// Críticas do glossário do SCNES (CNES); o código é `planilha:número`.
+pub fn criticas_cnes() -> &'static [Critica] {
+    &base().cnes
 }
 
 /// Críticas da fonte da ANS (monitoramento), com os campos e critérios.
@@ -93,6 +105,7 @@ pub fn criticas_ans() -> &'static [Critica] {
 fn buscar(fonte: &str, codigo: &str) -> Option<&'static Critica> {
     match fonte {
         "ans-monitoramento" => base().ans.iter().find(|c| c.codigo == codigo),
+        "cnes-glossario" => base().cnes.iter().find(|c| c.codigo == codigo),
         _ => None,
     }
 }
@@ -155,6 +168,25 @@ mod testes {
             );
             assert!(base().fontes.iter().any(|f| f.id == l.fonte));
         }
+    }
+
+    #[test]
+    fn glossario_do_cnes_tem_742_criticas_com_chave_unica() {
+        let c = criticas_cnes();
+        assert_eq!(c.len(), 742);
+        let mut cods: Vec<_> = c.iter().map(|x| &x.codigo).collect();
+        cods.sort();
+        cods.dedup();
+        assert_eq!(cods.len(), 742, "código repetido");
+        assert!(c.iter().any(|x| x.codigo == "estabelecimento:80"));
+    }
+
+    #[test]
+    fn cne_003_liga_ao_glossario_do_cnes_como_parecida() {
+        let v = da_regra("CNE-003");
+        assert_eq!(v.len(), 1);
+        assert_eq!(v[0].fonte, "cnes-glossario");
+        assert_eq!(v[0].grau, "parecida");
     }
 
     #[test]
