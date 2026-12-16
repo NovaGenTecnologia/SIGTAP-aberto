@@ -35,11 +35,7 @@ da Onda 1 (Q19, primeira execução).
 - Documento-mestre e DIARIO_DO_PROJETO.md atualizados; painel sem itens "andamento"; licenças e avisos de dados conferidos.
 
 ## Revisão do CLA 1.0 (leitura de 16/12/2026; não substitui parecer jurídico)
-1. **Conflito possível com o princípio do cliente.** A cláusula 5 permite licenciar contribuições também sob
-   "licenças comerciais ou proprietárias"; o compromisso de abertura cobre só o "código-fonte público do Projeto".
-   O princípio é "o que é público tem que permanecer público". **Decisão do cliente**: manter o dual-licensing
-   (recomendação: manter, mas dizer no CLA que o código já publicado sob AGPL permanece disponível) ou retirar o
-   trecho comercial/proprietário.
+1. **Cláusula 5 (licença comercial/proprietária): decidido em 16/12/2026 pelo cliente, manter como está.** O compromisso de abertura da própria cláusula (código público do Projeto sempre sob licença livre) continua valendo; o texto do CLA não muda.
 2. **Foro** (cláusula 13): "comarca da sede do Mantenedor" sem cidade; indicar a comarca.
 3. **Robô de aceite** (cláusula 14): hoje inexistente e o CONTRIBUTING já avisa; opções: CLA Assistant ou Action no
    repositório que grava o aceite em arquivo. Sem robô, "enquanto o aceite não estiver registrado, o PR não é analisado" fica manual.
