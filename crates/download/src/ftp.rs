@@ -305,6 +305,7 @@ impl Ftp {
         caminho: &str,
         desde: u64,
         quantos: u64,
+        cancelar: &std::sync::atomic::AtomicBool,
         mut progresso: impl FnMut(u64),
     ) -> Result<Vec<u8>, ErroFtp> {
         self.reaproveitavel = false;
@@ -318,6 +319,10 @@ impl Ftp {
         let mut saida = Vec::with_capacity(alvo.min(64 * 1024 * 1024));
         let mut buf = [0u8; 64 * 1024];
         while saida.len() < alvo {
+            if cancelar.load(std::sync::atomic::Ordering::Relaxed) {
+                let _ = dados.shutdown(Shutdown::Both);
+                return Err(ErroFtp::Protocolo("cancelado".into()));
+            }
             let falta = (alvo - saida.len()).min(buf.len());
             let n = dados
                 .read(&mut buf[..falta])
