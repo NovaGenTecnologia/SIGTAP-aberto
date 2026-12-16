@@ -2,9 +2,11 @@ import { chamar } from "./tauri";
 import type {
   ConferenciaVer,
   AtualizacaoDoPrograma, Busca, BuscaPaginada, FiltrosDaBusca, ItemMarcado, Marcado, Planilha, Ficha, Historico, ItemProcedimento, NoDeArvore, NoDeCid, Estabelecimento, Fonte, InfoPrograma, Ofertas, Quando, PedidoDownload, PedidoProducao, PlanoProducao,
-  Situacao, SituacaoCnesCompleta, SituacaoProducao, Painel, Impacto, Mudancas,
+  Situacao, SituacaoCnesCompleta, SituacaoProducao, OpcoesDeEscopo, Painel, Impacto, Mudancas,
   ResumoVer, PaginaVer,
   ResultadoDaConferencia,
+  ResultadoDaConferenciaTiss,
+  EstadoDosXsd,
   UnidadeCompleta, AptidaoUnidade, GrupoDeAptidao, UnidadeComNome, FaturamentoUnidade, FaturamentoIndisponivel, ProcedimentosDaUnidade,
 } from "./tipos";
 
@@ -52,8 +54,10 @@ export const apagarZips = () => chamar<string>("apagar_zips");
 export const escolherPasta = () => chamar<string | null>("escolher_pasta");
 
 export type FaseCnes = "tudo" | "busca" | "restante" | "pessoas";
-export const cnesBaixar = (uf: string, opcoes: { competencia?: string; fase?: FaseCnes; quando?: Quando } = {}) =>
-  chamar<void>("cnes_baixar", { pedido: { uf, competencia: opcoes.competencia ?? "", fase: opcoes.fase ?? "tudo" }, quando: opcoes.quando });
+export const cnesBaixar = (uf: string, opcoes: { competencia?: string; fase?: FaseCnes; escopo?: string; quando?: Quando } = {}) =>
+  chamar<void>("cnes_baixar", { pedido: { uf, competencia: opcoes.competencia ?? "", fase: opcoes.fase ?? "tudo", escopo: opcoes.escopo ?? "" }, quando: opcoes.quando });
+export const cnesEscopoOpcoes = (uf: string) => chamar<OpcoesDeEscopo>("cnes_escopo_opcoes", { uf });
+export const cnesEscopoDefinir = (uf: string, escopo: string) => chamar<unknown>("cnes_escopo_definir", { uf, escopo });
 export const cnesImportar = (pasta: string, uf: string, quando?: Quando) => chamar<void>("cnes_importar", { pasta, uf, quando });
 export const cnesApagar = (uf: string) => chamar<string>("cnes_apagar", { uf });
 export const cnesVerificar = () => chamar<unknown>("cnes_verificar");
@@ -122,5 +126,15 @@ export const escolherArquivoRemessa = () => chamar<string | null>("escolher_arqu
 /** Confere o arquivo na máquina (tipo `auto` pelo cabeçalho). Cruza com o SIGTAP da competência, se carregado. */
 export const conferirArquivo = (caminho: string, tipo: "auto" | "bpa" | "apac" | "raas" = "auto") =>
   chamar<ResultadoDaConferencia>("conferir_arquivo", { caminho, tipo });
+/** XSD do padrão TISS (ANS) instalados neste programa. */
+export const tissXsdEstado = () => chamar<EstadoDosXsd>("tiss_xsd_estado");
+export const escolherZipXsd = () => chamar<string | null>("escolher_zip_xsd");
+export const escolherPastaXsd = () => chamar<string | null>("escolher_pasta_xsd");
+/** Instala os XSD a partir de um ZIP baixado do portal da ANS ou de uma pasta já extraída. */
+export const tissXsdImportar = (caminho: string) => chamar<EstadoDosXsd>("tiss_xsd_importar", { caminho });
+/** Baixa do portal da ANS (página do padrão ou link do ZIP); sem endereço usa a página padrão. */
+export const tissXsdBaixar = (endereco?: string) => chamar<EstadoDosXsd>("tiss_xsd_baixar", { endereco: endereco ?? null });
+export const escolherArquivoTiss = () => chamar<string | null>("escolher_arquivo_tiss");
+export const conferirTiss = (caminho: string) => chamar<ResultadoDaConferenciaTiss>("conferir_tiss", { caminho });
 /** "Salvar como" do relatório em texto; devolve o caminho salvo ou `null`. */
 export const salvarRelatorio = (nome: string, texto: string) => chamar<string | null>("salvar_relatorio", { nome, texto });
