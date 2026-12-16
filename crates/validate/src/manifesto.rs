@@ -43,6 +43,8 @@ pub enum Papel {
     IdadeAnos,
     /// Código CNES (7 dígitos) da unidade que executou o procedimento.
     Cnes,
+    /// Quantidade de procedimentos produzidos (só onde a linha é de um paciente: BPA-I, APAC).
+    Quantidade,
 }
 
 /// Obrigatoriedade de um campo.

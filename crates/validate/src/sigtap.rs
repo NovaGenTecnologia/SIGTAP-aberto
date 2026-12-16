@@ -20,6 +20,8 @@ pub struct ProcedimentoSigtap {
     /// Idade mínima e máxima em **meses**; `None` quando o SIGTAP diz "não se aplica" (9999).
     pub idade_min_meses: Option<u32>,
     pub idade_max_meses: Option<u32>,
+    /// `qt_maxima_execucao`: quantidade máxima por execução; `None` quando é 9999 (não se aplica).
+    pub qt_maxima: Option<u32>,
 }
 
 /// Procedimentos vigentes de uma competência do SIGTAP que o arquivo cita.

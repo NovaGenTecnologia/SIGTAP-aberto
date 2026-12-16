@@ -1357,6 +1357,27 @@ mod testes {
     }
 
     #[test]
+    fn quantidade_acima_do_maximo_so_vale_para_linha_de_paciente() {
+        let (l, b) = bpa_ok();
+        let reg = l.registro("03").unwrap();
+        let ini = b.len() - (351 + 2);
+        let c = reg.campo("prd-qt").unwrap();
+        let mut b = b;
+        let v = format!("{:0>w$}", 5, w = c.tamanho());
+        b[ini + c.ini - 1..ini + c.fim].copy_from_slice(v.as_bytes());
+        let mut r = referencia();
+        r.procedimentos.get_mut("0301010030").unwrap().qt_maxima = Some(4);
+        let rel = conferir_com_sigtap(&l, &b, Some(&r));
+        assert!(ids(&rel).contains(&"SIG-007"), "{}", rel.texto());
+        r.procedimentos.get_mut("0301010030").unwrap().qt_maxima = Some(5);
+        let rel = conferir_com_sigtap(&l, &b, Some(&r));
+        assert!(!ids(&rel).contains(&"SIG-007"), "{}", rel.texto());
+        r.procedimentos.get_mut("0301010030").unwrap().qt_maxima = None;
+        let rel = conferir_com_sigtap(&l, &b, Some(&r));
+        assert!(!ids(&rel).contains(&"SIG-007"), "9999 = sem limite");
+    }
+
+    #[test]
     fn cid_principal_e_secundario_da_linha_13_da_apac_cruzam_com_o_sigtap() {
         let (l, b) = apac_ok(true, "1234567890123");
         let reg = l.registro("13").unwrap();
