@@ -38,6 +38,14 @@ export function FichaRede({ codigo }: { codigo: string }) {
     ...(r.regiao ? [{ chave: "regiao", rotulo: r.regiao.nome ? `Região ${r.regiao.nome}` : "Região de saúde", c: r.regiao }] : []),
     { chave: "uf", rotulo: r.uf.nome, c: r.uf },
   ];
+  if (r.exige === false) {
+    return (
+      <section className="rede" aria-label="Quem faz na rede">
+        <EstadoVazio titulo="A tabela não exige habilitação nem serviço para este procedimento"
+          descricao="Pelo cadastro do CNES não dá para separar quem faz: qualquer estabelecimento pode cobrar, respeitadas as demais regras. Para ver quem produz, use a coluna de produção na busca." />
+      </section>
+    );
+  }
   const omitidos = r.lista_total - r.lista.length;
   return (
     <section className="rede" aria-label="Quem faz na rede">
