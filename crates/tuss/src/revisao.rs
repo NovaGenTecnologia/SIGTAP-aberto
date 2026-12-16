@@ -1,0 +1,523 @@
+//! Revisão humana do mapa TUSS × SIGTAP: a lógica por trás da tela de revisão.
+//!
+//! Cada código TUSS vigente está em um de três estados: **mapeado** (tem pelo menos um par no
+//! mapa), **sem equivalente** (a revisão concluiu que não existe procedimento SIGTAP
+//! correspondente) ou **pendente**. Só a pessoa transforma sugestão em par; a sugestão
+//! automática (texto + grupo) é ponto de partida.
+
+use crate::{
+    Candidato, Indice, Par, TermoTuss, ler_mapa, palavras, so_digitos, subgrupos_do_grupo,
+};
+use serde::Serialize;
+use std::collections::{HashMap, HashSet};
+
+pub const CABECALHO_SEM: &str = "co_tuss;origem;data";
+/// Origem gravada nos pares e marcas feitos pela tela.
+pub const ORIGEM_REVISAO: &str = "revisao-manual";
+
+/// Código TUSS marcado como "sem equivalente no SIGTAP".
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SemEquivalente {
+    pub tuss: String,
+    pub origem: String,
+    pub data: String,
+}
+
+pub fn ler_sem_equivalente(texto: &str) -> Result<Vec<SemEquivalente>, String> {
+    let mut linhas = texto.lines();
+    match linhas.next() {
+        Some(c) if c.trim_end_matches('\r') == CABECALHO_SEM => {}
+        _ => {
+            return Err(format!(
+                "o arquivo deve começar com o cabeçalho \"{CABECALHO_SEM}\"."
+            ));
+        }
+    }
+    let mut v = Vec::new();
+    let mut vistos = HashSet::new();
+    for (i, l) in linhas.enumerate() {
+        let l = l.trim_end_matches('\r');
+        if l.is_empty() {
+            continue;
+        }
+        let n = i + 2;
+        let c: Vec<&str> = l.split(';').collect();
+        if c.len() != 3 || !so_digitos(c[0], 8) || c[1].is_empty() || !crate::data_valida(c[2]) {
+            return Err(format!(
+                "linha {n} dos sem-equivalente: esperava código TUSS de 8 dígitos;origem;AAAA-MM-DD."
+            ));
+        }
+        if !vistos.insert(c[0].to_string()) {
+            return Err(format!("linha {n} dos sem-equivalente: código repetido."));
+        }
+        v.push(SemEquivalente {
+            tuss: c[0].into(),
+            origem: c[1].into(),
+            data: c[2].into(),
+        });
+    }
+    Ok(v)
+}
+
+pub fn texto_sem_equivalente(s: &[SemEquivalente]) -> String {
+    let mut t = format!("{CABECALHO_SEM}\n");
+    for x in s {
+        t.push_str(&format!("{};{};{}\n", x.tuss, x.origem, x.data));
+    }
+    t
+}
+
+pub fn texto_mapa(m: &[Par]) -> String {
+    let mut t = format!("{}\n", crate::CABECALHO);
+    for p in m {
+        t.push_str(&p.linha());
+        t.push('\n');
+    }
+    t
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Situacao {
+    Pendente,
+    Mapeado,
+    SemEquivalente,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ParVisto {
+    pub sigtap: String,
+    /// Nome vigente no SIGTAP; `None` quando o código não está vigente (ou o SIGTAP não foi carregado).
+    pub nome: Option<String>,
+    pub grau: Option<u8>,
+    pub origem: String,
+    pub data: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Linha {
+    pub codigo: String,
+    pub termo: String,
+    pub situacao: Situacao,
+    pub pares: Vec<ParVisto>,
+    pub marca: Option<(String, String)>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct Resumo {
+    pub vigentes: usize,
+    pub mapeados: usize,
+    pub sem_equivalente: usize,
+    pub pendentes: usize,
+    pub pares: usize,
+}
+
+pub struct Revisao {
+    termos: Vec<TermoTuss>,
+    mapa: Vec<Par>,
+    sem: Vec<SemEquivalente>,
+    nomes: HashMap<String, String>,
+    indice: Option<Indice>,
+}
+
+impl Revisao {
+    /// `termos`: a TUSS 22 lida; só os vigentes entram na revisão.
+    pub fn novo(termos: Vec<TermoTuss>, mapa: Vec<Par>, sem: Vec<SemEquivalente>) -> Self {
+        let termos = termos
+            .into_iter()
+            .filter(|t| t.fim_vigencia.is_none())
+            .collect();
+        Self {
+            termos,
+            mapa,
+            sem,
+            nomes: HashMap::new(),
+            indice: None,
+        }
+    }
+
+    /// Procedimentos vigentes do SIGTAP (código, nome): habilita candidatos e a conferência dos códigos aceitos.
+    pub fn com_sigtap(mut self, procs: &[(String, String)]) -> Self {
+        self.nomes = procs.iter().cloned().collect();
+        self.indice = Some(Indice::novo(procs));
+        self
+    }
+
+    pub fn tem_sigtap(&self) -> bool {
+        self.indice.is_some()
+    }
+    pub fn mapa(&self) -> &[Par] {
+        &self.mapa
+    }
+    pub fn sem_equivalente(&self) -> &[SemEquivalente] {
+        &self.sem
+    }
+
+    pub fn situacao(&self, cod: &str) -> Situacao {
+        if self.mapa.iter().any(|p| p.tuss == cod) {
+            Situacao::Mapeado
+        } else if self.sem.iter().any(|s| s.tuss == cod) {
+            Situacao::SemEquivalente
+        } else {
+            Situacao::Pendente
+        }
+    }
+
+    pub fn resumo(&self) -> Resumo {
+        let com_par: HashSet<&str> = self.mapa.iter().map(|p| p.tuss.as_str()).collect();
+        let com_marca: HashSet<&str> = self.sem.iter().map(|s| s.tuss.as_str()).collect();
+        let mapeados = self
+            .termos
+            .iter()
+            .filter(|t| com_par.contains(t.codigo.as_str()))
+            .count();
+        let sem = self
+            .termos
+            .iter()
+            .filter(|t| {
+                !com_par.contains(t.codigo.as_str()) && com_marca.contains(t.codigo.as_str())
+            })
+            .count();
+        Resumo {
+            vigentes: self.termos.len(),
+            mapeados,
+            sem_equivalente: sem,
+            pendentes: self.termos.len() - mapeados - sem,
+            pares: self.mapa.len(),
+        }
+    }
+
+    fn linha(&self, t: &TermoTuss) -> Linha {
+        let pares = self
+            .mapa
+            .iter()
+            .filter(|p| p.tuss == t.codigo)
+            .map(|p| ParVisto {
+                sigtap: p.sigtap.clone(),
+                nome: self.nomes.get(&p.sigtap).cloned(),
+                grau: p.grau,
+                origem: p.origem.clone(),
+                data: p.data.clone(),
+            })
+            .collect();
+        Linha {
+            codigo: t.codigo.clone(),
+            termo: t.termo.clone(),
+            situacao: self.situacao(&t.codigo),
+            pares,
+            marca: self
+                .sem
+                .iter()
+                .find(|s| s.tuss == t.codigo)
+                .map(|s| (s.origem.clone(), s.data.clone())),
+        }
+    }
+
+    /// Uma página da fila: `situacao` filtra o estado; `busca` casa com o código (prefixo) ou
+    /// com todas as palavras do termo, sem acento. Devolve (total, página).
+    pub fn listar(
+        &self,
+        situacao: Situacao,
+        busca: &str,
+        deslocamento: usize,
+        limite: usize,
+    ) -> (usize, Vec<Linha>) {
+        let b = busca.trim();
+        let por_codigo = !b.is_empty() && b.bytes().all(|c| c.is_ascii_digit());
+        let pal = palavras(b);
+        let casa = |t: &TermoTuss| {
+            b.is_empty()
+                || if por_codigo {
+                    t.codigo.starts_with(b)
+                } else {
+                    palavras(&t.termo).is_superset(&pal)
+                }
+        };
+        let achados: Vec<&TermoTuss> = self
+            .termos
+            .iter()
+            .filter(|t| self.situacao(&t.codigo) == situacao && casa(t))
+            .collect();
+        let total = achados.len();
+        let v = achados
+            .into_iter()
+            .skip(deslocamento)
+            .take(limite)
+            .map(|t| self.linha(t))
+            .collect();
+        (total, v)
+    }
+
+    fn termo(&self, cod: &str) -> Result<&TermoTuss, String> {
+        self.termos.iter().find(|t| t.codigo == cod).ok_or_else(|| {
+            format!("O código TUSS {cod} não está na tabela TUSS 22 vigente instalada.")
+        })
+    }
+
+    /// Sugestões automáticas para um código (ponto de partida, nunca decisão).
+    pub fn candidatos(&self, cod: &str, k: usize) -> Result<Vec<Candidato>, String> {
+        let t = self.termo(cod)?;
+        let ix = self
+            .indice
+            .as_ref()
+            .ok_or("Carregue o SIGTAP (aba Dados) para ver sugestões de procedimentos.")?;
+        let sub = subgrupos_do_grupo(&self.mapa, cod, 6);
+        Ok(ix.candidatos(&t.termo, sub.as_ref(), k))
+    }
+
+    /// Nome vigente de um código SIGTAP (para a busca manual na tela).
+    pub fn buscar_sigtap(&self, busca: &str, k: usize) -> Vec<Candidato> {
+        let Some(ix) = self.indice.as_ref() else {
+            return Vec::new();
+        };
+        let b = busca.trim();
+        if !b.is_empty() && b.bytes().all(|c| c.is_ascii_digit()) {
+            let mut v: Vec<Candidato> = self
+                .nomes
+                .iter()
+                .filter(|(c, _)| c.starts_with(b))
+                .map(|(c, n)| Candidato {
+                    sigtap: c.clone(),
+                    nome: n.clone(),
+                    pontuacao: 1.0,
+                })
+                .collect();
+            v.sort_by(|a, b| a.sigtap.cmp(&b.sigtap));
+            v.truncate(k);
+            return v;
+        }
+        ix.candidatos(b, None, k)
+    }
+
+    /// Aceita um par. O código SIGTAP precisa estar vigente (quando o SIGTAP está carregado).
+    pub fn aceitar(
+        &mut self,
+        tuss: &str,
+        sigtap: &str,
+        grau: Option<u8>,
+        hoje: &str,
+    ) -> Result<(), String> {
+        self.termo(tuss)?;
+        if !so_digitos(sigtap, 10) {
+            return Err("O código SIGTAP deve ter 10 dígitos.".into());
+        }
+        if grau.is_some_and(|g| !(1..=5).contains(&g)) {
+            return Err("O grau de equivalência vai de 1 a 5.".into());
+        }
+        if self.tem_sigtap() && !self.nomes.contains_key(sigtap) {
+            return Err(format!(
+                "O procedimento {sigtap} não está vigente no SIGTAP carregado."
+            ));
+        }
+        if self
+            .mapa
+            .iter()
+            .any(|p| p.tuss == tuss && p.sigtap == sigtap)
+        {
+            return Err("Esse par já está no mapa.".into());
+        }
+        self.sem.retain(|s| s.tuss != tuss);
+        self.mapa.push(Par {
+            tuss: tuss.into(),
+            sigtap: sigtap.into(),
+            grau,
+            origem: ORIGEM_REVISAO.into(),
+            data: hoje.into(),
+        });
+        Ok(())
+    }
+
+    /// Tira um par (inclusive os da ANS 2017): o código volta a pendente se for o único.
+    pub fn remover_par(&mut self, tuss: &str, sigtap: &str) -> Result<(), String> {
+        let antes = self.mapa.len();
+        self.mapa
+            .retain(|p| !(p.tuss == tuss && p.sigtap == sigtap));
+        if self.mapa.len() == antes {
+            return Err("Esse par não está no mapa.".into());
+        }
+        Ok(())
+    }
+
+    /// Marca (ou desmarca) "sem equivalente". Com pares no mapa, recusa: remova os pares antes.
+    pub fn marcar_sem_equivalente(
+        &mut self,
+        tuss: &str,
+        marcar: bool,
+        hoje: &str,
+    ) -> Result<(), String> {
+        self.termo(tuss)?;
+        if marcar {
+            if self.mapa.iter().any(|p| p.tuss == tuss) {
+                return Err("Esse código já tem par no mapa. Remova os pares antes de marcar \"sem equivalente\".".into());
+            }
+            if !self.sem.iter().any(|s| s.tuss == tuss) {
+                self.sem.push(SemEquivalente {
+                    tuss: tuss.into(),
+                    origem: ORIGEM_REVISAO.into(),
+                    data: hoje.into(),
+                });
+            }
+        } else {
+            self.sem.retain(|s| s.tuss != tuss);
+        }
+        Ok(())
+    }
+
+    /// Confere o mapa antes de gravar (nunca grava mapa inválido).
+    pub fn conferir(&self) -> Result<(), String> {
+        ler_mapa(&texto_mapa(&self.mapa)).map(|_| ())?;
+        ler_sem_equivalente(&texto_sem_equivalente(&self.sem)).map(|_| ())
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    fn termo(c: &str, t: &str, fim: Option<&str>) -> TermoTuss {
+        TermoTuss {
+            codigo: c.into(),
+            termo: t.into(),
+            fim_vigencia: fim.map(Into::into),
+        }
+    }
+    fn rev() -> Revisao {
+        let termos = vec![
+            termo("10101012", "Consulta em consultório", None),
+            termo("10101039", "Consulta em pronto socorro", None),
+            termo("10101047", "Consulta antiga", Some("2020-01-01")),
+            termo("20101015", "Radiografia de tórax", None),
+        ];
+        let mapa = ler_mapa(
+            "co_tuss;co_sigtap;grau;origem;data\n10101012;0301010072;3;ans-2017;2017-04-01\n",
+        )
+        .unwrap();
+        Revisao::novo(termos, mapa, vec![]).com_sigtap(&[
+            (
+                "0301010072".into(),
+                "CONSULTA MEDICA EM ATENCAO ESPECIALIZADA".into(),
+            ),
+            (
+                "0301060029".into(),
+                "ATENDIMENTO DE URGENCIA EM ATENCAO ESPECIALIZADA".into(),
+            ),
+            ("0204030153".into(), "RADIOGRAFIA DE TORAX (PA)".into()),
+        ])
+    }
+
+    #[test]
+    fn resumo_conta_so_vigentes() {
+        let r = rev();
+        assert_eq!(
+            r.resumo(),
+            Resumo {
+                vigentes: 3,
+                mapeados: 1,
+                sem_equivalente: 0,
+                pendentes: 2,
+                pares: 1
+            }
+        );
+    }
+
+    #[test]
+    fn lista_por_situacao_e_busca() {
+        let r = rev();
+        let (n, v) = r.listar(Situacao::Pendente, "", 0, 10);
+        assert_eq!((n, v.len()), (2, 2));
+        let (n, v) = r.listar(Situacao::Pendente, "radiografia torax", 0, 10);
+        assert_eq!((n, v[0].codigo.as_str()), (1, "20101015"));
+        let (n, _) = r.listar(Situacao::Pendente, "2010", 0, 10);
+        assert_eq!(n, 1);
+        let (n, v) = r.listar(Situacao::Mapeado, "", 0, 10);
+        assert_eq!(n, 1);
+        assert_eq!(
+            v[0].pares[0].nome.as_deref(),
+            Some("CONSULTA MEDICA EM ATENCAO ESPECIALIZADA")
+        );
+        let (n, v) = r.listar(Situacao::Pendente, "", 1, 10);
+        assert_eq!((n, v.len()), (2, 1));
+    }
+
+    #[test]
+    fn aceitar_confere_e_desmarca_sem_equivalente() {
+        let mut r = rev();
+        r.marcar_sem_equivalente("20101015", true, "2026-12-16")
+            .unwrap();
+        assert_eq!(r.situacao("20101015"), Situacao::SemEquivalente);
+        r.aceitar("20101015", "0204030153", Some(4), "2026-12-16")
+            .unwrap();
+        assert_eq!(r.situacao("20101015"), Situacao::Mapeado);
+        assert!(r.sem_equivalente().is_empty());
+        assert_eq!(r.mapa().last().unwrap().origem, ORIGEM_REVISAO);
+        assert!(
+            r.aceitar("20101015", "0204030153", None, "x").is_err(),
+            "repetido"
+        );
+        assert!(
+            r.aceitar("20101015", "0301060029", Some(9), "x").is_err(),
+            "grau"
+        );
+        assert!(
+            r.aceitar("20101015", "0999999999", None, "x").is_err(),
+            "fora do SIGTAP vigente"
+        );
+        assert!(
+            r.aceitar("99999999", "0301060029", None, "x").is_err(),
+            "TUSS desconhecido"
+        );
+        r.conferir().unwrap();
+    }
+
+    #[test]
+    fn nao_marca_sem_equivalente_com_par_e_remove_par() {
+        let mut r = rev();
+        assert!(
+            r.marcar_sem_equivalente("10101012", true, "2026-12-16")
+                .is_err()
+        );
+        r.remover_par("10101012", "0301010072").unwrap();
+        assert_eq!(r.situacao("10101012"), Situacao::Pendente);
+        assert!(r.remover_par("10101012", "0301010072").is_err());
+        r.marcar_sem_equivalente("10101012", true, "2026-12-16")
+            .unwrap();
+        r.marcar_sem_equivalente("10101012", false, "2026-12-16")
+            .unwrap();
+        assert_eq!(r.situacao("10101012"), Situacao::Pendente);
+    }
+
+    #[test]
+    fn candidatos_vem_do_texto() {
+        let r = rev();
+        let c = r.candidatos("20101015", 3).unwrap();
+        assert_eq!(c[0].sigtap, "0204030153");
+        assert!(r.candidatos("00000000", 3).is_err());
+        let b = r.buscar_sigtap("0301", 5);
+        assert_eq!(b.len(), 2);
+    }
+
+    #[test]
+    fn sem_equivalente_vai_e_volta_em_texto() {
+        let s = vec![SemEquivalente {
+            tuss: "20101015".into(),
+            origem: ORIGEM_REVISAO.into(),
+            data: "2026-12-16".into(),
+        }];
+        assert_eq!(ler_sem_equivalente(&texto_sem_equivalente(&s)).unwrap(), s);
+        assert!(
+            ler_sem_equivalente(
+                "co_tuss;origem;data
+123;a;2026-12-16
+"
+            )
+            .is_err()
+        );
+        assert!(
+            ler_sem_equivalente(
+                "x
+"
+            )
+            .is_err()
+        );
+    }
+}

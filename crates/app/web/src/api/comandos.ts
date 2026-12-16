@@ -7,6 +7,7 @@ import type {
   ResultadoDaConferencia,
   ResultadoDaConferenciaTiss,
   EstadoDosXsd,
+  EstadoTuss, FilaTuss, CandidatoTuss, ResumoTuss, SituacaoTuss,
   UnidadeCompleta, AptidaoUnidade, GrupoDeAptidao, UnidadeComNome, FaturamentoUnidade, FaturamentoIndisponivel, ProcedimentosDaUnidade,
 } from "./tipos";
 
@@ -136,5 +137,20 @@ export const tissXsdImportar = (caminho: string) => chamar<EstadoDosXsd>("tiss_x
 export const tissXsdBaixar = (endereco?: string) => chamar<EstadoDosXsd>("tiss_xsd_baixar", { endereco: endereco ?? null });
 export const escolherArquivoTiss = () => chamar<string | null>("escolher_arquivo_tiss");
 export const conferirTiss = (caminho: string) => chamar<ResultadoDaConferenciaTiss>("conferir_tiss", { caminho });
+/** Revisão do mapa TUSS × SIGTAP (a tabela TUSS é baixada na máquina e nunca vai ao repositório). */
+export const tussEstado = () => chamar<EstadoTuss>("tuss_estado");
+export const tussFila = (situacao: SituacaoTuss, busca: string, deslocamento: number) =>
+  chamar<FilaTuss>("tuss_fila", { situacao, busca, deslocamento });
+export const tussCandidatos = (codigo: string) => chamar<CandidatoTuss[]>("tuss_candidatos", { codigo });
+export const tussBuscarSigtap = (busca: string) => chamar<CandidatoTuss[]>("tuss_buscar_sigtap", { busca });
+export const tussAceitar = (tussCodigo: string, sigtap: string, grau: number | null) =>
+  chamar<ResumoTuss>("tuss_aceitar", { tussCodigo, sigtap, grau });
+export const tussRemoverPar = (tussCodigo: string, sigtap: string) => chamar<ResumoTuss>("tuss_remover_par", { tussCodigo, sigtap });
+export const tussSemEquivalente = (tussCodigo: string, marcar: boolean) => chamar<ResumoTuss>("tuss_sem_equivalente", { tussCodigo, marcar });
+/** Texto do mapa de trabalho ("mapa") ou dos códigos sem equivalente ("sem"), para salvar e enviar ao projeto. */
+export const tussTexto = (qual: "mapa" | "sem") => chamar<string>("tuss_texto", { qual });
+export const tussBaixar = (endereco?: string) => chamar<{ codigos: number; vigentes: number }>("tuss_baixar", { endereco: endereco ?? null });
+export const tussImportar = (caminho: string) => chamar<{ codigos: number; vigentes: number }>("tuss_importar", { caminho });
+export const escolherPlanilhaTuss = () => chamar<string | null>("escolher_planilha_tuss");
 /** "Salvar como" do relatório em texto; devolve o caminho salvo ou `null`. */
 export const salvarRelatorio = (nome: string, texto: string) => chamar<string | null>("salvar_relatorio", { nome, texto });
