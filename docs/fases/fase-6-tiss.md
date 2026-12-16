@@ -44,9 +44,55 @@ de nós protegem contra arquivo hostil.
   hash certo/errado/ausente, UTF-8 × ISO-8859-1, caractere fora do Latin-1, XSD (padrão,
   enumeração, obrigatório ausente, linha do erro), valor inválido não vaza ao relatório,
   `include` faltando. O resultado do XSD sintético coincide com `xmllint --schema`.
-- **Não provado**: compilação do XSD oficial `tissV4_03_00` (o `gov.br` não é alcançável da
-  nuvem). O teste `xsd_oficial_compila_se_informado` roda com `SA_TISS_XSD=<caminho>` e deve
-  ser executado no Windows do cliente com o pacote baixado; se a biblioteca recusar o XSD
-  oficial, o plano B é `libxml2` (MIT) via FFI. Também não testado: Windows, XML TISS real,
-  baixar os XSD automaticamente (a URL oficial ainda precisa ser confirmada em arquivo).
+- **Provado com o XSD oficial (16/12/2026, Linux)**: pacote "Componente de Comunicação"
+  (`PadroTISSComunicao_202511.zip`, 102.554 bytes, baixado de
+  `gov.br/ans/.../padrao-para-troca-de-informacao-de-saude-suplementar-2013-tiss/`, padrão
+  04.03.00; página "Padrão TISS – Novembro/2026"). `SA_TISS_XSD=<tissV4_03_00.xsd> cargo test
+  -p sa-tiss xsd_oficial` passa e `xmllint --schema` também aceita o conjunto. **Achado**: os
+  XSD oficiais são ISO-8859-1 e a biblioteca `xsd-schema` só lê UTF-8; a primeira tentativa falhou
+  com "invalid utf-8 sequence". Correção: `Esquemas::carregar` converte uma cópia dos `.xsd`
+  da pasta (numa subpasta temporária ao lado, apagada ao final) e compila a cópia. Teste novo
+  `xsd_em_iso_8859_1_compila`. Plano B (libxml2) não é necessário.
+- **Não provado**: Windows, XML TISS real (hash e validação do XSD contra mensagem de
+  verdade), baixar os XSD automaticamente (URL do ZIP acima; precisa de navegador, o `curl` na
+  nuvem recebe 403 do gov.br). O pacote 01.06.00 (monitoramento) vem no mesmo ZIP e não foi
+  exercitado.
 - Ainda não ligado à interface (só CLI) nem ao CI de Windows além do `cargo test` geral.
+
+## Fontes da ANS baixadas em 16/12/2026 (pelo navegador; ficam em `leiautes\`, fora do repositório)
+
+Página "Padrão TISS – Tabelas relacionadas" (gov.br/ans), baixadas pelo cliente:
+
+- `padraotiss_mapeamento_tuss_sigtap.zip` (1.128.658 B) → `MAPEAMENTO TUSS x SIGTAP  2017 04.xlsx`.
+  É a mesma planilha de 2017 já analisada (nada novo publicado). Abas: Mapeamento ativos
+  (6.919 linhas), Situação das tabelas, TUSS 22 (201606), Tabela_Equivalência, Metodologia.
+  Contagens: status "Mapeado" 4.299, vazio 2.468, "Não existe na Sigtap" 152; grau de
+  equivalência 1 = 458, 2 = 598, 3 = 1.174, 4 = 1.496, 5 = 152, "dúvida" = 59, vazio = 2.982;
+  "Validado pelo MS" em 1.082. Graus: 1 equivalência léxica e conceitual, 2 sinonímia,
+  3 TUSS menos específico que o SIGTAP, 4 TUSS mais específico, 5 sem mapeamento.
+  Uso: apoio com grau e data da fonte; quase metade das linhas sem grau.
+- `Tabelaerrosenvioparaanspadraotiss__1_.xlsx` (30.062 B): "Tabela de erros no envio para a ANS",
+  227 linhas, 78 códigos de erro distintos (código, descrição, identificador e descrição do
+  campo, descrição da crítica). Candidata a mapa de rejeição oficial para as regras TIS-*.
+  Não analisada além da estrutura.
+- Termos de uso da TUSS: nas páginas "Códigos da TUSS" e na API OCL não há texto de licença;
+  segue pendente. Nada da TUSS é empacotado nem cacheado.
+
+### Tabela de erros de envio à ANS × regras TIS-* (16/12/2026)
+
+Correspondência feita **só pela descrição** do erro (nenhuma rejeição real vista), por isso
+marcada "não confirmada" no campo de origem de cada regra:
+
+| Erro ANS | Descrição | Regra |
+|---|---|---|
+| 5001 | Mensagem eletrônica fora do padrão TISS | TIS-001 |
+| 5002 | Não foi possível validar o arquivo XML | TIS-000 |
+| 5014 | Código hash inválido; mensagem pode estar corrompida | TIS-003 |
+
+Sem regra ainda (candidatas, exigem cruzamento com SIGTAP/CNES/TUSS ou leitura dos campos):
+5028 versão do padrão, 5040 valor > 0, 1806 quantidade > 0, 5042 valor da guia ≠ soma dos itens,
+5063 par CNPJ×CNES inexistente no CNES, 1202 CNES inválido, 1509 CID inválido, 1801 procedimento
+inválido, 1002 CNS inválido, 1206 CPF/CNPJ inválido, 5076/5077/5078/5086 divergência com a
+Receita (não conferível offline). Os demais códigos tratam de regras da operadora e da ANS
+(competência, registro ANS, duplicidade entre envios) que o programa não tem como conferir.
+O campo `moterro` das regras NÃO é usado: é código do SIH, não da ANS.
