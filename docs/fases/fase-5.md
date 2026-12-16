@@ -32,7 +32,7 @@ Onde: `crates/validate` (`sa-validate`) e o comando `conferir-remessa bpa|apac <
 2. Tamanhos do arquivo real diferem do PDF: cabeçalho BPA 125 (PDF 130); cabeçalho APAC 138 (PDF 137); corpo APAC 533
    (PDF 537, faltam fonte orçamentária, emendas e sem CPF); linha 13 com 90 (PDF 97, falta CNES terceiro). Viram
    advertência `LEI-010`, não erro, até haver retorno oficial.
-3. `prd_ine` do BPA-I é obrigatório no PDF, mas está em branco nas 13.892 linhas reais: advertência `LEI-011`.
+3. `prd_ine` do BPA-I é obrigatório no PDF, mas está em branco nas 13.892 linhas reais: `LEI-011`, informação (rebaixada de advertência em 16/12/2026 após a conferência real: 100% das linhas dispararam, ruído).
 4. Telefone aceita brancos nas pontas (BPA: 10 dígitos + branco; APAC: 8 dígitos com branco à esquerda).
 5. O PDF da APAC numera o fim do laudo 06 nas posições 30-31, que colidem com a data de identificação (30-37);
    o arquivo real tem 37 posições. O manifesto segue o arquivo real.
@@ -112,3 +112,10 @@ Onde: `crates/validate` (`sa-validate`) e o comando `conferir-remessa bpa|apac <
 - **Psicossocial atualizado:** o PDF de agosto/2026 (publicado em 05/11/2026) acrescentou na linha 15 o campo `ras_pct_sem_cpf_rgc` (S/N) na posição 403; o reservado foi para 404–407 e a linha passou de 406 para 407. O manifesto adota 407 e aceita 406 como advertência (`tamanhos_observados`, versão anterior do PDF).
 - Prova: 4 testes novos em `validate` (RAAS AD sintética correta sem achados, controle/total/domínio, tamanho diferente = advertência, cruzamento com o instrumento 08); 48 no crate. Linux apenas; não rodado em arquivo real nem no Windows.
 - Falta: arquivo AD real; confirmar se a AD ganhou CPF/novos campos; regra da data da ação no mês do atendimento; classificação do serviço 113 contra o CNES.
+
+## Conferência com SIGTAP + CNES nos arquivos reais (16/12/2026, Windows, só contagens)
+BPA 202608 (13.902 linhas, 6,8 s): 0 erros, 17.670 advertências. CNE-002: 3.769 (tipo 03) + 7 (tipo 02); LEI-011 (prd-ine): 13.892; LEI-010: 1; SIG-006: 1.
+APAC 202608 (109 linhas, 0,25 s): 0 erros; CNE-002 36 (100% das linhas 14), LEI-010 em 14, 13 e cabeçalho.
+SIG-000..005, DVR-* e CNE-001 não dispararam. CNE-003 não rodou (CNES sem profissionais).
+CNE-002: 69 de 146 procedimentos exigem serviço/habilitação que o CNES público da unidade não mostra, quase tudo o serviço 145 (laboratório clínico), típico de terceirizado. Segue NÃO confirmada: falta retorno oficial. LEI-011 virou informação. Divergência de folhas 119 × 32 segue sem explicação.
+CLI: `conferir-remessa --dados <pasta>` agora acha `sigtap.db` na pasta e avisa quando não há banco SIGTAP.

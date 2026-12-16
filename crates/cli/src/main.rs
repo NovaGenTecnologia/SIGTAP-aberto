@@ -709,9 +709,20 @@ fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
         )
     })?;
     // Com o SIGTAP da competência do arquivo carregado, cruza com ele; sem, só confere o leiaute.
-    let q = if o.banco.exists() {
-        sa_query::Consulta::abrir(&o.banco).ok()
+    // Se o banco padrão não existe mas --dados foi dado, procura dados\sigtap.db nessa pasta.
+    let banco = if o.banco.exists() {
+        o.banco.clone()
     } else {
+        pasta_de_dados(o).join("sigtap.db")
+    };
+    let q = if banco.exists() {
+        sa_query::Consulta::abrir(&banco).ok()
+    } else {
+        eprintln!(
+            "Aviso: banco do SIGTAP não encontrado em {}. Informe --banco <sigtap.db> ou --dados <pasta com sigtap.db>; \
+             sem ele o relatório só confere o leiaute (SIG-000).",
+            o.banco.display()
+        );
         None
     };
     // Bancos de CNES por UF (os mesmos da tela); sem nenhum, o relatório avisa com CNE-000.
