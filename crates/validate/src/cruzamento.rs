@@ -220,6 +220,8 @@ pub(crate) struct ItemApac<'a> {
     pub codigo: String,
     pub reg: &'a Registro,
     pub campo_proc: &'a crate::manifesto::Campo,
+    /// Campo e valor da quantidade, quando o registro tem (a linha 13 tem; o corpo 14 não).
+    pub quantidade: Option<(&'a crate::manifesto::Campo, Option<u64>)>,
 }
 
 /// Itens (procedimento) agrupados pelo número do documento (APAC).
@@ -246,6 +248,11 @@ pub(crate) fn coletar<'a>(
     let Some(cod) = codigo(valor(linha, cp)) else {
         return;
     };
+    let quantidade = reg
+        .campos
+        .iter()
+        .find(|c| c.papel == Some(Papel::Quantidade))
+        .map(|c| (c, numero(valor(linha, c))));
     saida
         .entry(aparar(valor(linha, campo_num)).to_vec())
         .or_default()
@@ -254,6 +261,7 @@ pub(crate) fn coletar<'a>(
             codigo: cod,
             reg,
             campo_proc: cp,
+            quantidade,
         });
 }
 
@@ -279,6 +287,45 @@ pub(crate) fn conferir_incompatibilidade(
                         None,
                     );
                     break;
+                }
+            }
+        }
+    }
+}
+
+/// `SIG-015`: quantidade de um item da APAC acima da `qt_permitida` do par principal → compatível.
+/// O principal é o item do registro sem campo de quantidade (corpo 14); os demais, com
+/// quantidade, são os compatíveis. Compara a linha, sem somar linhas do mesmo código.
+pub(crate) fn conferir_quantidade_compativel(
+    por_doc: &PorDocumento<'_>,
+    sigtap: &ReferenciaSigtap,
+    ac: &mut Acum,
+) {
+    if sigtap.qt_permitida.is_empty() {
+        return;
+    }
+    for itens in por_doc.values() {
+        for p in itens.iter().filter(|i| i.quantidade.is_none()) {
+            for c in itens.iter().filter(|i| i.codigo != p.codigo) {
+                let Some((campo_qtd, Some(qtd))) = c.quantidade else {
+                    continue;
+                };
+                let limite = p
+                    .reg
+                    .instrumentos
+                    .iter()
+                    .flat_map(|rp| c.reg.instrumentos.iter().map(move |rc| (rp, rc)))
+                    .filter_map(|(rp, rc)| {
+                        sigtap.qt_permitida.get(&(
+                            p.codigo.clone(),
+                            rp.clone(),
+                            c.codigo.clone(),
+                            rc.clone(),
+                        ))
+                    })
+                    .max();
+                if limite.is_some_and(|l| qtd > u64::from(*l)) {
+                    ac.marcar("SIG-015", Some(c.reg), Some(campo_qtd), Some(c.linha), None);
                 }
             }
         }

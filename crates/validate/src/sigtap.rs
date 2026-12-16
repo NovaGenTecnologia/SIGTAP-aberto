@@ -39,6 +39,9 @@ pub struct ReferenciaSigtap {
     /// Pares com exceção registrada em `rl_excecao_compatibilidade`: não são cobrados
     /// (o SIGTAP não descreve oficialmente a condição da exceção).
     pub excecoes: HashSet<ParCompat>,
+    /// `rl_procedimento_compativel.qt_permitida` (> 0) dos pares compatíveis (tipos 1 e 3), só
+    /// no sentido principal → compatível e só entre procedimentos que o arquivo cita.
+    pub qt_permitida: HashMap<ParCompat, u32>,
 }
 
 /// `(procedimento A, registro de A, procedimento B, registro de B)`.

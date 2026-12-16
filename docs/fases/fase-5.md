@@ -128,6 +128,14 @@ CLI: `conferir-remessa --dados <pasta>` agora acha `sigtap.db` na pasta e avisa 
 - Prova: 1 teste sintético (mesma APAC aponta; APAC diferentes, mesmo código repetido e par com exceção não apontam). Windows, APAC real 202608 com `--dados`: 0 ocorrências, **mas a medição não informa nada**: o arquivo tem 36 APAC com 1 procedimento distinto cada (nenhuma com 2 ou mais), então o risco de falso alerta com APAC de vários procedimentos (ex.: medicamentos) segue sem medir.
 - Falta: arquivo real com APAC de vários procedimentos; rejeição real para confirmar; entender a condição de `rl_excecao_compatibilidade`.
 
+## 5h — SIG-015, quantidade acima da permitida no par principal → compatível (16/12/2026)
+
+- Fonte: `rl_procedimento_compativel.qt_permitida`, descrita no leiaute oficial do SIGTAP ("Lay-out.xls") como "quantidade máxima possível de realização de um procedimento". Em 202609, `tp_compatibilidade` 1 tem limites de 1 a 1.080; 0 é a maioria (5.958 pares) e foi lido como "sem limite próprio" (inferência: o leiaute não diz). Só os tipos 1 e 3 (com descrição oficial) e só `qt_permitida > 0`, no sentido principal → compatível.
+- Motor: dentro da APAC (mesmo número), o item sem campo de quantidade (corpo 14, procedimento principal) é o principal; cada linha 13 de outro procedimento é comparada, por linha, com o limite do par (instrumentos do manifesto). Várias linhas do mesmo código não são somadas (conservador).
+- Advertência, **não confirmada**: sem rejeição real nem retorno oficial. Não vale para BPA nem AIH.
+- Prova: teste sintético (sem limite, acima, no limite, sentido contrário). Windows, APAC real 202608 com `--dados`: 0 ocorrências; a medição **não informa nada**, pois cada APAC tem 1 procedimento distinto (a linha 13 repete o principal). Falso alerta com APAC de vários procedimentos segue sem medir.
+- Falta: arquivo real com APAC de vários procedimentos; rejeição real; saber se o limite é por linha, por APAC ou por competência.
+
 
 ## Regras por atributo complementar (P3, 16/12/2026)
 SIG-009 a SIG-014 e a dispensa de CBO pelo atributo 021 (não confirmadas). Estudo e atributos deixados de fora: [regras-por-atributo-sigtap.md](../fontes/regras-por-atributo-sigtap.md).
