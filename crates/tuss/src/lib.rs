@@ -295,6 +295,166 @@ pub fn procedimentos_vigentes(banco: &Path) -> Result<Vec<(String, String)>, Str
     Ok(v)
 }
 
+/// Um termo da TUSS 22 (procedimentos e eventos em saúde) lido da planilha oficial da ANS.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TermoTuss {
+    pub codigo: String,
+    pub termo: String,
+    /// Data de fim de vigência (AAAA-MM-DD); `None` = vigente.
+    pub fim_vigencia: Option<String>,
+}
+
+/// Limite de bytes descompridos por parte do XLSX (proteção contra arquivo malicioso).
+const LIMITE_PARTE: u64 = 256 * 1024 * 1024;
+
+fn serial_para_data(n: i64) -> String {
+    // Excel: dia 0 = 1899-12-30
+    let z = n - 25_569 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = if m <= 2 { y + 1 } else { y };
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+fn ler_parte<R: std::io::Read + std::io::Seek>(
+    z: &mut zip::ZipArchive<R>,
+    nome: &str,
+) -> Result<Option<String>, String> {
+    use std::io::Read;
+    let Ok(f) = z.by_name(nome) else {
+        return Ok(None);
+    };
+    let mut s = String::new();
+    f.take(LIMITE_PARTE)
+        .read_to_string(&mut s)
+        .map_err(|e| format!("não consegui ler {nome} da planilha: {e}"))?;
+    Ok(Some(s))
+}
+
+fn coluna_de(ref_celula: &str) -> &str {
+    let fim = ref_celula
+        .find(|c: char| c.is_ascii_digit())
+        .unwrap_or(ref_celula.len());
+    &ref_celula[..fim]
+}
+
+/// Lê a planilha oficial da TUSS 22 (xlsx baixado da ANS): acha a aba cujo cabeçalho começa em
+/// "Código do Termo" e devolve os termos. Colunas: A código, B termo, D início, E fim de vigência
+/// (datas como número serial do Excel).
+pub fn ler_tuss22_xlsx(caminho: &Path) -> Result<Vec<TermoTuss>, String> {
+    let arq = std::fs::File::open(caminho).map_err(|e| {
+        format!(
+            "não consegui abrir {}: {e}. Confira o caminho da planilha TUSS 22.",
+            caminho.display()
+        )
+    })?;
+    let mut z = zip::ZipArchive::new(arq).map_err(|e| {
+        format!(
+            "{} não é um XLSX válido ({e}). Baixe de novo a planilha TUSS 22 da ANS.",
+            caminho.display()
+        )
+    })?;
+    let mut compartilhadas: Vec<String> = Vec::new();
+    if let Some(x) = ler_parte(&mut z, "xl/sharedStrings.xml")? {
+        let doc =
+            roxmltree::Document::parse(&x).map_err(|e| format!("sharedStrings inválido: {e}"))?;
+        for si in doc.descendants().filter(|n| n.has_tag_name("si")) {
+            compartilhadas.push(
+                si.descendants()
+                    .filter(|n| n.has_tag_name("t"))
+                    .map(|n| n.text().unwrap_or(""))
+                    .collect(),
+            );
+        }
+    }
+    let nomes: Vec<String> = z
+        .file_names()
+        .filter_map(|n| n.ok().map(|c| c.into_owned()))
+        .filter(|n| n.starts_with("xl/worksheets/sheet") && n.ends_with(".xml"))
+        .collect();
+    for nome in nomes {
+        let Some(x) = ler_parte(&mut z, &nome)? else {
+            continue;
+        };
+        let doc = roxmltree::Document::parse(&x).map_err(|e| format!("{nome} inválido: {e}"))?;
+        let mut achou_cabecalho = false;
+        let mut out = Vec::new();
+        for linha in doc.descendants().filter(|n| n.has_tag_name("row")) {
+            let mut cel: HashMap<&str, String> = HashMap::new();
+            for c in linha.children().filter(|n| n.has_tag_name("c")) {
+                let col = coluna_de(c.attribute("r").unwrap_or(""));
+                let v = c
+                    .children()
+                    .find(|n| n.has_tag_name("v"))
+                    .and_then(|n| n.text())
+                    .unwrap_or("");
+                let val = if c.attribute("t") == Some("s") {
+                    v.parse::<usize>()
+                        .ok()
+                        .and_then(|i| compartilhadas.get(i).cloned())
+                        .unwrap_or_default()
+                } else if c.attribute("t") == Some("inlineStr") {
+                    c.descendants()
+                        .filter(|n| n.has_tag_name("t"))
+                        .map(|n| n.text().unwrap_or(""))
+                        .collect()
+                } else {
+                    v.to_string()
+                };
+                cel.insert(col, val);
+            }
+            let a = cel.get("A").map(|s| s.trim()).unwrap_or("");
+            if !achou_cabecalho {
+                achou_cabecalho = a.eq_ignore_ascii_case("Código do Termo");
+                continue;
+            }
+            if !so_digitos(a, 8) {
+                continue;
+            }
+            let fim = cel
+                .get("E")
+                .and_then(|s| s.trim().parse::<f64>().ok())
+                .map(|n| serial_para_data(n as i64));
+            out.push(TermoTuss {
+                codigo: a.to_string(),
+                termo: cel
+                    .get("B")
+                    .map(|s| s.trim().replace(';', ","))
+                    .unwrap_or_default(),
+                fim_vigencia: fim,
+            });
+        }
+        if achou_cabecalho {
+            return Ok(out);
+        }
+    }
+    Err("não achei, na planilha, a aba da TUSS 22 (cabeçalho \"Código do Termo\"). Confira se é o arquivo \"TUSS 22 - PROCEDIMENTOS E EVENTOS EM SAÚDE\" da ANS.".into())
+}
+
+/// Texto `codigo;termo` dos termos vigentes, no formato que `ler_termos` e `tuss-candidatos` aceitam.
+pub fn termos_vigentes_csv(t: &[TermoTuss]) -> String {
+    let mut s = String::from("codigo;termo\n");
+    for x in t.iter().filter(|x| x.fim_vigencia.is_none()) {
+        s.push_str(&format!("{};{}\n", x.codigo, x.termo));
+    }
+    s
+}
+
+/// Termos sem par no mapa (qualquer vigência do par conta como mapeado).
+pub fn sem_par<'a>(termos: &'a [TermoTuss], mapa: &[Par]) -> Vec<&'a TermoTuss> {
+    let ja: HashSet<&str> = mapa.iter().map(|p| p.tuss.as_str()).collect();
+    termos
+        .iter()
+        .filter(|t| t.fim_vigencia.is_none() && !ja.contains(t.codigo.as_str()))
+        .collect()
+}
+
 /// Resumo do mapa: (pares, tuss distintos, sigtap distintos, pares sem grau).
 pub fn resumo(mapa: &[Par]) -> (usize, usize, usize, usize) {
     let t: HashSet<&str> = mapa.iter().map(|p| p.tuss.as_str()).collect();
@@ -390,6 +550,47 @@ mod testes {
         let s = subgrupos_do_grupo(&m, "10199999", 6).unwrap();
         assert!(s.contains("0301"));
         assert!(subgrupos_do_grupo(&m, "99999999", 6).is_none());
+    }
+
+    #[test]
+    fn serial_excel_vira_data() {
+        assert_eq!(serial_para_data(39857), "2009-02-13");
+        assert_eq!(serial_para_data(46446), "2027-02-28");
+    }
+
+    #[test]
+    fn le_xlsx_da_tuss22() {
+        use std::io::Write;
+        let dir = std::env::temp_dir().join(format!("sa_tuss_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let arq = dir.join("t22.xlsx");
+        let mut z = zip::ZipWriter::new(std::fs::File::create(&arq).unwrap());
+        let o = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        z.start_file("xl/sharedStrings.xml", o).unwrap();
+        z.write_all("<sst><si><t>Código do Termo</t></si><si><t>Termo</t></si><si><t>Consulta; em consultório</t></si><si><t>Outro termo</t></si></sst>".as_bytes()).unwrap();
+        z.start_file("xl/worksheets/sheet1.xml", o).unwrap();
+        z.write_all(b"<worksheet><sheetData><row r=\"1\"><c r=\"A1\" t=\"s\"><v>1</v></c></row></sheetData></worksheet>").unwrap();
+        z.start_file("xl/worksheets/sheet2.xml", o).unwrap();
+        z.write_all(concat!(
+            "<worksheet><sheetData>",
+            "<row r=\"8\"><c r=\"A8\" t=\"s\"><v>0</v></c><c r=\"B8\" t=\"s\"><v>1</v></c></row>",
+            "<row r=\"9\"><c r=\"A9\"><v>10101012</v></c><c r=\"B9\" t=\"s\"><v>2</v></c><c r=\"D9\"><v>39857</v></c></row>",
+            "<row r=\"10\"><c r=\"A10\"><v>10101020</v></c><c r=\"B10\" t=\"s\"><v>3</v></c><c r=\"E10\"><v>46446</v></c></row>",
+            "<row r=\"11\"><c r=\"A11\"><v>999</v></c></row>",
+            "</sheetData></worksheet>").as_bytes()).unwrap();
+        z.finish().unwrap();
+        let t = ler_tuss22_xlsx(&arq).unwrap();
+        assert_eq!(t.len(), 2);
+        assert_eq!(t[0].termo, "Consulta, em consultório");
+        assert_eq!(t[1].fim_vigencia.as_deref(), Some("2027-02-28"));
+        let csv = termos_vigentes_csv(&t);
+        assert_eq!(csv, "codigo;termo\n10101012;Consulta, em consultório\n");
+        assert_eq!(ler_termos(&csv).unwrap().len(), 1);
+        let mapa = ler_mapa(MAPA).unwrap();
+        assert!(sem_par(&t, &mapa).is_empty());
+        assert!(ler_tuss22_xlsx(&dir.join("nao_existe.xlsx")).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
