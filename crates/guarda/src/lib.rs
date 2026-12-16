@@ -7,6 +7,9 @@
 
 use std::path::Path;
 
+/// Único .csv aceito: o mapa de correlação TUSS x SIGTAP mantido pelo projeto.
+pub const MAPA_TUSS_SIGTAP: &str = "catalogo/tuss_sigtap.csv";
+
 /// Tamanho máximo de um arquivo versionado.
 pub const TAMANHO_MAXIMO: u64 = 1024 * 1024;
 
@@ -88,7 +91,10 @@ pub fn examinar(caminho: &Path, tamanho: u64, inicio: &[u8]) -> Option<Motivo> {
         .map(|e| e.to_string_lossy().to_lowercase())
         .unwrap_or_default();
 
-    if EXTENSOES_PROIBIDAS.contains(&extensao.as_str()) {
+    // Exceção única e deliberada: o mapa de pares TUSS x SIGTAP é obra do próprio projeto
+    // (só códigos, grau, origem e data; nenhum texto da TUSS). Ver docs/fases/fase-6-tuss-correlacao.md.
+    let e_o_mapa = caminho == Path::new(MAPA_TUSS_SIGTAP);
+    if !e_o_mapa && EXTENSOES_PROIBIDAS.contains(&extensao.as_str()) {
         return Some(Motivo::ExtensaoProibida(extensao));
     }
     if EXTENSOES_DE_MES.contains(&extensao.as_str()) || nome.contains("aih") {
@@ -118,6 +124,13 @@ mod testes {
         assert!(ex("HBMS2608.dbc", 10, b"").is_some());
         assert!(ex("MOTERRO.DBF", 10, b"").is_some());
         assert!(ex("leiautes/Layout_Exportacao_BPA.pdf", 10, b"%PDF").is_some());
+    }
+
+    #[test]
+    fn aceita_so_o_mapa_tuss_sigtap() {
+        assert!(ex(MAPA_TUSS_SIGTAP, 100, b"co_tuss").is_none());
+        assert!(ex("catalogo/outro.csv", 100, b"co_tuss").is_some());
+        assert!(ex("dados/tuss_sigtap.csv", 100, b"co_tuss").is_some());
     }
 
     #[test]
