@@ -42,8 +42,11 @@ test("Cadastro: setas trocam de aba, a rota acompanha e a unidade se mantém", a
 test("Cadastro: o filtro restringe as linhas e fica na rota", async ({ page }) => {
   await abrirCadastro(page, "/#/painel/cadastro/servicos");
   const antes = await page.getByRole("table", { name: "Serviços" }).locator("tbody tr").count();
-  await page.getByRole("searchbox", { name: /Filtrar/ }).fill("104");
-  await expect(page).toHaveURL(/cadastro\/servicos\?q=104$/);
+  // O filtro usa o código do primeiro serviço da unidade em prova: não depende de a unidade ter um serviço específico (era "104").
+  const alvo = (await page.getByRole("table", { name: "Serviços" }).locator("tbody tr").first().locator("td").first().innerText()).trim();
+  expect(alvo, "a unidade em prova precisa ter ao menos um serviço").not.toBe("");
+  await page.getByRole("searchbox", { name: /Filtrar/ }).fill(alvo);
+  await expect(page).toHaveURL(new RegExp(`cadastro/servicos\\?q=${encodeURIComponent(alvo)}$`));
   const depois = await page.getByRole("table", { name: "Serviços" }).locator("tbody tr").count();
   expect(depois).toBeGreaterThan(0);
   expect(depois).toBeLessThan(antes);

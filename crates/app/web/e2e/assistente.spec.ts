@@ -40,7 +40,7 @@ test("as cinco etapas, só com o teclado, sem violações de acessibilidade", as
   await expect(estado).toBeVisible({ timeout: 20_000 });
   await expect(estado).toBeFocused();
   await semViolacoes(page);
-  await page.getByRole("button", { name: /Estado/ }).focus();
+  await page.getByRole("button", { name: /Estado$/ }).focus();
   await page.keyboard.press("Enter");
   await page.keyboard.type("Mato Grosso do Sul");
   await page.keyboard.press("Enter");
