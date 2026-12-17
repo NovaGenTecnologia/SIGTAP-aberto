@@ -37,6 +37,11 @@ Comandos:
                                   mês, município de residência e dimensões do manifesto; só lê esses
                                   campos e omite células com menos de 5 registros (dado agregado,
                                   sem pessoa); fonte e atribuição vão no cabeçalho do resultado
+  vigilancia-importar <arquivo.dbc|.dbf> --sistema sim|sinasc [--dados PASTA]
+                                  grava o mesmo cubo (só contagens) em vigilancia/vigilancia.db (pasta de dados);
+                                  importar de novo o mesmo arquivo substitui o cubo dele
+  vigilancia-totais [--sistema sim|sinasc] [--dados PASTA]
+                                  registros guardados por competência
   conferir-tiss <arquivo.xml> [--xsd tissV4_03_00.xsd] [--saida RELATORIO.txt]
                                   confere um XML TISS: bem formado, hash do epílogo (MD5, ISO-8859-1)
                                   e, com o XSD oficial da ANS informado, a estrutura; o relatório
@@ -989,13 +994,22 @@ fn cmd_conferir_tiss(o: &Opcoes) -> Result<(), String> {
     }
 }
 
-fn cmd_vigilancia_resumir(o: &Opcoes) -> Result<(), String> {
+/// Lê o arquivo de vigilância (.dbc ou .dbf) e devolve o tipo do manifesto, o cubo e o SHA-256 do arquivo.
+fn agregar_vigilancia(
+    o: &Opcoes,
+    uso: &str,
+) -> Result<
+    (
+        sa_sources::vigilancia::Tipo,
+        sa_sources::vigilancia::Cubo,
+        String,
+        String,
+    ),
+    String,
+> {
     let arquivo = match o.livres.as_slice() {
         [a] => a.clone(),
-        _ => return Err(
-            "use: vigilancia-resumir <arquivo.dbc|.dbf> --sistema sim|sinasc [--saida RESUMO.tsv]"
-                .into(),
-        ),
+        _ => return Err(format!("use: {uso}")),
     };
     let sistema = o
         .sistema
@@ -1004,13 +1018,18 @@ fn cmd_vigilancia_resumir(o: &Opcoes) -> Result<(), String> {
     let manifesto = sa_sources::vigilancia::Manifesto::embutido()?;
     let tipo = manifesto
         .tipo(&sistema)
-        .ok_or_else(|| format!("sistema \"{sistema}\" desconhecido: use sim ou sinasc"))?;
+        .ok_or_else(|| format!("sistema \"{sistema}\" desconhecido: use sim ou sinasc"))?
+        .clone();
     let bytes = std::fs::read(&arquivo).map_err(|e| {
         format!(
             "não consegui ler {}: {e}. Confira o caminho do arquivo.",
             arquivo.display()
         )
     })?;
+    let sha: String = Sha256::digest(&bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
     let dbf = if arquivo
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("dbf"))
@@ -1019,11 +1038,75 @@ fn cmd_vigilancia_resumir(o: &Opcoes) -> Result<(), String> {
     } else {
         sa_sources::dbc::para_dbf(&bytes, 2 << 30).map_err(|e| e.to_string())?
     };
-    let texto = sa_sources::vigilancia::agregar(&dbf, tipo)?.texto(tipo);
+    let cubo = sa_sources::vigilancia::agregar(&dbf, &tipo)?;
+    let nome = arquivo
+        .file_name()
+        .map_or_else(|| "arquivo".into(), |n| n.to_string_lossy().into_owned());
+    Ok((tipo, cubo, sha, nome))
+}
+
+fn cmd_vigilancia_resumir(o: &Opcoes) -> Result<(), String> {
+    let (tipo, cubo, _, _) = agregar_vigilancia(
+        o,
+        "vigilancia-resumir <arquivo.dbc|.dbf> --sistema sim|sinasc [--saida RESUMO.tsv]",
+    )?;
+    let texto = cubo.texto(&tipo);
     match &o.saida {
         Some(p) => std::fs::write(p, &texto)
             .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
         None => print!("{texto}"),
+    }
+    Ok(())
+}
+
+fn banco_de_vigilancia(o: &Opcoes) -> Result<sa_packs::vigilancia::BancoVigilancia, String> {
+    let pasta = pasta_de_dados(o).join("vigilancia");
+    std::fs::create_dir_all(&pasta)
+        .map_err(|e| format!("não consegui criar {}: {e}", pasta.display()))?;
+    sa_packs::vigilancia::BancoVigilancia::abrir(&pasta.join("vigilancia.db"))
+        .map_err(|e| e.to_string())
+}
+
+fn cmd_vigilancia_importar(o: &Opcoes) -> Result<(), String> {
+    let (tipo, cubo, sha, nome) = agregar_vigilancia(
+        o,
+        "vigilancia-importar <arquivo.dbc|.dbf> --sistema sim|sinasc [--dados PASTA]",
+    )?;
+    let mut banco = banco_de_vigilancia(o)?;
+    let r = banco
+        .importar(&tipo.codigo, &nome, &sha, &cubo)
+        .map_err(|e| e.to_string())?;
+    println!(
+        "{} {}: {} registros lidos; {} guardados em {} células (mês, município, dimensões); {} omitidos por células com menos de {} registros; {} sem data ou município válidos. Só contagens são gravadas.",
+        r.sistema.to_uppercase(),
+        r.origem,
+        r.registros,
+        r.guardados,
+        r.celulas,
+        r.registros_omitidos,
+        sa_sources::vigilancia::PISO,
+        r.sem_data_ou_municipio
+    );
+    Ok(())
+}
+
+fn cmd_vigilancia_totais(o: &Opcoes) -> Result<(), String> {
+    let banco = banco_de_vigilancia(o)?;
+    let sistemas: Vec<String> = match &o.sistema {
+        Some(s) => vec![s.to_lowercase()],
+        None => vec!["sim".into(), "sinasc".into()],
+    };
+    println!(
+        "# Fonte: Ministério da Saúde/DATASUS. Elaborado a partir de dados do DATASUS; não é dado oficial. Células com menos de {} registros não entram.",
+        sa_sources::vigilancia::PISO
+    );
+    for s in sistemas {
+        for (comp, n) in banco
+            .totais_por_competencia(&s)
+            .map_err(|e| e.to_string())?
+        {
+            println!("{s}\t{comp}\t{n}");
+        }
     }
     Ok(())
 }
@@ -1565,6 +1648,8 @@ fn main() -> ExitCode {
         "conferir-remessa" => cmd_conferir_remessa(&o),
         "conferir-tiss" => cmd_conferir_tiss(&o),
         "vigilancia-resumir" => cmd_vigilancia_resumir(&o),
+        "vigilancia-importar" => cmd_vigilancia_importar(&o),
+        "vigilancia-totais" => cmd_vigilancia_totais(&o),
         "tuss-mapa" => cmd_tuss_mapa(&o),
         "tuss-termos" => cmd_tuss_termos(&o),
         "tuss-revisar" => cmd_tuss_revisar(&o),
