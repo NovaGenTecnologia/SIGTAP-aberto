@@ -21,7 +21,9 @@ fn ler_parte(
         .read_to_string(&mut s)
         .map_err(|e| format!("{nome}: {e}"))?;
     if s.len() as u64 > MAX_PARTE {
-        return Err(format!("{nome}: maior que o limite"));
+        return Err(format!(
+            "{nome}: maior que o limite de segurança. Confira se é o arquivo certo e, se for, avise o projeto"
+        ));
     }
     Ok(Some(s))
 }

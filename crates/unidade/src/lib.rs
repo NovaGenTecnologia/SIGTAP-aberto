@@ -170,7 +170,9 @@ pub(crate) fn exigir_uf(uf: &str) -> Result<(), String> {
     if dl::uf_valida(uf) {
         Ok(())
     } else {
-        Err(format!("\"{uf}\" não é a sigla de uma UF"))
+        Err(format!(
+            "\"{uf}\" não é a sigla de uma UF. Use duas letras, como MS ou SP"
+        ))
     }
 }
 
