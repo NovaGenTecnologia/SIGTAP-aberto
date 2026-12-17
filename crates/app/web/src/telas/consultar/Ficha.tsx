@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Abas } from "../../componentes/base/Abas";
 import { Carregando, EstadoErro } from "../../componentes/dominio/Estados";
 import { useFicha } from "../../dados/consultar";
+import { guardarFicha } from "../../dados/fichasRecentes";
 import { ir, lerConsultar, useRota, type AbaFicha } from "../../shell/rotas";
 import { FaixaDaFicha } from "./FaixaDaFicha";
 import { FichaInexistente } from "./FichaInexistente";
@@ -43,6 +44,12 @@ export function Ficha() {
     painel.tabIndex = -1;
     painel.focus({ preventScroll: true });
   }, [carregada, codigo, aba, secao]);
+
+  // Guarda a ficha aberta nas recentes (só código e nome, neste computador).
+  const nomeAberto = q.data ? montarResumo(q.data).nome : "";
+  useEffect(() => {
+    if (codigo && nomeAberto) guardarFicha(codigo, nomeAberto);
+  }, [codigo, nomeAberto]);
 
   if (!codigo) return null;
   if (q.isError) return <EstadoErro mensagem={q.error instanceof Error ? q.error.message : String(q.error)} aoTentar={() => void q.refetch()} />;
