@@ -13,8 +13,9 @@ import { Exportar } from "../../consultar/Exportar";
 import { CabecalhoDaUnidade } from "../CabecalhoDaUnidade";
 import { FaixaDePrioridade } from "./FaixaDePrioridade";
 import { colunasDe, ListaDeAptidao } from "./ListaDeAptidao";
+import { textoDoErro } from "../../../util/erros";
 
-const texto = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : "Não foi possível ler a aptidão.");
+const texto = (e: unknown) => textoDoErro(e, "Não foi possível ler a aptidão.");
 
 const NOME: Record<GrupoDeAptidao, string> = { risco: "em risco", oportunidade: "em oportunidade", ordem: "em ordem" };
 const VAZIO: Record<GrupoDeAptidao, string> = {

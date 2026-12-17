@@ -13,8 +13,9 @@ import { Carregando, EstadoVazio } from "../../componentes/dominio/Estados";
 import { SeloDeConfianca } from "../../componentes/dominio/SeloDeConfianca";
 import "../telas.css";
 import "./conferir.css";
+import { textoDoErro } from "../../util/erros";
 
-const texto = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : "Não foi possível concluir.");
+const texto = (e: unknown) => textoDoErro(e, "Não foi possível concluir.");
 
 const SITUACOES: { id: SituacaoTuss; rotulo: string }[] = [
   { id: "pendente", rotulo: "Pendentes" },

@@ -15,8 +15,9 @@ import { Procedimentos } from "./Procedimentos";
 import { Rejeicoes } from "./Rejeicoes";
 import { VisaoGeral } from "./VisaoGeral";
 import "./producao.css";
+import { textoDoErro } from "../../../util/erros";
 
-const texto = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : "Não foi possível ler a produção.");
+const texto = (e: unknown) => textoDoErro(e, "Não foi possível ler a produção.");
 type Rota = Extract<TelaDaUnidade, { tela: "producao" }>;
 
 const ROTULO: Record<AbaDeProducao, string> = {

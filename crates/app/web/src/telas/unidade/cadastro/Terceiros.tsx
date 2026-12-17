@@ -6,8 +6,9 @@ import { Botao } from "../../../componentes/base/Botao";
 import { CampoBusca } from "../../../componentes/base/CampoBusca";
 import { useTerceiros } from "../../../dados/unidade";
 import { useDebounce } from "../../../shell/useDebounce";
+import { textoDoErro } from "../../../util/erros";
 
-const mensagem = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : "Não foi possível concluir.");
+const mensagem = (e: unknown) => textoDoErro(e, "Não foi possível concluir.");
 const nomeDe = (t: UnidadeRef) => (t.nome.trim() ? t.nome : `CNES ${t.cnes}`);
 
 /** Estabelecimentos que o usuário declarou como terceiros da unidade: o cadastro público não os lista. */

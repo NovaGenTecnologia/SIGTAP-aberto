@@ -48,7 +48,7 @@ fn ler_limitado(caminho: &Path) -> Result<Vec<u8>, String> {
     if meta.len() as usize > tabwin_ver::LIMITE_BYTES {
         return Err("O arquivo passa de 1 GB e não cabe na visualização. Use a conferência por linha de comando.".into());
     }
-    std::fs::read(caminho).map_err(|e| format!("Não foi possível ler o arquivo ({e})."))
+    std::fs::read(caminho).map_err(|e| format!("Não foi possível ler o arquivo ({e}). Confira se ele existe, se não está aberto em outro programa e se você tem permissão para lê-lo."))
 }
 
 impl Ver {
@@ -60,7 +60,7 @@ impl Ver {
             Some(d) => {
                 let d = Path::new(d);
                 let bytes = std::fs::read(d)
-                    .map_err(|e| format!("Não foi possível ler o arquivo DEF ({e})."))?;
+                    .map_err(|e| format!("Não foi possível ler o arquivo DEF ({e}). Confira se ele existe, se não está aberto em outro programa e se você tem permissão para lê-lo."))?;
                 let def = tabwin_def::ler(&latin1::decodificar(&bytes)).map_err(|e| {
                     format!(
                         "O DEF não pôde ser lido (linha {}: {}). Escolha outro DEF.",
