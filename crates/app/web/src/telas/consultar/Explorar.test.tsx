@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ProvedorDaSessao } from "../../shell/sessao";
 import * as comandos from "../../api/comandos";
 import type { Busca, ItemProcedimento, NoDeArvore, NoDeCid, Situacao } from "../../api/tipos";
+import { violacoesAxe } from "../axeApoio";
 import { fichaDeExemplo } from "./exemplos";
 import { Explorar } from "./Explorar";
 
@@ -323,4 +324,13 @@ test("prévia do CID: 'ver mais' abre todos os procedimentos ligados e volta a r
   await u.click(outra);
   const nova = await screen.findByRole("complementary", { name: "Prévia" });
   expect(await within(nova).findByRole("button", { name: "ver mais 2" })).toBeInTheDocument();
+});
+
+test("acessibilidade: a árvore de Explorar (aberta até a folha) não tem violação do axe", async () => {
+  const u = userEvent.setup();
+  const { container } = montar();
+  (await linhaDe(/^03 Procedimentos/)).focus();
+  await u.keyboard("{ArrowRight}");
+  await linhaDe(/^03\.01 Consultas/);
+  expect(await violacoesAxe(container)).toEqual([]);
 });
