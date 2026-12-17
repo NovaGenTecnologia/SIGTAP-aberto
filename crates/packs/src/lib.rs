@@ -10,3 +10,4 @@ pub mod saude;
 pub mod sigtap;
 pub mod territorio;
 pub mod usuario;
+pub mod vigilancia;
