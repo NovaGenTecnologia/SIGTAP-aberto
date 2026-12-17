@@ -1,5 +1,5 @@
-import type { AchadoDaConferencia, RelatorioDaConferencia } from "../../api/tipos";
-import { contar, filtrar, linhasDeExemplo, nomeDoRelatorio, onde, planilhaDoRelatorio, rotuloDaCompetencia } from "./modelo";
+import type { AchadoDaConferencia, RelatorioDaConferencia, ResultadoDaConferencia } from "../../api/tipos";
+import { contar, filtrar, linhasDeExemplo, nomeDoRelatorio, onde, planilhaDoLote, planilhaDoRelatorio, resumoPorRegra, rotuloDaCompetencia } from "./modelo";
 
 const achado = (o: Partial<AchadoDaConferencia>): AchadoDaConferencia => ({
   regra: "LEI-001", severidade: "erro", estado: "nao_confirmada", titulo: "t", orientacao: "o", moterro: null,
@@ -48,4 +48,23 @@ test("planilha do relatório: resumo e achados ordenados, sem conteúdo de campo
   expect(l[0]![1]).toBe("CTL-001");
   expect(l[0]![4]).toBe("12");
   expect(l[1]).toEqual(["Advertência", "SIG-003", "t", "não confirmada", "", "linha tipo 03 · campo prd-pa (27-36)", 7, "3, 9", "", "o"]);
+});
+
+const arq = (achados: AchadoDaConferencia[], competencia = "202608"): ResultadoDaConferencia =>
+  ({ arquivo: "x", tipo: "bpa", tamanho_bytes: 1, cruzou_sigtap: true, texto: "", relatorio: { leiaute: "BPA", competencia, linhas: 10, achados } });
+
+test("resumo por regra soma as ocorrências entre arquivos, conta os arquivos e ordena por gravidade e volume", () => {
+  const lote = [
+    arq([achado({ regra: "SIG-002", ocorrencias: 4 }), achado({ regra: "SIG-002", registro: "03", ocorrencias: 1 }), achado({ regra: "SIG-003", severidade: "advertencia", ocorrencias: 9 })]),
+    arq([achado({ regra: "SIG-002", ocorrencias: 2 }), achado({ regra: "LEI-004", ocorrencias: 20 })]),
+    arq([]),
+  ];
+  expect(resumoPorRegra(lote).map((r) => [r.regra, r.ocorrencias, r.arquivos])).toEqual([["LEI-004", 20, 1], ["SIG-002", 7, 2], ["SIG-003", 9, 1]]);
+});
+
+test("planilha do lote numera os arquivos e não leva o nome original", () => {
+  const pl = planilhaDoLote([arq([achado({ ocorrencias: 3 })]), arq([], "202609")]);
+  expect(pl.abas.map((a) => a.nome)).toEqual(["Arquivos", "Por regra"]);
+  expect(pl.abas[0]!.linhas).toEqual([["Arquivo 1", "BPA", "08/2026", 10, 3, 0, 0], ["Arquivo 2", "BPA", "09/2026", 10, 0, 0, 0]]);
+  expect(pl.abas[1]!.linhas).toEqual([["Erro", "LEI-001", "t", "não confirmada", 3, 1]]);
 });

@@ -1,4 +1,4 @@
-import type { AchadoDaConferencia, Planilha, RelatorioDaConferencia, SeveridadeDaRegra } from "../../api/tipos";
+import type { AchadoDaConferencia, Planilha, RelatorioDaConferencia, ResultadoDaConferencia, SeveridadeDaRegra } from "../../api/tipos";
 
 export const ROTULO_DA_SEVERIDADE: Record<SeveridadeDaRegra, string> = { erro: "Erro", advertencia: "Advertência", informacao: "Informação" };
 const ORDEM: SeveridadeDaRegra[] = ["erro", "advertencia", "informacao"];
@@ -60,6 +60,36 @@ export function planilhaDoRelatorio(r: RelatorioDaConferencia): Planilha {
           ROTULO_DA_SEVERIDADE[a.severidade], a.regra, a.titulo, a.estado === "nao_confirmada" ? "não confirmada" : "confirmada", a.moterro ?? "",
           onde(a), a.ocorrencias, a.exemplos.join(", "), a.detalhe ?? "", a.orientacao,
         ]) },
+    ],
+  };
+}
+
+export interface RegraDoLote { regra: string; titulo: string; severidade: SeveridadeDaRegra; estado: AchadoDaConferencia["estado"]; ocorrencias: number; arquivos: number }
+
+/** Soma as ocorrências de cada regra em todos os arquivos conferidos e conta em quantos arquivos ela apareceu. Erro primeiro, depois a regra com mais ocorrências. */
+export function resumoPorRegra(arquivos: ResultadoDaConferencia[]): RegraDoLote[] {
+  const mapa = new Map<string, RegraDoLote>();
+  for (const a of arquivos) {
+    const vistas = new Set<string>();
+    for (const x of a.relatorio.achados) {
+      const r = mapa.get(x.regra) ?? { regra: x.regra, titulo: x.titulo, severidade: x.severidade, estado: x.estado, ocorrencias: 0, arquivos: 0 };
+      r.ocorrencias += x.ocorrencias;
+      if (!vistas.has(x.regra)) { r.arquivos += 1; vistas.add(x.regra); }
+      mapa.set(x.regra, r);
+    }
+  }
+  return [...mapa.values()].sort((a, b) => ORDEM.indexOf(a.severidade) - ORDEM.indexOf(b.severidade) || b.ocorrencias - a.ocorrencias || a.regra.localeCompare(b.regra));
+}
+
+/** Planilha do lote: um arquivo por linha (numerado, sem o nome original) e o resumo por regra. Só estrutura: nunca valor de campo. */
+export function planilhaDoLote(arquivos: ResultadoDaConferencia[]): Planilha {
+  return {
+    titulo: "Conferência de vários arquivos",
+    abas: [
+      { nome: "Arquivos", colunas: ["Arquivo", "Tipo", "Competência", "Linhas", "Erros", "Advertências", "Informações"],
+        linhas: arquivos.map((a, i) => { const c = contar(a.relatorio); return [`Arquivo ${i + 1}`, a.tipo.toUpperCase(), rotuloDaCompetencia(a.relatorio.competencia), a.relatorio.linhas, c.erro, c.advertencia, c.informacao]; }) },
+      { nome: "Por regra", colunas: ["Gravidade", "Regra", "Título", "Estado da regra", "Ocorrências", "Arquivos com a regra"],
+        linhas: resumoPorRegra(arquivos).map((r) => [ROTULO_DA_SEVERIDADE[r.severidade], r.regra, r.titulo, r.estado === "nao_confirmada" ? "não confirmada" : "confirmada", r.ocorrencias, r.arquivos]) },
     ],
   };
 }

@@ -6,6 +6,7 @@ import { ProvedorDaSessao } from "../shell/sessao";
 import * as comandos from "../api/comandos";
 import type { BuscaPaginada, Facetas, ItemMarcado, ItemProcedimento, NoDeArvore, Situacao } from "../api/tipos";
 import { Consultar } from "./Consultar";
+import { violacoesAxe } from "./axeApoio";
 import { fichaDeExemplo } from "./consultar/exemplos";
 
 vi.mock("../api/comandos");
@@ -422,4 +423,15 @@ test("trocar o texto da busca sai da lista de procedimentos ligados a um item de
   await u.keyboard("{Control>}a{/Control}consulta");
   expect(await screen.findByRole("heading", { name: "Procedimentos" })).toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: /Procedimentos com CID/ })).toBeNull();
+});
+
+test("acessibilidade: a busca com resultados e filtros, e a tela sem resultados, não têm violação do axe", async () => {
+  const { container, unmount } = montar("#/consultar/q/consulta?cx=2&ins=BPA%20(Individualizado)");
+  expect(await screen.findByText("Consulta médica em atenção especializada")).toBeInTheDocument();
+  expect(await violacoesAxe(container)).toEqual([]);
+  unmount();
+  m.buscarPagina.mockResolvedValue(pagina({ total: 0, total_filtrado: 0, paginas: 0, procedimentos: [], facetas: { tipo: [], complexidade: [], instrumento: [], grupo: [], forma: [] } }));
+  const vazio = montar("#/consultar/q/zzzz");
+  await waitFor(() => expect(m.buscarPagina).toHaveBeenCalledTimes(2));
+  expect(await violacoesAxe(vazio.container)).toEqual([]);
 });
