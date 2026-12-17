@@ -147,7 +147,9 @@ impl Http {
         };
         let codigo = resp.status().as_u16();
         if codigo == 429 || codigo >= 500 {
-            return Ok(Err(format!("servidor respondeu {codigo}")));
+            return Ok(Err(format!(
+                "servidor respondeu {codigo}. Tente de novo mais tarde; se continuar, use a importação manual"
+            )));
         }
         // Total do arquivo, quando o servidor atende à faixa ("Content-Range: bytes a-b/total").
         let total = resp

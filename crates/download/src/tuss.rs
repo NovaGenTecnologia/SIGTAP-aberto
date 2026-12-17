@@ -211,7 +211,7 @@ pub fn planilha_do_zip(url: &str, cancelar: &AtomicBool) -> Result<Baixado, Stri
         };
         let f = z.by_name(&nome).map_err(|e| e.to_string())?;
         if f.size() > LIMITE_PLANILHA {
-            return Err("a planilha da TUSS 22 passou do limite de segurança".into());
+            return Err("a planilha da TUSS 22 passou do limite de segurança. Confira se escolheu a planilha certa; se for, avise o projeto".into());
         }
         let mut bytes = Vec::new();
         f.take(LIMITE_PLANILHA)

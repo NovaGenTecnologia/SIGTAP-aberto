@@ -151,7 +151,7 @@ pub fn validar_zip(arquivo: &Path, nome_oficial: &str) -> Result<(), String> {
     let mut z = ZipSigtap::abrir_como(arquivo, nome_oficial).map_err(|e| e.to_string())?;
     let tabelas = z.tabelas();
     if tabelas.is_empty() {
-        return Err("nenhuma tabela no ZIP".to_string());
+        return Err("nenhuma tabela no ZIP. Confira se é o ZIP da Tabela Unificada do SIGTAP e, se não for, baixe de novo".to_string());
     }
     for t in tabelas {
         z.ler_tabela(&t).map_err(|e| e.to_string())?;

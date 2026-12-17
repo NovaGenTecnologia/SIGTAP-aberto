@@ -547,7 +547,7 @@ fn gravar_moterro(p: &Pastas, uf: &str, dbf: &[u8], arquivo: &str) -> Result<usi
         .ok_or("o manifesto de produção não diz onde está o MOTERRO")?;
     let motivos = m.motivos(dbf)?;
     if motivos.is_empty() {
-        return Err("a tabela de motivos veio vazia".into());
+        return Err("a tabela de motivos veio vazia. Baixe de novo da fonte oficial".into());
     }
     let mut banco = BancoProducao::abrir(&banco_producao(p, uf)).map_err(|e| e.to_string())?;
     banco

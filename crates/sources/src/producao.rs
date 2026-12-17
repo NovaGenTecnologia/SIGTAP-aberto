@@ -183,7 +183,10 @@ impl Auxiliar {
                     crate::cnes::ler_cnv_folhas(&texto)
                 };
                 if mapa.is_empty() {
-                    return Err(format!("{}: a tabela veio vazia", self.entrada));
+                    return Err(format!(
+                        "{}: a tabela veio vazia. Baixe de novo da fonte oficial ou escolha outro arquivo",
+                        self.entrada
+                    ));
                 }
                 Ok(ConteudoAuxiliar::Codigos(mapa.into_iter().collect()))
             }
@@ -226,7 +229,10 @@ impl Auxiliar {
                     })
                     .collect();
                 if v.is_empty() {
-                    return Err(format!("{}: a planilha veio sem linhas", self.entrada));
+                    return Err(format!(
+                        "{}: a planilha veio sem linhas. Baixe de novo da fonte oficial ou escolha outro arquivo",
+                        self.entrada
+                    ));
                 }
                 Ok(ConteudoAuxiliar::Vigencias(v))
             }
