@@ -736,7 +736,10 @@ mod testes {
 
     #[test]
     fn manifesto_com_buraco_e_recusado() {
-        let t = CIHA_TOML.replace("ini = 62\nfim = 86", "ini = 63\nfim = 86");
+        let t = CIHA_TOML
+            .replace("\r\n", "\n")
+            .replace("ini = 62\nfim = 86", "ini = 63\nfim = 86");
+        assert!(t.contains("ini = 63"));
         assert!(LeiauteCiha::de_toml(&t).is_err());
     }
 
