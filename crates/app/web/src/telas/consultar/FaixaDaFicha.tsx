@@ -3,6 +3,8 @@ import type { Ficha } from "../../api/tipos";
 import { Botao } from "../../componentes/base/Botao";
 import { ir } from "../../shell/rotas";
 import { mascararProcedimento } from "../../util/campos";
+import { Exportar } from "./Exportar";
+import { planilhaDaFicha } from "./modelo/planilha";
 import { AcoesDaFicha, NotaDaFicha } from "./FichaMarcas";
 import type { Resumo } from "./modelo/resumo";
 
@@ -90,6 +92,8 @@ export function FaixaDaFicha({ ficha, resumo, refTitulo }: { ficha: Ficha; resum
         {compacta && <span className="ficha__mini num">{mascararProcedimento(ficha.codigo)}<span className="ficha__mini-total">{resumo.valorTotal}</span></span>}
         <span role="status" className="ficha__copiado">{aviso}</span>
         <AcoesDaFicha codigo={ficha.codigo} anotando={anotando} aoAnotar={() => setAnotando((a) => !a)} />
+        <span className="ficha__exportar"><Exportar nome={`Ficha ${ficha.codigo}`} rotulo="Exportar planilha" montar={() => planilhaDaFicha(ficha)}
+          mensagemOk={(p) => `Planilha salva com ${p.abas.length} abas.`} /></span>
         <span className="ficha__imprimir"><Botao variante="discreto" onPress={() => window.print()}>Imprimir</Botao></span>
       </div>
       <NotaDaFicha codigo={ficha.codigo} aberta={anotando} aoAbrir={() => setAnotando(true)} aoFechar={() => setAnotando(false)} />

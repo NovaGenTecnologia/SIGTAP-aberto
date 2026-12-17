@@ -224,7 +224,7 @@
 /* Impressão da ficha: só o conteúdo, sem a moldura do programa. */
 .ficha__fonte-impressa { display: none; }
 @media print {
-  .topo, .trilho, .rodape, .ficha__navegacao, .ficha__voltar, .marcas__acoes, .ficha__imprimir, [role="tablist"], .exigencias__exportar, .exportar { display: none !important; }
+  .topo, .trilho, .rodape, .ficha__navegacao, .ficha__voltar, .marcas__acoes, .ficha__imprimir, [role="tablist"], .exigencias__exportar, .exportar, .ficha__exportar { display: none !important; }
   .shell { display: block !important; height: auto !important; }
   .shell__conteudo { overflow: visible !important; height: auto !important; }
   .ficha__topo { position: static !important; box-shadow: none !important; }

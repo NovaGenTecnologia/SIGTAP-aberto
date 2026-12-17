@@ -56,12 +56,12 @@ test("copiar o código: sem pontos; com Ctrl, com pontos; avisa e some", async (
   const escrever = vi.spyOn(navigator.clipboard, "writeText");
   await u.click(botao);
   expect(escrever).toHaveBeenLastCalledWith("0301010072");
-  expect(await screen.findByRole("status")).toHaveTextContent("Código copiado");
+  await waitFor(() => expect(document.querySelector(".ficha__copiado")).toHaveTextContent("Código copiado"));
   await u.keyboard("{Control>}");
   await u.click(botao);
   await u.keyboard("{/Control}");
   expect(escrever).toHaveBeenLastCalledWith("03.01.01.007-2");
-  await waitFor(() => expect(screen.getByRole("status")).toBeEmptyDOMElement(), { timeout: 3000 });
+  await waitFor(() => expect(document.querySelector(".ficha__copiado")).toBeEmptyDOMElement(), { timeout: 3000 });
 });
 
 test("copiar o nome", async () => {
@@ -71,7 +71,7 @@ test("copiar o nome", async () => {
   const escrever = vi.spyOn(navigator.clipboard, "writeText");
   await u.click(botao);
   expect(escrever).toHaveBeenCalledWith("CONSULTA MEDICA EM ATENÇÃO ESPECIALIZADA");
-  expect(await screen.findByRole("status")).toHaveTextContent("Nome copiado");
+  await waitFor(() => expect(document.querySelector(".ficha__copiado")).toHaveTextContent("Nome copiado"));
 });
 
 test("mais de uma linha para o código no arquivo oficial gera aviso", async () => {
