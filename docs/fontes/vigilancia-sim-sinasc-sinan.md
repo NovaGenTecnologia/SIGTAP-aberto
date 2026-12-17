@@ -38,7 +38,7 @@ Contra o SIGTAP 202609, o CNES de MS importado (`cnes_st`) e os municípios do I
 | SIM `CODMUNOCOR`, `CODMUNRES` | município IBGE (6 dígitos) | 100% dos registros |
 | SIM `CAUSABAS` | `tb_cid` do SIGTAP | 98,4% exatos (códigos de 3 e 4 caracteres); 100% pelos 3 primeiros caracteres |
 | SIM `OCUP` | `tb_ocupacao` (CBO) | 62,0% dos registros, mas **só porque 9999xx são "ignorado"** (999992, 999993, 999991, 999994 e 998999 somam 6.816 registros); sem eles, 99,9% |
-| SIM `CODESTAB` | CNES de MS | 96,1% dos registros informados (14.343 de 14.920); 25,7% estão em branco (5.141 de 20.061: óbitos fora de estabelecimento) |
+| SIM `CODESTAB` | CNES de MS | 96,1% dos registros informados (14.343 de 14.920); 25,6% estão em branco (5.141 de 20.061: óbitos fora de estabelecimento) |
 | SINASC `CODESTAB` | CNES de MS | 98,8% dos informados (22.158 de 22.432); 190 em branco |
 | SINASC `CODMUNNASC` | município IBGE | 100% |
 | SINASC `CODOCUPMAE` | CBO | 99,9% sem os placeholders; 50,6% bruto |
