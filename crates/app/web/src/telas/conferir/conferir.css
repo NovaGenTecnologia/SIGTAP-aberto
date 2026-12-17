@@ -14,8 +14,10 @@
 .conf__nota { font-size: var(--texto-12); color: var(--cor-texto-2); }
 .conf__veredito { margin: 0; font-weight: 600; color: var(--cor-rejeicao-texto); }
 .conf__veredito--ok { color: var(--cor-ok-texto); }
-.conf__filtro { display: flex; align-items: flex-end; gap: var(--esp-3); }
-.conf__contagem { padding-bottom: 6px; font-size: var(--texto-12); color: var(--cor-texto-2); }
+.conf__filtro { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--esp-2) var(--esp-3); }
+.conf__filtro .exportar { min-width: 0; max-width: 100%; }
+.conf__filtro .exportar__ok { min-width: 0; overflow-wrap: anywhere; }
+.conf__contagem { padding-bottom: 6px; white-space: nowrap; font-size: var(--texto-12); color: var(--cor-texto-2); }
 .conf__vazio { padding: var(--esp-4); background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); color: var(--cor-texto-2); margin: 0; }
 .conf__rolagem { overflow-x: auto; background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); }
 .conf__rolagem:focus-visible { outline: var(--anel-foco) solid var(--cor-foco); outline-offset: -3px; }
@@ -52,5 +54,9 @@
   .shell__conteudo, .conf__rolagem { overflow: visible !important; height: auto !important; max-height: none !important; }
   .conf__fonte-impressa { display: block; font-size: 11px; margin: 4px 0 8px; }
   .conf { color: #000; background: #fff; }
-  .conf__tabela tr { break-inside: avoid; }
+  /* Linhas altas podem quebrar entre páginas (evita o vazio na 1ª página); o texto longo quebra em vez de sair da margem. */
+  .conf__tabela { table-layout: fixed; width: 100%; }
+  .conf__tabela th, .conf__tabela td { overflow-wrap: anywhere; word-break: break-word; }
+  .conf__tabela thead { display: table-header-group; }
+  .conf__tabela tr { break-inside: auto; }
 }
