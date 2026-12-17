@@ -2,7 +2,8 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import type { RelatorioDaConferencia } from "../../api/tipos";
 import { Selecao } from "../../componentes/base/Selecao";
-import { contar, filtrar, linhasDeExemplo, onde, ROTULO_DA_SEVERIDADE, rotuloDaCompetencia, type FiltroDeSeveridade } from "./modelo";
+import { Exportar } from "../consultar/Exportar";
+import { contar, filtrar, linhasDeExemplo, onde, planilhaDoRelatorio, ROTULO_DA_SEVERIDADE, rotuloDaCompetencia, type FiltroDeSeveridade } from "./modelo";
 import "../telas.css";
 import "./conferir.css";
 
@@ -33,6 +34,8 @@ export function RelatorioDeAchados({ relatorio, avisos }: { relatorio: Relatorio
           <div className="conf__filtro">
             <Selecao rotulo="Mostrar" itens={FILTROS} selectedKey={filtro} onSelectionChange={(k) => setFiltro(k as FiltroDeSeveridade)} />
             <span className="conf__contagem">{achados.length} {achados.length === 1 ? "regra" : "regras"}</span>
+            <Exportar nome={`conferencia-${relatorio.leiaute}${relatorio.competencia ? `-${relatorio.competencia}` : ""}`} rotulo="Exportar planilha"
+              montar={() => planilhaDoRelatorio(relatorio)} mensagemOk={(pl) => `${pl.abas[1]!.linhas.length} regras exportadas.`} />
           </div>
           {achados.length === 0 ? (
             <p className="conf__vazio">Nada a mostrar neste filtro.</p>
