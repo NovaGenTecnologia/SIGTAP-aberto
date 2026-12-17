@@ -90,3 +90,9 @@ Teste `crates/query/tests/ver_conferir_real.rs` (`SA_VER_DADOS`, `SA_SIGTAP_BANC
 - ST MS 7.108 e LT MS 1.036 (202608): CNES 100%.
 Zero códigos sem correspondência: coerente com arquivos do próprio MS e com chaves que batem em 99,9–100% (seção 6 do documento-mestre), mas **não exercita o caminho "não encontrado" com dado real**; ele só foi provado com teste sintético. Não valida regra de faturamento.
 Achado: o banco `_teste_download\app\sigtap.db` grava seq 1..6, mas o código usa seq = ano*12+mês−1; nele `tem_competencia(202607)` dá falso e nenhum procedimento é conferido. Foi gerado por versão antiga; regerar antes de usá-lo em provas.
+
+## Município do estabelecimento na conferência do "Ver arquivo" (P36, 17/12/2026)
+
+Medido no Windows, só leitura, nos DBC reais (relatório local `_prova_p36\RELATORIO.md`, fora do repositório): `PA_UFMUN` (PA, MS 2607), `MUNIC_MOV` (RD, MS e SP 2607), `SP_M_HOSP` (SP, MS 2607), `MUN_MOV` (ER, MS e SP 2607) e `CODUFMUN` (CNES ST, MS 2608) são todos `C(6)`, só dígitos, código IBGE de 6 dígitos sem dígito verificador, sem vazios; os 733 códigos distintos medidos existem em `ibge_municipio.codigo6`. Por isso entram em `CAMPOS` com o domínio `Municipio`. Os campos de município do **paciente** (`MUNIC_RES`, `PA_MUNPCN`) não são lidos.
+Não provado: UFs com código de 1 dígito (RO, AC, AM, RR, PA, AP, TO), zeros à esquerda, PA/SP de SP (arquivos de 110 a 190 MB), CNES de SP.
+Achado: o cabeçalho DBF dos DBC do CNES (STMS2608) não tem o byte terminador 0x0D; o leitor deve usar o tamanho do cabeçalho (deslocamento 8), não procurar o 0x0D.

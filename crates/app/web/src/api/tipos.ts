@@ -400,7 +400,7 @@ export interface ResumoVer {
 }
 
 export interface ConferenciaCampoVer {
-  campo: string; dominio: "procedimento" | "cnes"; conferidos: number; existentes: number;
+  campo: string; dominio: "procedimento" | "cnes" | "municipio"; conferidos: number; existentes: number;
   inexistentes: number; vazios: number; exemplos_inexistentes: [string, number][];
 }
 export interface ConferenciaVer {

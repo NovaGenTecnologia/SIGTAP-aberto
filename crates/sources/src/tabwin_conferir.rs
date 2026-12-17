@@ -17,6 +17,8 @@ pub enum Dominio {
     Procedimento,
     /// Estabelecimento do CNES (7 dígitos).
     Cnes,
+    /// Município do estabelecimento (código IBGE de 6 dígitos, sem dígito verificador).
+    Municipio,
 }
 
 /// Campos conferíveis (nome no DBF → domínio). Cada nome foi visto com o tamanho certo
@@ -29,6 +31,14 @@ pub const CAMPOS: &[(&str, Dominio)] = &[
     ("CNES", Dominio::Cnes),
     ("SP_CNES", Dominio::Cnes),
     ("PA_CODUNI", Dominio::Cnes),
+    // Município do ESTABELECIMENTO, medido em 17/12/2026 nos DBC reais de MS e SP (SIA/SIH 2607,
+    // CNES 2608): todos C(6), só dígitos, IBGE sem DV, sem vazios. Os campos de município do
+    // paciente (MUNIC_RES, PA_MUNPCN) ficam de fora de propósito: são dado pessoal.
+    ("PA_UFMUN", Dominio::Municipio),
+    ("MUNIC_MOV", Dominio::Municipio),
+    ("SP_M_HOSP", Dominio::Municipio),
+    ("MUN_MOV", Dominio::Municipio),
+    ("CODUFMUN", Dominio::Municipio),
 ];
 
 /// Pares (ano, mês) ou campo único `AAAAMM` de onde sai a competência do arquivo, na ordem de
@@ -146,6 +156,12 @@ mod testes {
                         .collect(),
                 ),
                 Dominio::Cnes => None,
+                Dominio::Municipio => Some(
+                    c.iter()
+                        .filter(|x| x.as_str() == "500025")
+                        .cloned()
+                        .collect(),
+                ),
             }
         }
     }
@@ -179,6 +195,25 @@ mod testes {
             (3, 2, 1, 1)
         );
         assert_eq!(c.exemplos_inexistentes, vec![("9999999999".to_string(), 1)]);
+    }
+
+    #[test]
+    fn confere_municipio_do_estabelecimento_e_ignora_o_do_paciente() {
+        let a = arquivo(
+            &[("PA_UFMUN", 'C', 6), ("PA_MUNPCN", 'C', 6)],
+            &[
+                &["500025", "500025"],
+                &["500025", "111111"],
+                &["999999", "222222"],
+            ],
+        );
+        let r = a.conferir(&Fixa);
+        assert_eq!(r.len(), 1, "o município do paciente nunca é lido: {r:?}");
+        let c = &r[0];
+        assert_eq!(c.campo, "PA_UFMUN");
+        assert_eq!(c.dominio, Dominio::Municipio);
+        assert_eq!((c.conferidos, c.existentes, c.inexistentes), (3, 2, 1));
+        assert_eq!(c.exemplos_inexistentes, vec![("999999".to_string(), 1)]);
     }
 
     #[test]

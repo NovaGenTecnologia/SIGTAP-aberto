@@ -9,6 +9,7 @@ import { SeloDeConfianca } from "../../componentes/dominio/SeloDeConfianca";
 
 const POR_PAGINA = 100;
 const num = (n: number) => n.toLocaleString("pt-BR");
+const ROTULO_DOMINIO = { procedimento: "procedimento", cnes: "estabelecimento", municipio: "município do estabelecimento" } as const;
 
 interface LinhaVer { id: string; celulas: PaginaVer["linhas"][number] }
 
@@ -104,7 +105,7 @@ function ConferenciaDosCodigos({ conf }: { conf: ConferenciaVer }) {
       </p>
       {conf.campos.length === 0 ? <p>Nenhum campo conferível neste arquivo ou nenhuma base carregada para conferir.</p> : (
         <ul>{conf.campos.map((c) => (
-          <li key={c.campo}><strong>{c.campo}</strong> ({c.dominio === "cnes" ? "estabelecimento" : "procedimento"}): {num(c.existentes)} encontrados, {num(c.inexistentes)} não encontrados, {num(c.vazios)} vazios
+          <li key={c.campo}><strong>{c.campo}</strong> ({ROTULO_DOMINIO[c.dominio]}): {num(c.existentes)} encontrados, {num(c.inexistentes)} não encontrados, {num(c.vazios)} vazios
             {c.exemplos_inexistentes.length > 0 && <> · não encontrados: {c.exemplos_inexistentes.map(([k, n]) => `${k} (${num(n)})`).join(", ")}</>}
           </li>))}</ul>
       )}
