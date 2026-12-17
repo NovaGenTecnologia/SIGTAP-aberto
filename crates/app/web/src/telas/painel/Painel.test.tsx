@@ -5,6 +5,7 @@ import { Painel } from "../Painel";
 import { ProvedorDaSessao } from "../../shell/sessao";
 import * as comandos from "../../api/comandos";
 import type { Impacto, Painel as DadosDoPainel } from "../../api/tipos";
+import { violacoesAxe } from "../axeApoio";
 import { queda, semAptidao, semValor } from "./exemplos";
 import { aptidaoExemplo, unidadeExemplo } from "../unidade/exemplos";
 
@@ -166,4 +167,16 @@ test("na primeira abertura a espera diz o que está acontecendo e que a próxima
   m.faturamentoPainel.mockReturnValue(new Promise(() => {}));
   abrir();
   expect(await screen.findByRole("status", { name: /Calculando o painel da unidade.*primeira abertura demora.*imediatas/ })).toBeInTheDocument();
+});
+
+test("acessibilidade: o Painel (com dados e sem unidade) não tem violação do axe", async () => {
+  m.faturamentoPainel.mockResolvedValue(painel);
+  const { container, unmount } = abrir();
+  await screen.findByRole("list", { name: "Pendências" });
+  expect(await violacoesAxe(container)).toEqual([]);
+  unmount();
+  m.cnesSituacao.mockResolvedValue({ minha: null, unidades: [], ufs: [], ufs_disponiveis: [] });
+  const vazio = abrir();
+  await screen.findByRole("heading", { name: "Nenhuma unidade escolhida" });
+  expect(await violacoesAxe(vazio.container)).toEqual([]);
 });
