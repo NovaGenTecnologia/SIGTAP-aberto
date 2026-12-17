@@ -67,6 +67,14 @@ pub struct ResumoImportado {
     pub sem_data_ou_municipio: u64,
 }
 
+/// Uma linha do cruzamento SINASC × AIH de parto: um estabelecimento (CNES).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CruzamentoParto {
+    pub cnes: String,
+    pub nascidos: u64,
+    pub aih_parto: u64,
+}
+
 pub struct BancoVigilancia {
     conn: Connection,
 }
@@ -149,6 +157,61 @@ impl BancoVigilancia {
         Ok(linhas.collect::<Result<_, _>>()?)
     }
 
+    /// Cruza nascidos vivos do SINASC (por estabelecimento de nascimento, `CODESTAB`) com as AIH de parto faturadas
+    /// no SIH (`prod_hosp` do banco de produção em `producao`), nas competências `de..=ate` (`AAAAMM`) e nos
+    /// procedimentos informados. É **apoio exploratório**: SINASC conta por data do nascimento e o SIH por competência
+    /// de processamento; AIH não é nascido (gêmeos, mais de um procedimento por AIH); células pequenas ficam de fora do cubo.
+    pub fn cruzar_partos(
+        &self,
+        producao: &Path,
+        procedimentos: &[String],
+        de: &str,
+        ate: &str,
+    ) -> Result<Vec<CruzamentoParto>, ErroVigilancia> {
+        if procedimentos.is_empty() {
+            return Ok(Vec::new());
+        }
+        if !producao.is_file() {
+            return Err(ErroVigilancia(format!(
+                "banco de produção não encontrado: {}",
+                producao.display()
+            )));
+        }
+        self.conn.execute(
+            "ATTACH DATABASE ?1 AS prod",
+            params![producao.to_string_lossy().to_string()],
+        )?;
+        let marcas = vec!["?"; procedimentos.len()].join(",");
+        let sql = format!(
+            "WITH n AS (
+               SELECT substr(c.dimensoes, instr(c.dimensoes, '|') + 1) AS cnes, SUM(c.registros) AS q
+               FROM vig_cubo c JOIN vig_arquivo a ON a.id = c.arquivo_id
+               WHERE a.sistema = 'sinasc' AND c.competencia BETWEEN ?1 AND ?2 GROUP BY 1),
+             f AS (
+               SELECT cnes, SUM(aih) AS q FROM prod.prod_hosp
+               WHERE comp BETWEEN ?1 AND ?2 AND proc IN ({marcas}) GROUP BY cnes),
+             todos AS (SELECT cnes FROM n UNION SELECT cnes FROM f)
+             SELECT t.cnes, COALESCE(n.q, 0), COALESCE(f.q, 0)
+             FROM todos t LEFT JOIN n ON n.cnes = t.cnes LEFT JOIN f ON f.cnes = t.cnes
+             ORDER BY COALESCE(n.q, 0) + COALESCE(f.q, 0) DESC, t.cnes"
+        );
+        let mut args: Vec<String> = vec![de.into(), ate.into()];
+        args.extend(procedimentos.iter().cloned());
+        let r = (|| -> Result<Vec<CruzamentoParto>, ErroVigilancia> {
+            let mut st = self.conn.prepare(&sql)?;
+            let linhas = st.query_map(rusqlite::params_from_iter(args.iter()), |r| {
+                Ok(CruzamentoParto {
+                    cnes: r.get(0)?,
+                    nascidos: r.get::<_, i64>(1)? as u64,
+                    aih_parto: r.get::<_, i64>(2)? as u64,
+                })
+            })?;
+            Ok(linhas.collect::<Result<_, _>>()?)
+        })();
+        let _ = self.conn.execute_batch("DETACH DATABASE prod");
+        r
+    }
+
     /// Quantos arquivos há por sistema.
     pub fn arquivos(&self) -> Result<Vec<(String, String, u64)>, ErroVigilancia> {
         let mut st = self.conn.prepare(
@@ -226,5 +289,98 @@ mod testes {
                 "registros"
             ]
         );
+    }
+    #[test]
+    fn cruza_nascidos_do_sinasc_com_aih_de_parto() {
+        let dir = std::env::temp_dir().join(format!("sa_p29_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let prod = dir.join("XX.db");
+        let _ = std::fs::remove_file(&prod);
+        let c = Connection::open(&prod).unwrap();
+        c.execute_batch(
+            "CREATE TABLE prod_hosp(arq TEXT, cnes TEXT, comp TEXT, proc TEXT, fin TEXT, aih INTEGER, valor_cent INTEGER);
+             INSERT INTO prod_hosp VALUES('a','1111111','202401','0310010039','',8,0);
+             INSERT INTO prod_hosp VALUES('a','1111111','202401','0411010034','',3,0);
+             INSERT INTO prod_hosp VALUES('a','1111111','202401','0303010010','',50,0);
+             INSERT INTO prod_hosp VALUES('a','2222222','202402','0310010039','',4,0);
+             INSERT INTO prod_hosp VALUES('a','2222222','202501','0310010039','',9,0);",
+        )
+        .unwrap();
+        drop(c);
+        let mut b = BancoVigilancia::em_memoria().unwrap();
+        let cubo = Cubo {
+            colunas: vec![
+                "competencia".into(),
+                "municipio".into(),
+                "parto".into(),
+                "codestab".into(),
+            ],
+            celulas: vec![
+                (
+                    vec![
+                        "202401".into(),
+                        "1200401".into(),
+                        "1".into(),
+                        "1111111".into(),
+                    ],
+                    6,
+                ),
+                (
+                    vec![
+                        "202401".into(),
+                        "1200401".into(),
+                        "2".into(),
+                        "1111111".into(),
+                    ],
+                    7,
+                ),
+                (
+                    vec![
+                        "202402".into(),
+                        "1200401".into(),
+                        "1".into(),
+                        "3333333".into(),
+                    ],
+                    5,
+                ),
+            ],
+            registros: 18,
+            sem_data_ou_municipio: 0,
+            celulas_omitidas: 0,
+            registros_omitidos: 0,
+        };
+        b.importar("sinasc", "DNAC2024.dbc", "x", &cubo).unwrap();
+        let r = b
+            .cruzar_partos(
+                &prod,
+                &["0310010039".to_string(), "0411010034".to_string()],
+                "202401",
+                "202412",
+            )
+            .unwrap();
+        let v: Vec<(&str, u64, u64)> = r
+            .iter()
+            .map(|l| (l.cnes.as_str(), l.nascidos, l.aih_parto))
+            .collect();
+        // 2025 fica fora da janela; procedimento que não é parto fica fora; 3333333 só tem nascidos.
+        assert_eq!(
+            v,
+            vec![("1111111", 13, 11), ("3333333", 5, 0), ("2222222", 0, 4)]
+        );
+        assert!(
+            b.cruzar_partos(
+                &dir.join("nao.db"),
+                &["0310010039".into()],
+                "202401",
+                "202412"
+            )
+            .is_err()
+        );
+        assert!(
+            b.cruzar_partos(&prod, &[], "202401", "202412")
+                .unwrap()
+                .is_empty()
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

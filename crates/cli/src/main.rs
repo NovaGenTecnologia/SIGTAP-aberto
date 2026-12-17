@@ -40,6 +40,9 @@ Comandos:
   vigilancia-importar <arquivo.dbc|.dbf> --sistema sim|sinasc [--dados PASTA]
                                   grava o mesmo cubo (só contagens) em vigilancia/vigilancia.db (pasta de dados);
                                   importar de novo o mesmo arquivo substitui o cubo dele
+  vigilancia-cruzar-partos <UF> --procedimentos P1,P2,... --de AAAAMM --competencia AAAAMM [--dados PASTA]
+                                  apoio exploratório: nascidos vivos do SINASC por estabelecimento × AIH de parto
+                                  faturadas no SIH (banco de produção da UF); os procedimentos vêm de você (SIGTAP), não há lista fixa;
   vigilancia-totais [--sistema sim|sinasc] [--dados PASTA]
                                   registros guardados por competência
   conferir-tiss <arquivo.xml> [--xsd tissV4_03_00.xsd] [--saida RELATORIO.txt]
@@ -174,6 +177,7 @@ struct Opcoes {
     hab: Option<String>,
     so_produzidos: bool,
     sistema: Option<String>,
+    procedimentos: Option<String>,
     classe: Option<String>,
     ordem: Option<String>,
     pagina: usize,
@@ -217,6 +221,7 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
         hab: None,
         so_produzidos: false,
         sistema: None,
+        procedimentos: None,
         classe: None,
         ordem: None,
         pagina: 1,
@@ -304,6 +309,10 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
             }
             "--sistema" => {
                 o.sistema = Some(valor(i, "--sistema")?);
+                i += 1;
+            }
+            "--procedimentos" => {
+                o.procedimentos = Some(valor(i, "--procedimentos")?);
                 i += 1;
             }
             "--classe" => {
@@ -1090,6 +1099,59 @@ fn cmd_vigilancia_importar(o: &Opcoes) -> Result<(), String> {
     Ok(())
 }
 
+fn cmd_vigilancia_cruzar_partos(o: &Opcoes) -> Result<(), String> {
+    let uso = "vigilancia-cruzar-partos <UF> --procedimentos P1,P2,... --de AAAAMM --competencia AAAAMM [--dados PASTA]";
+    let uf = match o.livres.as_slice() {
+        [u] => u.to_string_lossy().to_uppercase(),
+        _ => return Err(format!("use: {uso}")),
+    };
+    let (Some(de), Some(ate), Some(procs)) = (o.de, o.competencia, o.procedimentos.as_deref())
+    else {
+        return Err(format!("use: {uso}"));
+    };
+    let procs: Vec<String> = procs
+        .split(',')
+        .map(|p| p.trim().replace(['.', '-'], ""))
+        .filter(|p| !p.is_empty())
+        .collect();
+    if procs
+        .iter()
+        .any(|p| p.len() != 10 || !p.bytes().all(|b| b.is_ascii_digit()))
+    {
+        return Err(
+            "--procedimentos espera códigos SIGTAP de 10 dígitos, separados por vírgula".into(),
+        );
+    }
+    let pastas = sa_unidade::Pastas {
+        dados: pasta_de_dados(o),
+    };
+    let producao = sa_unidade::producao::banco_producao(&pastas, &uf);
+    let banco = banco_de_vigilancia(o)?;
+    let (de, ate) = (de.to_string(), ate.to_string());
+    let linhas = banco
+        .cruzar_partos(&producao, &procs, &de, &ate)
+        .map_err(|e| e.to_string())?;
+    println!(
+        "# Fonte: Ministério da Saúde/DATASUS (SINASC e SIH). Apoio exploratório, não conclusivo: SINASC conta por data do nascimento, SIH por competência de processamento; AIH não é nascido; células com menos de {} nascidos não entram no SINASC.",
+        sa_sources::vigilancia::PISO
+    );
+    println!("cnes\tnascidos_sinasc\taih_parto_sih\tdiferenca");
+    let (mut tn, mut ta) = (0u64, 0u64);
+    for l in &linhas {
+        tn += l.nascidos;
+        ta += l.aih_parto;
+        println!(
+            "{}\t{}\t{}\t{}",
+            l.cnes,
+            l.nascidos,
+            l.aih_parto,
+            l.aih_parto as i64 - l.nascidos as i64
+        );
+    }
+    println!("# total\t{tn}\t{ta}\t{}", ta as i64 - tn as i64);
+    Ok(())
+}
+
 fn cmd_vigilancia_totais(o: &Opcoes) -> Result<(), String> {
     let banco = banco_de_vigilancia(o)?;
     let sistemas: Vec<String> = match &o.sistema {
@@ -1650,6 +1712,7 @@ fn main() -> ExitCode {
         "vigilancia-resumir" => cmd_vigilancia_resumir(&o),
         "vigilancia-importar" => cmd_vigilancia_importar(&o),
         "vigilancia-totais" => cmd_vigilancia_totais(&o),
+        "vigilancia-cruzar-partos" => cmd_vigilancia_cruzar_partos(&o),
         "tuss-mapa" => cmd_tuss_mapa(&o),
         "tuss-termos" => cmd_tuss_termos(&o),
         "tuss-revisar" => cmd_tuss_revisar(&o),
