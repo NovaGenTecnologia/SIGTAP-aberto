@@ -14,7 +14,9 @@ Conclusão: SIM e SINASC estão cobertos por CC BY, que exige apenas atribuiçã
 | SINASC | /dataset/sistema-de-informacao-sobre-nascidos-vivos-sinasc | CC BY |
 | SINAN dengue, Zika, chikungunya | /dataset/arboviroses-* | CC BY |
 | SINAN hanseníase, peste, leptospirose, febre maculosa, hantavirose, mpox | /dataset/sinan_*, /dataset/mpox | nenhuma (campo vazio) |
-| Demais agravos do SINAN (45 no FTP) | não lidos | a conferir um a um |
+| Febre amarela (humanos e primatas), SRAG 2009-2012, 2013-2018 e 2019-2026 | /dataset/febre-amarela-*, /dataset/srag-* | CC BY |
+| Painéis HIV/PrEP/PEP e módulos do Siasi (indígena) | vários | nenhuma (campo vazio); fora do escopo do módulo |
+| Demais agravos do SINAN (o FTP tem 45; o portal lista só os de cima) | o portal não os publica | sem licença lida: ficam fora até haver fonte com licença |
 
 Texto original do veredito de 17/12 pela manhã (antes da leitura no portal), mantido para histórico: a licença específica de SIM, SINASC e SINAN estava NÃO confirmada, sem página que a declarasse; havia base legal para manter o modelo, com atribuição.
 
@@ -38,7 +40,7 @@ Texto original do veredito de 17/12 pela manhã (antes da leitura no portal), ma
 
 ## Pendências para fechar de vez
 
-1. FEITO em 17/12/2026 para SIM, SINASC e 10 conjuntos do SINAN (ver tabela acima). Falta: os demais agravos do SINAN, um a um, antes de qualquer um entrar no módulo.
+1. FEITO em 17/12/2026 para SIM, SINASC e 10 conjuntos do SINAN (ver tabela acima). Varredura de 17/12/2026 por busca no portal achou os conjuntos da tabela acima; agravos que o portal não publica não têm licença lida.
 2. Nenhum conjunto lido veio com CC BY-ND. Se algum vier, decidir (decisão do cliente) se a exportação de cubos fica ou sai.
 3. Parecer jurídico geral já pendente no projeto (ver `licenca-dos-dados.md`).
 4. Decreto 8.777/2006 citado numa leitura automática do PDA é provável erro de leitura (o decreto é de 2016); conferir no PDF se for citar.
