@@ -4,7 +4,19 @@ Levantamento de 17/12/2026. **Não é parecer jurídico.** Complementa `vigilanc
 
 ## Veredito
 
-**A licença específica de SIM, SINASC e SINAN continua NÃO confirmada.** Nenhuma página lida declara licença para esses conjuntos. Há, porém, base legal suficiente para manter o modelo já adotado (baixar da fonte oficial na máquina do usuário e derivar localmente), com atribuição.
+**Atualização de 17/12/2026 (leitura no navegador do dispositivo):** o Portal de Dados Abertos do SUS (dadosabertos.saude.gov.br, CKAN) declara nos metadados **CC BY ("Creative Commons Atribuição", opendefinition.org/licenses/cc-by) para o SIM e para o SINASC**. Para o SINAN, **depende do agravo**: dengue, Zika e chikungunya declaram CC BY; hanseníase, peste, leptospirose, febre maculosa, hantavirose e mpox **não declaram licença** (campo vazio, `isopen: false`). O cuidado persiste: a página visível não mostra o campo de licença (traz só o texto-modelo "Texto destinado a exibição de informações relacionadas à licença de uso"); a licença só aparece no JSON embutido da página. Continua não sendo parecer jurídico.
+
+Conclusão: SIM e SINASC estão cobertos por CC BY, que exige apenas atribuição e é compatível com o modelo adotado (baixar na máquina do usuário e agregar localmente). O módulo de vigilância pode seguir com SIM e SINASC. O SINAN fica **por agravo**: só entra o que declarar CC BY; o que não declara licença segue sob a base legal do Decreto 8.777/2016 abaixo, mas fica fora da v1 até confirmação. O "CC BY-ND 3.0" visto antes no rodapé do OpenDataSUS **não** apareceu nos metadados do portal de dados abertos do SUS: são sites diferentes; não usar.
+
+| Conjunto | Página lida | Licença declarada |
+|---|---|---|
+| SIM | /dataset/sim | CC BY |
+| SINASC | /dataset/sistema-de-informacao-sobre-nascidos-vivos-sinasc | CC BY |
+| SINAN dengue, Zika, chikungunya | /dataset/arboviroses-* | CC BY |
+| SINAN hanseníase, peste, leptospirose, febre maculosa, hantavirose, mpox | /dataset/sinan_*, /dataset/mpox | nenhuma (campo vazio) |
+| Demais agravos do SINAN (45 no FTP) | não lidos | a conferir um a um |
+
+Texto original do veredito de 17/12 pela manhã (antes da leitura no portal), mantido para histórico: a licença específica de SIM, SINASC e SINAN estava NÃO confirmada, sem página que a declarasse; havia base legal para manter o modelo, com atribuição.
 
 ## O que foi lido (e o que não foi)
 
@@ -26,9 +38,9 @@ Levantamento de 17/12/2026. **Não é parecer jurídico.** Complementa `vigilanc
 
 ## Pendências para fechar de vez
 
-1. Abrir no navegador do dispositivo as páginas OpenDataSUS/dados.gov.br de SIM, SINASC e SINAN e copiar o campo "Licença" literal de cada uma (a nuvem não alcança; usar Remote Control ou o navegador embutido).
-2. Se algum conjunto vier com CC BY-ND, decidir (decisão do cliente) se a exportação de cubos fica ou sai.
+1. FEITO em 17/12/2026 para SIM, SINASC e 10 conjuntos do SINAN (ver tabela acima). Falta: os demais agravos do SINAN, um a um, antes de qualquer um entrar no módulo.
+2. Nenhum conjunto lido veio com CC BY-ND. Se algum vier, decidir (decisão do cliente) se a exportação de cubos fica ou sai.
 3. Parecer jurídico geral já pendente no projeto (ver `licenca-dos-dados.md`).
 4. Decreto 8.777/2006 citado numa leitura automática do PDA é provável erro de leitura (o decreto é de 2016); conferir no PDF se for citar.
 
-Regra do módulo até lá: **o módulo de vigilância não entra em release enquanto o item 1 não estiver feito.**
+Regra do módulo: SIM e SINASC podem entrar (CC BY, com atribuição); cada agravo do SINAN só entra depois de ter a licença lida e registrada aqui.
