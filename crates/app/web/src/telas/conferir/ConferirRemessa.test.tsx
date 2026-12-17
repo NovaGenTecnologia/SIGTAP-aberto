@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ProvedorDeAvisos } from "../../componentes/base/Avisos";
 import * as comandos from "../../api/comandos";
@@ -111,8 +111,12 @@ test("vários arquivos: confere um a um, resume e um arquivo ruim não derruba o
   expect(m.conferirArquivo).toHaveBeenNthCalledWith(2, "D:/h/RUIM.TXT", "auto");
   expect(await screen.findByText("Não reconheci o arquivo.")).toBeInTheDocument();
   expect(resumo).toHaveTextContent("BPA1.TXT");
+  const porRegra = await screen.findByRole("region", { name: "Resumo por regra de todos os arquivos" });
+  expect(porRegra).toHaveTextContent("SIG-002");
+  expect(porRegra).toHaveTextContent("1 de 2");
+  expect(screen.getByRole("button", { name: "Exportar resumo do lote" })).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Ver relatório de BPA1.TXT" }));
-  expect(await screen.findByText("SIG-002")).toBeInTheDocument();
+  expect(await within(await screen.findByRole("region", { name: "Achados da conferência" })).findByText("SIG-002")).toBeInTheDocument();
 });
 
 test("vários arquivos: desistir da janela não confere nada", async () => {

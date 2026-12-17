@@ -8,7 +8,8 @@ import { RelatorioDeAchados } from "./RelatorioDeAchados";
 import { AvisoDeLimite } from "../../componentes/dominio/AvisoDeLimite";
 import { Carregando, EstadoVazio } from "../../componentes/dominio/Estados";
 import { SeloDeConfianca } from "../../componentes/dominio/SeloDeConfianca";
-import { contar, nomeDoRelatorio, rotuloDaCompetencia } from "./modelo";
+import { Exportar } from "../consultar/Exportar";
+import { contar, nomeDoRelatorio, planilhaDoLote, resumoPorRegra, rotuloDaCompetencia, ROTULO_DA_SEVERIDADE } from "./modelo";
 import "../telas.css";
 import "./conferir.css";
 
@@ -120,6 +121,33 @@ export function ConferirRemessa() {
           </table>
         </section>
       )}
+      {lote.length > 1 && !lendo && (() => {
+        const feitos = lote.flatMap((it) => (it.res ? [it.res] : []));
+        const regras = resumoPorRegra(feitos);
+        if (feitos.length === 0) return null;
+        return (
+          <section aria-label="Resumo por regra de todos os arquivos" className="conf__rolagem">
+            <div className="conf__filtro">
+              <span className="conf__contagem">{regras.length} {regras.length === 1 ? "regra" : "regras"} em {feitos.length} arquivos</span>
+              <Exportar nome="conferencia-varios-arquivos" rotulo="Exportar resumo do lote" montar={() => planilhaDoLote(feitos)} mensagemOk={(pl) => `${pl.abas[1]!.linhas.length} regras exportadas.`} />
+            </div>
+            {regras.length === 0 ? <p className="conf__vazio">Nenhuma regra disparou em nenhum arquivo.</p> : (
+              <table className="conf__tabela">
+                <thead><tr><th>Gravidade</th><th>Regra</th><th>Título</th><th>Ocorrências</th><th>Arquivos</th></tr></thead>
+                <tbody>
+                  {regras.map((r) => (
+                    <tr key={r.regra}>
+                      <td><span className={`conf__selo conf__selo--${r.severidade}`}>{ROTULO_DA_SEVERIDADE[r.severidade]}</span></td>
+                      <td className="conf__regra">{r.regra}</td><td>{r.titulo}</td>
+                      <td>{r.ocorrencias.toLocaleString("pt-BR")}</td><td>{`${r.arquivos} de ${feitos.length}`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        );
+      })()}
       {!lendo && !res && !erro && lote.length === 0 && (
         <EstadoVazio titulo="Nenhum arquivo conferido ainda" descricao="Escolha o arquivo BPA, APAC, RAAS ou CIHA gerado pelo seu sistema. A conferência de AIH entra quando o leiaute real do arquivo do hospital for conhecido." />
       )}
