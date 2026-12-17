@@ -43,6 +43,9 @@ Comandos:
   vigilancia-cruzar-partos <UF> --procedimentos P1,P2,... --de AAAAMM --competencia AAAAMM [--dados PASTA]
                                   apoio exploratório: nascidos vivos do SINASC por estabelecimento × AIH de parto
                                   faturadas no SIH (banco de produção da UF); os procedimentos vêm de você (SIGTAP), não há lista fixa;
+  vigilancia-cruzar-cid --de AAAAMM --competencia AAAAMM [--dados PASTA]
+                                  apoio exploratório: óbitos do SIM por categoria da CID-10 (causa básica) × quantos
+                                  procedimentos do SIGTAP vigente em --competencia citam a categoria (0 = nenhum);
   vigilancia-totais [--sistema sim|sinasc] [--dados PASTA]
                                   registros guardados por competência
   conferir-tiss <arquivo.xml> [--xsd tissV4_03_00.xsd] [--saida RELATORIO.txt]
@@ -1152,6 +1155,37 @@ fn cmd_vigilancia_cruzar_partos(o: &Opcoes) -> Result<(), String> {
     Ok(())
 }
 
+fn cmd_vigilancia_cruzar_cid(o: &Opcoes) -> Result<(), String> {
+    let (Some(de), Some(ate)) = (o.de, o.competencia) else {
+        return Err(
+            "use: vigilancia-cruzar-cid --de AAAAMM --competencia AAAAMM [--dados PASTA]".into(),
+        );
+    };
+    let banco = banco_de_vigilancia(o)?;
+    let obitos = banco
+        .obitos_por_categoria(&de.to_string(), &ate.to_string())
+        .map_err(|e| e.to_string())?;
+    let q = sa_query::Consulta::abrir(&o.banco).map_err(|e| e.to_string())?;
+    let mut procs: std::collections::BTreeMap<String, i64> = std::collections::BTreeMap::new();
+    for letra in q.arvore_cid(ate, None).map_err(|e| e.to_string())? {
+        for cat in q
+            .arvore_cid(ate, Some(&letra.codigo))
+            .map_err(|e| e.to_string())?
+        {
+            procs.insert(cat.codigo, cat.procedimentos);
+        }
+    }
+    println!(
+        "# Fonte: Ministério da Saúde/DATASUS (SIM e SIGTAP). Apoio exploratório, não conclusivo: causa básica do óbito não é o CID do procedimento; categorias com menos de {} óbitos por município e sexo não entram.",
+        sa_sources::vigilancia::PISO
+    );
+    println!("cid\tobitos\tprocedimentos_sigtap");
+    for (cid, n) in obitos {
+        println!("{cid}\t{n}\t{}", procs.get(&cid).copied().unwrap_or(0));
+    }
+    Ok(())
+}
+
 fn cmd_vigilancia_totais(o: &Opcoes) -> Result<(), String> {
     let banco = banco_de_vigilancia(o)?;
     let sistemas: Vec<String> = match &o.sistema {
@@ -1712,6 +1746,7 @@ fn main() -> ExitCode {
         "vigilancia-resumir" => cmd_vigilancia_resumir(&o),
         "vigilancia-importar" => cmd_vigilancia_importar(&o),
         "vigilancia-totais" => cmd_vigilancia_totais(&o),
+        "vigilancia-cruzar-cid" => cmd_vigilancia_cruzar_cid(&o),
         "vigilancia-cruzar-partos" => cmd_vigilancia_cruzar_partos(&o),
         "tuss-mapa" => cmd_tuss_mapa(&o),
         "tuss-termos" => cmd_tuss_termos(&o),
