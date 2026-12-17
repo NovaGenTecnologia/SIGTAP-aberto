@@ -30,6 +30,7 @@ const casos: [string, () => Promise<unknown>, string, Record<string, unknown>?][
     { pedido: { uf: "MS", competencia: "", fase: "restante", escopo: "" }, quando: "depois" }],
   ["CNES busca", () => c.cnesBaixar("MS", { fase: "busca" }), "cnes_baixar", { pedido: { uf: "MS", competencia: "", fase: "busca", escopo: "" } }],
   ["escolher arquivo de remessa", () => c.escolherArquivoRemessa(), "escolher_arquivo_remessa", undefined],
+  ["escolher vários arquivos de remessa", () => c.escolherArquivosRemessa(), "escolher_arquivos_remessa", undefined],
   ["conferir arquivo, tipo pelo cabeçalho", () => c.conferirArquivo("D:/x/BPA.TXT"), "conferir_arquivo", { caminho: "D:/x/BPA.TXT", tipo: "auto" }],
   ["conferir arquivo com tipo", () => c.conferirArquivo("D:/x/A.TXT", "apac"), "conferir_arquivo", { caminho: "D:/x/A.TXT", tipo: "apac" }],
   ["XSD TISS: estado", () => c.tissXsdEstado(), "tiss_xsd_estado", undefined],
