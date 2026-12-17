@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import type { RelatorioDaConferencia } from "../../api/tipos";
+import { Botao } from "../../componentes/base/Botao";
 import { Selecao } from "../../componentes/base/Selecao";
 import { Exportar } from "../consultar/Exportar";
 import { contar, filtrar, linhasDeExemplo, onde, planilhaDoRelatorio, ROTULO_DA_SEVERIDADE, rotuloDaCompetencia, type FiltroDeSeveridade } from "./modelo";
@@ -19,6 +20,9 @@ export function RelatorioDeAchados({ relatorio, avisos }: { relatorio: Relatorio
   const achados = filtrar(relatorio.achados, filtro);
   return (
     <>
+          <p className="conf__fonte-impressa">
+            {`Conferência ${relatorio.leiaute}${relatorio.competencia !== null ? `, competência ${rotuloDaCompetencia(relatorio.competencia)}` : ""}. Relatório do SIGTAP Aberto (programa não oficial, gerado neste computador). As regras marcadas como não confirmadas ainda não foram provadas com arquivo rejeitado e retorno oficial. Não traz dado de paciente.`}
+          </p>
           <section className="conf__resumo" aria-label="Resumo da conferência">
             <div className="conf__coluna"><span className="conf__rotulo">Arquivo</span><span className="conf__valor conf__valor--texto">{relatorio.leiaute}</span><span className="conf__nota">{relatorio.competencia !== null ? `competência ${rotuloDaCompetencia(relatorio.competencia)} · ` : ""}{relatorio.linhas.toLocaleString("pt-BR")} linhas</span></div>
             <div className="conf__coluna"><span className="conf__rotulo">Erros</span><span className="conf__valor conf__valor--erro">{c.erro.toLocaleString("pt-BR")}</span></div>
@@ -34,6 +38,7 @@ export function RelatorioDeAchados({ relatorio, avisos }: { relatorio: Relatorio
           <div className="conf__filtro">
             <Selecao rotulo="Mostrar" itens={FILTROS} selectedKey={filtro} onSelectionChange={(k) => setFiltro(k as FiltroDeSeveridade)} />
             <span className="conf__contagem">{achados.length} {achados.length === 1 ? "regra" : "regras"}</span>
+            <span className="conf__imprimir"><Botao onPress={() => window.print()}>Imprimir relatório</Botao></span>
             <Exportar nome={`conferencia-${relatorio.leiaute}${relatorio.competencia ? `-${relatorio.competencia}` : ""}`} rotulo="Exportar planilha"
               montar={() => planilhaDoRelatorio(relatorio)} mensagemOk={(pl) => `${pl.abas[1]!.linhas.length} regras exportadas.`} />
           </div>

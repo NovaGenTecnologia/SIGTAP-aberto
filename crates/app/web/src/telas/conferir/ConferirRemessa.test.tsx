@@ -136,3 +136,15 @@ test("CIHA: diz que só confere a estrutura e não culpa o SIGTAP não carregado
   expect(screen.queryByText(/competência do arquivo não está carregada/)).not.toBeInTheDocument();
   expect(screen.queryByText(/cruzamento com o CNES não foi feito/)).not.toBeInTheDocument();
 });
+
+test("Imprimir relatório chama a impressão e traz a linha de fonte para o papel", async () => {
+  m.escolherArquivoRemessa.mockResolvedValue("D:/x.txt");
+  m.conferirArquivo.mockResolvedValue(resultado());
+  const imprimir = vi.spyOn(window, "print").mockImplementation(() => {});
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
+  await screen.findByText("SIG-002");
+  expect(screen.getByText(/Relatório do SIGTAP Aberto \(programa não oficial/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Imprimir relatório" }));
+  expect(imprimir).toHaveBeenCalledTimes(1);
+});
