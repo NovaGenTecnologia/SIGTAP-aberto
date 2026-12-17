@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ProvedorDaSessao, useSessao } from "../../shell/sessao";
 import * as comandos from "../../api/comandos";
@@ -178,4 +179,17 @@ test("imprimir: botão chama a impressão e a ficha traz a fonte e a competênci
   expect(imprimir).toHaveBeenCalledTimes(1);
   expect(document.querySelector(".ficha__fonte-impressa")).toHaveTextContent(/SIGTAP, competência .*ferramenta não oficial/);
   vi.unstubAllGlobals();
+});
+
+const ETIQUETAS_AXE = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+async function violacoesAxe(raiz: HTMLElement): Promise<string[]> {
+  const r = await axe.run(raiz, { runOnly: { type: "tag", values: ETIQUETAS_AXE }, rules: { "color-contrast": { enabled: false } } });
+  return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`);
+}
+
+test("ficha: sem violação de acessibilidade (axe) na faixa e na aba aberta, com Imprimir e Exportar planilha", async () => {
+  const { container } = montar();
+  await screen.findByRole("button", { name: "Imprimir" });
+  expect(screen.getByRole("button", { name: "Exportar planilha" })).toBeInTheDocument();
+  expect(await violacoesAxe(container)).toEqual([]);
 });
