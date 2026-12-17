@@ -1,6 +1,7 @@
 import type { ItemProcedimento } from "../../../api/tipos";
 import type { TabelaDaRelacao } from "./tabelaRelacao";
-import { planilhaDaRelacao, planilhaDeProcedimentos } from "./planilha";
+import { fichaDeExemplo } from "../exemplos";
+import { planilhaDaFicha, planilhaDaRelacao, planilhaDeProcedimentos } from "./planilha";
 
 const item = (codigo: string, mascarado: string, nome: string, centavos: number): ItemProcedimento => ({
   na_descricao: false,
@@ -34,4 +35,22 @@ test("relação: código e nome em colunas separadas, repetições quando há, t
   expect(p.abas[0]!.nome).toBe("CBO");
   expect(p.abas[0]!.colunas).toEqual(["Ocupação (código)", "Ocupação (nome)", "Repetições no arquivo"]);
   expect(p.abas[0]!.linhas).toEqual([["225125", "Médico clínico", 1], ["225130", "", 2]]);
+});
+
+test("ficha: aba do procedimento e uma aba por relação com linhas, nomes dos códigos e sem perder linhas", () => {
+  const ficha = fichaDeExemplo({ cbos: 69, cids: 3 });
+  const p = planilhaDaFicha(ficha);
+  expect(p.titulo).toBe("Ficha 03.01.01.007-2 (09/2026)");
+  expect(p.abas[0]!.nome).toBe("Procedimento");
+  const cbo = p.abas.find((a) => a.nome === "ocupacao")!;
+  expect(cbo.linhas).toHaveLength(69);
+  expect(cbo.colunas).toContain("co_ocupacao");
+  expect(cbo.colunas.some((c) => c.startsWith("Nome (tb_ocupacao"))).toBe(true);
+  expect(cbo.linhas[0]!.some((v) => typeof v === "string" && v.includes("Ocupação 0"))).toBe(true);
+  expect(p.abas.find((a) => a.nome === "cid")!.linhas).toHaveLength(3);
+  // relações vazias não viram aba; nomes de aba não repetem e cabem em 31 caracteres
+  expect(p.abas.find((a) => a.nome === "leito")).toBeUndefined();
+  const nomes = p.abas.map((a) => a.nome.toLowerCase());
+  expect(new Set(nomes).size).toBe(nomes.length);
+  expect(p.abas.every((a) => a.nome.length <= 31)).toBe(true);
 });
