@@ -1,0 +1,30 @@
+# Vigilância (SIM e SINASC): quais campos o programa lê para agregar e quais nunca lê.
+# Nomes e tamanhos conferidos em 17/12/2026 com o cabeçalho de arquivos reais do FTP anônimo
+# ftp.datasus.gov.br/dissemin/publicos (AC 2024): SIM/CID10/DORES/DOAC2024.dbc (87 campos, registro de 490
+# bytes) e SINASC/1996_/Dados/DNRES/DNAC2024.dbc (61 campos, registro de 224 bytes). O PDF de estrutura do
+# SINASC está desatualizado (faltam campos novos e sobram campos antigos): a fonte dos nomes é o DBF real.
+# Licença dos conjuntos: CC BY no portal dadosabertos.saude.gov.br (docs/fontes/vigilancia-licenca.md).
+
+[[tipo]]
+codigo = "sim"
+nome = "SIM: Sistema de Informação sobre Mortalidade (declarações de óbito)"
+pasta = "SIM/CID10/DORES"
+confirmado = true
+data = "DTOBITO"
+formato_data = "ddmmaaaa"
+municipio = "CODMUNRES"
+# Cada dimensão é um campo categórico; prefixo = quantos caracteres do código entram (CID: 3 = categoria).
+dimensoes = [{ campo = "CAUSABAS", prefixo = 3 }, { campo = "SEXO" }]
+# Campos presentes no arquivo que identificam ou quase identificam a pessoa: nunca lidos nem gravados.
+pessoais = ["DTNASC", "IDADE", "CODMUNNATU", "NATURAL", "OCUP", "CODESTAB", "ESTABDESCR", "LINHAA", "LINHAB", "LINHAC", "LINHAD", "LINHAII", "ATESTADO", "NUMEROLOTE", "HORAOBITO"]
+
+[[tipo]]
+codigo = "sinasc"
+nome = "SINASC: Sistema de Informação sobre Nascidos Vivos (declarações de nascido vivo)"
+pasta = "SINASC/1996_/Dados/DNRES"
+confirmado = true
+data = "DTNASC"
+formato_data = "ddmmaaaa"
+municipio = "CODMUNRES"
+dimensoes = [{ campo = "PARTO" }, { campo = "CODESTAB" }]
+pessoais = ["DTNASCMAE", "IDADEMAE", "CODOCUPMAE", "NATURALMAE", "CODMUNNATU", "HORANASC", "DTULTMENST", "NUMEROLOTE", "CODANOMAL"]

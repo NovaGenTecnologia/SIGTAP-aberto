@@ -16,6 +16,7 @@ pub mod tabwin_conferir;
 pub mod tabwin_def;
 pub mod tabwin_ver;
 pub mod territorio;
+pub mod vigilancia;
 pub mod xlsx;
 pub mod zip_parcial;
 pub mod zip_seguro;
