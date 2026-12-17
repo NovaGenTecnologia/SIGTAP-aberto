@@ -1428,11 +1428,11 @@ async fn conferir_arquivo(
             format!("Não consegui abrir o arquivo ({e}). Escolha o arquivo de novo.")
         })?;
         if !meta.is_file() {
-            return Err("O caminho escolhido não é um arquivo. Escolha o arquivo BPA, APAC ou RAAS.".into());
+            return Err("O caminho escolhido não é um arquivo. Escolha o arquivo BPA, APAC, RAAS ou CIHA.".into());
         }
         if meta.len() > MAX_REMESSA {
             return Err(format!(
-                "O arquivo tem {} MB, mais do que o programa confere ({} MB). Confira se é mesmo uma remessa BPA, APAC ou RAAS.",
+                "O arquivo tem {} MB, mais do que o programa confere ({} MB). Confira se é mesmo uma remessa BPA, APAC, RAAS ou CIHA.",
                 meta.len() / 1_048_576,
                 MAX_REMESSA / 1_048_576
             ));
@@ -1441,9 +1441,9 @@ async fn conferir_arquivo(
             .map_err(|e| format!("Não consegui ler o arquivo ({e}). Feche-o em outro programa e tente de novo."))?;
         let tipo = match tipo.as_deref().filter(|t| !t.is_empty() && *t != "auto") {
             Some(t) => TipoRemessa::de_texto(t)
-                .ok_or_else(|| format!("Tipo \"{t}\" não reconhecido: use BPA, APAC ou RAAS."))?,
+                .ok_or_else(|| format!("Tipo \"{t}\" não reconhecido: use BPA, APAC, RAAS ou CIHA."))?,
             None => TipoRemessa::detectar(&dados).ok_or_else(|| {
-                "Não reconheci o arquivo: a primeira linha deveria começar com o cabeçalho BPA (#BPA#), APAC (#APAC) ou RAAS (#RAS#). Escolha o tipo na lista ou confira se é o arquivo certo.".to_string()
+                "Não reconheci o arquivo: a primeira linha deveria começar com o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA (tipo 1 e CNES). Escolha o tipo na lista ou confira se é o arquivo certo.".to_string()
             })?,
         };
         // Sem SIGTAP carregado a conferência segue só pelo leiaute (o relatório avisa).
@@ -1451,8 +1451,9 @@ async fn conferir_arquivo(
         let cnes = unidade::bancos_cnes_abertos(&unidade::local(&s.pastas));
         let rel = s.com_consulta(|q| Ok(conferir_remessa_com_cnes(Some(q), &cnes, tipo, &dados)))
             .unwrap_or_else(|_| conferir_remessa_com_cnes(None, &[], tipo, &dados));
-        let cruzou = !rel.achados.iter().any(|a| a.regra == "SIG-000");
-        let cruzou_cnes = !rel.achados.iter().any(|a| a.regra == "CNE-000");
+        let ciha = tipo == TipoRemessa::Ciha;
+        let cruzou = !ciha && !rel.achados.iter().any(|a| a.regra == "SIG-000");
+        let cruzou_cnes = !ciha && !rel.achados.iter().any(|a| a.regra == "CNE-000");
         let nome = caminho
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -1463,6 +1464,7 @@ async fn conferir_arquivo(
                 TipoRemessa::Bpa => "bpa",
                 TipoRemessa::Apac => "apac",
                 TipoRemessa::Raas => "raas",
+                TipoRemessa::Ciha => "ciha",
             },
             "tamanho_bytes": meta.len(),
             "cruzou_sigtap": cruzou,

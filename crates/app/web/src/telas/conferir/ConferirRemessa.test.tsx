@@ -122,3 +122,13 @@ test("vários arquivos: desistir da janela não confere nada", async () => {
   await waitFor(() => expect(m.escolherArquivosRemessa).toHaveBeenCalled());
   expect(m.conferirArquivo).not.toHaveBeenCalled();
 });
+
+test("CIHA: diz que só confere a estrutura e não culpa o SIGTAP não carregado", async () => {
+  m.escolherArquivoRemessa.mockResolvedValue("D:/x.txt");
+  m.conferirArquivo.mockResolvedValue(resultado({ tipo: "ciha", cruzou_sigtap: false, cruzou_cnes: false, relatorio: { leiaute: "CIHA", competencia: "202608", linhas: 3, achados: [] } }));
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
+  await screen.findByText(/conferida só pela estrutura do arquivo/);
+  expect(screen.queryByText(/competência do arquivo não está carregada/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/cruzamento com o CNES não foi feito/)).not.toBeInTheDocument();
+});
