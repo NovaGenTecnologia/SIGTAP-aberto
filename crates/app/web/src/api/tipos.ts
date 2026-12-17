@@ -459,7 +459,7 @@ export interface ResultadoDaConferenciaTiss {
 }
 export interface ResultadoDaConferencia {
   arquivo: string;
-  tipo: "bpa" | "apac" | "raas";
+  tipo: "bpa" | "apac" | "raas" | "ciha";
   tamanho_bytes: number;
   cruzou_sigtap: boolean;
   /** Falso quando nenhum CNES de UF foi importado (ou o SIGTAP da competência falta). */

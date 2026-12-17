@@ -12,12 +12,12 @@ import { contar, nomeDoRelatorio, rotuloDaCompetencia } from "./modelo";
 import "../telas.css";
 import "./conferir.css";
 
-const TIPOS = [{ id: "auto", rotulo: "Reconhecer pelo arquivo" }, { id: "bpa", rotulo: "BPA" }, { id: "apac", rotulo: "APAC" }, { id: "raas", rotulo: "RAAS" }];
+const TIPOS = [{ id: "auto", rotulo: "Reconhecer pelo arquivo" }, { id: "bpa", rotulo: "BPA" }, { id: "apac", rotulo: "APAC" }, { id: "raas", rotulo: "RAAS" }, { id: "ciha", rotulo: "CIHA" }];
 const texto = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : "Não foi possível conferir o arquivo.");
 
 export function ConferirRemessa() {
   const { avisar } = useAvisos();
-  const [tipo, setTipo] = useState<"auto" | "bpa" | "apac" | "raas">("auto");
+  const [tipo, setTipo] = useState<"auto" | "bpa" | "apac" | "raas" | "ciha">("auto");
   const [lendo, setLendo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [res, setRes] = useState<ResultadoDaConferencia | null>(null);
@@ -86,11 +86,11 @@ export function ConferirRemessa() {
         <span className="conf__nota">Cada regra só passa a confirmada depois de provada com arquivo rejeitado e retorno oficial.</span>
       </div>
       <p className="conf__lead">
-        Confere o arquivo de faturamento (BPA, APAC ou RAAS) antes do envio: leiaute, controle, contagens e, com o SIGTAP da competência carregado,
+        Confere o arquivo de faturamento (BPA, APAC, RAAS ou CIHA) antes do envio: leiaute, controle, contagens e, com o SIGTAP da competência carregado,
         procedimento, instrumento de registro, CBO, CID, sexo e idade. O programa só confere e orienta; não envia nada.
       </p>
       <div className="conf__acoes">
-        <Selecao rotulo="Tipo do arquivo" itens={TIPOS} selectedKey={tipo} onSelectionChange={(k) => setTipo(k as "auto" | "bpa" | "apac" | "raas")} isDisabled={lendo} />
+        <Selecao rotulo="Tipo do arquivo" itens={TIPOS} selectedKey={tipo} onSelectionChange={(k) => setTipo(k as "auto" | "bpa" | "apac" | "raas" | "ciha")} isDisabled={lendo} />
         <Botao variante="primario" onPress={() => void escolher()} carregando={lendo}>{res ? "Conferir outro arquivo" : "Escolher arquivo…"}</Botao>
         <Botao onPress={() => void escolherVarios()} isDisabled={lendo}>Conferir vários arquivos…</Botao>
         {res && <Botao onPress={() => void salvar()}>Salvar relatório (.txt)</Botao>}
@@ -121,15 +121,18 @@ export function ConferirRemessa() {
         </section>
       )}
       {!lendo && !res && !erro && lote.length === 0 && (
-        <EstadoVazio titulo="Nenhum arquivo conferido ainda" descricao="Escolha o arquivo BPA, APAC ou RAAS gerado pelo seu sistema. A conferência de AIH entra quando o leiaute real do arquivo do hospital for conhecido." />
+        <EstadoVazio titulo="Nenhum arquivo conferido ainda" descricao="Escolha o arquivo BPA, APAC, RAAS ou CIHA gerado pelo seu sistema. A conferência de AIH entra quando o leiaute real do arquivo do hospital for conhecido." />
       )}
 
       {res && !lendo && (
         <RelatorioDeAchados relatorio={res.relatorio} avisos={<>
-          {!res.cruzou_sigtap && (
+          {res.tipo === "ciha" && (
+            <AvisoDeLimite>A CIHA é conferida só pela estrutura do arquivo (leiaute, datas, obrigatórios e coerência entre campos). O cruzamento com o SIGTAP e com o CNES ainda não existe para este tipo.</AvisoDeLimite>
+          )}
+          {res.tipo !== "ciha" && !res.cruzou_sigtap && (
             <AvisoDeLimite>O cruzamento com o SIGTAP não foi feito: a competência do arquivo não está carregada. Baixe-a em Módulos e dados e confira de novo.</AvisoDeLimite>
           )}
-          {res.cruzou_sigtap && res.cruzou_cnes === false && (
+          {res.tipo !== "ciha" && res.cruzou_sigtap && res.cruzou_cnes === false && (
             <AvisoDeLimite>O cruzamento com o CNES não foi feito: importe o CNES da UF do estabelecimento em Módulos e dados e confira de novo.</AvisoDeLimite>
           )}
         </>} />

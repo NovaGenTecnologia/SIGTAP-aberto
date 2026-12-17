@@ -90,11 +90,11 @@ pub(crate) fn em_branco(v: &[u8]) -> bool {
     v.iter().all(|b| *b == b' ')
 }
 
-fn so_zeros(v: &[u8]) -> bool {
+pub(crate) fn so_zeros(v: &[u8]) -> bool {
     !v.is_empty() && v.iter().all(|b| *b == b'0')
 }
 
-fn so_digitos(v: &[u8]) -> bool {
+pub(crate) fn so_digitos(v: &[u8]) -> bool {
     v.iter().all(u8::is_ascii_digit)
 }
 
