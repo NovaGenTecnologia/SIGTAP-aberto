@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import axe from "axe-core";
 import { Mudancas } from "../Mudancas";
 import { ProvedorDaSessao } from "../../shell/sessao";
 import { ProvedorDeAvisos } from "../../componentes/base/Avisos";
@@ -157,4 +158,25 @@ test("sem cadastro do CNES a tela avisa que o filtro usa só a produção", asyn
   m.mudou.mockImplementation(async () => ({ ...mudancas(false), unidade_com_cadastro: false }));
   abrir();
   expect(await screen.findByText("Sem o cadastro do CNES desta unidade, o filtro considera só o que ela produz.")).toBeInTheDocument();
+});
+
+const ETIQUETAS_AXE = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+async function violacoesAxe(raiz: HTMLElement): Promise<string[]> {
+  const r = await axe.run(raiz, { runOnly: { type: "tag", values: ETIQUETAS_AXE }, rules: { "color-contrast": { enabled: false } } });
+  return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`);
+}
+
+test("impacto por grupo: soma por grupo, troca para subgrupo e não tem violação de acessibilidade", async () => {
+  const u = userEvent.setup();
+  const { container } = abrir();
+  await screen.findByRole("heading", { level: 2, name: /Impacto por grupo/ });
+  const tabela = screen.getByRole("region", { name: "Impacto por grupo, tabela" });
+  expect(tabela).toHaveTextContent("03");
+  expect(tabela).toHaveTextContent("04");
+  expect(tabela).toHaveTextContent("05");
+  await u.click(screen.getByRole("button", { name: /Agrupar/ }));
+  await u.click(await screen.findByRole("option", { name: "Por subgrupo" }));
+  expect(await screen.findByRole("heading", { level: 2, name: /Impacto por subgrupo/ })).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Impacto por grupo, tabela" })).toHaveTextContent("0301");
+  expect(await violacoesAxe(container)).toEqual([]);
 });
