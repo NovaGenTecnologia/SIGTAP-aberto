@@ -1386,6 +1386,28 @@ async fn escolher_arquivo_remessa(app: AppHandle) -> Option<String> {
         .map(|p| p.display().to_string())
 }
 
+/// Janela do Windows para escolher vários arquivos de remessa de uma vez (conferência em lote).
+#[tauri::command]
+async fn escolher_arquivos_remessa(app: AppHandle) -> Vec<String> {
+    use tauri_plugin_dialog::DialogExt;
+    app.dialog()
+        .file()
+        .set_title("Escolha os arquivos de faturamento (BPA, APAC ou RAAS) para conferir")
+        .add_filter(
+            "Arquivo de remessa",
+            &["txt", "TXT", "bpa", "apac", "raas", "BPA", "APAC", "RAAS"],
+        )
+        .add_filter("Todos os arquivos", &["*"])
+        .blocking_pick_files()
+        .map(|v| {
+            v.into_iter()
+                .filter_map(|p| p.into_path().ok())
+                .map(|p| p.display().to_string())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// Maior arquivo de remessa aceito (um BPA de hospital grande tem poucas dezenas de MB).
 const MAX_REMESSA: u64 = 256 * 1024 * 1024;
 
@@ -1947,6 +1969,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             situacao,
             escolher_arquivo_remessa,
+            escolher_arquivos_remessa,
             conferir_arquivo,
             tiss_xsd_estado,
             escolher_zip_xsd,
