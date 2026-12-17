@@ -1334,8 +1334,9 @@ async fn ver_conferir(
                 Some(t) => Competencia::de_texto(t).ok(),
                 None => q.mais_recente().ok(),
             };
-            let r =
-                ReferenciaVer::nova(Some(q), comp, bancos.clone()).map_err(|e| e.to_string())?;
+            let r = ReferenciaVer::nova(Some(q), comp, bancos.clone())
+                .map_err(|e| e.to_string())?
+                .com_territorio(&s.pastas.territorio_db());
             let campos = v.conferir(&r)?;
             Ok((
                 comp.map(|c| c.to_string()),
@@ -1346,7 +1347,9 @@ async fn ver_conferir(
         }) {
             Ok(x) => x,
             Err(_) => {
-                let r = ReferenciaVer::nova(None, None, bancos).map_err(|e| e.to_string())?;
+                let r = ReferenciaVer::nova(None, None, bancos)
+                    .map_err(|e| e.to_string())?
+                    .com_territorio(&s.pastas.territorio_db());
                 (None, v.conferir(&r)?, r.ufs_cnes(), false)
             }
         };

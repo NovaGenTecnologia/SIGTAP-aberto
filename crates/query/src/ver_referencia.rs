@@ -12,6 +12,8 @@ use std::path::PathBuf;
 pub struct ReferenciaVer<'a> {
     sigtap: Option<(&'a Consulta, i64)>,
     cnes: Vec<(String, Connection)>,
+    /// Banco do pacote de território (`ibge_municipio`), se carregado.
+    territorio: Option<Connection>,
 }
 
 impl<'a> ReferenciaVer<'a> {
@@ -39,7 +41,26 @@ impl<'a> ReferenciaVer<'a> {
                 Some((uf, c))
             })
             .collect();
-        Ok(Self { sigtap, cnes })
+        Ok(Self {
+            sigtap,
+            cnes,
+            territorio: None,
+        })
+    }
+
+    /// Acrescenta o pacote de território (`territorio.db`) para conferir municípios. Banco que
+    /// não abre ou sem `ibge_municipio` é ignorado (a conferência de município é pulada).
+    pub fn com_territorio(mut self, caminho: &std::path::Path) -> Self {
+        self.territorio = Connection::open_with_flags(
+            caminho,
+            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        )
+        .ok()
+        .filter(|c| {
+            c.prepare("SELECT codigo6 FROM ibge_municipio LIMIT 0")
+                .is_ok()
+        });
+        self
     }
 
     /// UFs cujo CNES foi consultado.
@@ -62,6 +83,24 @@ impl Referencia for ReferenciaVer<'_> {
                     codigos
                         .iter()
                         .filter(|c| cat.linha(c).is_some())
+                        .cloned()
+                        .collect(),
+                )
+            }
+            Dominio::Municipio => {
+                let c = self.territorio.as_ref()?;
+                let mut st = c
+                    .prepare("SELECT 1 FROM ibge_municipio WHERE codigo6 = ?1")
+                    .ok()?;
+                Some(
+                    codigos
+                        .iter()
+                        // Só 6 dígitos: o CAST do SQLite aceitaria "500025x" como 500025.
+                        .filter(|k| {
+                            k.len() == 6
+                                && k.bytes().all(|b| b.is_ascii_digit())
+                                && st.exists([k.parse::<i64>().unwrap_or(-1)]).unwrap_or(false)
+                        })
                         .cloned()
                         .collect(),
                 )
@@ -91,6 +130,33 @@ impl Referencia for ReferenciaVer<'_> {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn municipio_confere_com_o_territorio_e_so_aceita_seis_digitos() {
+        let dir = std::env::temp_dir().join(format!("sa_verterr_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("territorio.db");
+        let c = Connection::open(&p).unwrap();
+        c.execute_batch("CREATE TABLE ibge_municipio(codigo6 INTEGER NOT NULL UNIQUE); INSERT INTO ibge_municipio VALUES(500025),(50002);")
+            .unwrap();
+        drop(c);
+        let r = ReferenciaVer::nova(None, None, vec![])
+            .unwrap()
+            .com_territorio(&p);
+        let pedidos: BTreeSet<String> = ["500025", "500025x", "999999", "050002", "50002"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let achados = r.existentes(Dominio::Municipio, &pedidos).unwrap();
+        assert_eq!(
+            achados.into_iter().collect::<Vec<_>>(),
+            vec!["050002".to_string(), "500025".to_string()]
+        );
+        // Sem pacote de território não há referência de município.
+        let sem = ReferenciaVer::nova(None, None, vec![]).unwrap();
+        assert!(sem.existentes(Dominio::Municipio, &pedidos).is_none());
+        std::fs::remove_dir_all(&dir).ok();
+    }
 
     #[test]
     fn cnes_por_uf_e_sem_banco_nao_ha_referencia() {
