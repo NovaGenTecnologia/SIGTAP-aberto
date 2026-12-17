@@ -51,3 +51,17 @@ test("a rota de Mudanças guarda De, Para e o filtro, e ignora o que não é com
   expect(caminhoMudancas({ de: null, para: "202609", soAfeta: false })).toEqual(["-", "202609"]);
   expect(lerMudancas(["-", "202609"])).toEqual({ de: null, para: "202609", soAfeta: false });
 });
+
+test("agruparPorGrupo soma por grupo e subgrupo e ordena pelo maior impacto absoluto na UF", async () => {
+  const { agruparPorGrupo } = await import("./modelo");
+  const val = (sa: number) => ({ sa, sh: 0, sp: 0 }) as never;
+  const v = (proc: string, antes: number, depois: number, uf: number, un = 0) => ({
+    procedimento: proc, nome: null, antes: val(antes), depois: val(depois), impacto_uf_anual_centavos: uf, impacto_unidade_anual_centavos: un,
+    unidade_produz: false, unidade_apta: null, afeta: false,
+  });
+  const valores = [v("0301010072", 1000, 1200, 5000), v("0301010080", 500, 400, -2000), v("0401010010", 100, 110, -9000, -10)];
+  const g = agruparPorGrupo(valores, "grupo");
+  expect(g.map((x) => x.codigo)).toEqual(["04", "03"]);
+  expect(g[1]).toMatchObject({ mudancas: 2, aumentos: 1, quedas: 1, diferenca_centavos: 100, impacto_uf_anual_centavos: 3000 });
+  expect(agruparPorGrupo(valores, "subgrupo").map((x) => x.codigo)).toEqual(["0401", "0301"]);
+});

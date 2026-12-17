@@ -147,9 +147,9 @@ test("Exportar leva a tabela de valores e todas as páginas das seções", async
   await u.click(screen.getByRole("button", { name: "Exportar" }));
   await waitFor(() => expect(m.exportar).toHaveBeenCalled());
   const planilha = m.exportar.mock.calls[0]![0];
-  expect(planilha.abas.map((a) => a.nome)).toEqual(["Valores alterados", "rl_procedimento_habilitacao"]);
+  expect(planilha.abas.map((a) => a.nome)).toEqual(["Valores alterados", "Impacto por subgrupo", "rl_procedimento_habilitacao"]);
   expect(planilha.abas[0]!.linhas).toHaveLength(3);
-  expect(planilha.abas[1]!.linhas).toHaveLength(2);
+  expect(planilha.abas[2]!.linhas).toHaveLength(2);
   expect(await screen.findByText(/linhas exportadas/)).toBeInTheDocument();
 });
 

@@ -1,4 +1,4 @@
-import type { ItemDeMudanca, LinhaOficial, ValorDoProcedimento } from "../../api/tipos";
+import type { ItemDeMudanca, LinhaOficial, ValorAlterado, ValorDoProcedimento } from "../../api/tipos";
 
 /** Valor total do procedimento na competência (centavos): ambulatorial + hospitalar + profissional. */
 export const totalDoValor = (v: ValorDoProcedimento): number => v.sa + v.sh + v.sp;
@@ -41,3 +41,27 @@ export function secaoDaTabela(tabela: string): IdDeSecao {
 }
 
 export const ROTULO_DA_MUDANCA: Record<ItemDeMudanca["tipo"], string> = { incluido: "Incluída", excluido: "Excluída", alterado: "Alterada" };
+
+export interface ResumoDoGrupo {
+  codigo: string; mudancas: number; aumentos: number; quedas: number;
+  /** Soma da diferença de valor total (depois − antes), em centavos, de um atendimento de cada procedimento. */
+  diferenca_centavos: number; impacto_uf_anual_centavos: number; impacto_unidade_anual_centavos: number;
+}
+
+/** Valores alterados somados por grupo (2 dígitos) ou subgrupo (4); ordenado pelo maior impacto absoluto na UF. */
+export function agruparPorGrupo(valores: ValorAlterado[], nivel: "grupo" | "subgrupo"): ResumoDoGrupo[] {
+  const n = nivel === "grupo" ? 2 : 4;
+  const mapa = new Map<string, ResumoDoGrupo>();
+  for (const v of valores) {
+    const codigo = v.procedimento.slice(0, n);
+    const g = mapa.get(codigo) ?? { codigo, mudancas: 0, aumentos: 0, quedas: 0, diferenca_centavos: 0, impacto_uf_anual_centavos: 0, impacto_unidade_anual_centavos: 0 };
+    const d = totalDoValor(v.depois) - totalDoValor(v.antes);
+    g.mudancas += 1;
+    if (d > 0) g.aumentos += 1; else if (d < 0) g.quedas += 1;
+    g.diferenca_centavos += d;
+    g.impacto_uf_anual_centavos += v.impacto_uf_anual_centavos;
+    g.impacto_unidade_anual_centavos += v.impacto_unidade_anual_centavos;
+    mapa.set(codigo, g);
+  }
+  return [...mapa.values()].sort((a, b) => Math.abs(b.impacto_uf_anual_centavos) - Math.abs(a.impacto_uf_anual_centavos) || a.codigo.localeCompare(b.codigo));
+}

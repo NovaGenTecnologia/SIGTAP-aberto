@@ -12,6 +12,8 @@ import { descreverItem, nomeDoProcedimento, ROTULO_DA_MUDANCA, totalDoValor, var
 import { ResumoMudancas } from "./mudancas/ResumoMudancas";
 import { SecoesTecnicas } from "./mudancas/SecoesTecnicas";
 import { TabelaDeValores } from "./mudancas/TabelaDeValores";
+import { agruparPorGrupo } from "./mudancas/modelo";
+import { ImpactoPorGrupo } from "./mudancas/ImpactoPorGrupo";
 import "./mudancas/mudancas.css";
 
 const texto = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : "Não foi possível ler as mudanças.");
@@ -90,6 +92,10 @@ export function Mudancas() {
 
   const montarPlanilha = async (): Promise<Planilha> => {
     const abas: AbaDePlanilha[] = [abaDeValores(mostrados)];
+    if (mostrados.length > 0) abas.push({
+      nome: "Impacto por subgrupo", colunas: ["Subgrupo", "Procedimentos com valor alterado", "Aumentos", "Quedas", "Impacto na unidade (R$/ano)", "Impacto na UF (R$/ano)"],
+      linhas: agruparPorGrupo(mostrados, "subgrupo").map((g) => [g.codigo, g.mudancas, g.aumentos, g.quedas, g.impacto_unidade_anual_centavos / 100, g.impacto_uf_anual_centavos / 100]),
+    });
     for (const t of mud.data?.tabelas ?? []) {
       if (t.incluidos + t.excluidos + t.alterados === 0) continue;
       const itens = await todosOsItens(de, para, t, soAfeta);
@@ -127,6 +133,7 @@ export function Mudancas() {
             <h2 id="mud-valores" className="mud__secao-grupo">Valores alterados <span className="mud__dica">ordenados pelo impacto na UF</span></h2>
             <TabelaDeValores valores={mostrados} soAfeta={soAfeta} />
           </section>
+          <ImpactoPorGrupo valores={mostrados} temUnidade={temUnidade} />
         </>
       )}
       {mud.isError && <EstadoErro mensagem={texto(mud.error)} aoTentar={() => void mud.refetch()} />}
