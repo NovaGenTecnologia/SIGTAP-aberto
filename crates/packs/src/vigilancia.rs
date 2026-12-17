@@ -212,6 +212,26 @@ impl BancoVigilancia {
         r
     }
 
+    /// Óbitos do SIM por categoria da CID-10 (3 caracteres, `CAUSABAS`) nas competências `de..=ate`, somando
+    /// municípios e sexo. A primeira dimensão do cubo do SIM é a causa básica.
+    pub fn obitos_por_categoria(
+        &self,
+        de: &str,
+        ate: &str,
+    ) -> Result<Vec<(String, u64)>, ErroVigilancia> {
+        let mut st = self.conn.prepare(
+            "SELECT CASE WHEN instr(c.dimensoes, '|') > 0 THEN substr(c.dimensoes, 1, instr(c.dimensoes, '|') - 1)
+                         ELSE c.dimensoes END AS cid, SUM(c.registros)
+             FROM vig_cubo c JOIN vig_arquivo a ON a.id = c.arquivo_id
+             WHERE a.sistema = 'sim' AND c.competencia BETWEEN ?1 AND ?2
+             GROUP BY 1 ORDER BY 2 DESC, 1",
+        )?;
+        let linhas = st.query_map(params![de, ate], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as u64))
+        })?;
+        Ok(linhas.collect::<Result<_, _>>()?)
+    }
+
     /// Quantos arquivos há por sistema.
     pub fn arquivos(&self) -> Result<Vec<(String, String, u64)>, ErroVigilancia> {
         let mut st = self.conn.prepare(
@@ -382,5 +402,49 @@ mod testes {
                 .is_empty()
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+    #[test]
+    fn obitos_por_categoria_somam_municipios_e_sexo_na_janela() {
+        let mut b = BancoVigilancia::em_memoria().unwrap();
+        let cubo = Cubo {
+            colunas: vec![
+                "competencia".into(),
+                "municipio".into(),
+                "causabas".into(),
+                "sexo".into(),
+            ],
+            celulas: vec![
+                (
+                    vec!["202401".into(), "1200401".into(), "I21".into(), "1".into()],
+                    6,
+                ),
+                (
+                    vec!["202401".into(), "1200401".into(), "I21".into(), "2".into()],
+                    5,
+                ),
+                (
+                    vec!["202402".into(), "1200203".into(), "I21".into(), "1".into()],
+                    7,
+                ),
+                (
+                    vec!["202402".into(), "1200203".into(), "J18".into(), "1".into()],
+                    9,
+                ),
+                (
+                    vec!["202501".into(), "1200203".into(), "J18".into(), "1".into()],
+                    50,
+                ),
+            ],
+            registros: 77,
+            sem_data_ou_municipio: 0,
+            celulas_omitidas: 0,
+            registros_omitidos: 0,
+        };
+        b.importar("sim", "DOAC.dbc", "x", &cubo).unwrap();
+        b.importar("sinasc", "DNAC.dbc", "y", &cubo).unwrap();
+        assert_eq!(
+            b.obitos_por_categoria("202401", "202412").unwrap(),
+            vec![("I21".to_string(), 18), ("J18".to_string(), 9)]
+        );
     }
 }
