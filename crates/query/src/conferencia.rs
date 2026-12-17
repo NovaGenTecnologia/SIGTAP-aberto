@@ -175,12 +175,17 @@ pub enum TipoRemessa {
     Bpa,
     Apac,
     Raas,
+    /// CIHA (atendimentos não SUS): só estrutura, sem cruzamento com SIGTAP nem CNES.
+    Ciha,
 }
 
 impl TipoRemessa {
-    /// Reconhece pelo cabeçalho (`#BPA#`, `#APAC` ou `#RAS#`) na primeira linha.
+    /// Reconhece pelo cabeçalho (`#BPA#`, `#APAC` ou `#RAS#`; CIHA: tipo 1 e CNES) na primeira linha.
     pub fn detectar(dados: &[u8]) -> Option<TipoRemessa> {
         let ini = dados.get(..8)?;
+        if sa_validate::parece_ciha(ini) {
+            return Some(TipoRemessa::Ciha);
+        }
         if ini.starts_with(b"01#BPA#") {
             Some(TipoRemessa::Bpa)
         } else if ini.starts_with(b"01#APAC") {
@@ -197,15 +202,18 @@ impl TipoRemessa {
             "bpa" => Some(TipoRemessa::Bpa),
             "apac" => Some(TipoRemessa::Apac),
             "raas" => Some(TipoRemessa::Raas),
+            "ciha" => Some(TipoRemessa::Ciha),
             _ => None,
         }
     }
 
-    pub fn leiaute(self) -> Leiaute {
+    /// Leiaute do tipo; a CIHA tem leiaute próprio (`sa_validate::LeiauteCiha`) e devolve `None`.
+    pub fn leiaute(self) -> Option<Leiaute> {
         match self {
-            TipoRemessa::Bpa => Leiaute::bpa(),
-            TipoRemessa::Apac => Leiaute::apac(),
-            TipoRemessa::Raas => Leiaute::raas(),
+            TipoRemessa::Bpa => Some(Leiaute::bpa()),
+            TipoRemessa::Apac => Some(Leiaute::apac()),
+            TipoRemessa::Raas => Some(Leiaute::raas()),
+            TipoRemessa::Ciha => None,
         }
     }
 }
@@ -225,7 +233,10 @@ pub fn conferir_remessa_com_cnes(
     tipo: TipoRemessa,
     dados: &[u8],
 ) -> Relatorio {
-    let leiaute = tipo.leiaute();
+    let Some(leiaute) = tipo.leiaute() else {
+        // CIHA: só estrutura (a conferência não cruza com SIGTAP nem CNES).
+        return sa_validate::conferir_ciha(dados);
+    };
     let comp =
         competencia_do_cabecalho(&leiaute, dados).and_then(|c| Competencia::de_texto(&c).ok());
     let referencia = match (q, comp) {
@@ -345,6 +356,11 @@ mod testes {
             Some(TipoRemessa::Raas)
         );
         assert_eq!(TipoRemessa::de_texto("raas"), Some(TipoRemessa::Raas));
+        assert_eq!(
+            TipoRemessa::detectar(b"112345671.0.4.2"),
+            Some(TipoRemessa::Ciha)
+        );
+        assert_eq!(TipoRemessa::de_texto("CIHA"), Some(TipoRemessa::Ciha));
         assert_eq!(TipoRemessa::detectar(b"02outra"), None);
         assert_eq!(TipoRemessa::de_texto("APAC"), Some(TipoRemessa::Apac));
         let r = conferir_remessa(None, TipoRemessa::Bpa, b"01#BPA#202608\r\n");

@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import axe from "axe-core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ProvedorDaSessao, useSessao } from "../../shell/sessao";
 import * as comandos from "../../api/comandos";
@@ -56,12 +57,12 @@ test("copiar o código: sem pontos; com Ctrl, com pontos; avisa e some", async (
   const escrever = vi.spyOn(navigator.clipboard, "writeText");
   await u.click(botao);
   expect(escrever).toHaveBeenLastCalledWith("0301010072");
-  expect(await screen.findByRole("status")).toHaveTextContent("Código copiado");
+  await waitFor(() => expect(document.querySelector(".ficha__copiado")).toHaveTextContent("Código copiado"));
   await u.keyboard("{Control>}");
   await u.click(botao);
   await u.keyboard("{/Control}");
   expect(escrever).toHaveBeenLastCalledWith("03.01.01.007-2");
-  await waitFor(() => expect(screen.getByRole("status")).toBeEmptyDOMElement(), { timeout: 3000 });
+  await waitFor(() => expect(document.querySelector(".ficha__copiado")).toBeEmptyDOMElement(), { timeout: 3000 });
 });
 
 test("copiar o nome", async () => {
@@ -71,7 +72,7 @@ test("copiar o nome", async () => {
   const escrever = vi.spyOn(navigator.clipboard, "writeText");
   await u.click(botao);
   expect(escrever).toHaveBeenCalledWith("CONSULTA MEDICA EM ATENÇÃO ESPECIALIZADA");
-  expect(await screen.findByRole("status")).toHaveTextContent("Nome copiado");
+  await waitFor(() => expect(document.querySelector(".ficha__copiado")).toHaveTextContent("Nome copiado"));
 });
 
 test("mais de uma linha para o código no arquivo oficial gera aviso", async () => {
@@ -166,4 +167,29 @@ test("Voltar na faixa da ficha volta uma página do histórico", async () => {
   await u.click(await screen.findByRole("button", { name: "Voltar" }));
   expect(voltar).toHaveBeenCalledTimes(1);
   voltar.mockRestore();
+});
+
+test("imprimir: botão chama a impressão e a ficha traz a fonte e a competência para a folha", async () => {
+  const u = userEvent.setup();
+  const imprimir = vi.fn();
+  vi.stubGlobal("print", imprimir);
+  montar();
+  const botao = await screen.findByRole("button", { name: "Imprimir" });
+  await u.click(botao);
+  expect(imprimir).toHaveBeenCalledTimes(1);
+  expect(document.querySelector(".ficha__fonte-impressa")).toHaveTextContent(/SIGTAP, competência .*ferramenta não oficial/);
+  vi.unstubAllGlobals();
+});
+
+const ETIQUETAS_AXE = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+async function violacoesAxe(raiz: HTMLElement): Promise<string[]> {
+  const r = await axe.run(raiz, { runOnly: { type: "tag", values: ETIQUETAS_AXE }, rules: { "color-contrast": { enabled: false } } });
+  return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`);
+}
+
+test("ficha: sem violação de acessibilidade (axe) na faixa e na aba aberta, com Imprimir e Exportar planilha", async () => {
+  const { container } = montar();
+  await screen.findByRole("button", { name: "Imprimir" });
+  expect(screen.getByRole("button", { name: "Exportar planilha" })).toBeInTheDocument();
+  expect(await violacoesAxe(container)).toEqual([]);
 });

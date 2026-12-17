@@ -220,3 +220,15 @@
 .rede__contagem { display: flex; flex-direction: column; gap: 2px; padding: var(--esp-3) var(--esp-4); background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); }
 .rede__numero { font-size: var(--texto-20, 1.25rem); font-weight: 600; }
 .rede__minha { font-weight: 600; }
+
+/* Impressão da ficha: só o conteúdo, sem a moldura do programa. */
+.ficha__fonte-impressa { display: none; }
+@media print {
+  .topo, .trilho, .rodape, .ficha__navegacao, .ficha__voltar, .marcas__acoes, .ficha__imprimir, [role="tablist"], .exigencias__exportar, .exportar, .ficha__exportar { display: none !important; }
+  .shell { display: block !important; height: auto !important; }
+  .shell__conteudo { overflow: visible !important; height: auto !important; }
+  .ficha__topo { position: static !important; box-shadow: none !important; }
+  .ficha__fonte-impressa { display: block; font-size: 11px; margin: 4px 0 8px; }
+  .ficha { color: #000; background: #fff; }
+  .ficha__principais, .ficha dl { break-inside: avoid; }
+}

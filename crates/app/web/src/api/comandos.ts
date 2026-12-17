@@ -133,8 +133,9 @@ export const verFechar = () => chamar<void>("ver_fechar");
 
 /** Janela para escolher o arquivo BPA/APAC; `null` se a pessoa desistir. */
 export const escolherArquivoRemessa = () => chamar<string | null>("escolher_arquivo_remessa");
+export const escolherArquivosRemessa = () => chamar<string[]>("escolher_arquivos_remessa");
 /** Confere o arquivo na máquina (tipo `auto` pelo cabeçalho). Cruza com o SIGTAP da competência, se carregado. */
-export const conferirArquivo = (caminho: string, tipo: "auto" | "bpa" | "apac" | "raas" = "auto") =>
+export const conferirArquivo = (caminho: string, tipo: "auto" | "bpa" | "apac" | "raas" | "ciha" = "auto") =>
   chamar<ResultadoDaConferencia>("conferir_arquivo", { caminho, tipo });
 /** XSD do padrão TISS (ANS) instalados neste programa. */
 export const tissXsdEstado = () => chamar<EstadoDosXsd>("tiss_xsd_estado");

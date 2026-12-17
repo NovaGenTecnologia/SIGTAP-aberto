@@ -97,3 +97,38 @@ test("salvar relatório manda o texto do programa e usa nome sem o do arquivo or
   await userEvent.click(screen.getByRole("button", { name: "Salvar relatório (.txt)" }));
   expect(m.salvarRelatorio).toHaveBeenCalledWith("conferencia-bpa-202608", "RELATORIO");
 });
+
+test("vários arquivos: confere um a um, resume e um arquivo ruim não derruba os outros", async () => {
+  m.escolherArquivosRemessa.mockResolvedValue(["D:/h/BPA1.TXT", "D:/h/RUIM.TXT", "D:/h/APAC1.TXT"]);
+  m.conferirArquivo
+    .mockResolvedValueOnce(resultado())
+    .mockRejectedValueOnce("Não reconheci o arquivo.")
+    .mockResolvedValueOnce(resultado({ tipo: "apac", relatorio: { leiaute: "APAC", competencia: "202608", linhas: 5, achados: [] } }));
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: "Conferir vários arquivos…" }));
+  const resumo = await screen.findByRole("region", { name: "Resumo dos arquivos conferidos" });
+  await waitFor(() => expect(m.conferirArquivo).toHaveBeenCalledTimes(3));
+  expect(m.conferirArquivo).toHaveBeenNthCalledWith(2, "D:/h/RUIM.TXT", "auto");
+  expect(await screen.findByText("Não reconheci o arquivo.")).toBeInTheDocument();
+  expect(resumo).toHaveTextContent("BPA1.TXT");
+  await userEvent.click(screen.getByRole("button", { name: "Ver relatório de BPA1.TXT" }));
+  expect(await screen.findByText("SIG-002")).toBeInTheDocument();
+});
+
+test("vários arquivos: desistir da janela não confere nada", async () => {
+  m.escolherArquivosRemessa.mockResolvedValue([]);
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: "Conferir vários arquivos…" }));
+  await waitFor(() => expect(m.escolherArquivosRemessa).toHaveBeenCalled());
+  expect(m.conferirArquivo).not.toHaveBeenCalled();
+});
+
+test("CIHA: diz que só confere a estrutura e não culpa o SIGTAP não carregado", async () => {
+  m.escolherArquivoRemessa.mockResolvedValue("D:/x.txt");
+  m.conferirArquivo.mockResolvedValue(resultado({ tipo: "ciha", cruzou_sigtap: false, cruzou_cnes: false, relatorio: { leiaute: "CIHA", competencia: "202608", linhas: 3, achados: [] } }));
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
+  await screen.findByText(/conferida só pela estrutura do arquivo/);
+  expect(screen.queryByText(/competência do arquivo não está carregada/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/cruzamento com o CNES não foi feito/)).not.toBeInTheDocument();
+});

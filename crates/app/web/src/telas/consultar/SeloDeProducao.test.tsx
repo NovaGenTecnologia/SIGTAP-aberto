@@ -17,3 +17,7 @@ test("sem produção, um traço com nome acessível", () => {
   expect(screen.getByRole("img", { name: "Sem produção em MS nos últimos 12 meses carregados" })).toBeInTheDocument();
   expect(descricaoDoVolume("MS", {})).toMatch(/Sem produção/);
 });
+
+test("diz quantos meses entraram quando a janela tem menos de 12", () => {
+  expect(descricaoDoVolume("MS", { sia: { quantidade: 5, valor_centavos: 0 } }, { sia: 11, sih: 12 })).toMatch(/5 aprovados no SIA \(11 meses\)/);
+});

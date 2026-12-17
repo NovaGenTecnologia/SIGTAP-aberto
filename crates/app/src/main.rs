@@ -1386,6 +1386,28 @@ async fn escolher_arquivo_remessa(app: AppHandle) -> Option<String> {
         .map(|p| p.display().to_string())
 }
 
+/// Janela do Windows para escolher vários arquivos de remessa de uma vez (conferência em lote).
+#[tauri::command]
+async fn escolher_arquivos_remessa(app: AppHandle) -> Vec<String> {
+    use tauri_plugin_dialog::DialogExt;
+    app.dialog()
+        .file()
+        .set_title("Escolha os arquivos de faturamento (BPA, APAC ou RAAS) para conferir")
+        .add_filter(
+            "Arquivo de remessa",
+            &["txt", "TXT", "bpa", "apac", "raas", "BPA", "APAC", "RAAS"],
+        )
+        .add_filter("Todos os arquivos", &["*"])
+        .blocking_pick_files()
+        .map(|v| {
+            v.into_iter()
+                .filter_map(|p| p.into_path().ok())
+                .map(|p| p.display().to_string())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// Maior arquivo de remessa aceito (um BPA de hospital grande tem poucas dezenas de MB).
 const MAX_REMESSA: u64 = 256 * 1024 * 1024;
 
@@ -1406,11 +1428,11 @@ async fn conferir_arquivo(
             format!("Não consegui abrir o arquivo ({e}). Escolha o arquivo de novo.")
         })?;
         if !meta.is_file() {
-            return Err("O caminho escolhido não é um arquivo. Escolha o arquivo BPA, APAC ou RAAS.".into());
+            return Err("O caminho escolhido não é um arquivo. Escolha o arquivo BPA, APAC, RAAS ou CIHA.".into());
         }
         if meta.len() > MAX_REMESSA {
             return Err(format!(
-                "O arquivo tem {} MB, mais do que o programa confere ({} MB). Confira se é mesmo uma remessa BPA, APAC ou RAAS.",
+                "O arquivo tem {} MB, mais do que o programa confere ({} MB). Confira se é mesmo uma remessa BPA, APAC, RAAS ou CIHA.",
                 meta.len() / 1_048_576,
                 MAX_REMESSA / 1_048_576
             ));
@@ -1419,9 +1441,9 @@ async fn conferir_arquivo(
             .map_err(|e| format!("Não consegui ler o arquivo ({e}). Feche-o em outro programa e tente de novo."))?;
         let tipo = match tipo.as_deref().filter(|t| !t.is_empty() && *t != "auto") {
             Some(t) => TipoRemessa::de_texto(t)
-                .ok_or_else(|| format!("Tipo \"{t}\" não reconhecido: use BPA, APAC ou RAAS."))?,
+                .ok_or_else(|| format!("Tipo \"{t}\" não reconhecido: use BPA, APAC, RAAS ou CIHA."))?,
             None => TipoRemessa::detectar(&dados).ok_or_else(|| {
-                "Não reconheci o arquivo: a primeira linha deveria começar com o cabeçalho BPA (#BPA#), APAC (#APAC) ou RAAS (#RAS#). Escolha o tipo na lista ou confira se é o arquivo certo.".to_string()
+                "Não reconheci o arquivo: a primeira linha deveria começar com o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA (tipo 1 e CNES). Escolha o tipo na lista ou confira se é o arquivo certo.".to_string()
             })?,
         };
         // Sem SIGTAP carregado a conferência segue só pelo leiaute (o relatório avisa).
@@ -1429,8 +1451,9 @@ async fn conferir_arquivo(
         let cnes = unidade::bancos_cnes_abertos(&unidade::local(&s.pastas));
         let rel = s.com_consulta(|q| Ok(conferir_remessa_com_cnes(Some(q), &cnes, tipo, &dados)))
             .unwrap_or_else(|_| conferir_remessa_com_cnes(None, &[], tipo, &dados));
-        let cruzou = !rel.achados.iter().any(|a| a.regra == "SIG-000");
-        let cruzou_cnes = !rel.achados.iter().any(|a| a.regra == "CNE-000");
+        let ciha = tipo == TipoRemessa::Ciha;
+        let cruzou = !ciha && !rel.achados.iter().any(|a| a.regra == "SIG-000");
+        let cruzou_cnes = !ciha && !rel.achados.iter().any(|a| a.regra == "CNE-000");
         let nome = caminho
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -1441,6 +1464,7 @@ async fn conferir_arquivo(
                 TipoRemessa::Bpa => "bpa",
                 TipoRemessa::Apac => "apac",
                 TipoRemessa::Raas => "raas",
+                TipoRemessa::Ciha => "ciha",
             },
             "tamanho_bytes": meta.len(),
             "cruzou_sigtap": cruzou,
@@ -1947,6 +1971,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             situacao,
             escolher_arquivo_remessa,
+            escolher_arquivos_remessa,
             conferir_arquivo,
             tiss_xsd_estado,
             escolher_zip_xsd,

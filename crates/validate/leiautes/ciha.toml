@@ -1,0 +1,453 @@
+# Leiaute do arquivo de importação do CIHA01 (Comunicação de Informação Hospitalar e Ambulatorial,
+# atendimentos NÃO SUS), como dado.
+# Fonte: LayoutCIHA01.docx, versão 1.0.4.2 do aplicativo (DATASUS), em ciha.datasus.gov.br. A versão
+# 1.0.4.0 traz os mesmos campos e posições. Regras de negócio: ManualCIHA01 (mensagens de erro do
+# aplicativo, 04/2011) e Orientacoes Tecnicas CIHA v4 (21/07/2011).
+# Posições 1-based, inclusivas, SEM fim de linha. O leiaute NÃO fala de CR+LF: a conferência aceita
+# linhas com ou sem ele.
+# Cabeçalho (tipo 1): 15 posições (1 + 7 de CNES + 7 de versão). O documento não diz mais que isso;
+# por isso o tamanho do cabeçalho é "não confirmado" (diferença vira advertência, não erro).
+# Linhas de dados: tipo 2 (internação individualizada), 3 (remessa sem movimento), 4 (atendimento
+# ambulatorial individualizado) e 5 (ambulatorial consolidado). Tipos 2, 4 e 5 usam o MESMO registro
+# de 390 posições; a obrigatoriedade de cada campo por tipo está em [[exigencia]].
+# NÃO HÁ amostra real de CIHA nem retorno oficial: todas as regras são "não confirmadas".
+# Anexo I (fonte de remuneração) não veio no documento lido: sem domínio para TP_FREMU. Os códigos 1,
+# 6 e 9 aparecem nas mensagens do ManualCIHA01 (1 = convênio; 6 e 9 exigem CNPJ da operadora).
+# Nunca altere posição sem conferir no documento oficial e em arquivo real.
+
+[leiaute]
+id = "ciha"
+nome = "CIHA (Comunicação de Informação Hospitalar e Ambulatorial)"
+fonte = "LayoutCIHA01.docx v1.0.4.2"
+versoes_conhecidas = ["1.0.4.0", "1.0.4.2"]
+tipos_dados = ["2", "3", "4", "5"]
+registro_de_dados = "dados"
+
+[[registro]]
+id = "1"
+nome = "Cabeçalho"
+tamanho = 15
+tamanho_nao_confirmado = true
+
+[[registro.campo]]
+nome = "TIPO_REG"
+ini = 1
+fim = 1
+tipo = "num"
+obrigatorio = "sim"
+dominio = ["1"]
+descricao = "Tipo do registro: 1 = cabeçalho"
+
+[[registro.campo]]
+nome = "CNES"
+ini = 2
+fim = 8
+tipo = "num"
+obrigatorio = "sim"
+papel = "cnes"
+descricao = "CNES do hospital"
+
+[[registro.campo]]
+nome = "VERSAO"
+ini = 9
+fim = 15
+tipo = "alfa"
+obrigatorio = "sim"
+descricao = "Versão do aplicativo (1.0.4.2)"
+
+[[registro]]
+id = "dados"
+nome = "Registro de atendimento (tipos 2, 3, 4 e 5)"
+tamanho = 390
+
+[[registro.campo]]
+nome = "TIPO_REG"
+ini = 1
+fim = 1
+tipo = "num"
+obrigatorio = "sim"
+dominio = ["2", "3", "4", "5"]
+descricao = "Tipo: 2 internação individualizada, 3 sem movimento, 4 ambulatorial individualizado, 5 ambulatorial consolidado"
+
+[[registro.campo]]
+nome = "NOME_PAC"
+ini = 2
+fim = 61
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Nome completo do paciente"
+
+[[registro.campo]]
+nome = "DS_LOGR"
+ini = 62
+fim = 86
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Logradouro do endereço de residência do paciente"
+
+[[registro.campo]]
+nome = "NUM_LOGR"
+ini = 87
+fim = 91
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Número do endereço de residência"
+
+[[registro.campo]]
+nome = "COMPL_LOGR"
+ini = 92
+fim = 106
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Complemento do endereço de residência"
+
+[[registro.campo]]
+nome = "COD_MUNIC"
+ini = 107
+fim = 112
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código IBGE do município de residência"
+
+[[registro.campo]]
+nome = "DS_UF"
+ini = 113
+fim = 114
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Sigla da UF de residência"
+
+[[registro.campo]]
+nome = "CEP"
+ini = 115
+fim = 122
+tipo = "num"
+obrigatorio = "nao"
+descricao = "CEP do endereço de residência"
+
+[[registro.campo]]
+nome = "DT_NASC"
+ini = 123
+fim = 130
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Data de nascimento (DDMMAAAA)"
+formato = "ddmmaaaa"
+
+[[registro.campo]]
+nome = "SEXO"
+ini = 131
+fim = 131
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Sexo do paciente: M, F ou I"
+dominio = ["M", "F", "I"]
+
+[[registro.campo]]
+nome = "CNS"
+ini = 132
+fim = 146
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Cartão Nacional de Saúde do paciente"
+verificador = "cns"
+zeros_sem_valor = true
+
+[[registro.campo]]
+nome = "PROC_REA"
+ini = 147
+fim = 156
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Código do procedimento realizado (tabela unificada)"
+papel = "procedimento"
+
+[[registro.campo]]
+nome = "DIAG_PRIN"
+ini = 157
+fim = 160
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Diagnóstico principal (CID-10)"
+
+[[registro.campo]]
+nome = "DIAG_SEC"
+ini = 161
+fim = 164
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Diagnóstico secundário (CID-10)"
+
+[[registro.campo]]
+nome = "DT_ATENDIMENTO"
+ini = 165
+fim = 172
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Data do atendimento (DDMMAAAA)"
+formato = "ddmmaaaa"
+
+[[registro.campo]]
+nome = "DT_ALTA"
+ini = 173
+fim = 180
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Data da alta (DDMMAAAA)"
+formato = "ddmmaaaa"
+
+[[registro.campo]]
+nome = "TP_ALTA"
+ini = 181
+fim = 182
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Motivo da alta"
+
+[[registro.campo]]
+nome = "TP_FREMU"
+ini = 183
+fim = 184
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Fonte de remuneração (anexo I do leiaute)"
+
+[[registro.campo]]
+nome = "DS_PROC"
+ini = 185
+fim = 224
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Descrição do procedimento, só para código genérico (não SUS)"
+
+[[registro.campo]]
+nome = "REG_ANS"
+ini = 225
+fim = 230
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Registro ANS da operadora"
+
+[[registro.campo]]
+nome = "CNPJ_OPER"
+ini = 231
+fim = 244
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "CNPJ da operadora responsável pela internação"
+verificador = "cnpj"
+nota = "O leiaute diz numérico, mas o CNPJ é alfanumérico desde 01/07/2026; o dígito verificador cobre os dois."
+
+[[registro.campo]]
+nome = "CO_BENEF"
+ini = 245
+fim = 274
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Código do beneficiário na operadora"
+
+[[registro.campo]]
+nome = "NU_OBITO"
+ini = 275
+fim = 285
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Número da declaração de óbito"
+
+[[registro.campo]]
+nome = "NU_NASC"
+ini = 286
+fim = 286
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Número de nascidos"
+
+[[registro.campo]]
+nome = "NU_DN1"
+ini = 287
+fim = 297
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Declaração de nascido 1"
+
+[[registro.campo]]
+nome = "NU_DN2"
+ini = 298
+fim = 308
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Declaração de nascido 2"
+
+[[registro.campo]]
+nome = "NU_DN3"
+ini = 309
+fim = 319
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Declaração de nascido 3"
+
+[[registro.campo]]
+nome = "NU_DN4"
+ini = 320
+fim = 330
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Declaração de nascido 4"
+
+[[registro.campo]]
+nome = "NU_DN5"
+ini = 331
+fim = 341
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Declaração de nascido 5"
+
+[[registro.campo]]
+nome = "QT_UTI"
+ini = 342
+fim = 344
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Dias de UTI"
+
+[[registro.campo]]
+nome = "NU_PRONT"
+ini = 345
+fim = 356
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Número do prontuário"
+
+[[registro.campo]]
+nome = "DT_CMPT"
+ini = 357
+fim = 362
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Competência: mês e ano da alta (MMAAAA)"
+formato = "mmaaaa"
+
+[[registro.campo]]
+nome = "QTD_ATENDIMENTO"
+ini = 363
+fim = 368
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Quantidade de atendimentos prestados"
+
+[[registro.campo]]
+nome = "CO_MODALIDADE"
+ini = 369
+fim = 370
+tipo = "num"
+obrigatorio = "nao"
+descricao = "Modalidade: 01 ambulatorial, 02 internação"
+dominio = ["01", "02"]
+
+[[registro.campo]]
+nome = "NU_TISS"
+ini = 371
+fim = 390
+tipo = "alfa"
+obrigatorio = "nao"
+descricao = "Número da guia TISS"
+
+# Obrigatoriedade por tipo de linha (coluna "preenchimento obrigatório" do documento).
+# "duvida": o documento marca como obrigatório, mas as Orientações Técnicas (v4, item 4) dizem que o
+# diagnóstico principal é opcional para procedimento sem CID no SIGTAP; falta vira informação.
+
+[[exigencia]]
+campo = "NOME_PAC"
+tipos = ["2", "4"]
+nivel = "sim"
+
+[[exigencia]]
+campo = "DS_LOGR"
+tipos = ["2", "4"]
+nivel = "sim"
+
+[[exigencia]]
+campo = "COD_MUNIC"
+tipos = ["2", "4"]
+nivel = "sim"
+
+[[exigencia]]
+campo = "DS_UF"
+tipos = ["2", "4"]
+nivel = "sim"
+
+[[exigencia]]
+campo = "CEP"
+tipos = ["2", "4"]
+nivel = "sim"
+
+[[exigencia]]
+campo = "DT_NASC"
+tipos = ["2", "4"]
+nivel = "sim"
+
+[[exigencia]]
+campo = "SEXO"
+tipos = ["2", "4"]
+nivel = "sim"
+
+[[exigencia]]
+campo = "DT_ATENDIMENTO"
+tipos = ["2", "4"]
+nivel = "sim"
+
+[[exigencia]]
+campo = "NU_PRONT"
+tipos = ["2", "4"]
+nivel = "sim"
+
+[[exigencia]]
+campo = "CO_MODALIDADE"
+tipos = ["2", "4"]
+nivel = "sim"
+
+[[exigencia]]
+campo = "DIAG_PRIN"
+tipos = ["2", "4"]
+nivel = "duvida"
+
+[[exigencia]]
+campo = "DT_ALTA"
+tipos = ["2"]
+nivel = "sim"
+
+[[exigencia]]
+campo = "TP_ALTA"
+tipos = ["2"]
+nivel = "sim"
+
+[[exigencia]]
+campo = "PROC_REA"
+tipos = ["2", "4", "5"]
+nivel = "sim"
+
+[[exigencia]]
+campo = "TP_FREMU"
+tipos = ["2", "4", "5"]
+nivel = "sim"
+
+[[exigencia]]
+campo = "DT_CMPT"
+tipos = ["2", "4", "5"]
+nivel = "sim"
+
+[[exigencia]]
+campo = "QTD_ATENDIMENTO"
+tipos = ["2", "4", "5"]
+nivel = "sim"
+
+# Procedimentos de parto: exigem número de nascidos (ManualCIHA01, mensagens de erro do aplicativo).
+# O manual traz "411010026" (9 dígitos, zero à esquerda perdido); completado como 0411010026.
+[parto]
+procedimentos = ["0310010039", "0310010047", "0411010026", "0411010034", "0411010042"]
+
+# Fontes de remuneração com regra de operadora no ManualCIHA01: 1 = convênio (registro ANS ou CNPJ
+# da operadora, e código do beneficiário); 6 e 9 = CNPJ da operadora. Outras: nada de operadora.
+[fonte_remuneracao]
+convenio = "01"
+com_cnpj = ["06", "09"]

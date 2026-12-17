@@ -71,3 +71,10 @@ test("lista vazia explica o que significa apto", async () => {
   montar();
   expect(await screen.findByText("Nenhum estabelecimento apto neste recorte")).toBeInTheDocument();
 });
+
+test("sem exigência de habilitação nem serviço, explica em vez de dizer que ninguém está apto", async () => {
+  m.rede.mockResolvedValue(exemplo({ exige: false, exige_servico: false, lista: [], lista_total: 0 }));
+  montar();
+  expect(await screen.findByText(/não exige habilitação nem serviço/)).toBeInTheDocument();
+  expect(screen.queryByText(/Nenhum estabelecimento apto/)).not.toBeInTheDocument();
+});

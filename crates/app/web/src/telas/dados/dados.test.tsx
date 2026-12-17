@@ -5,6 +5,7 @@ import { TarefasProvider } from "../../dados/TarefasProvider";
 import { Dados } from "./Dados";
 import * as comandos from "../../api/comandos";
 import * as eventos from "../../api/eventos";
+import { violacoesAxe } from "../axeApoio";
 import type { Ofertas, Situacao } from "../../api/tipos";
 
 vi.mock("../../api/comandos");
@@ -165,4 +166,15 @@ test("falha ao consultar o servidor mostra a causa e deixa importar de pasta", a
   expect(within(alerta).getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
   await u.click(screen.getByRole("button", { name: "Importar de pasta" }));
   await waitFor(() => expect(m.importar).toHaveBeenCalledWith("D:/zips"));
+});
+
+test("acessibilidade: as três abas de Dados não têm violação do axe", async () => {
+  const u = userEvent.setup();
+  const { container } = montar();
+  await screen.findByRole("grid", { name: /competências/i });
+  expect(await violacoesAxe(container)).toEqual([]);
+  for (const aba of ["CNES", "Produção"]) {
+    await u.click(screen.getByRole("tab", { name: aba }));
+    expect(await violacoesAxe(container)).toEqual([]);
+  }
 });

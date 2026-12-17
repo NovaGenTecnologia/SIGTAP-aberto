@@ -929,3 +929,64 @@ fn pagina_tempo() {
         );
     }
 }
+
+/// Nota técnica CGSI 06/2026: de 202605 para 202606 o atributo complementar 009 sai de exames e
+/// consultas e entra o 058 (Obrigatório CPF). A virada deve aparecer em "o que mudou" na tabela
+/// `rl_procedimento_detalhe`, com contagens ao menos iguais às dos intervalos de vigência (SQL
+/// independente). Sem o banco completo (ou sem essas competências), o teste não faz nada.
+#[test]
+fn o_que_mudou_mostra_atributo_009_virando_058_em_202606() {
+    let Some(p) = preparado() else { return };
+    let q = Consulta::abrir(&p).unwrap();
+    let con = Connection::open(&p).unwrap();
+    let (a, b) = (c("202605").seq(), c("202606").seq());
+    let tem = |s: i64| -> bool {
+        con.query_row(
+            "SELECT count(*) FROM sa_competencia WHERE seq = ?1",
+            [s],
+            |r| r.get::<_, i64>(0),
+        )
+        .unwrap()
+            > 0
+    };
+    if !tem(a) || !tem(b) {
+        eprintln!("PULADO: 202605 e 202606 não estão no banco");
+        return;
+    }
+    let saiu_009: i64 = con
+        .query_row(
+            "SELECT count(*) FROM rl_procedimento_detalhe t JOIN rl_procedimento_detalhe__vig v ON v.sa_id = t.sa_id
+             WHERE t.co_detalhe = '009' AND v.vig_fim = ?1",
+            [a],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let entrou_058: i64 = con
+        .query_row(
+            "SELECT count(*) FROM rl_procedimento_detalhe t JOIN rl_procedimento_detalhe__vig v ON v.sa_id = t.sa_id
+             WHERE t.co_detalhe = '058' AND v.vig_ini = ?1",
+            [b],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(
+        saiu_009 > 0,
+        "esperava procedimentos com 009 saindo em 202605"
+    );
+    assert!(
+        entrou_058 > 0,
+        "esperava procedimentos com 058 entrando em 202606"
+    );
+    let m = q.o_que_mudou(c("202605"), c("202606"), 0).unwrap();
+    let t = m
+        .tabelas
+        .iter()
+        .find(|t| t.tabela == "rl_procedimento_detalhe")
+        .expect("rl_procedimento_detalhe ausente em o que mudou");
+    assert!((t.excluidos + t.alterados) as i64 >= saiu_009);
+    assert!((t.incluidos + t.alterados) as i64 >= entrou_058);
+    eprintln!(
+        "PROVA 009→058 (202605→202606): saíram {saiu_009} linhas 009, entraram {entrou_058} linhas 058; o que mudou: +{} -{} ~{}",
+        t.incluidos, t.excluidos, t.alterados
+    );
+}

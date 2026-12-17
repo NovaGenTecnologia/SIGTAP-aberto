@@ -5,6 +5,7 @@ import { Painel } from "../Painel";
 import { ProvedorDaSessao } from "../../shell/sessao";
 import { ProvedorDeAvisos } from "../../componentes/base/Avisos";
 import * as comandos from "../../api/comandos";
+import { violacoesAxe } from "../axeApoio";
 import { definirOrigem, lerOrigem } from "../painel/origemDaPendencia";
 import { aptidaoExemplo, unidadeExemplo } from "./exemplos";
 import { faturamentoExemplo, painelDaUnidade, procedimentosExemplo } from "./exemplosDeProducao";
@@ -126,3 +127,11 @@ describe("moldura comum das áreas", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 });
+
+test.each([["#/painel/cadastro", "Cadastro"], ["#/painel/aptidao", "Aptidão"], ["#/painel/producao", "Produção"]])(
+  "acessibilidade: a subtela %s da unidade não tem violação do axe", async (rota, titulo) => {
+    const { container } = abrir(rota);
+    expect(await screen.findByRole("heading", { level: 1, name: titulo })).toBeInTheDocument();
+    await screen.findByText(/UNIDADE DE EXEMPLO DE SAUDE/);
+    expect(await violacoesAxe(container)).toEqual([]);
+  });

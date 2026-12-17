@@ -1,4 +1,4 @@
-import type { AchadoDaConferencia, RelatorioDaConferencia, SeveridadeDaRegra } from "../../api/tipos";
+import type { AchadoDaConferencia, Planilha, RelatorioDaConferencia, SeveridadeDaRegra } from "../../api/tipos";
 
 export const ROTULO_DA_SEVERIDADE: Record<SeveridadeDaRegra, string> = { erro: "Erro", advertencia: "Advertência", informacao: "Informação" };
 const ORDEM: SeveridadeDaRegra[] = ["erro", "advertencia", "informacao"];
@@ -40,6 +40,26 @@ export function rotuloDaCompetencia(c: string | null): string {
 }
 
 /** Nome do arquivo do relatório salvo, sem o nome original (que pode ter dado do hospital). */
-export function nomeDoRelatorio(tipo: "bpa" | "apac" | "raas" | "tiss", competencia: string | null): string {
+export function nomeDoRelatorio(tipo: "bpa" | "apac" | "raas" | "ciha" | "tiss", competencia: string | null): string {
   return `conferencia-${tipo}${competencia ? `-${competencia}` : ""}`;
+}
+
+/** Planilha do relatório: resumo e uma linha por regra (como na tela, na ordem erro, advertência, informação). Só estrutura: nunca valor de campo. */
+export function planilhaDoRelatorio(r: RelatorioDaConferencia): Planilha {
+  const c = contar(r);
+  return {
+    titulo: `Conferência ${r.leiaute}`,
+    abas: [
+      { nome: "Resumo", colunas: ["Item", "Valor"], linhas: [
+        ["Arquivo (leiaute)", r.leiaute], ["Competência", rotuloDaCompetencia(r.competencia)], ["Linhas", r.linhas],
+        ["Erros (ocorrências)", c.erro], ["Advertências (ocorrências)", c.advertencia], ["Informações (ocorrências)", c.informacao],
+        ["Aviso", "Regras marcadas como não confirmadas ainda não foram provadas com arquivo rejeitado e retorno oficial."],
+      ] },
+      { nome: "Achados", colunas: ["Gravidade", "Regra", "Título", "Estado da regra", "MOTERRO", "Onde", "Ocorrências", "Linhas de exemplo", "Detalhe", "O que fazer"],
+        linhas: filtrar(r.achados, "todas").map((a) => [
+          ROTULO_DA_SEVERIDADE[a.severidade], a.regra, a.titulo, a.estado === "nao_confirmada" ? "não confirmada" : "confirmada", a.moterro ?? "",
+          onde(a), a.ocorrencias, a.exemplos.join(", "), a.detalhe ?? "", a.orientacao,
+        ]) },
+    ],
+  };
 }

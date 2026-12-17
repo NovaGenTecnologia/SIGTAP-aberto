@@ -96,6 +96,9 @@ pub struct Campo {
     /// zerados). Zeros não passam pelo dígito verificador nem contam como preenchido.
     #[serde(default)]
     pub zeros_sem_valor: bool,
+    /// Formato de data do campo numérico, quando não é AAAAMMDD/AAAAMM (CIHA: `ddmmaaaa`,
+    /// `mmaaaa`). Só a conferência da CIHA o usa.
+    pub formato: Option<String>,
 }
 
 impl Campo {
@@ -278,32 +281,7 @@ impl Leiaute {
         if self.registro(&self.leiaute.cabecalho).is_none() {
             return erro("o cabeçalho não está entre os registros".into());
         }
-        for r in &self.registros {
-            let mut prox = 1;
-            for c in &r.campos {
-                if c.ini != prox || c.fim < c.ini {
-                    return erro(format!(
-                        "registro {}, campo {}: posição {}-{} não continua a anterior (esperado início {})",
-                        r.id, c.nome, c.ini, c.fim, prox
-                    ));
-                }
-                prox = c.fim + 1;
-                if c.dominio.iter().any(|d| d.len() > c.tamanho()) {
-                    return erro(format!(
-                        "registro {}, campo {}: domínio maior que o campo",
-                        r.id, c.nome
-                    ));
-                }
-            }
-            if prox - 1 != r.tamanho {
-                return erro(format!(
-                    "registro {}: campos vão até {}, mas o tamanho é {}",
-                    r.id,
-                    prox - 1,
-                    r.tamanho
-                ));
-            }
-        }
+        verificar_registros(&self.registros)?;
         let existe =
             |reg: &str, campo: &str| self.registro(reg).and_then(|r| r.campo(campo)).is_some();
         let cab = &self.leiaute.cabecalho;
@@ -367,6 +345,39 @@ impl Leiaute {
         }
         Ok(())
     }
+}
+
+/// Confere a coerência dos registros: campos contíguos de 1 até o tamanho, sem sobreposição e
+/// com domínios do tamanho do campo.
+pub(crate) fn verificar_registros(registros: &[Registro]) -> Result<(), ManifestoInvalido> {
+    let erro = |m: String| Err(ManifestoInvalido(m));
+    for r in registros {
+        let mut prox = 1;
+        for c in &r.campos {
+            if c.ini != prox || c.fim < c.ini {
+                return erro(format!(
+                    "registro {}, campo {}: posição {}-{} não continua a anterior (esperado início {})",
+                    r.id, c.nome, c.ini, c.fim, prox
+                ));
+            }
+            prox = c.fim + 1;
+            if c.dominio.iter().any(|d| d.len() > c.tamanho()) {
+                return erro(format!(
+                    "registro {}, campo {}: domínio maior que o campo",
+                    r.id, c.nome
+                ));
+            }
+        }
+        if prox - 1 != r.tamanho {
+            return erro(format!(
+                "registro {}: campos vão até {}, mas o tamanho é {}",
+                r.id,
+                prox - 1,
+                r.tamanho
+            ));
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
