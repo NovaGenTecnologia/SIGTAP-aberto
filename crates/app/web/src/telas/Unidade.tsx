@@ -11,8 +11,9 @@ import { Cadastro } from "./unidade/cadastro/Cadastro";
 import { Producao } from "./unidade/producao/Producao";
 import { CabecalhoDaUnidade } from "./unidade/CabecalhoDaUnidade";
 import "./unidade/unidade.css";
+import { textoDoErro } from "../util/erros";
 
-const texto = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : "Não foi possível ler a unidade.");
+const texto = (e: unknown) => textoDoErro(e, "Não foi possível ler a unidade.");
 type Subtela = Exclude<TelaDaUnidade, { tela: "painel" }>;
 
 /** Cadastro, Aptidão e Produção da unidade ativa: o cabeçalho comum decide os estados antes de cada tela. */

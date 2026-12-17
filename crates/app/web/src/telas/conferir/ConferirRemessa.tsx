@@ -12,9 +12,10 @@ import { Exportar } from "../consultar/Exportar";
 import { contar, nomeDoRelatorio, planilhaDoLote, resumoPorRegra, rotuloDaCompetencia, ROTULO_DA_SEVERIDADE } from "./modelo";
 import "../telas.css";
 import "./conferir.css";
+import { textoDoErro } from "../../util/erros";
 
 const TIPOS = [{ id: "auto", rotulo: "Reconhecer pelo arquivo" }, { id: "bpa", rotulo: "BPA" }, { id: "apac", rotulo: "APAC" }, { id: "raas", rotulo: "RAAS" }, { id: "ciha", rotulo: "CIHA" }];
-const texto = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : "Não foi possível conferir o arquivo.");
+const texto = (e: unknown) => textoDoErro(e, "Não foi possível conferir o arquivo.");
 
 export function ConferirRemessa() {
   const { avisar } = useAvisos();

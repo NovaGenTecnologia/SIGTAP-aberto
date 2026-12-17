@@ -15,8 +15,9 @@ import { TabelaDeValores } from "./mudancas/TabelaDeValores";
 import { agruparPorGrupo } from "./mudancas/modelo";
 import { ImpactoPorGrupo } from "./mudancas/ImpactoPorGrupo";
 import "./mudancas/mudancas.css";
+import { textoDoErro } from "../util/erros";
 
-const texto = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : "Não foi possível ler as mudanças.");
+const texto = (e: unknown) => textoDoErro(e, "Não foi possível ler as mudanças.");
 const reaisNumero = (centavos: number) => centavos / 100;
 
 /** Todas as páginas de uma tabela de mudanças (o Rust devolve em blocos). */

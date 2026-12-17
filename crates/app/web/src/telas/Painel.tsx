@@ -14,8 +14,9 @@ import { Pendencias } from "./painel/Pendencias";
 import { Resumo } from "./painel/Resumo";
 import { Unidade } from "./Unidade";
 import "./painel/painel.css";
+import { textoDoErro } from "../util/erros";
 
-const texto = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : "Não foi possível ler o painel.");
+const texto = (e: unknown) => textoDoErro(e, "Não foi possível ler o painel.");
 
 /** O Painel e, sob ele, as subtelas da unidade (`#/painel/cadastro`, `#/painel/aptidao`, `#/painel/producao`). */
 export function Painel() {

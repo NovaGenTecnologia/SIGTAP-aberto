@@ -10,8 +10,9 @@ import { nomeDoRelatorio } from "./modelo";
 import { RelatorioDeAchados } from "./RelatorioDeAchados";
 import "../telas.css";
 import "./conferir.css";
+import { textoDoErro } from "../../util/erros";
 
-const texto = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : "Não foi possível concluir.");
+const texto = (e: unknown) => textoDoErro(e, "Não foi possível concluir.");
 
 export function ConferirTiss() {
   const { avisar } = useAvisos();

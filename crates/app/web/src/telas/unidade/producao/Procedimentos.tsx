@@ -12,6 +12,7 @@ import { NoCabecalho } from "./AcoesDaProducao";
 import { BarraDeProporcao } from "./BarraDeProporcao";
 import { useBuscaNaRota } from "./useBuscaNaRota";
 import { valorCompacto } from "./util";
+import { textoDoErro } from "../../../util/erros";
 
 type Rota = Extract<TelaDaUnidade, { tela: "producao" }>;
 const CLASSES = ["A", "B", "C"] as const;
@@ -21,7 +22,7 @@ const SEM_NOME = "Sem descrição na tabela oficial";
 const decimal1 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 const percentualDe = (p: number) => (p > 0 && p < 1 ? "<1%" : `${Math.round(p)}%`);
-const texto = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : "Não foi possível ler os procedimentos.");
+const texto = (e: unknown) => textoDoErro(e, "Não foi possível ler os procedimentos.");
 
 function planilhaDe(itens: ItemDeProducao[], origem: "sia" | "sih"): Planilha {
   return {
