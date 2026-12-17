@@ -1614,7 +1614,7 @@ async fn tuss_importar(
                     .into(),
             );
         }
-        let bytes = std::fs::read(&c).map_err(|e| format!("Não consegui ler o arquivo ({e})."))?;
+        let bytes = std::fs::read(&c).map_err(|e| format!("Não consegui ler o arquivo ({e}). Feche-o em outro programa e tente de novo."))?;
         tuss::instalar_planilha(
             &p,
             &g,
