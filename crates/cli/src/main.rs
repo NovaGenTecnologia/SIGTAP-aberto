@@ -32,6 +32,11 @@ Comandos:
                                   instrumento, CBO, CID, sexo e idade; com o CNES das UFs importadas
                                   em --dados, o cadastro da unidade: CNE-000 a CNE-003); o relatório
                                   não traz dado de paciente
+  vigilancia-resumir <arquivo.dbc|.dbf> --sistema sim|sinasc [--saida RESUMO.tsv]
+                                  conta declarações de óbito (SIM) ou de nascido vivo (SINASC) por
+                                  mês, município de residência e dimensões do manifesto; só lê esses
+                                  campos e omite células com menos de 5 registros (dado agregado,
+                                  sem pessoa); fonte e atribuição vão no cabeçalho do resultado
   conferir-tiss <arquivo.xml> [--xsd tissV4_03_00.xsd] [--saida RELATORIO.txt]
                                   confere um XML TISS: bem formado, hash do epílogo (MD5, ISO-8859-1)
                                   e, com o XSD oficial da ANS informado, a estrutura; o relatório
@@ -984,6 +989,45 @@ fn cmd_conferir_tiss(o: &Opcoes) -> Result<(), String> {
     }
 }
 
+fn cmd_vigilancia_resumir(o: &Opcoes) -> Result<(), String> {
+    let arquivo = match o.livres.as_slice() {
+        [a] => a.clone(),
+        _ => return Err(
+            "use: vigilancia-resumir <arquivo.dbc|.dbf> --sistema sim|sinasc [--saida RESUMO.tsv]"
+                .into(),
+        ),
+    };
+    let sistema = o
+        .sistema
+        .clone()
+        .ok_or("informe --sistema sim ou --sistema sinasc")?;
+    let manifesto = sa_sources::vigilancia::Manifesto::embutido()?;
+    let tipo = manifesto
+        .tipo(&sistema)
+        .ok_or_else(|| format!("sistema \"{sistema}\" desconhecido: use sim ou sinasc"))?;
+    let bytes = std::fs::read(&arquivo).map_err(|e| {
+        format!(
+            "não consegui ler {}: {e}. Confira o caminho do arquivo.",
+            arquivo.display()
+        )
+    })?;
+    let dbf = if arquivo
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("dbf"))
+    {
+        bytes
+    } else {
+        sa_sources::dbc::para_dbf(&bytes, 2 << 30).map_err(|e| e.to_string())?
+    };
+    let texto = sa_sources::vigilancia::agregar(&dbf, tipo)?.texto(tipo);
+    match &o.saida {
+        Some(p) => std::fs::write(p, &texto)
+            .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
+        None => print!("{texto}"),
+    }
+    Ok(())
+}
+
 fn cmd_conferir(o: &Opcoes) -> Result<(), String> {
     let zips = zips_em(&o.livres)?;
     let b = abrir_banco(o)?;
@@ -1520,6 +1564,7 @@ fn main() -> ExitCode {
         "conferir" => cmd_conferir(&o),
         "conferir-remessa" => cmd_conferir_remessa(&o),
         "conferir-tiss" => cmd_conferir_tiss(&o),
+        "vigilancia-resumir" => cmd_vigilancia_resumir(&o),
         "tuss-mapa" => cmd_tuss_mapa(&o),
         "tuss-termos" => cmd_tuss_termos(&o),
         "tuss-revisar" => cmd_tuss_revisar(&o),
