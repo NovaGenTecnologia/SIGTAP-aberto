@@ -43,3 +43,14 @@
 .tuss__cabeca { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); }
 .tuss__revisao { display: flex; flex-direction: column; gap: var(--esp-3); padding-top: var(--esp-3); border-top: 1px solid var(--cor-linha); margin-top: var(--esp-2); }
 .tuss__par { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--esp-3); }
+
+/* Impressão do relatório de conferência: só o conteúdo, sem a moldura do programa. */
+.conf__fonte-impressa { display: none; }
+@media print {
+  .topo, .trilho, .rodape, .conf__cabeca, .conf__acoes, .conf__filtro, .conf__imprimir, .exportar, [role="tablist"] { display: none !important; }
+  .shell { display: block !important; height: auto !important; }
+  .shell__conteudo, .conf__rolagem { overflow: visible !important; height: auto !important; max-height: none !important; }
+  .conf__fonte-impressa { display: block; font-size: 11px; margin: 4px 0 8px; }
+  .conf { color: #000; background: #fff; }
+  .conf__tabela tr { break-inside: avoid; }
+}
