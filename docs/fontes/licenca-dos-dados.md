@@ -21,3 +21,7 @@ licença.
   fonte oficial e converte localmente.
 - Toda tela mostra fonte e data do dado (atribuição, exigida em qualquer variante CC BY).
 - Reavaliar ao obter o parecer (Fase 4), incluindo TUSS/ANS (Fase 6).
+
+## Vigilância (SIM, SINASC, SINAN)
+
+Ver `vigilancia-licenca.md` (17/12/2026): licença por conjunto não confirmada; Decreto 8.777/2016 exige crédito à fonte e permite reuso; modelo "baixar e agregar localmente, sem redistribuir" mantido.
