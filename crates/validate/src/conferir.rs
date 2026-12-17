@@ -668,6 +668,51 @@ mod testes {
         (l, bytes)
     }
 
+    /// Privacidade por construção: o relatório (texto e estrutura inteira) nunca carrega valor de
+    /// paciente, mesmo quando o próprio campo do paciente é a causa do achado.
+    #[test]
+    fn relatorio_nao_carrega_valor_de_paciente() {
+        let l = Leiaute::bpa();
+        let pa3 = zeros(&l, "03", "prd-pa", 301010030);
+        let qt3 = zeros(&l, "03", "prd-qt", 2);
+        let sentinelas = [
+            "123456789012345",
+            "SENTINELANOMEPACIENTE",
+            "11111111111",
+            "RUASENTINELAENDERECO",
+        ];
+        let i = linha(
+            &l,
+            "03",
+            "202608",
+            &[
+                ("prd-pa", &pa3),
+                ("prd-qt", &qt3),
+                ("prd-cnspac", sentinelas[0]),
+                ("prd-nmpac", sentinelas[1]),
+                ("prd-cpf-pcnte", sentinelas[2]),
+                ("prd-end-pcnte", sentinelas[3]),
+            ],
+        );
+        let n = zeros(&l, "01", "cbc-lin", 1);
+        let f = zeros(&l, "01", "cbc-flh", 1);
+        let mut bytes = linha(&l, "01", "202608", &[("cbc-lin", &n), ("cbc-flh", &f)]);
+        bytes.extend_from_slice(&i);
+        let r = conferir(&l, &bytes);
+        assert!(
+            r.achados.iter().any(|a| a.regra == "DVR-002"),
+            "o teste só vale se o CNS inválido gerar achado: {}",
+            r.texto()
+        );
+        let tudo = format!("{}\n{:?}", r.texto(), r);
+        for s in sentinelas {
+            assert!(
+                !tudo.contains(s),
+                "valor de paciente vazou no relatório: {s}"
+            );
+        }
+    }
+
     #[test]
     fn bpa_sintetico_correto_nao_gera_erro() {
         let (l, b) = bpa_ok();
