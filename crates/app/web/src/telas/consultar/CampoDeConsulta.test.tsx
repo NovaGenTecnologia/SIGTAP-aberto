@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import type { ItemMarcado } from "../../api/tipos";
+import { guardarFicha } from "../../dados/fichasRecentes";
 import { guardarPesquisa } from "../../dados/pesquisasRecentes";
 import * as marcadosMod from "../../dados/marcados";
 import { CampoDeConsulta } from "./CampoDeConsulta";
@@ -198,4 +199,27 @@ test("foca sozinho quando pedido", () => {
   function Pai() { return <CampoDeConsulta valor="" aoMudar={() => {}} aoEscolherRecente={() => {}} aoAbrirFavorito={() => {}} autoFoco />; }
   render(<Pai />);
   expect(screen.getByRole("combobox", { name: "Buscar" })).toHaveFocus();
+});
+
+test("fichas abertas aparecem como Fichas recentes, sem repetir o favorito, e abrem a ficha", async () => {
+  const u = userEvent.setup();
+  guardarFicha("0301010072", "CONSULTA MEDICA EM ATENÇÃO ESPECIALIZADA");
+  guardarFicha("0301010048", "CONSULTA DE PROFISSIONAIS DE NÍVEL SUPERIOR");
+  usarMarcados([favorito("0301010048", "Consulta de profissionais de nível superior")]);
+  const { campo, aoAbrirFavorito } = montar();
+  await u.click(campo());
+  const lista = screen.getByRole("listbox");
+  expect(screen.getByText("Fichas recentes")).toBeInTheDocument();
+  expect(within(lista).getAllByRole("option")).toHaveLength(2); // a ficha favorita não repete
+  await u.click(within(lista).getByRole("option", { name: /CONSULTA MEDICA EM ATENÇÃO ESPECIALIZADA/ }));
+  expect(aoAbrirFavorito).toHaveBeenCalledWith("0301010072");
+});
+
+test("Limpar histórico apaga também as fichas recentes", async () => {
+  const u = userEvent.setup();
+  guardarFicha("0301010072", "CONSULTA MEDICA");
+  const { campo } = montar();
+  await u.click(campo());
+  await u.click(screen.getByRole("button", { name: "Limpar histórico" }));
+  expect(window.localStorage.getItem("sa.fichas.v1")).toBeNull();
 });

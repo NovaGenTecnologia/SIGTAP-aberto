@@ -193,3 +193,12 @@ test("ficha: sem violação de acessibilidade (axe) na faixa e na aba aberta, co
   expect(screen.getByRole("button", { name: "Exportar planilha" })).toBeInTheDocument();
   expect(await violacoesAxe(container)).toEqual([]);
 });
+
+test("abrir a ficha a guarda nas fichas recentes (só código e nome)", async () => {
+  window.localStorage.clear();
+  montar();
+  await screen.findByRole("heading", { level: 1, name: "CONSULTA MEDICA EM ATENÇÃO ESPECIALIZADA" });
+  await waitFor(() => expect(JSON.parse(window.localStorage.getItem("sa.fichas.v1") ?? "[]")).toEqual([
+    { codigo: "0301010072", nome: "CONSULTA MEDICA EM ATENÇÃO ESPECIALIZADA" },
+  ]));
+});

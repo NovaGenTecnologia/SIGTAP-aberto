@@ -1,11 +1,13 @@
 import { Fragment, useId, useRef, useState } from "react";
 import { useMarcados } from "../../dados/marcados";
+import { limparFichas, useFichasRecentes } from "../../dados/fichasRecentes";
 import { usePesquisasRecentes } from "../../dados/pesquisasRecentes";
 import { mascararProcedimento } from "../../util/campos";
 
 const MAX_FAVORITOS = 3;
+const MAX_FICHAS = 3;
 
-interface Sugestao { id: string; tipo: "recente" | "favorito"; texto: string; codigo?: string }
+interface Sugestao { id: string; tipo: "recente" | "ficha" | "favorito"; texto: string; codigo?: string }
 
 export interface CampoDeConsultaProps {
   valor: string;
@@ -47,8 +49,12 @@ export function CampoDeConsulta({ valor, aoMudar, aoEscolherRecente, aoAbrirFavo
   const { itens: recentes, limpar } = usePesquisasRecentes();
   const favoritos = (useMarcados("procedimento").data ?? []).filter((i) => i.favorito && i.existe).slice(0, MAX_FAVORITOS);
 
+  const codigosFavoritos = new Set(favoritos.map((f) => f.codigo));
+  const fichas = useFichasRecentes().itens.filter((f) => !codigosFavoritos.has(f.codigo)).slice(0, MAX_FICHAS);
+
   const sugestoes: Sugestao[] = [
     ...recentes.map((t, i): Sugestao => ({ id: `${idBase}-r${i}`, tipo: "recente", texto: t })),
+    ...fichas.map((f): Sugestao => ({ id: `${idBase}-h${f.codigo}`, tipo: "ficha", texto: f.nome, codigo: f.codigo })),
     ...favoritos.map((f): Sugestao => ({ id: `${idBase}-f${f.codigo}`, tipo: "favorito", texto: f.nome, codigo: f.codigo })),
   ];
   const mostrar = aberta && valor === "" && sugestoes.length > 0;
@@ -63,7 +69,7 @@ export function CampoDeConsulta({ valor, aoMudar, aoEscolherRecente, aoAbrirFavo
   function escolher(s: Sugestao) {
     setAberta(false);
     if (s.tipo === "recente") aoEscolherRecente(s.texto);
-    else if (s.codigo) aoAbrirFavorito(s.codigo);
+    else if (s.codigo) aoAbrirFavorito(s.codigo); // ficha recente e favorito abrem a ficha
   }
 
   function aoTeclar(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -106,18 +112,19 @@ export function CampoDeConsulta({ valor, aoMudar, aoEscolherRecente, aoAbrirFavo
       {mostrar && (
         // mouseDown não tira o foco do campo: o clique na opção chega ao botão/linha com o campo ainda focado.
         <div className="sugestoes" onMouseDown={(e) => e.preventDefault()}>
-          {recentes.length > 0 && (
-            <button type="button" className="sugestoes__limpar" onClick={() => { limpar(); campo.current?.focus(); }}>Limpar histórico</button>
+          {(recentes.length > 0 || fichas.length > 0) && (
+            <button type="button" className="sugestoes__limpar" onClick={() => { limpar(); limparFichas(); campo.current?.focus(); }}>Limpar histórico</button>
           )}
           <ul id={idLista} role="listbox" aria-label="Sugestões" className="sugestoes__lista">
             {recentes.length > 0 && <li role="presentation" className="sugestoes__grupo">Pesquisas recentes</li>}
             {sugestoes.map((s, i) => (
               <Fragment key={s.id}>
-                {s.tipo === "favorito" && i === recentes.length && <li role="presentation" className="sugestoes__grupo">Favoritos</li>}
+                {s.tipo === "ficha" && i === recentes.length && <li role="presentation" className="sugestoes__grupo">Fichas recentes</li>}
+                {s.tipo === "favorito" && i === recentes.length + fichas.length && <li role="presentation" className="sugestoes__grupo">Favoritos</li>}
                 <li id={s.id} role="option" aria-selected={i === ativaValida} data-ativa={i === ativaValida || undefined}
                   className={`sugestoes__opcao sugestoes__opcao--${s.tipo}`} onMouseEnter={() => setAtiva(i)} onClick={() => escolher(s)}>
-                  {s.tipo === "recente" ? <Relogio /> : <Estrela />}
-                  {s.tipo === "favorito" && <span className="num sugestoes__codigo">{mascararProcedimento(s.codigo ?? "")}</span>}
+                  {s.tipo === "favorito" ? <Estrela /> : <Relogio />}
+                  {s.tipo !== "recente" && <span className="num sugestoes__codigo">{mascararProcedimento(s.codigo ?? "")}</span>}
                   <span className="sugestoes__texto">{s.texto}</span>
                 </li>
               </Fragment>
