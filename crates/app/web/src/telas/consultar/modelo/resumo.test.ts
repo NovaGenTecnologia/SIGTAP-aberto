@@ -131,6 +131,15 @@ test("regra condicionada sem nome curto na competência usa a primeira frase do 
   expect(montarResumo(f).regrasItens).toEqual([{ codigo: "0014", nome: "Financiamento MAC.", texto: "Financiamento MAC. Demais detalhes do texto." }]);
 });
 
+test("regra com no_ e ds_ na mesma linha usa o nome curto, não o texto (ds_ vem antes na ordem alfabética)", () => {
+  const f = fichaDeExemplo();
+  const regra = linha([campo("co_regra_condicionada", "0012")], [
+    nome("tb_regra_condicionada", "co_regra_condicionada", { ds_regra_condicionada: "Texto longo oficial da regra.", no_regra_condicionada: "Autorização prévia" }),
+  ]);
+  f.relacoes.find((r) => r.tabela === "rl_procedimento_regra_cond")!.linhas = [regra];
+  expect(montarResumo(f).regrasItens).toEqual([{ codigo: "0012", nome: "Autorização prévia", texto: "Texto longo oficial da regra." }]);
+});
+
 test("regras condicionadas e atributos listam código, nome e texto oficial", () => {
   const f = fichaDeExemplo();
   const regra = linha([campo("co_regra_condicionada", "0012")], [

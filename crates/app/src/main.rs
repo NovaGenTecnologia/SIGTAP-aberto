@@ -1144,7 +1144,13 @@ async fn faturamento_painel(
 ) -> Result<serde_json::Value, String> {
     s.com_consulta(|q| {
         let c = s.competencia(q, competencia.as_deref())?;
-        unidade::faturamento::painel_do_faturista(&unidade::local(&s.pastas), q, c)
+        let p = unidade::local(&s.pastas);
+        // Mesmo cache da tela de Produção: o fechamento da unidade é calculado uma vez por abertura.
+        unidade::faturamento::painel_do_faturista_com(&p, q, c, |alvo| {
+            s.cache_faturamento.obter(&p, c, alvo, || {
+                unidade::faturamento::faturamento_da_unidade(&p, q, c, alvo)
+            })
+        })
     })
 }
 

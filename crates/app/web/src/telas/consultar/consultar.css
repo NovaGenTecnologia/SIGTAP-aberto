@@ -197,7 +197,7 @@
   .resultados:has(.resultados__impressao) > :not(.resultados__principal), .resultados:has(.resultados__impressao) .resultados__principal > :not(.consultar__secao) { display: none !important; }
   .resultados:has(.resultados__impressao) .consultar__secao > :not(.resultados__impressao):not(.consultar__cabeca) { display: none !important; }
   .resultados:has(.resultados__impressao) .consultar__cabeca > :not(.resultados__impressao) { display: none !important; }
-  .resultados__impressao { display: block; color: #000; background: #fff; }
+  .resultados__impressao { display: block; color: #000; background: #fff; font-family: "Segoe UI", Arial, sans-serif; }
   .resultados__impressao table { width: 100%; border-collapse: collapse; font-size: 11px; }
   .resultados__impressao th, .resultados__impressao td { text-align: left; padding: 2px 6px; border-bottom: 1px solid #ccc; vertical-align: top; }
   .resultados__impressao thead { display: table-header-group; }
