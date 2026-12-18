@@ -334,3 +334,14 @@ test("acessibilidade: a árvore de Explorar (aberta até a folha) não tem viola
   await linhaDe(/^03\.01 Consultas/);
   expect(await violacoesAxe(container)).toEqual([]);
 });
+
+test("Imprimir árvore chama a impressão e traz a linha de fonte para o papel", async () => {
+  larga(false);
+  arvoreFalsa();
+  const imprimir = vi.spyOn(window, "print").mockImplementation(() => {});
+  montar();
+  await screen.findByText("Diagnóstico");
+  expect(screen.getByText(/Árvore de procedimentos da Tabela SIGTAP, só com os níveis abertos na tela/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Imprimir árvore" }));
+  expect(imprimir).toHaveBeenCalledTimes(1);
+});

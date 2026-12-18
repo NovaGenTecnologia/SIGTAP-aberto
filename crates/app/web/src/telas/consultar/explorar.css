@@ -91,3 +91,17 @@
 .arvc__linha--pai:not(.arvc__linha--sel):hover { background-color: var(--cor-info-fundo); }
 .arvc__linha--sel .arvc__nome, .arvc__linha--sel .arvc__codigo { font-weight: 700; }
 .previa__secao .botao { align-self: flex-start; padding: 0; min-height: 24px; font-size: var(--texto-14); color: var(--cor-acao); }
+
+/* Impressão da árvore: só as linhas abertas, sem controles, sem rolagem interna e sem cortar nomes. */
+.explorar__fonte-impressa { display: none; }
+@media print {
+  .topo, .trilho, .rodape, .explorar__tipo, .explorar__ferramentas, .arvc__caminho, .arvc__seta, .arvc__espera, .previa, .marcas__acoes, [role="tablist"] { display: none !important; }
+  .shell { display: block !important; height: auto !important; }
+  .shell__conteudo { overflow: visible !important; height: auto !important; }
+  .explorar__corpo, .explorar__corpo--larga { display: block !important; }
+  .arvc { height: auto !important; overflow: visible !important; border: 0; background: #fff; color: #000; }
+  .arvc__linha { background-image: none !important; box-shadow: none !important; font-weight: 400; color: #000; break-inside: avoid; min-height: 0; padding-top: 2px; padding-bottom: 2px; }
+  .arvc__linha--pai { font-weight: 600; }
+  .arvc__nome { white-space: normal; overflow: visible; text-overflow: clip; }
+  .explorar__fonte-impressa { display: block; font-size: 11px; margin: 4px 0 8px; }
+}
