@@ -218,6 +218,26 @@ describe("aba Produção", () => {
     await waitFor(() => expect(m.producaoEscopoDefinir).toHaveBeenCalledWith("SP", "regiao:35001"));
   });
 
+  test("escolher uma macrorregião de saúde manda macro:<código>", async () => {
+    const u = userEvent.setup();
+    m.producaoEscopoOpcoes.mockResolvedValue({
+      uf: "SP", atual: "uf", banco: "uf", regioes: [],
+      macrorregioes: [{ codigo: "3501", nome: "Grande São Paulo", municipios: 39 }], municipios: [],
+    });
+    m.producaoEscopoDefinir.mockResolvedValue(undefined);
+    montar();
+    await abrirAba(u, "Produção");
+    const tabela = await screen.findByRole("grid", { name: /produção carregada/i });
+    await u.click(within(within(tabela).getByRole("row", { name: /SP/ })).getByRole("button", { name: "Mudar o escopo da produção de SP" }));
+    const grupo = await screen.findByRole("group", { name: "Escopo de SP" });
+    await u.click(within(grupo).getByRole("button", { name: /O que guardar/ }));
+    await u.click(await screen.findByRole("option", { name: "Só uma macrorregião de saúde" }));
+    await u.click(await within(grupo).findByRole("button", { name: /Macrorregião de saúde/ }));
+    await u.click(await screen.findByRole("option", { name: /Grande São Paulo/ }));
+    await u.click(within(grupo).getByRole("button", { name: "Aplicar" }));
+    await waitFor(() => expect(m.producaoEscopoDefinir).toHaveBeenCalledWith("SP", "macro:3501"));
+  });
+
   test.each([
     ["Reconstruir a produção de SP", "Reconstruir", () => m.producaoReconstruir],
     ["Apagar arquivos guardados de SP", "Apagar", () => m.producaoApagarGuardados],

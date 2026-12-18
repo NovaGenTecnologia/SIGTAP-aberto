@@ -384,6 +384,7 @@ pub fn aviso_de_escopo(p: &Pastas, uf: &str) -> Option<String> {
         "misto" => "partes com escopos diferentes".to_string(),
         t => match t.split_once(':') {
             Some(("regiao", c)) => format!("a região de saúde {c}"),
+            Some(("macro", c)) => format!("a macrorregião de saúde {c}"),
             Some((_, c)) => format!("o município {c}"),
             None => format!("{uf} inteira"),
         },
