@@ -42,15 +42,20 @@ test("ficha: aba do procedimento e uma aba por relação com linhas, nomes dos c
   const p = planilhaDaFicha(ficha);
   expect(p.titulo).toBe("Ficha 03.01.01.007-2 (09/2026)");
   expect(p.abas[0]!.nome).toBe("Procedimento");
-  const cbo = p.abas.find((a) => a.nome === "ocupacao")!;
+  const cbo = p.abas.find((a) => a.nome === "CBO")!;
   expect(cbo.linhas).toHaveLength(69);
   expect(cbo.colunas).toContain("co_ocupacao");
   expect(cbo.colunas.some((c) => c.startsWith("Nome (tb_ocupacao"))).toBe(true);
   expect(cbo.linhas[0]!.some((v) => typeof v === "string" && v.includes("Ocupação 0"))).toBe(true);
-  expect(p.abas.find((a) => a.nome === "cid")!.linhas).toHaveLength(3);
+  expect(p.abas.find((a) => a.nome === "CID")!.linhas).toHaveLength(3);
   // relações vazias não viram aba; nomes de aba não repetem e cabem em 31 caracteres
-  expect(p.abas.find((a) => a.nome === "leito")).toBeUndefined();
+  expect(p.abas.find((a) => a.nome === "Leito")).toBeUndefined();
   const nomes = p.abas.map((a) => a.nome.toLowerCase());
   expect(new Set(nomes).size).toBe(nomes.length);
   expect(p.abas.every((a) => a.nome.length <= 31)).toBe(true);
+});
+
+test("ficha: abas com nome em português, sem nomes crus de tabela conhecidos", () => {
+  const p = planilhaDaFicha(fichaDeExemplo({ cbos: 2, cids: 2 }));
+  for (const a of p.abas) expect(a.nome, a.nome).not.toMatch(/^(rl_|tb_|regra_cond|sia_sih|compativel)/);
 });
