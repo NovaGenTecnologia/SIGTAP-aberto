@@ -797,6 +797,32 @@ impl CacheDoFaturamento {
     }
 }
 
+/// Tempos por etapa do fechamento da unidade, só com `SA_PERFIL` definido (diagnóstico da abertura fria; nada vai ao usuário).
+struct Etapas {
+    ativo: bool,
+    ultimo: std::time::Instant,
+}
+
+impl Etapas {
+    fn nova() -> Self {
+        Self {
+            ativo: std::env::var_os("SA_PERFIL").is_some(),
+            ultimo: std::time::Instant::now(),
+        }
+    }
+
+    /// Escreve (stderr) quanto levou a etapa que acabou de terminar.
+    fn marca(&mut self, nome: &str) {
+        if self.ativo {
+            eprintln!(
+                "PERFIL fechamento {nome}: {:.1} ms",
+                self.ultimo.elapsed().as_secs_f64() * 1000.0
+            );
+            self.ultimo = std::time::Instant::now();
+        }
+    }
+}
+
 /// A unidade mês a mês e o que se tira disso: taxa de rejeição, tendência, curva ABC, apresentado ×
 /// aprovado, financiamento, leitos e comparação com pares.
 pub fn faturamento_da_unidade(
@@ -806,11 +832,15 @@ pub fn faturamento_da_unidade(
     alvo: Option<(&str, &str)>,
 ) -> Result<Value, String> {
     let (uf, cnes) = alvo_da_unidade(p, alvo)?;
+    let mut etapas = Etapas::nova();
     let Ok(q) = consulta_producao(p, &uf) else {
         return Ok(indisponivel(&uf));
     };
+    etapas.marca("abrir banco de produção");
     let (j, mut saida) = janelas(&q)?;
+    etapas.marca("janelas e cobertura");
     let serie = q.serie_da_unidade(&cnes).map_err(|e| e.to_string())?;
+    etapas.marca("série mês a mês da unidade");
     let e = |x: sa_query::ErroConsulta| x.to_string();
 
     saida["disponivel"] = json!(true);
@@ -820,9 +850,11 @@ pub fn faturamento_da_unidade(
     saida["aviso_escopo"] = json!(crate::producao::aviso_de_escopo(p, &uf));
     saida["sem_campos_novos"] = json!(q.sem_campos_novos().map_err(e)?);
     saida["tem_rejeicoes"] = json!(serie.iter().any(|m| m.rejeicoes > 0));
+    etapas.marca("campos novos");
 
     // Rejeições por 100 AIH, mês a mês e na janela.
     let (motivos, motivos_total) = motivos_de_rejeicao(&q, &cnes, Some(&j.sih)).map_err(e)?;
+    etapas.marca("motivos de rejeição");
     let completos_sih: Vec<String> = saida["meses_completos"]["sih"]
         .as_array()
         .map(|a| {
@@ -849,6 +881,7 @@ pub fn faturamento_da_unidade(
         "aviso": "Rejeições por 100 AIH aprovadas. O arquivo de rejeições traz uma linha por erro (uma AIH pode ter vários) e a AIH rejeitada pode ser reapresentada e aprovada depois: não é o percentual de AIH perdidas.",
     });
     saida["meses"] = json!(serie);
+    etapas.marca("rejeições e meses (montagem)");
     let anual = |campo: fn(&sa_query::faturamento::MesUnidade) -> i64, completos: &Value| {
         let c: Vec<String> = completos
             .as_array()
@@ -942,6 +975,7 @@ pub fn faturamento_da_unidade(
         "sia": abc_json(sig, comp, &sia, "quantidade aprovada"),
         "sih": abc_json(sig, comp, &sih, "AIH"),
     });
+    etapas.marca("curva ABC");
 
     // Apresentado × aprovado e financiamento (esquema 2).
     let apr = q.apresentado_e_aprovado(&cnes, &j.sia, 10).map_err(e)?;
@@ -1023,7 +1057,10 @@ pub fn faturamento_da_unidade(
     // CNES: leitos e pares.
     saida["leitos"] = Value::Null;
     saida["pares"] = Value::Null;
+    etapas
+        .marca("apresentado, instrumentos, composição, reapresentação, permanência, financiamento");
     let cnes_aberto = consulta_cnes(p, &uf);
+    etapas.marca("abrir CNES da UF");
     let marcas = match &cnes_aberto {
         Ok(c) => c
             .marcas_da_unidade(
@@ -1041,6 +1078,7 @@ pub fn faturamento_da_unidade(
         &j.sia,
     )
     .map_err(e)?;
+    etapas.marca("perfil financeiro");
     let servicos = match &cnes_aberto {
         Ok(c) => servicos_json(&q, c, sig, comp, &cnes, &j.sia).map_err(e)?,
         Err(_)
@@ -1054,6 +1092,7 @@ pub fn faturamento_da_unidade(
         Err(_) => sem_cadastro_de_servicos(),
     };
     saida["servicos"] = ou_ausencia(servicos, &q, Bloco::Servicos, &cnes, &j.sia).map_err(e)?;
+    etapas.marca("serviços");
     if let Ok(c) = cnes_aberto {
         if let Ok(Some(u)) = c.unidade(sig, comp, &cnes) {
             let sus: i64 = u.leitos.iter().map(|l| l.sus).sum();
@@ -1064,6 +1103,7 @@ pub fn faturamento_da_unidade(
         }
         saida["pares"] = pares_json(&q, &c, &cnes, &j);
     }
+    etapas.marca("leitos e pares");
     Ok(saida)
 }
 
