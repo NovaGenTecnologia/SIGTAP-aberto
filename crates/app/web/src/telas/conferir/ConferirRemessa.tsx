@@ -9,7 +9,7 @@ import { AvisoDeLimite } from "../../componentes/dominio/AvisoDeLimite";
 import { Carregando, EstadoVazio } from "../../componentes/dominio/Estados";
 import { SeloDeConfianca } from "../../componentes/dominio/SeloDeConfianca";
 import { Exportar } from "../consultar/Exportar";
-import { contar, nomeDoRelatorio, planilhaDoLote, resumoPorRegra, rotuloDaCompetencia, ROTULO_DA_SEVERIDADE } from "./modelo";
+import { contar, nomeDoRelatorio, planilhaAgregadaDoLote, planilhaDoLote, resumoPorRegra, rotuloDaCompetencia, ROTULO_DA_SEVERIDADE } from "./modelo";
 import "../telas.css";
 import "./conferir.css";
 import { textoDoErro } from "../../util/erros";
@@ -128,8 +128,11 @@ export function ConferirRemessa() {
         if (feitos.length === 0) return null;
         return (
           <section aria-label="Resumo por regra de todos os arquivos" className="conf__rolagem">
+            <p className="conf__fonte-impressa">{`Conferência de ${feitos.length} arquivos. Relatório do SIGTAP Aberto (programa não oficial, gerado neste computador). As regras marcadas como não confirmadas ainda não foram provadas com arquivo rejeitado e retorno oficial. Não traz dado de paciente.`}</p>
             <div className="conf__filtro">
               <span className="conf__contagem">{regras.length} {regras.length === 1 ? "regra" : "regras"} em {feitos.length} arquivos</span>
+              <span className="conf__imprimir"><Botao onPress={() => window.print()}>Imprimir resumo do lote</Botao></span>
+              <Exportar nome="conferencia-lote-por-regra" rotulo="Exportar lote por arquivo e regra" montar={() => planilhaAgregadaDoLote(feitos)} mensagemOk={(pl) => `${pl.abas[0]!.linhas.length} linhas exportadas.`} />
               <Exportar nome="conferencia-varios-arquivos" rotulo="Exportar resumo do lote" montar={() => planilhaDoLote(feitos)} mensagemOk={(pl) => `${pl.abas[1]!.linhas.length} regras exportadas.`} />
             </div>
             {regras.length === 0 ? <p className="conf__vazio">Nenhuma regra disparou em nenhum arquivo.</p> : (

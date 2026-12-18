@@ -1,5 +1,5 @@
 import type { AchadoDaConferencia, RelatorioDaConferencia, ResultadoDaConferencia } from "../../api/tipos";
-import { contar, filtrar, linhasDeExemplo, nomeDoRelatorio, onde, planilhaDoLote, planilhaDoRelatorio, resumoPorRegra, rotuloDaCompetencia } from "./modelo";
+import { contar, filtrar, linhasDeExemplo, nomeDoRelatorio, onde, planilhaAgregadaDoLote, planilhaDoLote, planilhaDoRelatorio, resumoPorRegra, rotuloDaCompetencia } from "./modelo";
 
 const achado = (o: Partial<AchadoDaConferencia>): AchadoDaConferencia => ({
   regra: "LEI-001", severidade: "erro", estado: "nao_confirmada", titulo: "t", orientacao: "o", moterro: null,
@@ -67,4 +67,18 @@ test("planilha do lote numera os arquivos e não leva o nome original", () => {
   expect(pl.abas.map((a) => a.nome)).toEqual(["Arquivos", "Por regra"]);
   expect(pl.abas[0]!.linhas).toEqual([["Arquivo 1", "BPA", "08/2026", 10, 3, 0, 0], ["Arquivo 2", "BPA", "09/2026", 10, 0, 0, 0]]);
   expect(pl.abas[1]!.linhas).toEqual([["Erro", "LEI-001", "t", "não confirmada", 3, 1]]);
+});
+
+test("planilha agregada do lote: uma linha por arquivo e regra, soma a regra repetida e mantém arquivo sem achado", () => {
+  const pl = planilhaAgregadaDoLote([
+    arq([achado({ regra: "SIG-002", severidade: "advertencia", ocorrencias: 4 }), achado({ regra: "SIG-002", severidade: "advertencia", registro: "03", ocorrencias: 1 }), achado({ regra: "LEI-004", ocorrencias: 2 })]),
+    arq([], "202609"),
+  ]);
+  expect(pl.abas).toHaveLength(1);
+  expect(pl.abas[0]!.linhas).toEqual([
+    ["Arquivo 1", "BPA", "08/2026", "Erro", "LEI-004", "t", "não confirmada", 2],
+    ["Arquivo 1", "BPA", "08/2026", "Advertência", "SIG-002", "t", "não confirmada", 5],
+    ["Arquivo 2", "BPA", "09/2026", "", "", "", "", 0],
+  ]);
+  expect(pl.abas[0]!.linhas.every((l) => l.length === pl.abas[0]!.colunas.length)).toBe(true);
 });

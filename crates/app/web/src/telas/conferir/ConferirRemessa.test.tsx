@@ -115,6 +115,11 @@ test("vários arquivos: confere um a um, resume e um arquivo ruim não derruba o
   expect(porRegra).toHaveTextContent("SIG-002");
   expect(porRegra).toHaveTextContent("1 de 2");
   expect(screen.getByRole("button", { name: "Exportar resumo do lote" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Exportar lote por arquivo e regra" })).toBeInTheDocument();
+  expect(within(porRegra).getByText(/Conferência de 2 arquivos\. Relatório do SIGTAP Aberto \(programa não oficial/)).toBeInTheDocument();
+  const imprimir = vi.spyOn(window, "print").mockImplementation(() => {});
+  await userEvent.click(screen.getByRole("button", { name: "Imprimir resumo do lote" }));
+  expect(imprimir).toHaveBeenCalledTimes(1);
   await userEvent.click(screen.getByRole("button", { name: "Ver relatório de BPA1.TXT" }));
   expect(await within(await screen.findByRole("region", { name: "Achados da conferência" })).findByText("SIG-002")).toBeInTheDocument();
 });
