@@ -8,7 +8,7 @@
 //! uma tabulação do TabWin real**; a interface avisa isso.
 
 use crate::dbc;
-use crate::dbf::{Cabecalho, Dbf};
+use crate::dbf::{Cabecalho, Campo, Dbf};
 use crate::latin1;
 use crate::tabwin_cnv::{Cnv, ModoCnv};
 use crate::tabwin_def::{Def, Traducao};
@@ -191,6 +191,23 @@ impl Tradutor {
     }
 
     /// Descrição da categoria do `valor` (texto cru do campo, sem cortar espaços), se houver.
+    ///
+    /// `registro` é o registro inteiro: o CNV do TabWin lê `T` caracteres a partir da posição do
+    /// campo no registro, então um código mais largo que o campo continua nos campos seguintes
+    /// (ANO_CMPT + MES_CMPT em ANOMES.CNV, PA_CODOCO + PA_FLQT em CODOCO.CNV; medido em arquivo
+    /// real em 18/12/2026, ver docs/fontes/tabwin.md).
+    fn traduzir_no_registro(&self, c: &Campo, registro: &[u8]) -> Option<&str> {
+        let valor = latin1::decodificar(&registro[c.inicio..c.inicio + c.tamanho]);
+        let t = self.por_campo.get(&c.nome.to_ascii_uppercase())?;
+        if t.por_dbf.is_none() && t.modo != ModoCnv::Faixas && t.posicao - 1 + t.tamanho > c.tamanho
+        {
+            let fim = (c.inicio + t.posicao - 1 + t.tamanho).min(registro.len());
+            let ampliado = latin1::decodificar(&registro[c.inicio..fim]);
+            return self.traduzir(&c.nome, &ampliado);
+        }
+        self.traduzir(&c.nome, &valor)
+    }
+
     fn traduzir(&self, campo: &str, valor: &str) -> Option<&str> {
         let t = self.por_campo.get(&campo.to_ascii_uppercase())?;
         if let Some(m) = &t.por_dbf {
@@ -299,7 +316,7 @@ impl ArquivoVer {
                 let bruto = latin1::decodificar(&r.bytes()[c.inicio..c.inicio + c.tamanho]);
                 if bruto.trim().is_empty() {
                     acum[i].1 += 1;
-                } else if tradutor.traduzir(&c.nome, &bruto).is_some() {
+                } else if tradutor.traduzir_no_registro(c, r.bytes()).is_some() {
                     acum[i].0 += 1;
                 } else {
                     *acum[i].2.entry(bruto.trim().to_string()).or_default() += 1;
@@ -378,7 +395,9 @@ impl ArquivoVer {
                         let traducao = if bruto.trim().is_empty() {
                             None
                         } else {
-                            self.tradutor.traduzir(&c.nome, &bruto).map(str::to_string)
+                            self.tradutor
+                                .traduzir_no_registro(c, r.bytes())
+                                .map(str::to_string)
                         };
                         Celula {
                             valor: bruto.trim().to_string(),
@@ -498,6 +517,45 @@ mod testes {
             a.pagina(0, 1).linhas[0][0].traducao.as_deref(),
             Some("Campo Grande")
         );
+    }
+
+    #[test]
+    fn codigo_mais_largo_que_o_campo_continua_no_campo_seguinte() {
+        // Medido em RD (ANO_CMPT C4 + MES_CMPT C2 lidos por ANOMES.CNV, 6 caracteres) e em PA
+        // (PA_CODOCO C1 + PA_FLQT C1 lidos por CODOCO.CNV, 2 caracteres).
+        let dbf = montar(
+            &[
+                ("ANO", 'C', 4),
+                ("MES", 'C', 2),
+                ("OCO", 'C', 1),
+                ("FLQT", 'C', 1),
+            ],
+            &[&["2026", "07", "1", "K"], &["2026", "13", "9", "Z"]],
+            0x0D,
+        );
+        let cnv = format!(
+            "2 6\n{}\n{}\n",
+            l(1, "Julho de 2026", "202607"),
+            l(2, "Outro", "202608")
+        );
+        let cnv2 = format!("1 2\n{}\n", l(1, "Ocorrência 1K", "1K"));
+        let d = crate::tabwin_def::ler("; t\nLMes, ANO, 1, ANOMES.CNV\nLOco, OCO, 1, CODOCO.CNV\n")
+            .unwrap();
+        let t = Tradutor::de_def(&d, |n| {
+            Some(if n.eq_ignore_ascii_case("ANOMES.CNV") {
+                cnv.clone()
+            } else {
+                cnv2.clone()
+            })
+        });
+        let a = ArquivoVer::abrir(dbf, Formato::Dbf, t).unwrap();
+        let p = a.pagina(0, 2);
+        assert_eq!(p.linhas[0][0].traducao.as_deref(), Some("Julho de 2026"));
+        assert_eq!(p.linhas[0][2].traducao.as_deref(), Some("Ocorrência 1K"));
+        assert_eq!(p.linhas[1][0].traducao, None);
+        assert_eq!(p.linhas[1][2].traducao, None);
+        let c = a.cobertura.iter().find(|c| c.campo == "ANO").unwrap();
+        assert_eq!((c.traduzidos, c.sem_traducao), (1, 1));
     }
 
     #[test]
