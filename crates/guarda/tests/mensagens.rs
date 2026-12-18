@@ -79,3 +79,83 @@ fn mensagens_de_erro_do_app_dizem_o_que_houve() {
         "mensagens curtas demais (diga o que houve e o que fazer): {curtas:#?}"
     );
 }
+
+/// Textos fixos de `write!(f, "...")` nos `Display` dos erros dos crates de dados e de download.
+/// Texto com `{…}` é moldura em volta de outra mensagem ("produção: {m}") e fica de fora; texto fixo precisa dizer o que houve.
+const FIXAS_PERMITIDAS: &[&str] = &["download cancelado"];
+
+fn textos_de_display(fonte: &str) -> Vec<String> {
+    let producao = fonte.split("#[cfg(test)]\nmod ").next().unwrap_or(fonte);
+    let compacto = producao.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut achados = Vec::new();
+    let mut resto = compacto.as_str();
+    while let Some(i) = resto
+        .find("write!( f, \"")
+        .or_else(|| resto.find("write!(f, \""))
+    {
+        let inicio = resto[i..].find('"').unwrap() + i + 1;
+        let mut texto = String::new();
+        let mut chars = resto[inicio..].chars();
+        while let Some(c) = chars.next() {
+            match c {
+                '\\' => {
+                    if let Some(n) = chars.next() {
+                        texto.push(n);
+                    }
+                }
+                '"' => break,
+                _ => texto.push(c),
+            }
+        }
+        achados.push(texto);
+        resto = &resto[inicio..];
+    }
+    achados
+}
+
+fn arquivos_rs(dir: &std::path::Path, saida: &mut Vec<PathBuf>) {
+    for e in std::fs::read_dir(dir).expect("pasta").flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            arquivos_rs(&p, saida);
+        } else if p.extension().is_some_and(|x| x == "rs") {
+            saida.push(p);
+        }
+    }
+}
+
+#[test]
+fn mensagens_fixas_dos_erros_dos_crates_dizem_o_que_houve() {
+    let crates = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
+    let mut arquivos = Vec::new();
+    for nome in [
+        "download", "packs", "sources", "query", "core", "unidade", "tiss", "tuss", "validate",
+    ] {
+        arquivos_rs(&crates.join(nome).join("src"), &mut arquivos);
+    }
+    let mut total = 0;
+    let mut curtas = Vec::new();
+    for caminho in arquivos {
+        let fonte = std::fs::read_to_string(&caminho).expect("ler fonte");
+        for t in textos_de_display(&fonte) {
+            total += 1;
+            if t.contains('{') || FIXAS_PERMITIDAS.contains(&t.as_str()) {
+                continue;
+            }
+            if t.split_whitespace().count() < 4 {
+                curtas.push(format!(
+                    "{}: \"{t}\"",
+                    caminho.file_name().unwrap().to_string_lossy()
+                ));
+            }
+        }
+    }
+    assert!(
+        total > 30,
+        "a varredura deveria achar dezenas de textos, achou {total}"
+    );
+    assert!(
+        curtas.is_empty(),
+        "mensagens fixas curtas demais: {curtas:#?}"
+    );
+}
