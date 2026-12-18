@@ -112,7 +112,25 @@ function Tira({ comps, contagem, aoEscolher }: { comps: string[]; contagem: Reco
   );
 }
 
-export function FichaHistorico({ codigo }: { codigo: string }) {
+/** O histórico para a folha impressa: sem controles, sem rolagem e com todos os anos abertos. */
+function HistoricoPapel({ dados }: { dados: NonNullable<ReturnType<typeof useHistorico>["data"]> }) {
+  const grupos = montarGrupos(dados, { tipo: "tudo", tabela: "" });
+  const anos = [...new Set(grupos.map((g) => g.competencia.slice(0, 4)))].sort().reverse();
+  const nCom = dados.competencias_com_mudanca.length;
+  return (
+    <div className="hist hist--papel">
+      <p>Carregado em {plural(dados.competencias_carregadas, "competência", "competências")}, de {rotulo(dados.primeira_carregada)} a {rotulo(dados.ultima_carregada)}. {nCom === 0 ? "Nenhuma competência com mudança." : `${plural(nCom, "competência", "competências")} com mudança.`}</p>
+      {anos.map((ano) => (
+        <section key={ano} className="hist__ano-papel">
+          <h3>{ano}</h3>
+          {grupos.filter((g) => g.competencia.startsWith(ano)).map((g) => <Competencia key={g.competencia} g={g} nivel={4} cartoes={g.cartoes} />)}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+export function FichaHistorico({ codigo, papel = false }: { codigo: string; papel?: boolean }) {
   const h = useHistorico(codigo);
   const sit = useSituacao();
   const [tipo, setTipo] = useState<TipoDeFiltro>("tudo");
@@ -135,6 +153,8 @@ export function FichaHistorico({ codigo }: { codigo: string }) {
 
   if (h.isError) return <EstadoErro mensagem={h.error instanceof Error ? h.error.message : String(h.error)} aoTentar={() => void h.refetch()} />;
   if (!dados) return <Carregando rotulo="Montando o histórico" />;
+
+  if (papel) return <HistoricoPapel dados={dados} />;
 
   const anos = [...new Set(grupos.map((g) => g.competencia.slice(0, 4)))].sort().reverse();
   const compactar = comps.length > LIMITE_DA_TIRA;

@@ -12,12 +12,13 @@ const ESCOPOS = [{ valor: "municipio", rotulo: "Município" }, { valor: "regiao"
 /** Sem unidade escolhida o programa responde com este texto; vira um convite em vez de erro. */
 const semUnidade = (e: unknown) => e instanceof Error ? /nenhuma unidade escolhida/i.test(e.message) : /nenhuma unidade escolhida/i.test(String(e));
 
-export function FichaRede({ codigo }: { codigo: string }) {
+export function FichaRede({ codigo, papel = false }: { codigo: string; papel?: boolean }) {
   const [escopo, setEscopo] = useState<EscopoDaRede>("municipio");
   const q = useRede(codigo, escopo, true);
 
   if (q.isError) {
     if (semUnidade(q.error)) {
+      if (papel) return <p className="rede__nota">Nenhuma unidade escolhida: a rede é medida a partir do município, da região de saúde e do estado da unidade escolhida em Painel.</p>;
       return <EstadoVazio titulo="Escolha a sua unidade" descricao="A rede é medida a partir do município, da região de saúde e do estado da sua unidade."
         acao={{ rotulo: "Escolher a unidade", aoAcionar: () => ir("painel") }} />;
     }
