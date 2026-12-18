@@ -218,8 +218,10 @@ function ArvoreExplorar({ tipo, noDaRota }: { tipo: TipoDeArvore; noDaRota: stri
           <div className="explorar__acoes">
             <Botao onPress={arv.recolher}>Recolher tudo</Botao>
             <Menu rotulo="Abrir nível" itens={NIVEIS[tipo]} aoEscolher={(id) => void arv.abrirAte(Number(id))}>Abrir nível</Menu>
+            <Botao onPress={() => window.print()}>Imprimir árvore</Botao>
           </div>
         </div>
+        <p className="explorar__fonte-impressa">{`Árvore de ${tipo === "cid" ? "CID" : "procedimentos"} da Tabela SIGTAP, só com os níveis abertos na tela. Impressa pelo SIGTAP Aberto (programa não oficial, gerado neste computador).`}</p>
         <div className="arvc">
           {caminho.length > 0 && (
             <nav className="arvc__caminho" aria-label="Caminho na árvore">
