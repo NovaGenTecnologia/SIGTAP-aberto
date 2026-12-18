@@ -224,6 +224,7 @@
 /* Impressão da ficha: só o conteúdo, sem a moldura do programa. */
 .ficha__fonte-impressa { display: none; }
 .ficha__impressao { display: none; }
+.papel-exigencias { display: block; }
 @media print {
   .topo, .trilho, .rodape, .ficha__navegacao, .ficha__voltar, .marcas__acoes, .ficha__imprimir, [role="tablist"], .exigencias__exportar, .exportar, .ficha__exportar { display: none !important; }
   .shell { display: block !important; height: auto !important; }
@@ -234,6 +235,12 @@
   .ficha__impressao { display: block; }
   .ficha .abas:has(~ .ficha__impressao) { display: none !important; }
   .ficha__impressao h2 { font-size: 14px; margin: 14px 0 6px; break-after: avoid; }
+  .papel-exigencias h3 { font-size: 13px; margin: 10px 0 4px; }
+  .papel-exigencias h4 { font-size: 12px; margin: 8px 0 3px; break-after: avoid; }
+  .papel-exigencias table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10.5px; }
+  .papel-exigencias th, .papel-exigencias td { border-bottom: 1px solid #bbb; padding: 2px 4px; text-align: left; vertical-align: top; overflow-wrap: break-word; hyphens: auto; }
+  .papel-exigencias thead { display: table-header-group; }
+  .papel-exigencias tr { break-inside: avoid; }
   /* Atalhos de tela ("ver", "Texto oficial") não servem no papel. */
   .ficha .botao--discreto, .exigencias__texto, .ficha-itens details { display: none !important; }
   .ficha { color: #000; background: #fff; }

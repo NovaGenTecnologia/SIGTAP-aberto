@@ -8,6 +8,7 @@ import { ir, lerConsultar, useRota, type AbaFicha } from "../../shell/rotas";
 import { FaixaDaFicha } from "./FaixaDaFicha";
 import { FichaInexistente } from "./FichaInexistente";
 import { FichaExigencias } from "./FichaExigencias";
+import { FichaExigenciasPapel } from "./FichaExigenciasPapel";
 import { FichaHistorico } from "./FichaHistorico";
 import { FichaRede } from "./FichaRede";
 import { FichaResumo } from "./FichaResumo";
@@ -89,7 +90,7 @@ export function Ficha() {
       {pedidos > 0 && (
         <div className="ficha__impressao" data-testid="ficha-impressao">
           <h2>Resumo</h2><FichaResumo ficha={ficha} />
-          <h2>Exigências</h2><FichaExigencias ficha={ficha} secao={undefined} />
+          <h2>Exigências</h2><FichaExigenciasPapel ficha={ficha} />
           <h2>Histórico</h2><FichaHistorico codigo={codigo} />
           <h2>Quem faz na rede</h2><FichaRede codigo={codigo} />
         </div>
