@@ -122,6 +122,15 @@ test("prévia: habilitação conta grupos; serviço junta serviço/classificaç�
   expect(dentro(r, "Leito")).toMatchObject({ valor: "2 tipos", ver: "rl_procedimento_leito", nota: "01 Cirúrgico; 02 Clínico" });
 });
 
+test("regra condicionada sem nome curto na competência usa a primeira frase do texto oficial como nome", () => {
+  const f = fichaDeExemplo();
+  const regra = linha([campo("co_regra_condicionada", "0014")], [
+    nome("tb_regra_condicionada", "co_regra_condicionada", { no_regra_condicionada: "", ds_regra_condicionada: "Financiamento MAC. Demais detalhes do texto." }),
+  ]);
+  f.relacoes.find((r) => r.tabela === "rl_procedimento_regra_cond")!.linhas = [regra];
+  expect(montarResumo(f).regrasItens).toEqual([{ codigo: "0014", nome: "Financiamento MAC.", texto: "Financiamento MAC. Demais detalhes do texto." }]);
+});
+
 test("regras condicionadas e atributos listam código, nome e texto oficial", () => {
   const f = fichaDeExemplo();
   const regra = linha([campo("co_regra_condicionada", "0012")], [
