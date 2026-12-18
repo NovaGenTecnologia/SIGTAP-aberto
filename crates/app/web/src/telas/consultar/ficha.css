@@ -240,7 +240,14 @@
   .papel-exigencias table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10.5px; }
   .papel-exigencias th, .papel-exigencias td { border-bottom: 1px solid #bbb; padding: 2px 4px; text-align: left; vertical-align: top; overflow-wrap: break-word; hyphens: auto; }
   .papel-exigencias thead { display: table-header-group; }
-  .papel-exigencias tr { break-inside: avoid; }
+  .papel-exigencias tr, .papel-exigencias td { break-inside: avoid; page-break-inside: avoid; }
+  .papel-exigencias table { break-inside: auto; }
+  .hist--papel { font-size: 11px; }
+  .hist--papel h3 { font-size: 13px; margin: 10px 0 4px; break-after: avoid; }
+  .hist--papel h4 { font-size: 12px; margin: 6px 0 2px; break-after: avoid; }
+  .hist--papel .hist__item { break-inside: avoid; }
+  .ficha__impressao .rede__contagens { display: block; }
+  .ficha__impressao .rede__contagem { display: inline-block; margin-right: 12px; border: 0; padding: 0; }
   /* Atalhos de tela ("ver", "Texto oficial") não servem no papel. */
   .ficha .botao--discreto, .exigencias__texto, .ficha-itens details { display: none !important; }
   .ficha { color: #000; background: #fff; }

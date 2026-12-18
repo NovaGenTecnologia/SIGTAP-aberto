@@ -91,8 +91,8 @@ export function Ficha() {
         <div className="ficha__impressao" data-testid="ficha-impressao">
           <h2>Resumo</h2><FichaResumo ficha={ficha} />
           <h2>Exigências</h2><FichaExigenciasPapel ficha={ficha} />
-          <h2>Histórico</h2><FichaHistorico codigo={codigo} />
-          <h2>Quem faz na rede</h2><FichaRede codigo={codigo} />
+          <h2>Histórico</h2><FichaHistorico codigo={codigo} papel />
+          <h2>Quem faz na rede</h2><FichaRede codigo={codigo} papel />
         </div>
       )}
     </div>

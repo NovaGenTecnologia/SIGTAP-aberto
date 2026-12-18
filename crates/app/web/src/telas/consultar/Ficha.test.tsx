@@ -182,6 +182,10 @@ test("imprimir: botão chama a impressão e a ficha traz a fonte e a competênci
   for (const t of ["Resumo", "Exigências", "Histórico", "Quem faz na rede"]) expect(within(folha).getByRole("heading", { level: 2, name: t })).toBeInTheDocument();
   // As exigências saem completas em tabelas simples (a tela mostra só as primeiras linhas de cada relação).
   expect(folha.querySelector(".papel-exigencias table")).not.toBeNull();
+  // O histórico no papel não leva controles de tela (filtros, tira rolante, "mostrar mais").
+  await waitFor(() => expect(folha.querySelector(".hist--papel")).not.toBeNull());
+  expect(folha.querySelector(".hist--papel button")).toBeNull();
+  expect(folha.querySelector(".hist__tira, .hist__filtros, .hist__mais")).toBeNull();
   expect(document.querySelector(".ficha__fonte-impressa")).toHaveTextContent(/SIGTAP, competência .*ferramenta não oficial/);
   vi.unstubAllGlobals();
 });
