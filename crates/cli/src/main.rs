@@ -88,12 +88,12 @@ Comandos:
                                   o que mudou da competência anterior (ou de --de), em JSON;
                                   com TABELA, só ela, a partir do item N (padrão 0)
   cnes-competencias <UF>          competências do CNES no FTP oficial para a UF
-  cnes-baixar <UF> [--competencia AAAAMM] [--escopo-cnes uf|regiao:COD|municipio:COD]
+  cnes-baixar <UF|BR> [--competencia AAAAMM] [--escopo-cnes uf|regiao:COD|macro:COD|municipio:COD]
                                   baixa o CNES da UF (estabelecimentos, habilitações, serviços,
                                   leitos, equipamentos; profissionais só da unidade escolhida)
   cnes-importar <UF> --origem PASTA
                                   carrega arquivos do CNES baixados por conta própria
-  cnes-escopo <UF> [uf|regiao:COD|municipio:COD]
+  cnes-escopo <UF> [uf|regiao:COD|macro:COD|municipio:COD]
                                   mostra as opções de escopo da UF ou grava o escolhido
   cnes-situacao                   UFs carregadas e a unidade escolhida, em JSON
   cnes-buscar <UF> <texto>        procura estabelecimentos por nome ou número do CNES
@@ -105,12 +105,12 @@ Comandos:
   rede <código> [--escopo municipio|regiao|uf]
                                   quem faz o procedimento na rede
   producao-plano <UF> [--meses N] o que seria baixado de produção (SIA, SIH) e o tamanho, em JSON
-  producao-baixar <UF> [--meses N] [--confirmar]
+  producao-baixar <UF|BR> [--meses N] [--confirmar]
                                   baixa a produção da UF (os N meses mais recentes; padrão 3),
                                   soma por estabelecimento e apaga os arquivos oficiais
   producao-importar <UF> --origem PASTA
                                   carrega arquivos PA, RD e ER baixados por conta própria
-  producao-escopo <UF> [uf|regiao:COD|municipio:COD]
+  producao-escopo <UF> [uf|regiao:COD|macro:COD|municipio:COD]
                                   mostra ou grava o escopo da produção (SIA e SIH) da UF; sem escolha
                                   própria vale o do CNES. Com arquivos guardados, refaz o banco
   producao-situacao               UFs com produção carregada, em JSON
@@ -1384,17 +1384,25 @@ fn cmd_unidade(cmd: &str, o: &Opcoes) -> Result<(), String> {
     match cmd {
         "cnes-competencias" => mostrar(un::competencias_no_servidor(arg(0, "a UF")?)?),
         "cnes-baixar" => {
-            let pedido = un::PedidoCnes {
-                uf: arg(0, "a UF")?.to_string(),
-                competencia: o.competencia.map(|c| c.to_string()).unwrap_or_default(),
-                fase: Default::default(),
-                escopo: o.escopo_cnes.clone().unwrap_or_default(),
-            };
-            println!(
-                "{}",
-                un::baixar_cnes(&p, &pedido, &AtomicBool::new(false), &progresso)?
-            );
-            Ok(())
+            let ufs = ufs_do_pedido(arg(0, "a UF")?)?;
+            if ufs.len() > 1 && o.escopo_cnes.as_deref().is_some_and(|e| e != "uf") {
+                return Err("Brasil (BR) baixa cada UF inteira: tire --escopo-cnes, ou baixe a UF desejada com o escopo escolhido".into());
+            }
+            let mut falhas = Vec::new();
+            for uf in &ufs {
+                let pedido = un::PedidoCnes {
+                    uf: uf.to_string(),
+                    competencia: o.competencia.map(|c| c.to_string()).unwrap_or_default(),
+                    fase: Default::default(),
+                    escopo: o.escopo_cnes.clone().unwrap_or_default(),
+                };
+                match un::baixar_cnes(&p, &pedido, &AtomicBool::new(false), &progresso) {
+                    Ok(r) => println!("{r}"),
+                    Err(e) if ufs.len() > 1 => falhas.push(format!("{uf}: {e}")),
+                    Err(e) => return Err(e),
+                }
+            }
+            resumo_das_falhas(&falhas)
         }
         "cnes-importar" => {
             let origem = o.origem.as_ref().ok_or("informe --origem PASTA")?;
@@ -1417,16 +1425,26 @@ fn cmd_unidade(cmd: &str, o: &Opcoes) -> Result<(), String> {
         )?),
         "producao-plano" => mostrar(un::producao::plano_producao(arg(0, "a UF")?, o.meses)?),
         "producao-baixar" => {
-            let pedido = un::producao::PedidoProducao {
-                uf: arg(0, "a UF")?.to_string(),
-                meses: o.meses,
-                confirmado: o.confirmar,
-            };
-            println!(
-                "{}",
-                un::producao::baixar_producao(&p, &pedido, &AtomicBool::new(false), &progresso)?
-            );
-            Ok(())
+            let ufs = ufs_do_pedido(arg(0, "a UF")?)?;
+            let mut falhas = Vec::new();
+            for uf in &ufs {
+                let pedido = un::producao::PedidoProducao {
+                    uf: uf.to_string(),
+                    meses: o.meses,
+                    confirmado: o.confirmar,
+                };
+                match un::producao::baixar_producao(
+                    &p,
+                    &pedido,
+                    &AtomicBool::new(false),
+                    &progresso,
+                ) {
+                    Ok(r) => println!("{r}"),
+                    Err(e) if ufs.len() > 1 => falhas.push(format!("{uf}: {e}")),
+                    Err(e) => return Err(e),
+                }
+            }
+            resumo_das_falhas(&falhas)
         }
         "producao-importar" => {
             let origem = o.origem.as_ref().ok_or("informe --origem PASTA")?;
@@ -1729,6 +1747,29 @@ fn cmd_unidade(cmd: &str, o: &Opcoes) -> Result<(), String> {
     }
 }
 
+/// `BR` (Brasil) vira as 27 UFs, uma de cada vez (cortesia com o servidor); outro valor é uma UF.
+fn ufs_do_pedido(arg: &str) -> Result<Vec<String>, String> {
+    if arg.eq_ignore_ascii_case("BR") {
+        return Ok(sa_download::cnes::UFS
+            .iter()
+            .map(|u| u.to_string())
+            .collect());
+    }
+    Ok(vec![arg.to_string()])
+}
+
+/// Fecha um pedido de várias UFs: as que falharam ficam listadas, com a orientação de repetir.
+fn resumo_das_falhas(falhas: &[String]) -> Result<(), String> {
+    if falhas.is_empty() {
+        return Ok(());
+    }
+    Err(format!(
+        "{} UF(s) não concluíram: {}. As demais ficaram guardadas; rode o mesmo comando de novo ou baixe só essas UFs.",
+        falhas.len(),
+        falhas.join(" | ")
+    ))
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let Some(cmd) = args.first().cloned() else {
@@ -1815,5 +1856,23 @@ fn main() -> ExitCode {
             eprintln!("ERRO: {e}");
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    #[test]
+    fn br_vira_as_27_ufs_e_uf_fica_como_esta() {
+        assert_eq!(ufs_do_pedido("br").unwrap().len(), 27);
+        assert_eq!(ufs_do_pedido("MS").unwrap(), ["MS"]);
+    }
+
+    #[test]
+    fn falhas_listam_as_ufs_e_orientam() {
+        assert!(resumo_das_falhas(&[]).is_ok());
+        let e = resumo_das_falhas(&["SP: rede".into()]).unwrap_err();
+        assert!(e.contains("SP: rede") && e.contains("rode o mesmo comando"));
     }
 }

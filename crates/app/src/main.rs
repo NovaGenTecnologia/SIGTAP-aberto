@@ -641,7 +641,7 @@ async fn cnes_escopo_opcoes(s: Estado<'_>, uf: String) -> Result<serde_json::Val
     unidade::opcoes_de_escopo(&unidade::local(&s.pastas), &uf)
 }
 
-/// Guarda o escopo do CNES da UF (`uf`, `regiao:<código>`, `municipio:<código>`); refaz o banco se já houver arquivos.
+/// Guarda o escopo do CNES da UF (`uf`, `regiao:<código>`, `macro:<código>`, `municipio:<código>`); refaz o banco se já houver arquivos.
 #[tauri::command]
 async fn cnes_escopo_definir(
     s: Estado<'_>,

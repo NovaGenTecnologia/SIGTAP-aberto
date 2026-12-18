@@ -269,13 +269,14 @@ pub fn definir_escopo(p: &Pastas, uf: &str, texto: &str) -> Result<serde_json::V
     Ok(json!({ "uf": uf, "escopo": e.texto(), "municipios": n, "refeito": refeito }))
 }
 
-/// Opções de escopo de uma UF para a interface e a CLI: regiões de saúde e municípios.
+/// Opções de escopo de uma UF para a interface e a CLI: regiões e macrorregiões de saúde e municípios.
 pub fn opcoes_de_escopo(p: &Pastas, uf: &str) -> Result<serde_json::Value, String> {
     exigir_uf(uf)?;
     let t = territorio(p).ok_or_else(|| {
         "o território ainda não foi carregado: atualize o território em Módulos e dados".to_string()
     })?;
     let regioes = t.regioes_da_uf(uf).map_err(|e| e.to_string())?;
+    let macrorregioes = t.macrorregioes_da_uf(uf).map_err(|e| e.to_string())?;
     let municipios: Vec<serde_json::Value> = t
         .municipios_da_uf(uf)
         .map_err(|e| e.to_string())?
@@ -283,7 +284,7 @@ pub fn opcoes_de_escopo(p: &Pastas, uf: &str) -> Result<serde_json::Value, Strin
         .map(|(c, n)| json!({ "codigo": c, "nome": n }))
         .collect();
     Ok(
-        json!({ "uf": uf, "atual": escopo_da_uf(p, uf).texto(), "regioes": regioes, "municipios": municipios }),
+        json!({ "uf": uf, "atual": escopo_da_uf(p, uf).texto(), "regioes": regioes, "macrorregioes": macrorregioes, "municipios": municipios }),
     )
 }
 
@@ -1373,6 +1374,7 @@ fn aviso_de_escopo_cnes(p: &Pastas, uf: &str, municipio_da_unidade: &str) -> Opt
         "O CNES de {uf} guardado é só {}. As contagens da região e da UF contam apenas os estabelecimentos guardados{}.",
         match &e {
             Escopo::RegiaoSaude(c) => format!("a região de saúde {c}"),
+            Escopo::Macrorregiao(c) => format!("a macrorregião de saúde {c}"),
             Escopo::Municipio(c) => format!("o município {c}"),
             Escopo::Uf => unreachable!(),
         },
@@ -1699,6 +1701,7 @@ pub(crate) mod testes {
         );
         let o = opcoes_de_escopo(&pastas, "MS").unwrap();
         assert_eq!(o["regioes"].as_array().unwrap().len(), 2);
+        assert!(o["macrorregioes"].as_array().is_some_and(|m| !m.is_empty()));
         assert_eq!(o["municipios"].as_array().unwrap().len(), 2);
         assert_eq!(o["atual"], "municipio:500320");
         definir_escopo(&pastas, "MS", "uf").unwrap();

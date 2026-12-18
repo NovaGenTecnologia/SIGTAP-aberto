@@ -303,6 +303,8 @@ pub enum Escopo {
     Uf,
     /// Código da região de saúde (como em `demas_municipio.codigo_regiao_saude`).
     RegiaoSaude(String),
+    /// Código da macrorregião de saúde (como em `demas_municipio.codigo_macrorregiao_saude`).
+    Macrorregiao(String),
     /// Código do município com 6 dígitos (como em `CODUFMUN` do CNES).
     Municipio(String),
 }
@@ -315,11 +317,12 @@ impl Escopo {
         match t.split_once(':') {
             None if t.eq_ignore_ascii_case("uf") => Ok(Escopo::Uf),
             Some(("regiao", v)) if so_digitos(v) => Ok(Escopo::RegiaoSaude(v.to_string())),
+            Some(("macro", v)) if so_digitos(v) => Ok(Escopo::Macrorregiao(v.to_string())),
             Some(("municipio", v)) if so_digitos(v) && v.len() == 6 => {
                 Ok(Escopo::Municipio(v.to_string()))
             }
             _ => Err(format!(
-                "escopo \"{t}\" inválido. Use uf, regiao:<código da região de saúde> ou municipio:<código de 6 dígitos>"
+                "escopo \"{t}\" inválido. Use uf, regiao:<código da região de saúde>, macro:<código da macrorregião> ou municipio:<código de 6 dígitos>"
             )),
         }
     }
@@ -328,6 +331,7 @@ impl Escopo {
         match self {
             Escopo::Uf => "uf".into(),
             Escopo::RegiaoSaude(c) => format!("regiao:{c}"),
+            Escopo::Macrorregiao(c) => format!("macro:{c}"),
             Escopo::Municipio(c) => format!("municipio:{c}"),
         }
     }
@@ -348,6 +352,25 @@ impl BancoTerritorio {
             "SELECT codigo_regiao_saude, regiao_saude, COUNT(*) FROM municipio \
              WHERE uf_sigla = ?1 AND codigo_regiao_saude IS NOT NULL \
              GROUP BY codigo_regiao_saude, regiao_saude ORDER BY regiao_saude, codigo_regiao_saude",
+        )?;
+        let v = st
+            .query_map([uf], |r| {
+                Ok(RegiaoDaUf {
+                    codigo: r.get(0)?,
+                    nome: r.get(1)?,
+                    municipios: r.get(2)?,
+                })
+            })?
+            .collect::<Result<_, _>>()?;
+        Ok(v)
+    }
+
+    /// Macrorregiões de saúde da UF, em ordem de nome (`municipios` = quantos municípios têm).
+    pub fn macrorregioes_da_uf(&self, uf: &str) -> Result<Vec<RegiaoDaUf>, ErroTerritorio> {
+        let mut st = self.conn.prepare(
+            "SELECT codigo_macrorregiao_saude, macrorregiao_saude, COUNT(*) FROM municipio \
+             WHERE uf_sigla = ?1 AND codigo_macrorregiao_saude IS NOT NULL \
+             GROUP BY codigo_macrorregiao_saude, macrorregiao_saude ORDER BY macrorregiao_saude, codigo_macrorregiao_saude",
         )?;
         let v = st
             .query_map([uf], |r| {
@@ -385,6 +408,10 @@ impl BancoTerritorio {
             Escopo::Uf => return Ok(None),
             Escopo::RegiaoSaude(c) => (
                 "SELECT printf('%06d', codigo6) FROM municipio WHERE uf_sigla = ?1 AND codigo_regiao_saude = ?2",
+                c.as_str(),
+            ),
+            Escopo::Macrorregiao(c) => (
+                "SELECT printf('%06d', codigo6) FROM municipio WHERE uf_sigla = ?1 AND codigo_macrorregiao_saude = ?2",
                 c.as_str(),
             ),
             Escopo::Municipio(c) => (
@@ -503,13 +530,14 @@ mod testes {
 
     #[test]
     fn escopo_de_texto_e_ida_e_volta() {
-        for t in ["uf", "regiao:50002", "municipio:500270"] {
+        for t in ["uf", "regiao:50002", "macro:5001", "municipio:500270"] {
             assert_eq!(Escopo::de_texto(t).unwrap().texto(), t);
         }
         for t in [
             "",
             "regiao:",
             "regiao:ab",
+            "macro:",
             "municipio:5002",
             "cidade:1",
             "municipio:50027x",
@@ -543,6 +571,25 @@ mod testes {
         )
         .unwrap();
         assert_eq!(b.municipios_do_escopo("XX", &Escopo::Uf).unwrap(), None);
+        // A macrorregião (9901 em todos) cobre os dois municípios de XX, e não o de YY.
+        let macro_ = b
+            .municipios_do_escopo("XX", &Escopo::Macrorregiao("9901".into()))
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            macro_,
+            HashSet::from(["111111".to_string(), "222222".to_string()])
+        );
+        assert!(
+            b.municipios_do_escopo("XX", &Escopo::Macrorregiao("1".into()))
+                .is_err()
+        );
+        let regs_macro = b.macrorregioes_da_uf("XX").unwrap();
+        assert_eq!(regs_macro.len(), 1);
+        assert_eq!(
+            (regs_macro[0].codigo.as_str(), regs_macro[0].municipios),
+            ("9901", 2)
+        );
         let reg = b
             .municipios_do_escopo("XX", &Escopo::RegiaoSaude("10".into()))
             .unwrap()
