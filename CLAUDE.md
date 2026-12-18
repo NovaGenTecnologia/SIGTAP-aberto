@@ -14,3 +14,9 @@ Rode só o que falhou ao corrigir (`cargo test -p <crate> <nome>`); o conjunto i
 - Auto mode bloqueia `rm -rf` em lote: apague por caminho exato e só o que a própria sessão criou (`_prova_*`).
 - CI do macOS só em release e no disparo manual. Se um job ficar 15 min sem máquina, rode de novo uma vez.
 - Commits só com e-mail permitido pelo job "autoria" (noreply@anthropic.com ou o da NovaGen).
+
+## Economia de contexto (o custo maior é reler contexto a cada chamada)
+- Leia só o item do painel que vai pegar, não o painel inteiro; memória: só o arquivo do assunto.
+- Filtre saída de comando (`| tail -30`, `--jq`, `grep`); leia arquivo grande com offset/limit; docs/fases e docs/fontes só por busca.
+- Rode só o teste do crate que mudou; o CI roda o resto. Não repita comando que já passou sem mudança de arquivo.
+- Termine a thread cedo: registre estado e próximo passo no painel e na memória e encerre; a continuação abre thread nova.
