@@ -762,17 +762,21 @@ impl CacheDoFaturamento {
         calcular: impl FnOnce() -> Result<Value, String>,
     ) -> Result<Value, String> {
         let (uf, cnes) = alvo_da_unidade(p, alvo)?;
-        let gravacao = |c: std::path::PathBuf| std::fs::metadata(c).and_then(|m| m.modified()).ok();
-        let chave = ChaveDoFaturamento {
-            gravacoes: [
-                gravacao(crate::producao::banco_producao(p, &uf)),
-                gravacao(crate::banco_cnes(p, &uf)),
-                gravacao(p.dados.join("sigtap.db")),
-            ],
-            uf,
-            cnes,
-            competencia: comp,
+        let chave_agora = |uf: &str, cnes: &str| {
+            let gravacao =
+                |c: std::path::PathBuf| std::fs::metadata(c).and_then(|m| m.modified()).ok();
+            ChaveDoFaturamento {
+                gravacoes: [
+                    gravacao(crate::producao::banco_producao(p, uf)),
+                    gravacao(crate::banco_cnes(p, uf)),
+                    gravacao(p.dados.join("sigtap.db")),
+                ],
+                uf: uf.to_string(),
+                cnes: cnes.to_string(),
+                competencia: comp,
+            }
         };
+        let chave = chave_agora(&uf, &cnes);
         if let Some(v) = self
             .entradas
             .lock()
@@ -782,6 +786,10 @@ impl CacheDoFaturamento {
             return Ok(v);
         }
         let v = calcular()?;
+        // O cálculo pode gravar no banco de produção (ex.: `sem_campos_novos` em `sa_info` na 1ª abertura após
+        // a carga) e mudar a data do arquivo: a entrada vale para a data de DEPOIS, senão a abertura seguinte
+        // não a acharia e calcularia tudo de novo.
+        let chave = chave_agora(&chave.uf, &chave.cnes);
         if let Ok(mut e) = self.entradas.lock() {
             if e.len() >= Self::LIMITE {
                 e.clear();
@@ -3664,6 +3672,36 @@ mod testes {
                 Ok(json!({ "chamada": vezes.get() }))
             })
             .unwrap()
+    }
+
+    #[test]
+    fn cache_do_faturamento_vale_mesmo_se_o_calculo_gravar_no_banco() {
+        let p = pasta_de_teste("grava");
+        let cache = CacheDoFaturamento::default();
+        let comp = Competencia::de_texto("202607").unwrap();
+        let vezes = std::cell::Cell::new(0);
+        let abrir = || {
+            cache
+                .obter(&p, comp, Some(("SP", "2077396")), || {
+                    vezes.set(vezes.get() + 1);
+                    // como a 1ª abertura após a carga: grava em sa_info e a data do arquivo muda
+                    let arq = std::fs::OpenOptions::new()
+                        .write(true)
+                        .open(p.dados.join("producao").join("SP.db"))
+                        .unwrap();
+                    arq.set_modified(
+                        std::time::SystemTime::now()
+                            + std::time::Duration::from_secs(5 * u64::from(vezes.get() as u32)),
+                    )
+                    .unwrap();
+                    Ok(json!({}))
+                })
+                .unwrap()
+        };
+        abrir();
+        abrir();
+        assert_eq!(vezes.get(), 1, "a 2ª abertura sai do cache");
+        let _ = std::fs::remove_dir_all(&p.dados);
     }
 
     #[test]
