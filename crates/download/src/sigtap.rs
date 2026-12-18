@@ -132,7 +132,10 @@ pub fn baixar_de(
         .collect();
     let nomes: BTreeMap<PathBuf, String> = pedidos
         .iter()
-        .map(|p| (pasta.join(format!("{}.parcial", p.nome)), p.nome.clone()))
+        .flat_map(|p| {
+            [format!("{}.parcial", p.nome), p.nome.clone()]
+                .map(|arquivo| (pasta.join(arquivo), p.nome.clone()))
+        })
         .collect();
     crate::cortesia::baixar_lista(
         servidor,

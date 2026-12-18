@@ -1,7 +1,9 @@
 //! Download com cortesia contra um servidor FTP falso local: listagem, retomada depois de
 //! queda no meio do arquivo, nova tentativa, validação e cancelamento.
 
-use sa_download::cortesia::{Cortesia, ErroDownload, Evento, Pedido, baixar_lista};
+use sa_download::cortesia::{
+    Cortesia, ErroDownload, Evento, Pedido, baixar_lista, baixar_lista_com_acervo,
+};
 use sa_download::ftp::Ftp;
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader, Write};
@@ -347,4 +349,58 @@ fn importacao_manual_copia_validos_e_recusa_o_resto() {
             .exists()
     );
     assert!(!destino.join("outro_arquivo.zip").exists());
+}
+
+#[test]
+fn nao_baixa_de_novo_o_que_esta_no_destino_ou_no_acervo() {
+    let mut arqs = BTreeMap::new();
+    arqs.insert("a.dbc".to_string(), conteudo(5_000, 3));
+    let srv = iniciar(arqs.clone(), None);
+    let pedidos = [Pedido {
+        pasta_remota: "/pub".into(),
+        nome: "a.dbc".into(),
+        tamanho: 5_000,
+    }];
+    let acervo = dir_temp("acervo");
+    let (d1, d2) = (dir_temp("acervo-d1"), dir_temp("acervo-d2"));
+    let c = cortesia_rapida(srv.porta);
+    let pedir = |destino: &PathBuf, acervo: &PathBuf| {
+        let mut eventos = Vec::new();
+        baixar_lista_com_acervo(
+            "127.0.0.1",
+            &pedidos,
+            destino,
+            Some(acervo),
+            &c,
+            &AtomicBool::new(false),
+            |e| eventos.push(e),
+            |p| {
+                let ok = std::fs::read(p).is_ok_and(|b| b == conteudo(5_000, 3));
+                ok.then_some(())
+                    .ok_or_else(|| "conteúdo errado".to_string())
+            },
+        )
+        .unwrap();
+        eventos
+    };
+    pedir(&d1, &acervo);
+    assert_eq!(srv.conexoes.load(Ordering::SeqCst), 1);
+    assert_eq!(
+        std::fs::read(acervo.join("a.dbc")).unwrap(),
+        arqs["a.dbc"],
+        "o que foi baixado vai para o acervo"
+    );
+    // Já no destino e, em outra pasta, só no acervo: nenhuma conexão nova.
+    let concluido = Evento::Concluido {
+        arquivo: "a.dbc".into(),
+    };
+    assert_eq!(pedir(&d1, &acervo), vec![concluido.clone()]);
+    assert_eq!(pedir(&d2, &acervo).last(), Some(&concluido));
+    assert_eq!(std::fs::read(d2.join("a.dbc")).unwrap(), arqs["a.dbc"]);
+    assert_eq!(srv.conexoes.load(Ordering::SeqCst), 1);
+    // Acervo estragado com o mesmo tamanho: não entra, baixa do servidor e conserta o acervo.
+    std::fs::write(acervo.join("a.dbc"), vec![0u8; 5_000]).unwrap();
+    pedir(&dir_temp("acervo-d3"), &acervo);
+    assert_eq!(srv.conexoes.load(Ordering::SeqCst), 2);
+    assert_eq!(std::fs::read(acervo.join("a.dbc")).unwrap(), arqs["a.dbc"]);
 }
