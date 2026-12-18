@@ -187,3 +187,20 @@
 @container pagina (max-width: 900px) {
   .resultados { grid-template-columns: minmax(0, 1fr); gap: var(--esp-3); }
 }
+
+/* Impressão da lista de resultados: uma tabela simples com todos os procedimentos; o resto da tela some. */
+.resultados__impressao { display: none; }
+@media print {
+  .topo, .trilho, .rodape, [role="tablist"] { display: none !important; }
+  .shell { display: block !important; height: auto !important; }
+  .shell__conteudo { overflow: visible !important; height: auto !important; }
+  .resultados:has(.resultados__impressao) > :not(.resultados__principal), .resultados:has(.resultados__impressao) .resultados__principal > :not(.consultar__secao) { display: none !important; }
+  .resultados:has(.resultados__impressao) .consultar__secao > :not(.resultados__impressao):not(.consultar__cabeca) { display: none !important; }
+  .resultados:has(.resultados__impressao) .consultar__cabeca > :not(.resultados__impressao) { display: none !important; }
+  .resultados__impressao { display: block; color: #000; background: #fff; }
+  .resultados__impressao table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .resultados__impressao th, .resultados__impressao td { text-align: left; padding: 2px 6px; border-bottom: 1px solid #ccc; vertical-align: top; }
+  .resultados__impressao thead { display: table-header-group; }
+  .resultados__impressao tr { break-inside: avoid; }
+  .resultados__fonte-impressa { font-size: 11px; margin: 4px 0 8px; }
+}

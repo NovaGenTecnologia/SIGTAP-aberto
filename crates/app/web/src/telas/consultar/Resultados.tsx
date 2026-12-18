@@ -14,6 +14,7 @@ import { inteiro, reais, rotuloCompetencia } from "../../util/formatos";
 import { ApoioRecolhido } from "./ApoioRecolhido";
 import { ChipsDeFiltro, FiltrosDaBusca } from "./FiltrosDaBusca";
 import { Exportar } from "./Exportar";
+import { ImprimirLista } from "./ListaParaImpressao";
 import { MarcasDaLinha, useMapaDeMarcas, type MarcasDoItem } from "./MarcasDaLinha";
 import { codigoDeApoio, idDeApoio, rotuloDaTabela } from "./modelo/apoio";
 import { paraFiltrosDaBusca } from "./modelo/filtros";
@@ -212,6 +213,7 @@ export function Resultados({ texto, filtros, pagina, aoMudarFiltros, aoIrParaPag
         <GrupoOpcoes rotulo="Visão" orientation="horizontal" value={visao} onChange={setVisao}
           opcoes={[{ valor: "lista", rotulo: "Lista" }, { valor: "forma", rotulo: "Por forma" }, { valor: "grupo", rotulo: "Por grupo" }]} />
       </div>
+      <ImprimirLista consulta={dados.consulta} filtros={doBackend} competencia={dados.competencia} itensDaTela={dados.procedimentos} paginas={dados.paginas} total={dados.total_filtrado} />
       <Exportar nome={`Procedimentos ${dados.consulta}`}
         montar={async () => {
           // A tela mostra uma página; a planilha leva todos os que passam nos filtros.

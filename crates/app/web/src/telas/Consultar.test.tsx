@@ -435,3 +435,20 @@ test("acessibilidade: a busca com resultados e filtros, e a tela sem resultados,
   await waitFor(() => expect(m.buscarPagina).toHaveBeenCalledTimes(2));
   expect(await violacoesAxe(vazio.container)).toEqual([]);
 });
+
+test("Imprimir lista busca todos os que passam nos filtros, monta a tabela e chama a impressão", async () => {
+  const u = userEvent.setup();
+  const imprimir = vi.spyOn(window, "print").mockImplementation(() => {});
+  m.buscarExportar.mockResolvedValue({
+    consulta: "consulta", competencia: "202609", modo: "texto", total_procedimentos: 237,
+    procedimentos: Array.from({ length: 237 }, (_, i) => item(`03010100${String(i % 100).padStart(2, "0")}`, `Consulta ${i}`)), apoio: [],
+  });
+  let linhasNaImpressao = 0;
+  imprimir.mockImplementation(() => { linhasNaImpressao = screen.getByRole("region", { name: "Lista para impressão" }).querySelectorAll("tbody tr").length; });
+  montar("#/consultar/q/consulta?cx=2");
+  await u.click(await screen.findByRole("button", { name: "Imprimir lista" }));
+  await waitFor(() => expect(imprimir).toHaveBeenCalledTimes(1));
+  expect(m.buscarExportar).toHaveBeenCalledWith("consulta", expect.objectContaining({ complexidade: ["2"] }), "202609");
+  expect(linhasNaImpressao).toBe(237);
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Lista para impressão" })).not.toBeInTheDocument());
+});
