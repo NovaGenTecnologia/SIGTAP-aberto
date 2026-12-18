@@ -114,7 +114,7 @@ test("a rota com texto, filtros e página busca exatamente isso", async () => {
   await screen.findByRole("heading", { name: "Procedimentos" });
   expect(campo()).toHaveValue("consulta");
   expect(m.buscarPagina).toHaveBeenCalledWith(
-    "consulta", { tipo: [], complexidade: ["2"], instrumento: ["BPA (Individualizado)"], grupo: [], forma: [], codigos: null }, 2, undefined);
+    "consulta", { tipo: [], complexidade: ["2"], instrumento: ["BPA (Individualizado)"], grupo: [], forma: [], codigos: null, ligados: [] }, 2, undefined);
   expect(screen.getByText("Média", { selector: ".chips-filtro__chip" })).toBeInTheDocument();
 });
 

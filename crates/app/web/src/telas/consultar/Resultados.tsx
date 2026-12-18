@@ -206,9 +206,9 @@ export function Resultados({ texto, filtros, pagina, aoMudarFiltros, aoIrParaPag
   if (!dados) return <Carregando rotulo="Buscando" />;
 
   const limparTudo = () => aoMudarFiltros(FILTROS_NA_ROTA_VAZIOS);
-  const removerChip = (grupo: "tipo" | "complexidade" | "instrumento" | "grupo" | "forma" | "fav", valor: string) =>
+  const removerChip = (grupo: "tipo" | "complexidade" | "instrumento" | "grupo" | "forma" | "fav" | "ligado", valor: string) =>
     aoMudarFiltros(grupo === "fav" ? { ...filtros, fav: false } : { ...filtros, [grupo]: filtros[grupo].filter((v) => v !== valor) });
-  const comFiltro = filtros.tipo.length + filtros.complexidade.length + filtros.instrumento.length + filtros.grupo.length + filtros.forma.length > 0 || filtros.fav;
+  const comFiltro = filtros.tipo.length + filtros.complexidade.length + filtros.instrumento.length + filtros.grupo.length + filtros.forma.length + filtros.ligado.length > 0 || filtros.fav;
   const incluiProcedimentos = filtros.tipo.length === 0 || filtros.tipo.includes("procedimento");
 
   const cabecalho = (

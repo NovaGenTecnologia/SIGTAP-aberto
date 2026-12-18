@@ -11,7 +11,7 @@ use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-pub use crate::pagina::{BuscaPaginada, Faceta, Facetas, Filtros, TAMANHO_DA_PAGINA};
+pub use crate::pagina::{BuscaPaginada, Faceta, Facetas, Filtros, Ligado, TAMANHO_DA_PAGINA};
 
 /// Limite de procedimentos devolvidos numa busca (o total vem à parte).
 pub const LIMITE_PROCEDIMENTOS: usize = 200;
@@ -239,7 +239,7 @@ impl Consulta {
         Ok(linhas)
     }
 
-    fn codigos_ligados(
+    pub(crate) fn codigos_ligados(
         &self,
         seq: i64,
         tabela: &str,
