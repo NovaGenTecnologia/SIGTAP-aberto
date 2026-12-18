@@ -452,3 +452,21 @@ test("Imprimir lista busca todos os que passam nos filtros, monta a tabela e cha
   expect(linhasNaImpressao).toBe(237);
   await waitFor(() => expect(screen.queryByRole("region", { name: "Lista para impressão" })).not.toBeInTheDocument());
 });
+
+test("nos procedimentos ligados, Imprimir lista usa a lista já carregada e Exportar leva a planilha", async () => {
+  const u = userEvent.setup();
+  const imprimir = vi.spyOn(window, "print").mockImplementation(() => {});
+  m.buscarPagina.mockResolvedValue(pagina({
+    apoio: [{ tabela: "tb_cid", colunas: ["co_cid"], codigo: ["I10"], nome: "Hipertensão essencial (primária)", procedimentos: 184 }],
+  }));
+  m.ligados.mockResolvedValue([item("0301010072", "Consulta médica em atenção especializada"), item("0301010099", "Consulta para avaliação")]);
+  m.exportar.mockResolvedValue("C:/x/ligados.xlsx");
+  montar("#/consultar/q/hipertensao");
+  await u.click(await screen.findByRole("button", { name: /Apoio/ }));
+  await u.click(within(await screen.findByRole("grid", { name: "Apoio" })).getByRole("row", { name: "CID" }));
+  await u.click(await screen.findByRole("button", { name: "Imprimir lista" }));
+  await waitFor(() => expect(imprimir).toHaveBeenCalledTimes(1));
+  expect(m.buscarExportar).not.toHaveBeenCalled();
+  await u.click(screen.getByRole("button", { name: "Exportar" }));
+  expect(await screen.findByText("Planilha salva com 2 procedimentos.")).toBeInTheDocument();
+});

@@ -17,6 +17,7 @@ navegador do dispositivo antes de virar item de código. Nada aqui foi provado n
 | Histórico do procedimento e comparação entre competências | Tem, além do site | `FichaHistorico.tsx`, tela Mudanças | — |
 | "O que mudou" na competência e impacto por grupo | Tem, além do site | Mudanças, PR #91 | — |
 | Imprimir a ficha | Tem (não provado no Windows) | PR #88 | P41 |
+| Imprimir a árvore, a lista da busca e os procedimentos ligados | Tem (não provado no Windows) | PR #125 (árvore), #126 (lista da busca), P65 (ligados) | P60 |
 | Exportar a ficha para planilha | Tem (não provado no Excel) | PR #89 | P41 |
 | Consulta por tipo de leito, regra condicionada, componente da rede como entrada própria | Conferir no site | só como seção da ficha | Ler o menu do site; se existir, tratar junto do P44 |
 | Download da Tabela Unificada pelo programa | Tem (FTP com cortesia, modo manual) | `crates/download` | — |

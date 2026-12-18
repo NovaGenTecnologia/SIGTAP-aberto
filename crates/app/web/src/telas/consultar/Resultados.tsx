@@ -9,6 +9,7 @@ import { Carregando, EstadoErro } from "../../componentes/dominio/Estados";
 import { useBuscaPaginada, useLigados } from "../../dados/consultar";
 import { useMarcados } from "../../dados/marcados";
 import { useVolumeNaBusca } from "../../dados/producao";
+import { useSessao } from "../../shell/sessao";
 import { FILTROS_NA_ROTA_VAZIOS, type FiltrosNaRota } from "../../shell/rotas";
 import { inteiro, reais, rotuloCompetencia } from "../../util/formatos";
 import { ApoioRecolhido } from "./ApoioRecolhido";
@@ -134,11 +135,19 @@ function Agrupada({ itens, chave, titulo, aoAbrir }: {
 
 function Ligados({ item, aoVoltar, aoAbrir }: { item: ItemDeApoio; aoVoltar: () => void; aoAbrir: (codigo: string) => void }) {
   const q = useLigados(item);
+  const { competencia } = useSessao();
   return (
     <section className="consultar__secao">
       <div className="consultar__cabeca">
         <h2>Procedimentos com {rotuloDaTabela(item.tabela)} {codigoDeApoio(item)}</h2>
         <Botao onPress={aoVoltar}>Voltar à busca</Botao>
+        {q.data && q.data.length > 0 && (
+          <>
+            <ImprimirLista descricao={`Procedimentos com ${rotuloDaTabela(item.tabela)} ${codigoDeApoio(item)}`} competencia={competencia ?? ""} total={q.data.length} carregar={() => q.data!} />
+            <Exportar nome={`Procedimentos ${rotuloDaTabela(item.tabela)} ${codigoDeApoio(item)}`} mensagemOk={(p) => `Planilha salva com ${plural(p.abas[0]?.linhas.length ?? 0, "procedimento", "procedimentos")}.`}
+              montar={() => planilhaDeProcedimentos(q.data!, `Procedimentos com ${rotuloDaTabela(item.tabela)} ${codigoDeApoio(item)}`)} />
+          </>
+        )}
       </div>
       {q.isError ? <EstadoErro mensagem={q.error instanceof Error ? q.error.message : String(q.error)} aoTentar={() => void q.refetch()} />
         : q.data ? <TabelaDeProcedimentos rotulo="Procedimentos ligados" itens={q.data} aoAbrir={aoAbrir} /> : <Carregando rotulo="Carregando os procedimentos" />}
@@ -213,7 +222,8 @@ export function Resultados({ texto, filtros, pagina, aoMudarFiltros, aoIrParaPag
         <GrupoOpcoes rotulo="Visão" orientation="horizontal" value={visao} onChange={setVisao}
           opcoes={[{ valor: "lista", rotulo: "Lista" }, { valor: "forma", rotulo: "Por forma" }, { valor: "grupo", rotulo: "Por grupo" }]} />
       </div>
-      <ImprimirLista consulta={dados.consulta} filtros={doBackend} competencia={dados.competencia} itensDaTela={dados.procedimentos} paginas={dados.paginas} total={dados.total_filtrado} />
+      <ImprimirLista descricao={`Busca “${dados.consulta}”`} competencia={dados.competencia} total={dados.total_filtrado}
+        carregar={async () => (dados.paginas > 1 ? (await buscarExportar(dados.consulta, doBackend, dados.competencia)).procedimentos : dados.procedimentos)} />
       <Exportar nome={`Procedimentos ${dados.consulta}`}
         montar={async () => {
           // A tela mostra uma página; a planilha leva todos os que passam nos filtros.
