@@ -58,10 +58,12 @@ function nomesDaColuna(l: LinhaOficial, coluna: string): { curto: string | null;
   const textos: string[] = [];
   for (const n of l.nomes.filter((x) => x.colunas[x.colunas.length - 1] === coluna)) {
     for (const m of n.encontrados) {
-      const [chave, valor] = Object.entries(m).find(([, v]) => v) ?? [];
-      if (!chave || !valor) continue;
-      if (chave.startsWith("no_") && curto === null) curto = valor;
-      else textos.push(valor);
+      // Uma mesma linha pode trazer no_* e ds_* (ordem alfabética: ds_ vem antes): olhar todas as colunas.
+      for (const [chave, valor] of Object.entries(m)) {
+        if (!valor) continue;
+        if (chave.startsWith("no_")) curto ??= valor;
+        else textos.push(valor);
+      }
     }
   }
   return { curto, textos };

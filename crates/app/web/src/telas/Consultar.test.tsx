@@ -453,6 +453,28 @@ test("Imprimir lista busca todos os que passam nos filtros, monta a tabela e cha
   await waitFor(() => expect(screen.queryByRole("region", { name: "Lista para impressão" })).not.toBeInTheDocument());
 });
 
+test("Imprimir lista com mais de 3.000 resultados leva só 3.000, avisa o corte e marca os achados só na descrição", async () => {
+  const u = userEvent.setup();
+  const imprimir = vi.spyOn(window, "print").mockImplementation(() => {});
+  m.buscarPagina.mockResolvedValue(pagina({ total: 3500, total_filtrado: 3500, paginas: 2 }));
+  m.buscarExportar.mockResolvedValue({
+    consulta: "consulta", competencia: "202609", modo: "texto", total_procedimentos: 3500,
+    procedimentos: Array.from({ length: 3500 }, (_, i) => ({ ...item(`03010100${String(i % 100).padStart(2, "0")}`, `Consulta ${i}`), na_descricao: i === 0 })), apoio: [],
+  });
+  let linhas = 0, fonte = "", primeira = "";
+  imprimir.mockImplementation(() => {
+    const regiao = screen.getByRole("region", { name: "Lista para impressão" });
+    linhas = regiao.querySelectorAll("tbody tr").length; fonte = regiao.querySelector("p")!.textContent ?? ""; primeira = regiao.querySelector("tbody td:nth-child(2)")!.textContent ?? "";
+  });
+  montar("#/consultar/q/consulta");
+  await u.click(await screen.findByRole("button", { name: "Imprimir lista" }));
+  await waitFor(() => expect(imprimir).toHaveBeenCalledTimes(1));
+  expect(linhas).toBe(3000);
+  expect(fonte).toMatch(/3\.000 procedimentos dos 3\.500 encontrados/);
+  expect(fonte).toMatch(/1 foi achado só na descrição oficial/);
+  expect(primeira).toBe("Consulta 0 (descrição)");
+});
+
 test("nos procedimentos ligados, Imprimir lista usa a lista já carregada e Exportar leva a planilha", async () => {
   const u = userEvent.setup();
   const imprimir = vi.spyOn(window, "print").mockImplementation(() => {});

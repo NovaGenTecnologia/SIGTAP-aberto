@@ -104,3 +104,9 @@
 }
 @keyframes progresso-brilho { to { transform: translateX(100%); } }
 @keyframes progresso-vai-e-volta { from { transform: translateX(-10%); } to { transform: translateX(185%); } }
+
+/* Papel: o campo de busca é controle de tela e não sai impresso; a fonte do papel é a do sistema (a fonte da tela só carrega os trechos usados). */
+@media print {
+  .campo--busca, .consulta-campo, .sugestoes { display: none !important; }
+  body { font-family: "Segoe UI", Arial, sans-serif; }
+}

@@ -2508,6 +2508,19 @@ pub fn mudancas_da_unidade(
 
 /// Painel do faturista (tela de início): o resumo da unidade ativa com os alertas que merecem olhar.
 pub fn painel_do_faturista(p: &Pastas, sig: &Consulta, comp: Competencia) -> Result<Value, String> {
+    painel_do_faturista_com(p, sig, comp, |alvo| {
+        faturamento_da_unidade(p, sig, comp, alvo)
+    })
+}
+
+/// O painel com o fechamento da unidade vindo de `fechamento` (o aplicativo passa o cache, para a tela de
+/// Produção e o painel não calcularem o mesmo fechamento duas vezes por abertura).
+pub fn painel_do_faturista_com(
+    p: &Pastas,
+    sig: &Consulta,
+    comp: Competencia,
+    fechamento: impl FnOnce(Option<(&str, &str)>) -> Result<Value, String>,
+) -> Result<Value, String> {
     let Some((uf, cnes)) = crate::minha(p) else {
         return Ok(json!({
             "disponivel": false,
@@ -2515,7 +2528,7 @@ pub fn painel_do_faturista(p: &Pastas, sig: &Consulta, comp: Competencia) -> Res
         }));
     };
     let alvo = Some((uf.as_str(), cnes.as_str()));
-    let f = faturamento_da_unidade(p, sig, comp, alvo)?;
+    let f = fechamento(alvo)?;
     if f["disponivel"] != json!(true) {
         return Ok(f);
     }

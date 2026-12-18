@@ -35,20 +35,21 @@ export function ImprimirLista({ descricao, competencia, carregar, total }: {
   };
 
   const cortou = total > LIMITE_DA_IMPRESSAO;
+  const soNaDescricao = itens?.filter((i) => i.na_descricao).length ?? 0;
   return (
     <>
       <span className="resultados__imprimir"><Botao onPress={() => void imprimir()}>{ocupado ? "Preparando…" : "Imprimir lista"}</Botao></span>
       {itens && (
         <section className="resultados__impressao" aria-label="Lista para impressão">
           <p className="resultados__fonte-impressa">
-            {`${descricao} na competência ${rotuloCompetencia(competencia)}: ${inteiro(itens.length)} procedimentos${cortou ? ` dos ${inteiro(total)} encontrados (a impressão leva no máximo ${inteiro(LIMITE_DA_IMPRESSAO)}; use Exportar para a lista inteira)` : ""}. Impressa pelo SIGTAP Aberto (programa não oficial, gerado neste computador).`}
+            {`${descricao} na competência ${rotuloCompetencia(competencia)}: ${inteiro(itens.length)} procedimentos${cortou ? ` dos ${inteiro(total)} encontrados (a impressão leva no máximo ${inteiro(LIMITE_DA_IMPRESSAO)}; use Exportar para a lista inteira)` : ""}. ${soNaDescricao ? ` ${inteiro(soNaDescricao)} ${soNaDescricao === 1 ? "foi achado" : "foram achados"} só na descrição oficial e ${soNaDescricao === 1 ? "vem marcado" : "vêm marcados"} com (descrição).` : ""} Impressa pelo SIGTAP Aberto (programa não oficial, gerado neste computador).`}
           </p>
           <table>
             <thead><tr><th>Código</th><th>Nome</th><th>Complexidade</th><th>Instrumentos</th><th>Valor total</th></tr></thead>
             <tbody>
               {itens.map((i) => (
                 <tr key={i.codigo}>
-                  <td>{i.codigo_mascarado}</td><td>{i.nome}</td><td>{i.complexidade ?? i.tp_complexidade}</td><td>{i.instrumentos.join(", ")}</td><td>{reais(i.valor_total_centavos)}</td>
+                  <td>{i.codigo_mascarado}</td><td>{i.nome}{i.na_descricao ? " (descrição)" : ""}</td><td>{i.complexidade ?? i.tp_complexidade}</td><td>{i.instrumentos.join(", ")}</td><td>{reais(i.valor_total_centavos)}</td>
                 </tr>
               ))}
             </tbody>
