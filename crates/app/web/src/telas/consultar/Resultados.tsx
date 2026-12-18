@@ -202,7 +202,16 @@ export function Resultados({ texto, filtros, pagina, aoMudarFiltros, aoIrParaPag
   useEffect(() => { corpo.current?.scrollTo?.({ top: 0 }); }, [pagina]);
 
   const buscando = busca.isFetching;
-  if (busca.isError && !dados) return <EstadoErro mensagem={mensagemDe(busca.error)} aoTentar={() => void busca.refetch()} />;
+  if (busca.isError && !dados) {
+    // Com filtros na rota, o erro não esconde os chips: dá para tirar o filtro que a busca recusou sem perder os outros.
+    const semContagens = { tipo: [], complexidade: [], instrumento: [], grupo: [], forma: [] };
+    return (
+      <div className="tela">
+        <ChipsDeFiltro facetas={semContagens} filtros={filtros} aoRemover={(g, v) => aoMudarFiltros(g === "fav" ? { ...filtros, fav: false } : { ...filtros, [g]: filtros[g].filter((x) => x !== v) })} aoLimparTudo={() => aoMudarFiltros(FILTROS_NA_ROTA_VAZIOS)} />
+        <EstadoErro mensagem={mensagemDe(busca.error)} aoTentar={() => void busca.refetch()} />
+      </div>
+    );
+  }
   if (!dados) return <Carregando rotulo="Buscando" />;
 
   const limparTudo = () => aoMudarFiltros(FILTROS_NA_ROTA_VAZIOS);

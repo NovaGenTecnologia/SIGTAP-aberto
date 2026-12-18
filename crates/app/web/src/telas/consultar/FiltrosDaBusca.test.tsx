@@ -171,6 +171,21 @@ test("Ligado a: escolhe CBO, digita o código e adiciona o filtro; o chip mostra
   expect(aoMudar).toHaveBeenCalledWith({ ...FILTROS_NA_ROTA_VAZIOS, ligado: ["cbo:225125"] });
 });
 
+test("Ligado a: serviço/classificação com menos de 6 dígitos não vira filtro e explica o que digitar", async () => {
+  const u = userEvent.setup();
+  const { aoMudar } = montar();
+  const lig = screen.getAllByRole("group", { name: "Ligado a" })[0]!;
+  await u.selectOptions(within(lig).getByLabelText("Tipo de código"), "serv");
+  await u.type(within(lig).getByRole("textbox", { name: "Código" }), "14");
+  await u.click(within(lig).getByRole("button", { name: "Adicionar filtro" }));
+  expect(aoMudar).not.toHaveBeenCalled();
+  expect(within(lig).getByText(/informe 6 dígitos/)).toBeInTheDocument();
+  await u.clear(within(lig).getByRole("textbox", { name: "Código" }));
+  await u.type(within(lig).getByRole("textbox", { name: "Código" }), "145001");
+  await u.click(within(lig).getByRole("button", { name: "Adicionar filtro" }));
+  expect(aoMudar).toHaveBeenCalledWith({ ...FILTROS_NA_ROTA_VAZIOS, ligado: ["serv:145001"] });
+});
+
 test("chip da consulta reversa tira só aquele código", async () => {
   const u = userEvent.setup();
   const aoRemover = vi.fn();

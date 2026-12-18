@@ -436,6 +436,17 @@ test("acessibilidade: a busca com resultados e filtros, e a tela sem resultados,
   expect(await violacoesAxe(vazio.container)).toEqual([]);
 });
 
+test("busca recusada por um filtro da rota mantém os chips para tirar só o filtro ruim", async () => {
+  const u = userEvent.setup();
+  m.buscarPagina.mockRejectedValue(new Error("Serviço/classificação: informe 6 dígitos (3 do serviço e 3 da classificação), por exemplo 145001."));
+  montar("#/consultar/q/consulta?cx=2&lig=serv%3A14");
+  expect(await screen.findByText(/informe 6 dígitos/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Remover filtro 2" })).toBeInTheDocument();
+  m.buscarPagina.mockResolvedValue(pagina());
+  await u.click(screen.getByRole("button", { name: /Remover filtro Serviço\/classificação 14/ }));
+  expect(await screen.findByText("Consulta médica em atenção especializada")).toBeInTheDocument();
+});
+
 test("Imprimir lista busca todos os que passam nos filtros, monta a tabela e chama a impressão", async () => {
   const u = userEvent.setup();
   const imprimir = vi.spyOn(window, "print").mockImplementation(() => {});
