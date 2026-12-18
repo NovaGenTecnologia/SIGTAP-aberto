@@ -65,3 +65,9 @@ test("filtros: valores, exigências e tabela", () => {
 test("contagem por competência conta os eventos sem filtro", () => {
   expect(contagemPorCompetencia(historico([alterado, incluidoA, incluidoB, excluido]))).toEqual({ "202609": 3, "202607": 1 });
 });
+
+test("a descrição oficial aparece com nome de faturista, nunca com o nome cru da tabela", () => {
+  const e = base({ competencia: "201410", tabela: "tb_descricao", tipo: "incluido", depois: linha([campo("co_procedimento", "0301010072"), campo("ds_procedimento", "Texto")]) });
+  const nomes = montarGrupos(historico([e]), { tipo: "tudo", tabela: "" }).flatMap((g) => g.cartoes.map((c) => c.nome));
+  expect(nomes).toEqual(["Descrição oficial"]);
+});

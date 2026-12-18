@@ -23,6 +23,7 @@ const NOMES: Record<string, string> = {
   "rl_procedimento_detalhe.co_procedimento": "Atributos",
   "rl_procedimento_modalidade.co_procedimento": "Modalidade",
   "rl_procedimento_registro.co_procedimento": "Instrumento",
+  "tb_descricao.co_procedimento": "Descrição oficial",
 };
 
 // Ordem de uso do faturista. Relação nova, sem grupo, cai em "Relações".
