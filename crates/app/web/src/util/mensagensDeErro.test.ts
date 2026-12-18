@@ -15,7 +15,7 @@ test("as mensagens de reserva dizem o que falhou, com ao menos 4 palavras após 
   const achadas: { arq: string; msg: string }[] = [];
   for (const arq of arquivos(join(__dirname, ".."))) {
     const src = readFileSync(arq, "utf8");
-    for (const m of src.matchAll(/textoDoErro\([^,()]+,\s*"([^"]*)"\)/g)) achadas.push({ arq, msg: m[1] });
+    for (const m of src.matchAll(/textoDoErro\([^,()]+,\s*"([^"]*)"\)/g)) achadas.push({ arq, msg: m[1] ?? "" });
   }
   expect(achadas.length).toBeGreaterThan(5);
   for (const { arq, msg } of achadas) {
