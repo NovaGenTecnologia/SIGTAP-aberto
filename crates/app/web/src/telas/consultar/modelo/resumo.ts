@@ -67,10 +67,18 @@ function nomesDaColuna(l: LinhaOficial, coluna: string): { curto: string | null;
   return { curto, textos };
 }
 
-function itensDe(r: RelacaoOficial | undefined, coluna: string): ItemDoResumo[] {
+/** Primeira frase do texto oficial, para servir de nome quando a competência não traz o nome curto. */
+export function nomeDoTexto(texto: string): string {
+  const limpo = texto.replace(/\|\|/g, " ").replace(/\s+/g, " ").trim();
+  const frase = limpo.match(/^.*?[.;:](?=\s|$)/)?.[0] ?? limpo;
+  return frase.length > 90 ? `${frase.slice(0, 87).trimEnd()}…` : frase;
+}
+
+function itensDe(r: RelacaoOficial | undefined, coluna: string, nomeDoTextoSeFalta = false): ItemDoResumo[] {
   return (r?.linhas ?? []).map((l) => {
     const { curto, textos } = nomesDaColuna(l, coluna);
-    return { codigo: String(campoDe(l, coluna)?.valor ?? ""), nome: curto, texto: textos[0] ?? null };
+    const texto = textos[0] ?? null;
+    return { codigo: String(campoDe(l, coluna)?.valor ?? ""), nome: curto ?? (nomeDoTextoSeFalta && texto ? nomeDoTexto(texto) : null), texto };
   });
 }
 
@@ -189,7 +197,7 @@ export function montarResumo(f: Ficha): Resumo {
     incremento: incrementoDe(f),
     regras: quantas(f, "rl_procedimento_regra_cond"),
     atributos: quantas(f, "rl_procedimento_detalhe"),
-    regrasItens: itensDe(relacaoDe(f, "rl_procedimento_regra_cond"), "co_regra_condicionada"),
+    regrasItens: itensDe(relacaoDe(f, "rl_procedimento_regra_cond"), "co_regra_condicionada", true),
     atributosItens: itensDe(relacaoDe(f, "rl_procedimento_detalhe"), "co_detalhe"),
     linhasDuplicadas: f.procedimento.length > 1 ? f.procedimento.length : 0,
     cids: listaCurta(relacaoDe(f, "rl_procedimento_cid"), "co_cid"),
