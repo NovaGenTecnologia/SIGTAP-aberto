@@ -16,7 +16,7 @@ Conclusão: SIM e SINASC estão cobertos por CC BY, que exige apenas atribuiçã
 | SINAN hanseníase, peste, leptospirose, febre maculosa, hantavirose, mpox | /dataset/sinan_*, /dataset/mpox | nenhuma (campo vazio) |
 | Febre amarela (humanos e primatas), SRAG 2009-2012, 2013-2018 e 2019-2026 | /dataset/febre-amarela-*, /dataset/srag-* | CC BY |
 | Painéis HIV/PrEP/PEP e módulos do Siasi (indígena) | vários | nenhuma (campo vazio); fora do escopo do módulo |
-| Demais agravos do SINAN (o FTP tem 45; o portal lista só os de cima) | o portal não os publica | sem licença lida: ficam fora até haver fonte com licença |
+| Demais agravos do SINAN (o FTP tem 45) | o portal não os publica como conjunto, ou publica sem licença | sem licença declarada: ficam fora até haver fonte com licença |
 
 Texto original do veredito de 17/12 pela manhã (antes da leitura no portal), mantido para histórico: a licença específica de SIM, SINASC e SINAN estava NÃO confirmada, sem página que a declarasse; havia base legal para manter o modelo, com atribuição.
 
@@ -46,3 +46,7 @@ Texto original do veredito de 17/12 pela manhã (antes da leitura no portal), ma
 4. Decreto 8.777/2006 citado numa leitura automática do PDA é provável erro de leitura (o decreto é de 2016); conferir no PDF se for citar.
 
 Regra do módulo: SIM e SINASC podem entrar (CC BY, com atribuição); cada agravo do SINAN só entra depois de ter a licença lida e registrada aqui.
+
+## SINAN: leitura por agravo (P38, 18/12/2026)
+Lidos os metadados de 157 páginas do portal pelo navegador do dispositivo (a API CKAN devolve hoje a página do site, não JSON). Dos 45 agravos do FTP (`SINAN/DADOS/FINAIS`), **só dengue, chikungunya e zika têm conjunto no portal, os três com CC BY**. Para os outros 42 o portal não tem conjunto com licença declarada. Regra mantida: o módulo de vigilância só inclui agravo com licença lida; **a v1 do SINAN, se houver, cobre apenas dengue, chikungunya e zika**, com atribuição. Registro bruto (slug, licença e data da leitura de cada conjunto) em `_prova_p37\sinan_licencas.md` no PC do cliente, fora do repositório. Continua não sendo parecer jurídico.
+

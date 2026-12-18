@@ -202,3 +202,6 @@ mais linhas estabelecimento × procedimento por mês que MS (305 mil × 13 mil);
 se repetem). Estimativa grosseira: de 6 a 25 MB por mês, de 70 a 300 MB em 12 meses, sobre os 844 MB atuais. Medir com um mês real de SP
 antes de pôr esses campos em tela; se passar do aceitável, a saída é guardar o CID só por capítulo ou só nos procedimentos que o SIGTAP
 restringe por CID.
+
+**Desempenho do painel em SP, nova medição (P40, 18/12/2026, Windows, banco de SP existente copiado, HC FMUSP, CNES 2078015).** 5 execuções seguidas do painel do faturista: mediana 1,61 s, mínimo 1,61 s, máximo 9,0 s (a primeira, com o banco fora do cache do sistema). Etapas: financiamento 561 ms, série da unidade 323 ms, pares 306 ms, procedimentos com produção 222 ms (cerca de 94% do total). A meta de 2 s vale com o banco quente; a primeira abertura depois de ligar o computador não a cumpre. Tempo de desenho da tela no app não medido.
+
