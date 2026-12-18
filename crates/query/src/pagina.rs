@@ -28,7 +28,27 @@ pub struct Filtros {
     pub forma: Vec<String>,
     /// Só estes códigos (favoritos); `None` = sem restrição.
     pub codigos: Option<Vec<String>>,
+    /// Só procedimentos ligados a estes códigos de apoio (consulta reversa, como os relatórios
+    /// "Procedimento x CBO/CID/Habilitação/Serviço" do SIGTAP oficial); vários valem em conjunto (E).
+    pub ligados: Vec<Ligado>,
 }
+
+/// Um código de apoio para a consulta reversa.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Ligado {
+    /// Tabela de apoio: `tb_ocupacao`, `tb_cid`, `tb_habilitacao` ou `tb_servico_classificacao`.
+    pub tabela: String,
+    /// Código (CBO, CID, habilitação) ou serviço+classificação (`145001` ou `145/001`).
+    pub codigo: String,
+}
+
+/// Tabelas aceitas na consulta reversa.
+pub const TABELAS_LIGADAS: [&str; 4] = [
+    "tb_ocupacao",
+    "tb_cid",
+    "tb_habilitacao",
+    "tb_servico_classificacao",
+];
 
 /// Uma opção de filtro e quantos resultados ela traz.
 #[derive(Debug, Clone, Serialize)]
@@ -68,7 +88,12 @@ pub struct BuscaPaginada {
 }
 
 /// O procedimento passa nos filtros de atributo (todos, ou todos menos o grupo `sem`)?
-fn passa(l: &LinhaDoCatalogo, f: &Filtros, sem: &str, favoritos: Option<&BTreeSet<&str>>) -> bool {
+fn passa(
+    l: &LinhaDoCatalogo,
+    f: &Filtros,
+    sem: &str,
+    restricao: Option<&BTreeSet<String>>,
+) -> bool {
     let em = |lista: &[String], v: &str| lista.is_empty() || lista.iter().any(|x| x == v);
     (sem == "complexidade" || em(&f.complexidade, &l.tp_complexidade))
         && (sem == "instrumento"
@@ -76,7 +101,7 @@ fn passa(l: &LinhaDoCatalogo, f: &Filtros, sem: &str, favoritos: Option<&BTreeSe
             || l.instrumentos.iter().any(|i| f.instrumento.contains(i)))
         && (sem == "grupo" || em(&f.grupo, &l.codigo[..2]))
         && (sem == "forma" || em(&f.forma, &l.forma))
-        && favoritos.is_none_or(|c| c.contains(l.codigo.as_str()))
+        && restricao.is_none_or(|c| c.contains(l.codigo.as_str()))
 }
 
 /// Itens de apoio das tabelas escolhidas em `tipo` (todos, se `tipo` não restringe).
@@ -101,8 +126,9 @@ impl Consulta {
         pagina: usize,
     ) -> Result<BuscaPaginada, ErroConsulta> {
         let seq = self.exigir(comp)?;
-        let (a, cat, passam) = self.filtrar(seq, entrada, f)?;
-        let facetas = facetas(&a, &cat, f);
+        let restricao = self.restricao(seq, f)?;
+        let (a, cat, passam) = self.filtrar(seq, entrada, f, restricao.as_ref())?;
+        let facetas = facetas(&a, &cat, f, restricao.as_ref());
         let total_filtrado = passam.len();
         let paginas = total_filtrado.div_ceil(TAMANHO_DA_PAGINA).max(1);
         let pagina = pagina.clamp(1, paginas);
@@ -134,7 +160,8 @@ impl Consulta {
         f: &Filtros,
     ) -> Result<Busca, ErroConsulta> {
         let seq = self.exigir(comp)?;
-        let (a, _, passam) = self.filtrar(seq, entrada, f)?;
+        let restricao = self.restricao(seq, f)?;
+        let (a, _, passam) = self.filtrar(seq, entrada, f, restricao.as_ref())?;
         Ok(Busca {
             consulta: entrada.trim().to_string(),
             competencia: comp.to_string(),
@@ -155,16 +182,16 @@ impl Consulta {
         seq: i64,
         entrada: &str,
         f: &Filtros,
+        restricao: Option<&BTreeSet<String>>,
     ) -> Result<(Arc<Achados>, Arc<Catalogo>, Passam), ErroConsulta> {
         let a = self.achados(seq, entrada)?;
         let cat = self.catalogo(seq)?;
         let quer_procedimentos = f.tipo.is_empty() || f.tipo.iter().any(|t| t == "procedimento");
-        let favoritos = favoritos(f);
         let passam = if quer_procedimentos {
             a.codigos()
                 .iter()
                 .filter_map(|(c, nd)| cat.linha(c).map(|l| (l, *nd)))
-                .filter(|(l, _)| passa(l, f, "", favoritos.as_ref()))
+                .filter(|(l, _)| passa(l, f, "", restricao))
                 .map(|(l, nd)| (l.clone(), nd))
                 .collect()
         } else {
@@ -174,16 +201,49 @@ impl Consulta {
     }
 }
 
-fn favoritos(f: &Filtros) -> Option<BTreeSet<&str>> {
-    f.codigos
-        .as_ref()
-        .map(|c| c.iter().map(String::as_str).collect())
+impl Consulta {
+    /// Códigos que sobram depois dos favoritos e da consulta reversa (`ligados`); `None` = sem restrição.
+    fn restricao(&self, seq: i64, f: &Filtros) -> Result<Option<BTreeSet<String>>, ErroConsulta> {
+        let mut r: Option<BTreeSet<String>> =
+            f.codigos.as_ref().map(|c| c.iter().cloned().collect());
+        for l in &f.ligados {
+            if !TABELAS_LIGADAS.contains(&l.tabela.as_str()) {
+                return Err(ErroConsulta::Entrada(format!(
+                    "Filtro por \"{}\" não existe. Use CBO, CID, habilitação ou serviço/classificação.",
+                    l.tabela
+                )));
+            }
+            let partes: Vec<String> = if l.tabela == "tb_servico_classificacao" {
+                let d: String = l.codigo.chars().filter(char::is_ascii_digit).collect();
+                if d.len() != 6 {
+                    return Err(ErroConsulta::Entrada(
+                        "Serviço/classificação: informe 6 dígitos (3 do serviço e 3 da classificação), por exemplo 145001."
+                            .into(),
+                    ));
+                }
+                vec![d[..3].to_string(), d[3..].to_string()]
+            } else {
+                vec![l.codigo.trim().to_uppercase().replace('.', "")]
+            };
+            let refs: Vec<&str> = partes.iter().map(String::as_str).collect();
+            let achados = self.codigos_ligados(seq, &l.tabela, &refs)?;
+            r = Some(match r {
+                Some(antes) => antes.intersection(&achados).cloned().collect(),
+                None => achados,
+            });
+        }
+        Ok(r)
+    }
 }
 
 /// As opções de filtro. As contagens de procedimento ignoram `tipo` (assim se vê o que há ao
 /// voltar a incluí-los).
-fn facetas(a: &Achados, cat: &Catalogo, f: &Filtros) -> Facetas {
-    let favoritos = favoritos(f);
+fn facetas(
+    a: &Achados,
+    cat: &Catalogo,
+    f: &Filtros,
+    restricao: Option<&BTreeSet<String>>,
+) -> Facetas {
     let linhas: Vec<&LinhaDoCatalogo> = a
         .codigos()
         .iter()
@@ -191,10 +251,7 @@ fn facetas(a: &Achados, cat: &Catalogo, f: &Filtros) -> Facetas {
         .collect();
     let contar = |sem: &str, chaves: &dyn Fn(&LinhaDoCatalogo) -> Vec<String>| {
         let mut n: BTreeMap<String, usize> = BTreeMap::new();
-        for l in linhas
-            .iter()
-            .filter(|l| passa(l, f, sem, favoritos.as_ref()))
-        {
+        for l in linhas.iter().filter(|l| passa(l, f, sem, restricao)) {
             for k in chaves(l) {
                 *n.entry(k).or_default() += 1;
             }
@@ -237,10 +294,7 @@ fn facetas(a: &Achados, cat: &Catalogo, f: &Filtros) -> Facetas {
     let mut tipo = vec![Faceta {
         valor: "procedimento".into(),
         rotulo: Some("Procedimentos".into()),
-        n: linhas
-            .iter()
-            .filter(|l| passa(l, f, "", favoritos.as_ref()))
-            .count(),
+        n: linhas.iter().filter(|l| passa(l, f, "", restricao)).count(),
     }];
     let mut por_tabela: BTreeMap<&str, usize> = BTreeMap::new();
     for i in a.apoio() {

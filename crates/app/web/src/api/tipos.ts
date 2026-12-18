@@ -80,7 +80,7 @@ export interface PedidoProducao { uf: string; meses: number; confirmado: boolean
 
 // ---- Consultar (formas conferidas contra crates/query/src/{busca,ficha,historico,arvore,cid}.rs em 07/10/2026) ----
 /** Filtros da busca paginada; lista vazia = sem restrição. `tipo`: "procedimento" ou o nome da tabela de apoio. */
-export interface FiltrosDaBusca { tipo: string[]; complexidade: string[]; instrumento: string[]; grupo: string[]; forma: string[]; codigos: string[] | null }
+export interface FiltrosDaBusca { tipo: string[]; complexidade: string[]; instrumento: string[]; grupo: string[]; forma: string[]; codigos: string[] | null; ligados?: { tabela: string; codigo: string }[] }
 export interface Faceta { valor: string; rotulo: string | null; n: number }
 export interface Facetas { tipo: Faceta[]; complexidade: Faceta[]; instrumento: Faceta[]; grupo: Faceta[]; forma: Faceta[] }
 export interface BuscaPaginada {

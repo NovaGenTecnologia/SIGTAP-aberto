@@ -160,3 +160,21 @@ describe("ChipsDeFiltro", () => {
     expect(screen.getByRole("button", { name: "Remover filtro SIA antigo" })).toBeInTheDocument();
   });
 });
+
+test("Ligado a: escolhe CBO, digita o código e adiciona o filtro; o chip mostra e remove", async () => {
+  const u = userEvent.setup();
+  const { aoMudar } = montar();
+  const lig = screen.getAllByRole("group", { name: "Ligado a" })[0]!;
+  await u.selectOptions(within(lig).getByLabelText("Tipo de código"), "cbo");
+  await u.type(within(lig).getByRole("textbox", { name: "Código" }), "225125");
+  await u.click(within(lig).getByRole("button", { name: "Adicionar filtro" }));
+  expect(aoMudar).toHaveBeenCalledWith({ ...FILTROS_NA_ROTA_VAZIOS, ligado: ["cbo:225125"] });
+});
+
+test("chip da consulta reversa tira só aquele código", async () => {
+  const u = userEvent.setup();
+  const aoRemover = vi.fn();
+  render(<ChipsDeFiltro facetas={facetas} filtros={{ ...FILTROS_NA_ROTA_VAZIOS, ligado: ["cid:I420"] }} aoRemover={aoRemover} aoLimparTudo={vi.fn()} />);
+  await u.click(screen.getByRole("button", { name: "Remover filtro CID I420" }));
+  expect(aoRemover).toHaveBeenCalledWith("ligado", "cid:I420");
+});

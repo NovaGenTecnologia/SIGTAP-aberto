@@ -11,7 +11,7 @@ test("lerRota entende hash vazio, destino, resto e galeria", () => {
 });
 
 describe("rotas de Consultar", () => {
-  const SEM_FILTROS = { tipo: [], complexidade: [], instrumento: [], grupo: [], forma: [], fav: false };
+  const SEM_FILTROS = { tipo: [], complexidade: [], instrumento: [], grupo: [], forma: [], fav: false, ligado: [] };
   test("sem segmentos abre a árvore (procedimentos, sem nó)", () => {
     expect(lerConsultar([])).toEqual({ tela: "arvore", arvore: "procedimentos", no: null });
   });
@@ -35,7 +35,7 @@ describe("rotas de Consultar", () => {
     const r = lerConsultar(["q", "consulta?tipo=procedimento,tb_cid&cx=2&ins=BPA-C,BPA%20(Individualizado)&grupo=03&forma=030101&fav=1&pg=3"]);
     expect(r).toEqual({
       tela: "resultados", texto: "consulta", pagina: 3,
-      filtros: { tipo: ["procedimento", "tb_cid"], complexidade: ["2"], instrumento: ["BPA-C", "BPA (Individualizado)"], grupo: ["03"], forma: ["030101"], fav: true },
+      filtros: { tipo: ["procedimento", "tb_cid"], complexidade: ["2"], instrumento: ["BPA-C", "BPA (Individualizado)"], grupo: ["03"], forma: ["030101"], fav: true, ligado: [] },
     });
   });
   test("página inválida volta para 1", () => {
@@ -83,6 +83,12 @@ describe("rotas de Consultar", () => {
   test("texto em branco vira a árvore; filtros vazios e página 1 não aparecem", () => {
     expect(caminhoConsultar({ tela: "resultados", texto: "  ", filtros: SEM_FILTROS, pagina: 1 })).toEqual([]);
     expect(caminhoConsultar({ tela: "resultados", texto: " consulta ", filtros: SEM_FILTROS, pagina: 1 })).toEqual(["q", "consulta"]);
+  });
+  test("a consulta reversa viaja no endereço (lig=tipo:codigo) e volta igual", () => {
+    const t = { tela: "resultados" as const, texto: "consulta", filtros: { ...SEM_FILTROS, ligado: ["cbo:225125", "cid:I420"] }, pagina: 1 };
+    const c = caminhoConsultar(t);
+    expect(c).toEqual(["q", "consulta?lig=cbo%3A225125,cid%3AI420"]);
+    expect(lerConsultar(c)).toEqual(t);
   });
   test("os nomes antigos buscar/explorar continuam escrevendo o endereço (até a tela nova)", () => {
     expect(caminhoConsultar({ tela: "resultados", texto: "abc", filtros: FILTROS_NA_ROTA_VAZIOS, pagina: 1 })).toEqual(["q", "abc"]);

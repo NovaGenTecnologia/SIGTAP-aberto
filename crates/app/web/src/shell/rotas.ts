@@ -41,8 +41,10 @@ export function useRota(): Rota {
 // ---- Consultar: o estado da tela mora na rota, para o Voltar restaurar tudo ----
 export type AbaFicha = "resumo" | "exigencias" | "historico" | "rede";
 /** Filtros da busca na rota; `fav` restringe aos favoritos. */
-export interface FiltrosNaRota { tipo: string[]; complexidade: string[]; instrumento: string[]; grupo: string[]; forma: string[]; fav: boolean }
-export const FILTROS_NA_ROTA_VAZIOS: FiltrosNaRota = { tipo: [], complexidade: [], instrumento: [], grupo: [], forma: [], fav: false };
+export interface FiltrosNaRota { tipo: string[]; complexidade: string[]; instrumento: string[]; grupo: string[]; forma: string[]; fav: boolean;
+  /** Consulta reversa: itens `tipo:codigo` (cbo, cid, hab, serv), em conjunto (E). */
+  ligado: string[] }
+export const FILTROS_NA_ROTA_VAZIOS: FiltrosNaRota = { tipo: [], complexidade: [], instrumento: [], grupo: [], forma: [], fav: false, ligado: [] };
 export type TelaConsultar =
   | { tela: "arvore"; arvore: "procedimentos" | "cid"; no: string | null }
   | { tela: "resultados"; texto: string; filtros: FiltrosNaRota; pagina: number }
@@ -86,7 +88,7 @@ export function lerConsultar(resto: string[]): TelaConsultar {
     const pagina = Number.parseInt(q.get("pg")?.[0] ?? "", 10);
     return {
       tela: "resultados", texto,
-      filtros: { tipo: lista("tipo"), complexidade: lista("cx"), instrumento: lista("ins"), grupo: lista("grupo"), forma: lista("forma"), fav: q.get("fav")?.[0] === "1" },
+      filtros: { tipo: lista("tipo"), complexidade: lista("cx"), instrumento: lista("ins"), grupo: lista("grupo"), forma: lista("forma"), fav: q.get("fav")?.[0] === "1", ligado: lista("lig") },
       pagina: Number.isInteger(pagina) && pagina > 1 ? pagina : 1,
     };
   }
@@ -112,7 +114,7 @@ export function caminhoConsultar(t: TelaConsultar): string[] {
     const lista = (k: string, v: string[]) => (v.length ? [`${k}=${v.map(encodeURIComponent).join(",")}`] : []);
     const query = [
       ...lista("tipo", f.tipo), ...lista("cx", f.complexidade), ...lista("ins", f.instrumento),
-      ...lista("grupo", f.grupo), ...lista("forma", f.forma),
+      ...lista("grupo", f.grupo), ...lista("forma", f.forma), ...lista("lig", f.ligado),
       ...(f.fav ? ["fav=1"] : []), ...(t.pagina > 1 ? [`pg=${t.pagina}`] : []),
     ];
     return ["q", encodeURIComponent(texto) + (query.length ? `?${query.join("&")}` : "")];

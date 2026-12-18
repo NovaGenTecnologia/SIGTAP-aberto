@@ -990,3 +990,98 @@ fn o_que_mudou_mostra_atributo_009_virando_058_em_202606() {
         t.incluidos, t.excluidos, t.alterados
     );
 }
+
+#[test]
+fn filtro_reverso_por_codigo_de_apoio_combina_com_o_texto() {
+    let Some((q, comp)) = consulta_real() else {
+        return;
+    };
+    use sa_query::busca::{Filtros, Ligado};
+    let todos: BTreeSet<String> = q
+        .buscar_filtrado_todos(comp, "consulta", &Filtros::default())
+        .unwrap()
+        .procedimentos
+        .into_iter()
+        .map(|p| p.codigo)
+        .collect();
+    assert!(!todos.is_empty());
+    // CBO, CID e habilitação: o resultado é a busca por texto E os procedimentos ligados ao código.
+    for (tabela, codigo, vazio_ok) in [
+        ("tb_ocupacao", "225125", false),
+        ("tb_cid", "I420", true),
+        ("tb_habilitacao", "0802", true),
+    ] {
+        let ligados: BTreeSet<String> = q
+            .procedimentos_ligados(comp, tabela, &[codigo])
+            .unwrap()
+            .into_iter()
+            .map(|p| p.codigo)
+            .collect();
+        let esperado: BTreeSet<String> = todos.intersection(&ligados).cloned().collect();
+        let f = Filtros {
+            ligados: vec![Ligado {
+                tabela: tabela.into(),
+                codigo: codigo.into(),
+            }],
+            ..Default::default()
+        };
+        let r = q.buscar_pagina(comp, "consulta", &f, 1).unwrap();
+        assert_eq!(r.total_filtrado, esperado.len(), "{tabela} {codigo}");
+        assert!(vazio_ok || !esperado.is_empty(), "{tabela} {codigo}");
+        let todas = q.buscar_filtrado_todos(comp, "consulta", &f).unwrap();
+        let achados: BTreeSet<String> = todas.procedimentos.into_iter().map(|p| p.codigo).collect();
+        assert_eq!(achados, esperado, "{tabela} {codigo}");
+    }
+    // Dois códigos valem em conjunto (E).
+    let dois = Filtros {
+        ligados: vec![
+            Ligado {
+                tabela: "tb_ocupacao".into(),
+                codigo: "225125".into(),
+            },
+            Ligado {
+                tabela: "tb_ocupacao".into(),
+                codigo: "225120".into(),
+            },
+        ],
+        ..Default::default()
+    };
+    let um = Filtros {
+        ligados: vec![dois.ligados[0].clone()],
+        ..Default::default()
+    };
+    let n1 = q
+        .buscar_pagina(comp, "consulta", &um, 1)
+        .unwrap()
+        .total_filtrado;
+    let n2 = q
+        .buscar_pagina(comp, "consulta", &dois, 1)
+        .unwrap()
+        .total_filtrado;
+    assert!(n2 <= n1);
+    // Tabela fora da lista e serviço mal formado dão orientação.
+    let ruim = Filtros {
+        ligados: vec![Ligado {
+            tabela: "tb_x".into(),
+            codigo: "1".into(),
+        }],
+        ..Default::default()
+    };
+    let e = q
+        .buscar_pagina(comp, "consulta", &ruim, 1)
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("CBO, CID, habilitação"), "{e}");
+    let serv = Filtros {
+        ligados: vec![Ligado {
+            tabela: "tb_servico_classificacao".into(),
+            codigo: "14".into(),
+        }],
+        ..Default::default()
+    };
+    let e = q
+        .buscar_pagina(comp, "consulta", &serv, 1)
+        .unwrap_err()
+        .to_string();
+    assert!(e.contains("6 dígitos"), "{e}");
+}
