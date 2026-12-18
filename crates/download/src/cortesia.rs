@@ -160,13 +160,50 @@ pub struct Pedido {
     pub tamanho: u64,
 }
 
+/// Variável de ambiente só para desenvolvimento: pasta com um acervo de arquivos já baixados,
+/// comum a várias instalações de teste. O que estiver lá com o mesmo nome e tamanho (e passar na
+/// verificação) é copiado em vez de baixado; o que for baixado é copiado para lá.
+pub const ACERVO: &str = "SA_ACERVO";
+
 /// Baixa uma lista de arquivos de um servidor, um por vez, com cortesia. `validar` recebe o
-/// arquivo completo (ainda com nome provisório) e decide se ele entra na pasta de destino.
-/// Devolve os caminhos finais, na ordem dos pedidos.
+/// arquivo completo e decide se ele entra (ou fica) na pasta de destino. O que já está no destino
+/// com o mesmo nome e tamanho, e passa na verificação, não é baixado de novo. Devolve os caminhos
+/// finais, na ordem dos pedidos.
 pub fn baixar_lista<F, V>(
     servidor: &str,
     pedidos: &[Pedido],
     destino: &Path,
+    cortesia: &Cortesia,
+    cancelar: &AtomicBool,
+    progresso: F,
+    validar: V,
+) -> Result<Vec<PathBuf>, ErroDownload>
+where
+    F: FnMut(Evento),
+    V: Fn(&Path) -> Result<(), String>,
+{
+    let acervo = std::env::var_os(ACERVO)
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from);
+    baixar_lista_com_acervo(
+        servidor,
+        pedidos,
+        destino,
+        acervo.as_deref(),
+        cortesia,
+        cancelar,
+        progresso,
+        validar,
+    )
+}
+
+/// Como [`baixar_lista`], com a pasta do acervo dada (ou nenhuma).
+#[allow(clippy::too_many_arguments)]
+pub fn baixar_lista_com_acervo<F, V>(
+    servidor: &str,
+    pedidos: &[Pedido],
+    destino: &Path,
+    acervo: Option<&Path>,
     cortesia: &Cortesia,
     cancelar: &AtomicBool,
     mut progresso: F,
@@ -180,12 +217,28 @@ where
         .map_err(|e| ErroDownload::Arquivo(destino.to_path_buf(), e.to_string()))?;
     let mut feitos = Vec::new();
     let mut conexao: Option<Ftp> = None;
-    for (i, p) in pedidos.iter().enumerate() {
-        if i > 0 {
-            std::thread::sleep(cortesia.pausa_entre_arquivos);
-        }
+    let mut pedir_pausa = false;
+    for p in pedidos {
         let final_ = destino.join(&p.nome);
         let parcial = destino.join(format!("{}.parcial", p.nome));
+        if cancelar.load(Ordering::Relaxed) {
+            return Err(ErroDownload::Cancelado);
+        }
+        if tem_o_tamanho(&final_, p.tamanho) && validar(&final_).is_ok() {
+            progresso(Evento::Concluido {
+                arquivo: p.nome.clone(),
+            });
+            feitos.push(final_);
+            continue;
+        }
+        let do_acervo = acervo.is_some_and(|a| copiar_do_acervo(a, p, &parcial, &validar));
+        // A pausa só vale entre dois pedidos ao servidor.
+        if !do_acervo {
+            if pedir_pausa {
+                std::thread::sleep(cortesia.pausa_entre_arquivos);
+            }
+            pedir_pausa = true;
+        }
         let mut tentativa = 0;
         loop {
             if cancelar.load(Ordering::Relaxed) {
@@ -226,6 +279,11 @@ where
         }
         std::fs::rename(&parcial, &final_)
             .map_err(|e| ErroDownload::Arquivo(final_.clone(), e.to_string()))?;
+        if let Some(a) = acervo
+            && !do_acervo
+        {
+            guardar_no_acervo(a, p, &final_);
+        }
         progresso(Evento::Concluido {
             arquivo: p.nome.clone(),
         });
@@ -235,6 +293,40 @@ where
         c.sair();
     }
     Ok(feitos)
+}
+
+fn tem_o_tamanho(caminho: &Path, tamanho: u64) -> bool {
+    std::fs::metadata(caminho).is_ok_and(|m| m.is_file() && m.len() == tamanho)
+}
+
+/// Copia o arquivo do acervo para o `.parcial` e confere. Qualquer problema: baixa do servidor.
+/// Um `.parcial` que já existe (download interrompido) é respeitado.
+fn copiar_do_acervo(
+    acervo: &Path,
+    p: &Pedido,
+    parcial: &Path,
+    validar: &impl Fn(&Path) -> Result<(), String>,
+) -> bool {
+    let origem = acervo.join(&p.nome);
+    if parcial.exists() || !tem_o_tamanho(&origem, p.tamanho) {
+        return false;
+    }
+    let ok = std::fs::copy(&origem, parcial).is_ok() && validar(parcial).is_ok();
+    if !ok {
+        let _ = std::fs::remove_file(parcial);
+    }
+    ok
+}
+
+/// Guarda no acervo o que acabou de ser baixado. Falhar aqui não estraga o download.
+fn guardar_no_acervo(acervo: &Path, p: &Pedido, arquivo: &Path) {
+    let provisorio = acervo.join(format!("{}.parcial", p.nome));
+    let ok = std::fs::create_dir_all(acervo).is_ok()
+        && std::fs::copy(arquivo, &provisorio).is_ok()
+        && std::fs::rename(&provisorio, acervo.join(&p.nome)).is_ok();
+    if !ok {
+        let _ = std::fs::remove_file(&provisorio);
+    }
 }
 
 fn baixar_um<F: FnMut(Evento)>(
