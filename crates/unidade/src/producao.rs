@@ -30,18 +30,29 @@ pub const MANTER_ARQUIVOS_PRODUCAO: &str = "SA_MANTER_ARQUIVOS_PRODUCAO";
 /// Chave do usuário (tabela `config` do `usuario.db`): "1" guarda os arquivos brutos baixados.
 pub const CONFIG_MANTER_BRUTOS: &str = "manter_arquivos_brutos";
 
-/// A chave "guardar os arquivos baixados" está ligada? Padrão: não. Ler não cria o banco do usuário.
+/// Sem escolha do usuário, "Manter arquivos baixados" vem ligado só em build de desenvolvimento
+/// (`--features manter-por-padrao`, ou `desenvolvimento` no aplicativo). Os pacotes de release não usam o recurso:
+/// lá o padrão é desligado. Arquivos com dado de paciente continuam sendo apagados em qualquer caso.
+pub const MANTER_POR_PADRAO: bool = cfg!(feature = "manter-por-padrao");
+
+/// A chave "guardar os arquivos baixados" está ligada? Escolha do usuário (ligada ou desligada) vale sempre;
+/// sem escolha, vale [`MANTER_POR_PADRAO`] (desligado nos pacotes). Ler não cria o banco do usuário.
 pub fn manter_brutos(p: &Pastas) -> bool {
     if std::env::var_os(MANTER_ARQUIVOS_PRODUCAO).is_some() {
         return true;
     }
     if !crate::banco_usuario(p).exists() {
-        return false;
+        return MANTER_POR_PADRAO;
     }
-    crate::usuario(p)
+    match crate::usuario(p)
         .ok()
         .and_then(|u| u.config(CONFIG_MANTER_BRUTOS).ok().flatten())
-        .is_some_and(|v| v == "1")
+        .as_deref()
+    {
+        Some("1") => true,
+        Some(_) => false,
+        None => MANTER_POR_PADRAO,
+    }
 }
 
 /// Liga ou desliga a chave. Desligar **não apaga** o que já está guardado (use "Apagar os arquivos
@@ -1296,6 +1307,8 @@ mod testes {
     #[test]
     fn importacao_manual_nao_toca_na_pasta_do_usuario_e_nao_deixa_copia() {
         let p = pastas("imp");
+        // Estes testes descrevem o padrão de release (desligado): valem também no build de desenvolvimento.
+        definir_manter_brutos(&p, false).unwrap();
         let orig = std::env::temp_dir().join(format!("sa_un_prod_orig_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&orig);
         std::fs::create_dir_all(&orig).unwrap();
@@ -1386,6 +1399,8 @@ mod testes {
         assert!(!plano.precisa_confirmar);
 
         let p = pastas("baixar");
+        // Estes testes descrevem o padrão de release (desligado): valem também no build de desenvolvimento.
+        definir_manter_brutos(&p, false).unwrap();
         let pedido = PedidoProducao {
             uf: "MS".into(),
             meses: 2,
@@ -1458,6 +1473,8 @@ mod testes {
             },
         };
         let p = pastas("moterro");
+        // Estes testes descrevem o padrão de release (desligado): valem também no build de desenvolvimento.
+        definir_manter_brutos(&p, false).unwrap();
         let pedido = PedidoProducao {
             uf: "MS".into(),
             meses: 1,
@@ -1555,10 +1572,27 @@ mod testes {
     }
 
     #[test]
+    fn escolha_do_usuario_vale_mais_que_o_padrao_do_build() {
+        sem_variavel_de_desenvolvimento();
+        let p = pastas("escolha_vence_padrao");
+        definir_manter_brutos(&p, false).unwrap();
+        assert!(
+            !manter_brutos(&p),
+            "desligar vale mesmo no build de desenvolvimento"
+        );
+        definir_manter_brutos(&p, true).unwrap();
+        assert!(manter_brutos(&p));
+    }
+
+    #[test]
     fn a_chave_de_guardar_brutos_comeca_desligada_e_persiste() {
         sem_variavel_de_desenvolvimento();
         let p = pastas("chave");
-        assert!(!manter_brutos(&p), "padrão: desligada (privacidade)");
+        assert_eq!(
+            manter_brutos(&p),
+            MANTER_POR_PADRAO,
+            "padrão: desligada nos pacotes (privacidade), ligada só no build de desenvolvimento"
+        );
         assert!(
             !banco_usuario_existe(&p),
             "ler a chave não cria o banco do usuário"
@@ -1577,6 +1611,8 @@ mod testes {
     fn com_a_chave_ligada_a_carga_guarda_os_arquivos_e_sem_ela_apaga() {
         sem_variavel_de_desenvolvimento();
         let p = pastas("guarda");
+        // Estes testes descrevem o padrão de release (desligado): valem também no build de desenvolvimento.
+        definir_manter_brutos(&p, false).unwrap();
         let pasta = arquivos_producao(&p, "MS");
         std::fs::create_dir_all(&pasta).unwrap();
         std::fs::write(pasta.join("PAMS2607a.dbc"), dbc_pa("7", "")).unwrap();

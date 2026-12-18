@@ -39,6 +39,8 @@ default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
 # Só desenvolvimento (nunca nos pacotes): com SA_DEPURACAO_PORTA, abre a porta de depuração remota do WebView2.
 depuracao-remota = []
+# Só desenvolvimento (nunca nos pacotes): "Manter arquivos baixados" vem ligado por padrão, para as provas não baixarem de novo.
+desenvolvimento = ["sa-unidade/manter-por-padrao"]
 
 [lints]
 workspace = true
