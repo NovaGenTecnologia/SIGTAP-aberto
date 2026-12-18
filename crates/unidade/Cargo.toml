@@ -21,5 +21,9 @@ sa-download = { path = "../download", features = ["servidor-falso"] }
 rusqlite = { version = "0.44", features = ["bundled"] }
 zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
+[features]
+# Só desenvolvimento (nunca nos pacotes): "Manter arquivos baixados" vem ligado quando o usuário ainda não escolheu.
+manter-por-padrao = []
+
 [lints]
 workspace = true

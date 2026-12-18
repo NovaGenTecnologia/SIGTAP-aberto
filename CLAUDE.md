@@ -13,6 +13,7 @@ Rode só o que falhou ao corrigir (`cargo test -p <crate> <nome>`); o conjunto i
 - Dados reais e de paciente nunca entram no repositório nem em log; testes usam dados sintéticos.
 - Auto mode bloqueia `rm -rf` em lote: apague por caminho exato e só o que a própria sessão criou (`_prova_*`).
 - CI do macOS só em release e no disparo manual. Se um job ficar 15 min sem máquina, rode de novo uma vez.
+- "Manter arquivos baixados" vem ligado por padrão só em build de desenvolvimento (`--features desenvolvimento` no sa-app, `manter-por-padrao` no sa-unidade; `prova_fixa.ps1` já usa). Pacotes de release nunca ligam o recurso; nunca use `--all-features` em build que vá para release. Dado com CPF continua sendo apagado.
 - Commits só com e-mail permitido pelo job "autoria" (noreply@anthropic.com ou o da NovaGen).
 
 ## Economia de contexto (o custo maior é reler contexto a cada chamada)
