@@ -492,7 +492,12 @@ mod testes {
         s.send(()).unwrap();
         let f: Vec<Fim> = (0..3).map(|_| rx.recv_timeout(ESPERA).unwrap()).collect();
         assert!(f[0].ok);
-        assert!(!f[1].ok && f[1].mensagem.starts_with("falha interna"));
+        assert!(
+            !f[1].ok
+                && f[1]
+                    .mensagem
+                    .starts_with("A tarefa parou por uma falha interna")
+        );
         assert!(f[2].ok && f[2].mensagem == "p3");
         assert!(!a.alguma());
     }
