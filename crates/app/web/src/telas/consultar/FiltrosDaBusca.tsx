@@ -8,7 +8,7 @@ import { Interruptor } from "../../componentes/base/Interruptor";
 import type { FiltrosNaRota } from "../../shell/rotas";
 import { inteiro } from "../../util/formatos";
 import { rotuloDaTabela } from "./modelo/apoio";
-import { TIPOS_LIGADOS, lerLigado } from "./modelo/filtros";
+import { TIPOS_LIGADOS, lerLigado, validarLigado } from "./modelo/filtros";
 import { complexidadeCurta } from "./modelo/procedimento";
 
 type GrupoDeLista = "tipo" | "complexidade" | "instrumento" | "grupo" | "forma";
@@ -50,10 +50,14 @@ function Ligados({ filtros, aoMudar }: { filtros: FiltrosNaRota; aoMudar: (f: Fi
   const id = useId();
   const [tipo, setTipo] = useState<string>(TIPOS_LIGADOS[0].id);
   const [codigo, setCodigo] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
   const atual = TIPOS_LIGADOS.find((t) => t.id === tipo) ?? TIPOS_LIGADOS[0];
   const adicionar = () => {
     const c = codigo.trim();
     if (!c) return;
+    const problema = validarLigado(tipo, c);
+    if (problema) { setErro(problema); return; }
+    setErro(null);
     const item = `${tipo}:${c}`;
     if (!filtros.ligado.includes(item)) aoMudar({ ...filtros, ligado: [...filtros.ligado, item] });
     setCodigo("");
@@ -62,10 +66,10 @@ function Ligados({ filtros, aoMudar }: { filtros: FiltrosNaRota; aoMudar: (f: Fi
     <div className="filtros__grupo" role="group" aria-labelledby={id}>
       <p id={id} className="filtros__titulo">Ligado a</p>
       <label className="campo__rotulo" htmlFor={`${id}-tipo`}>Tipo de código</label>
-      <select id={`${id}-tipo`} className="campo__entrada" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+      <select id={`${id}-tipo`} className="campo__entrada" value={tipo} onChange={(e) => { setTipo(e.target.value); setErro(null); }}>
         {TIPOS_LIGADOS.map((t) => <option key={t.id} value={t.id}>{t.rotulo}</option>)}
       </select>
-      <CampoTexto rotulo="Código" descricao={`Só procedimentos ligados a ele, por exemplo ${atual.exemplo}.`} value={codigo} onChange={setCodigo}
+      <CampoTexto rotulo="Código" descricao={`Só procedimentos ligados a ele, por exemplo ${atual.exemplo}.${"nota" in atual ? ` ${atual.nota}` : ""}`} value={codigo} onChange={(v) => { setCodigo(v); setErro(null); }} isInvalid={!!erro} erro={erro ?? undefined}
         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); adicionar(); } }} />
       <Botao variante="secundario" onPress={adicionar}>Adicionar filtro</Botao>
     </div>
