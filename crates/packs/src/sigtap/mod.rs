@@ -144,6 +144,11 @@ struct TabelaInterpretada {
     registros: usize,
 }
 
+/// SHA-256 (hex) de um arquivo, como o guardado em `sa_competencia`.
+pub fn sha256_do_arquivo(caminho: &Path) -> std::io::Result<String> {
+    Ok(sha256_hex(&std::fs::read(caminho)?))
+}
+
 fn sha256_hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes)
         .iter()
