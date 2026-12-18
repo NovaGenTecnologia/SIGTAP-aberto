@@ -93,3 +93,24 @@ export function planilhaDoLote(arquivos: ResultadoDaConferencia[]): Planilha {
     ],
   };
 }
+
+/** CSV/planilha agregada do lote: uma linha por arquivo e regra (arquivo sem achado vira uma linha sem regra). Só estrutura: nunca valor de campo. */
+export function planilhaAgregadaDoLote(arquivos: ResultadoDaConferencia[]): Planilha {
+  const linhas: (string | number)[][] = [];
+  arquivos.forEach((a, i) => {
+    const base = [`Arquivo ${i + 1}`, a.tipo.toUpperCase(), rotuloDaCompetencia(a.relatorio.competencia)];
+    const porRegra = new Map<string, { a: AchadoDaConferencia; n: number }>();
+    for (const x of a.relatorio.achados) {
+      const atual = porRegra.get(x.regra);
+      if (atual) atual.n += x.ocorrencias; else porRegra.set(x.regra, { a: x, n: x.ocorrencias });
+    }
+    if (porRegra.size === 0) linhas.push([...base, "", "", "", "", 0]);
+    for (const { a: x, n } of [...porRegra.values()].sort((p, q) => ORDEM.indexOf(p.a.severidade) - ORDEM.indexOf(q.a.severidade) || p.a.regra.localeCompare(q.a.regra))) {
+      linhas.push([...base, ROTULO_DA_SEVERIDADE[x.severidade], x.regra, x.titulo, x.estado === "nao_confirmada" ? "não confirmada" : "confirmada", n]);
+    }
+  });
+  return {
+    titulo: "Conferência de vários arquivos (uma linha por arquivo e regra)",
+    abas: [{ nome: "Arquivo e regra", colunas: ["Arquivo", "Tipo", "Competência", "Gravidade", "Regra", "Título", "Estado da regra", "Ocorrências"], linhas }],
+  };
+}
