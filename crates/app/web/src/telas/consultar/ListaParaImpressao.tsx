@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { buscarExportar } from "../../api/comandos";
-import type { FiltrosDaBusca, ItemProcedimento } from "../../api/tipos";
+import type { ItemProcedimento } from "../../api/tipos";
 import { useAvisos } from "../../componentes/base/Avisos";
 import { Botao } from "../../componentes/base/Botao";
 import { inteiro, reais, rotuloCompetencia } from "../../util/formatos";
@@ -8,8 +7,9 @@ import { inteiro, reais, rotuloCompetencia } from "../../util/formatos";
 /** A lista da tela é virtualizada (o papel só levaria as linhas visíveis): o botão busca todos os que passam nos filtros e imprime uma tabela simples. */
 export const LIMITE_DA_IMPRESSAO = 3000;
 
-export function ImprimirLista({ consulta, filtros, competencia, itensDaTela, paginas, total }: {
-  consulta: string; filtros: FiltrosDaBusca; competencia: string; itensDaTela: ItemProcedimento[]; paginas: number; total: number;
+export function ImprimirLista({ descricao, competencia, carregar, total }: {
+  /** O que a lista é, para a linha de fonte: `Busca “x”` ou `Procedimentos com CBO 225125`. */
+  descricao: string; competencia: string; carregar: () => Promise<ItemProcedimento[]> | ItemProcedimento[]; total: number;
 }) {
   const { avisar } = useAvisos();
   const [ocupado, setOcupado] = useState(false);
@@ -26,8 +26,7 @@ export function ImprimirLista({ consulta, filtros, competencia, itensDaTela, pag
     if (ocupado) return;
     setOcupado(true);
     try {
-      const todos = paginas > 1 ? (await buscarExportar(consulta, filtros, competencia)).procedimentos : itensDaTela;
-      setItens(todos.slice(0, LIMITE_DA_IMPRESSAO));
+      setItens((await carregar()).slice(0, LIMITE_DA_IMPRESSAO));
     } catch (e) {
       avisar(`Não foi possível preparar a impressão. ${e instanceof Error ? e.message : String(e)}`, "erro");
     } finally {
@@ -42,7 +41,7 @@ export function ImprimirLista({ consulta, filtros, competencia, itensDaTela, pag
       {itens && (
         <section className="resultados__impressao" aria-label="Lista para impressão">
           <p className="resultados__fonte-impressa">
-            {`Busca “${consulta}” na competência ${rotuloCompetencia(competencia)}: ${inteiro(itens.length)} procedimentos${cortou ? ` dos ${inteiro(total)} encontrados (a impressão leva no máximo ${inteiro(LIMITE_DA_IMPRESSAO)}; refine a busca ou use Exportar)` : ""}. Impressa pelo SIGTAP Aberto (programa não oficial, gerado neste computador).`}
+            {`${descricao} na competência ${rotuloCompetencia(competencia)}: ${inteiro(itens.length)} procedimentos${cortou ? ` dos ${inteiro(total)} encontrados (a impressão leva no máximo ${inteiro(LIMITE_DA_IMPRESSAO)}; use Exportar para a lista inteira)` : ""}. Impressa pelo SIGTAP Aberto (programa não oficial, gerado neste computador).`}
           </p>
           <table>
             <thead><tr><th>Código</th><th>Nome</th><th>Complexidade</th><th>Instrumentos</th><th>Valor total</th></tr></thead>
