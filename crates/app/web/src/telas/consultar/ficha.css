@@ -248,6 +248,10 @@
   .hist--papel .hist__item { break-inside: auto; orphans: 2; widows: 2; }
   .hist--papel .hist__ano-papel > h3 { break-after: avoid; }
   .hist--papel .hist__competencia { break-inside: auto; }
+  /* Em flex o navegador ignora break-after: avoid e deixa o título (ano, mês) sozinho no fim da página. */
+  .hist--papel .hist__competencia, .hist--papel .hist__lista { display: block; }
+  .hist--papel .hist__lista > li { margin-top: 4px; }
+  .hist--papel .hist__item { display: block; }
   .ficha .numero__origem, .ficha .painel__origem { display: none !important; }
   .papel-exigencias th { overflow-wrap: normal; hyphens: manual; font-size: 9.5px; }
   .ficha__impressao .rede__contagens { display: block; }
