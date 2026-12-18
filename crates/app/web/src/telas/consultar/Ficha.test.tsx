@@ -176,7 +176,10 @@ test("imprimir: botão chama a impressão e a ficha traz a fonte e a competênci
   montar();
   const botao = await screen.findByRole("button", { name: "Imprimir" });
   await u.click(botao);
-  expect(imprimir).toHaveBeenCalledTimes(1);
+  await waitFor(() => expect(imprimir).toHaveBeenCalledTimes(1));
+  // A folha leva todas as partes da ficha, não só a aba aberta.
+  const folha = screen.getByTestId("ficha-impressao");
+  for (const t of ["Resumo", "Exigências", "Histórico", "Quem faz na rede"]) expect(within(folha).getByRole("heading", { level: 2, name: t })).toBeInTheDocument();
   expect(document.querySelector(".ficha__fonte-impressa")).toHaveTextContent(/SIGTAP, competência .*ferramenta não oficial/);
   vi.unstubAllGlobals();
 });

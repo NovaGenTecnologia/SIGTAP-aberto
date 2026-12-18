@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useIsFetching } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { Abas } from "../../componentes/base/Abas";
 import { Carregando, EstadoErro } from "../../componentes/dominio/Estados";
 import { useFicha } from "../../dados/consultar";
@@ -45,6 +46,17 @@ export function Ficha() {
     painel.focus({ preventScroll: true });
   }, [carregada, codigo, aba, secao]);
 
+  // Imprimir leva a ficha inteira (todas as partes), não só a aba aberta: o primeiro pedido monta as partes
+  // para a folha e a impressão sai quando nenhuma consulta está em andamento.
+  const [pedidos, setPedidos] = useState(0);
+  const impresso = useRef(0);
+  const buscando = useIsFetching();
+  useEffect(() => {
+    if (pedidos === 0 || impresso.current === pedidos || buscando > 0 || !carregada) return;
+    const t = setTimeout(() => { impresso.current = pedidos; window.print(); }, 100);
+    return () => clearTimeout(t);
+  }, [pedidos, buscando, carregada]);
+
   // Guarda a ficha aberta nas recentes (só código e nome, neste computador).
   const nomeAberto = q.data ? montarResumo(q.data).nome : "";
   useEffect(() => {
@@ -62,7 +74,7 @@ export function Ficha() {
     <div className="ficha" ref={raiz}
       onKeyDownCapture={(e) => { porSetas.current = ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key) && (e.target as HTMLElement).getAttribute("role") === "tab"; }}
       onPointerDownCapture={() => { porSetas.current = false; }}>
-      <FaixaDaFicha ficha={ficha} resumo={resumo} refTitulo={refTitulo} />
+      <FaixaDaFicha ficha={ficha} resumo={resumo} refTitulo={refTitulo} aoImprimir={() => setPedidos((n) => n + 1)} />
       <Abas
         rotulo="Partes da ficha"
         selectedKey={aba}
@@ -74,6 +86,14 @@ export function Ficha() {
           { id: "rede", rotulo: "Quem faz na rede", conteudo: aba === "rede" ? <FichaRede codigo={codigo} /> : null },
         ]}
       />
+      {pedidos > 0 && (
+        <div className="ficha__impressao" data-testid="ficha-impressao">
+          <h2>Resumo</h2><FichaResumo ficha={ficha} />
+          <h2>Exigências</h2><FichaExigencias ficha={ficha} secao={undefined} />
+          <h2>Histórico</h2><FichaHistorico codigo={codigo} />
+          <h2>Quem faz na rede</h2><FichaRede codigo={codigo} />
+        </div>
+      )}
     </div>
   );
 }
