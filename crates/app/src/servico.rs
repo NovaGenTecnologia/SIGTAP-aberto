@@ -748,7 +748,7 @@ impl Servico {
                 _ => {
                     let d = dl::listar_servidor(&Cortesia::default()).map_err(|e| {
                         format!(
-                            "não foi possível listar {}{}. Motivo: {e}. Tente de novo mais tarde ou use Importar de uma pasta.",
+                            "não foi possível listar {}{}. Motivo: {e}. Tente de novo mais tarde ou use o botão \"Escolher pasta com os arquivos\".",
                             dl::SERVIDOR,
                             dl::PASTA
                         )
@@ -1075,7 +1075,7 @@ fn executar_download_de(
     if let Some(n) = quantas {
         let disp = dl::listar_de(&fonte.servidor, &fonte.pasta, cortesia).map_err(|e| {
             format!(
-                "não foi possível listar {}{}. Motivo: {e}. Se a rede bloqueia FTP ou o servidor está fora do ar, use Importar de uma pasta.",
+                "não foi possível listar {}{}. Motivo: {e}. Se a rede bloqueia FTP ou o servidor está fora do ar, use o botão \"Escolher pasta com os arquivos\".",
                 fonte.servidor, fonte.pasta
             )
         })?;
