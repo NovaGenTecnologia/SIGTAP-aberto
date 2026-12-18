@@ -223,12 +223,19 @@
 
 /* Impressão da ficha: só o conteúdo, sem a moldura do programa. */
 .ficha__fonte-impressa { display: none; }
+.ficha__impressao { display: none; }
 @media print {
   .topo, .trilho, .rodape, .ficha__navegacao, .ficha__voltar, .marcas__acoes, .ficha__imprimir, [role="tablist"], .exigencias__exportar, .exportar, .ficha__exportar { display: none !important; }
   .shell { display: block !important; height: auto !important; }
   .shell__conteudo { overflow: visible !important; height: auto !important; }
   .ficha__topo { position: static !important; box-shadow: none !important; }
   .ficha__fonte-impressa { display: block; font-size: 11px; margin: 4px 0 8px; }
+  /* Com a ficha pedida para imprimir, a folha leva todas as partes e esconde as abas. */
+  .ficha__impressao { display: block; }
+  .ficha .abas:has(~ .ficha__impressao) { display: none !important; }
+  .ficha__impressao h2 { font-size: 14px; margin: 14px 0 6px; break-after: avoid; }
+  /* Atalhos de tela ("ver", "Texto oficial") não servem no papel. */
+  .ficha .botao--discreto, .exigencias__texto, .ficha-itens details { display: none !important; }
   .ficha { color: #000; background: #fff; }
   .ficha__principais, .ficha dl { break-inside: avoid; }
 }
