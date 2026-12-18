@@ -1,5 +1,6 @@
 import type { AbaDePlanilha, Ficha, ItemProcedimento, LinhaOficial, Planilha } from "../../../api/tipos";
 import type { TabelaDaRelacao } from "./tabelaRelacao";
+import { nomeDaRelacao } from "./relacoes";
 
 const mascararForma = (f: string) => (f.length === 6 ? `${f.slice(0, 2)}.${f.slice(2, 4)}.${f.slice(4, 6)}` : f);
 // O Excel limita o nome da aba a 31 caracteres e barra alguns símbolos.
@@ -74,7 +75,10 @@ export function planilhaDaFicha(ficha: Ficha): Planilha {
   const abas: AbaDePlanilha[] = [{ ...abaDeLinhas(unico("Procedimento"), ficha.procedimento) }];
   for (const r of ficha.relacoes) {
     if (r.linhas.length === 0) continue;
-    abas.push(abaDeLinhas(unico(r.tabela.replace(/^(rl_procedimento_|rl_|tb_)/, "")), r.linhas));
+    // Nome em português quando o programa conhece a relação; senão, o nome da tabela sem prefixo.
+    const legivel = nomeDaRelacao(r);
+    const base = legivel.startsWith(r.tabela) ? r.tabela.replace(/^(rl_procedimento_|rl_|tb_)/, "") : legivel;
+    abas.push(abaDeLinhas(unico(base), r.linhas));
   }
   return { titulo: `Ficha ${ficha.codigo_mascarado} (${ficha.rotulo})`, abas };
 }
