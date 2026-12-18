@@ -188,6 +188,7 @@ pub fn importar_pasta(origem: &Path, destino: &Path) -> Result<Importacao, ErroD
             Ok(()) => {
                 let alvo = destino.join(&nome);
                 if alvo != p {
+                    guardar_anterior(&alvo, &p)?;
                     std::fs::copy(&p, &alvo)
                         .map_err(|e| ErroDownload::Arquivo(alvo.clone(), e.to_string()))?;
                 }
@@ -199,9 +200,73 @@ pub fn importar_pasta(origem: &Path, destino: &Path) -> Result<Importacao, ErroD
     Ok((ok, recusados))
 }
 
+/// Pasta (dentro de `dados\zips`) onde ficam as versões trocadas por outra de mesmo nome.
+pub const PASTA_ANTERIORES: &str = "anteriores";
+
+/// Se já existe `alvo` com o mesmo nome mas conteúdo diferente de `novo` (republicação que não mudou
+/// o carimbo do nome), move o antigo para `anteriores\<nome>_<sha8>.zip` antes de ser sobrescrito.
+/// Nada se perde e `locais` não enxerga a subpasta. Devolve o caminho guardado, se houve troca.
+fn guardar_anterior(alvo: &Path, novo: &Path) -> Result<Option<PathBuf>, ErroDownload> {
+    use sha2::{Digest, Sha256};
+    let erro = |p: &Path, e: std::io::Error| ErroDownload::Arquivo(p.to_path_buf(), e.to_string());
+    if !alvo.is_file() {
+        return Ok(None);
+    }
+    let velho = std::fs::read(alvo).map_err(|e| erro(alvo, e))?;
+    let atual = std::fs::read(novo).map_err(|e| erro(novo, e))?;
+    if velho == atual {
+        return Ok(None);
+    }
+    let hash = Sha256::digest(&velho);
+    let curto: String = hash.iter().take(4).map(|b| format!("{b:02x}")).collect();
+    let pasta = alvo
+        .parent()
+        .unwrap_or(Path::new("."))
+        .join(PASTA_ANTERIORES);
+    std::fs::create_dir_all(&pasta).map_err(|e| erro(&pasta, e))?;
+    let nome = alvo
+        .file_stem()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let guardado = pasta.join(format!("{nome}_{curto}.zip"));
+    if guardado.exists() {
+        std::fs::remove_file(alvo).map_err(|e| erro(alvo, e))?;
+    } else {
+        std::fs::rename(alvo, &guardado).map_err(|e| erro(&guardado, e))?;
+    }
+    Ok(Some(guardado))
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn republicacao_com_o_mesmo_nome_guarda_a_anterior() {
+        let dir = std::env::temp_dir().join(format!("sa-dl-anterior-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let alvo = dir.join("TabelaUnificada_202609_v2612081050.zip");
+        let novo = dir.join("novo.bin");
+        std::fs::write(&novo, b"versao B").unwrap();
+        // Não existe: nada a guardar.
+        assert_eq!(guardar_anterior(&alvo, &novo).unwrap(), None);
+        // Igual: nada a guardar.
+        std::fs::write(&alvo, b"versao B").unwrap();
+        assert_eq!(guardar_anterior(&alvo, &novo).unwrap(), None);
+        assert!(alvo.exists());
+        // Diferente: a antiga vai para anteriores\ com o hash no nome e o alvo sai do caminho.
+        std::fs::write(&alvo, b"versao A").unwrap();
+        let g = guardar_anterior(&alvo, &novo).unwrap().unwrap();
+        assert_eq!(std::fs::read(&g).unwrap(), b"versao A");
+        assert!(g.starts_with(dir.join(PASTA_ANTERIORES)));
+        assert!(!alvo.exists());
+        assert!(
+            locais(&dir).is_empty(),
+            "a subpasta não conta como ZIP corrente"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     fn e(nome: &str, t: u64) -> Entrada {
         Entrada {

@@ -163,6 +163,15 @@ test("depois de cancelar com competências já carregadas, diz quantas ficaram e
   expect(screen.getByRole("button", { name: "Baixar" })).toBeInTheDocument();
 });
 
+test("cancelar o 1º download sem nada carregado avisa que foi cancelado", async () => {
+  const u = userEvent.setup();
+  montar();
+  await baixarSoOUltimo(u);
+  act(() => aoFim({ fonte: "sigtap", tarefa: 1, ok: false, cancelada: true, mensagem: "cancelado" }));
+  expect(await screen.findByText(/Download cancelado\./)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Baixar" })).toBeInTheDocument();
+});
+
 test("falha no download mostra a causa, oferece tentar de novo e mantém a escolha da pasta", async () => {
   const u = userEvent.setup();
   montar();
