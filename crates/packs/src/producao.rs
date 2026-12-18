@@ -1098,8 +1098,13 @@ mod testes {
             "34",
         ]);
         let carga = |b: &mut BancoProducao, arq: &str| {
-            b.carregar(&m, "PA", &origem(arq), &dbf(&CAMPOS_PA, &[linha.clone()]))
-                .unwrap();
+            b.carregar(
+                &m,
+                "PA",
+                &origem(arq),
+                &dbf(&CAMPOS_PA, std::slice::from_ref(&linha)),
+            )
+            .unwrap();
         };
         let guardado = |b: &BancoProducao| -> Option<String> {
             b.conexao()
