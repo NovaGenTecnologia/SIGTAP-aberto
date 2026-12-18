@@ -245,7 +245,11 @@
   .hist--papel { font-size: 11px; }
   .hist--papel h3 { font-size: 13px; margin: 10px 0 4px; break-after: avoid; }
   .hist--papel h4 { font-size: 12px; margin: 6px 0 2px; break-after: avoid; }
-  .hist--papel .hist__item { break-inside: avoid; }
+  .hist--papel .hist__item { break-inside: auto; orphans: 2; widows: 2; }
+  .hist--papel .hist__ano-papel > h3 { break-after: avoid; }
+  .hist--papel .hist__competencia { break-inside: auto; }
+  .ficha .numero__origem, .ficha .painel__origem { display: none !important; }
+  .papel-exigencias th { overflow-wrap: normal; hyphens: manual; font-size: 9.5px; }
   .ficha__impressao .rede__contagens { display: block; }
   .ficha__impressao .rede__contagem { display: inline-block; margin-right: 12px; border: 0; padding: 0; }
   /* Atalhos de tela ("ver", "Texto oficial") não servem no papel. */
