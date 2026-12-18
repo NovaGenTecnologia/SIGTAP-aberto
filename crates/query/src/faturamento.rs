@@ -1056,13 +1056,9 @@ impl ConsultaProducao {
 
     /// Competências carregadas antes dos campos do esquema 2 (apresentado, incremento, dias).
     pub fn sem_campos_novos(&self) -> Result<Vec<String>, ErroConsulta> {
-        let mut st = self.conn().prepare(
-            "SELECT DISTINCT comp FROM prod_amb WHERE qtd_pro IS NULL
-             UNION SELECT DISTINCT comp FROM prod_hosp WHERE dias IS NULL ORDER BY 1",
-        )?;
-        Ok(st
-            .query_map([], |r| r.get::<_, String>(0))?
-            .collect::<Result<Vec<_>, _>>()?)
+        self.banco
+            .competencias_sem_campos_novos()
+            .map_err(|e| ErroConsulta::Entrada(e.to_string()))
     }
 
     /// A unidade tem produção do sistema em algum dos meses.
