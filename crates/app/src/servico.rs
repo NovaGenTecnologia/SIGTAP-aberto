@@ -1345,6 +1345,25 @@ fn carregador(
     Ok((n, liberados))
 }
 
+/// SHA-256 do ZIP carregado de cada competência. Não cria o banco.
+fn shas_carregados(pastas: &Pastas) -> Result<BTreeMap<Competencia, String>, String> {
+    if !pastas.sigtap_db().exists() {
+        return Ok(BTreeMap::new());
+    }
+    let b = BancoSigtap::abrir(&pastas.sigtap_db()).map_err(|e| e.to_string())?;
+    Ok(b.competencias()
+        .map_err(|e| e.to_string())?
+        .into_iter()
+        .map(|c| (c.competencia, c.sha256))
+        .collect())
+}
+
+/// Mesmo nome, outro conteúdo: ZIP republicado sem mudar o carimbo. Sem registro no banco, não difere.
+fn zip_difere_do_banco(sha_no_banco: Option<&String>, zip: &Path) -> bool {
+    sha_no_banco
+        .is_some_and(|s| sa_packs::sigtap::sha256_do_arquivo(zip).is_ok_and(|novo| novo != *s))
+}
+
 /// Carrega no banco os ZIPs guardados que ainda não estão nele (ou que têm versão nova),
 /// da competência mais recente para a mais antiga. Com `apagar`, cada ZIP sai da pasta depois de carregado.
 fn carregar_zips(
@@ -1354,10 +1373,11 @@ fn carregar_zips(
     apagar: bool,
 ) -> Result<usize, String> {
     let ja = carregadas(pastas)?;
+    let shas = shas_carregados(pastas)?;
     let pendentes: Vec<(Competencia, PathBuf)> = dl::locais(&pastas.zips())
         .into_iter()
         .rev()
-        .filter(|(c, (v, _))| ja.get(c) != Some(v))
+        .filter(|(c, (v, p))| ja.get(c) != Some(v) || zip_difere_do_banco(shas.get(c), p))
         .map(|(c, (_, p))| (c, p))
         .collect();
     ac.mudar(|p| p.carregar += pendentes.len() as u64);
@@ -2129,6 +2149,30 @@ mod testes {
                 "apagar={apagar}"
             );
         }
+    }
+
+    #[test]
+    fn zip_republicado_com_o_mesmo_nome_e_visto_como_diferente_do_banco() {
+        let dir = std::env::temp_dir().join(format!("sa-app-sha-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let zip = dir.join("TabelaUnificada_202609_v2612081050.zip");
+        std::fs::write(&zip, b"conteudo A").unwrap();
+        let sha_a = sa_packs::sigtap::sha256_do_arquivo(&zip).unwrap();
+        assert!(
+            !zip_difere_do_banco(Some(&sha_a), &zip),
+            "igual ao do banco"
+        );
+        assert!(
+            !zip_difere_do_banco(None, &zip),
+            "sem registro no banco: o carimbo decide"
+        );
+        std::fs::write(&zip, b"conteudo B").unwrap();
+        assert!(
+            zip_difere_do_banco(Some(&sha_a), &zip),
+            "mesmo nome, outro conteúdo"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -29,6 +29,9 @@ export function PassoSigtap({ tarefa }: { tarefa: Tarefa }) {
   return (
     <div className="passo">
       <p className="aviso-caixa">Programa não oficial, de código aberto. Não é do Ministério da Saúde nem do DATASUS.</p>
+      {carregadas === 0 && !tarefa.ativa && !falhou && !erro && tarefa.fim?.cancelada && (
+        <p role="status" className="passo__nota">Download cancelado. O que já veio fica guardado; clique em Baixar para recomeçar.</p>
+      )}
       {carregadas > 0 && !tarefa.ativa && !falhou && !erro && (
         <p role="status" className="passo__nota">
           {tarefa.fim?.cancelada ? "Cancelado. " : ""}{carregadas === 1 ? "1 competência carregada" : `${carregadas} competências carregadas`}{situacao?.territorio ? "." : "; falta o território."}
