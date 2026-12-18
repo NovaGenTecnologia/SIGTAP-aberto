@@ -387,7 +387,7 @@ impl BancoProducao {
              INSERT INTO uf_estab_mes SELECT 'H', comp, cnes, sum(aih), sum(valor_cent) FROM prod_hosp GROUP BY comp, cnes;
              INSERT INTO uf_dias_proc
                  SELECT comp, proc, sum(aih), sum(dias) FROM prod_hosp WHERE dias IS NOT NULL GROUP BY comp, proc;
-             DELETE FROM sa_info WHERE chave IN ('totais_ok', 'mascara_ok');
+             DELETE FROM sa_info WHERE chave IN ('totais_ok', 'mascara_ok', 'sem_campos_novos');
              INSERT INTO uf_dim_mes
                  SELECT comp, tipo, dim, cod, sum(qtd), sum(valor_cent) FROM prod_dim GROUP BY comp, tipo, dim, cod;
              INSERT INTO uf_ato_mes
@@ -431,6 +431,42 @@ impl BancoProducao {
         Ok(())
     }
 
+    /// Competências carregadas antes dos campos do esquema 2 (apresentado, incremento, dias). A varredura da
+    /// produção inteira da UF levava ~6 s a cada abertura fria; o resultado fica em `sa_info` e vale até a
+    /// próxima carga, remoção ou migração (as mesmas que invalidam os totais).
+    pub fn competencias_sem_campos_novos(&self) -> Result<Vec<String>, ErroProducao> {
+        self.garantir_totais()?;
+        let guardado: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT valor FROM sa_info WHERE chave = 'sem_campos_novos'",
+                [],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if let Some(v) = guardado {
+            return Ok(v
+                .split(',')
+                .filter(|c| !c.is_empty())
+                .map(str::to_string)
+                .collect());
+        }
+        let mut st = self.conn.prepare(
+            "SELECT DISTINCT comp FROM prod_amb WHERE qtd_pro IS NULL
+             UNION SELECT DISTINCT comp FROM prod_hosp WHERE dias IS NULL ORDER BY 1",
+        )?;
+        let comps = st
+            .query_map([], |r| r.get::<_, String>(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        drop(st);
+        // Guardar é só um atalho: se o banco não aceitar a gravação, a próxima abertura varre de novo.
+        let _ = self.conn.execute(
+            "INSERT OR REPLACE INTO sa_info VALUES('sem_campos_novos', ?1)",
+            [comps.join(",")],
+        );
+        Ok(comps)
+    }
+
     /// Os totais da UF e a máscara de produtores valem para a janela de consulta?
     pub fn mascara_vale(&self) -> Result<bool, ErroProducao> {
         self.garantir_totais()?;
@@ -444,7 +480,7 @@ impl BancoProducao {
     /// Invalida os totais da UF (a próxima consulta os refaz).
     fn invalidar_totais(tx: &rusqlite::Transaction<'_>) -> Result<(), ErroProducao> {
         tx.execute(
-            "DELETE FROM sa_info WHERE chave IN ('totais_ok', 'mascara_ok')",
+            "DELETE FROM sa_info WHERE chave IN ('totais_ok', 'mascara_ok', 'sem_campos_novos')",
             [],
         )?;
         Ok(())
@@ -1046,6 +1082,53 @@ mod testes {
         assert_eq!(m.count_ones(), 12);
         assert_eq!(mascara_da_janela(&["202613".to_string()]), None);
         assert_eq!(bit_da_competencia("2026"), None);
+    }
+
+    #[test]
+    fn competencias_sem_campos_novos_ficam_guardadas_ate_a_proxima_carga_ou_remocao() {
+        let m = Manifesto::carregar();
+        let mut b = BancoProducao::em_memoria().unwrap();
+        let linha = l(&[
+            "2000001",
+            "202606",
+            "0301010072",
+            "10",
+            "37.36",
+            "898000000000001",
+            "34",
+        ]);
+        let carga = |b: &mut BancoProducao, arq: &str| {
+            b.carregar(&m, "PA", &origem(arq), &dbf(&CAMPOS_PA, &[linha.clone()]))
+                .unwrap();
+        };
+        let guardado = |b: &BancoProducao| -> Option<String> {
+            b.conexao()
+                .query_row(
+                    "SELECT valor FROM sa_info WHERE chave='sem_campos_novos'",
+                    [],
+                    |r| r.get(0),
+                )
+                .optional()
+                .unwrap()
+        };
+        carga(&mut b, "PAMS2606a.dbc");
+        assert_eq!(guardado(&b), None, "carga invalida o que estava guardado");
+        let primeira = b.competencias_sem_campos_novos().unwrap();
+        let varrida: Vec<String> = b
+            .conexao()
+            .prepare("SELECT DISTINCT comp FROM prod_amb WHERE qtd_pro IS NULL ORDER BY 1")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(primeira, varrida);
+        assert_eq!(guardado(&b), Some(primeira.join(",")));
+        assert_eq!(b.competencias_sem_campos_novos().unwrap(), primeira);
+        b.remover_arquivo("PAMS2606a.dbc").unwrap();
+        assert_eq!(guardado(&b), None, "remover invalida o que estava guardado");
+        assert!(b.competencias_sem_campos_novos().unwrap().is_empty());
+        assert_eq!(guardado(&b), Some(String::new()));
     }
 
     #[test]
