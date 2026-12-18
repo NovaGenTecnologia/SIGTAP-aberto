@@ -8,7 +8,7 @@ import { useTerceiros } from "../../../dados/unidade";
 import { useDebounce } from "../../../shell/useDebounce";
 import { textoDoErro } from "../../../util/erros";
 
-const mensagem = (e: unknown) => textoDoErro(e, "Não foi possível concluir.");
+const mensagem = (e: unknown) => textoDoErro(e, "Não foi possível concluir esta operação.");
 const nomeDe = (t: UnidadeRef) => (t.nome.trim() ? t.nome : `CNES ${t.cnes}`);
 
 /** Estabelecimentos que o usuário declarou como terceiros da unidade: o cadastro público não os lista. */

@@ -15,7 +15,7 @@ import "../telas.css";
 import "./conferir.css";
 import { textoDoErro } from "../../util/erros";
 
-const texto = (e: unknown) => textoDoErro(e, "Não foi possível concluir.");
+const texto = (e: unknown) => textoDoErro(e, "Não foi possível concluir esta operação.");
 
 const SITUACOES: { id: SituacaoTuss; rotulo: string }[] = [
   { id: "pendente", rotulo: "Pendentes" },
