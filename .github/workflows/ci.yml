@@ -53,6 +53,8 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev librsvg2-dev
       - name: Rust (versão de rust-toolchain.toml)
         run: rustup show
+      - name: Cache do Cargo e do target (poupa a recompilação das dependências)
+        uses: Swatinem/rust-cache@v2
       - name: Formatação
         run: cargo fmt --all --check
       - name: Clippy
