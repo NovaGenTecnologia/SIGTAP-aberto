@@ -168,7 +168,7 @@ impl Agenda {
         let agenda = self.clone();
         std::thread::spawn(move || {
             let r = catch_unwind(AssertUnwindSafe(|| trabalho(&ctx)))
-                .unwrap_or_else(|_| Err("falha interna na tarefa".to_string()));
+                .unwrap_or_else(|_| Err("A tarefa parou por uma falha interna. Tente de novo; se repetir, feche e abra o programa.".to_string()));
             let cancelada = ctx.cancelar.load(Ordering::SeqCst);
             let fim = match r {
                 Ok(m) => Fim {
