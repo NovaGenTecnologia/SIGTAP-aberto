@@ -208,7 +208,7 @@ pub fn texto(p: &Pastas, g: &Gestor, qual: &str) -> Result<String, String> {
     com_revisao(p, g, |r| match qual {
         "mapa" => Ok(texto_mapa(r.mapa())),
         "sem" => Ok(texto_sem_equivalente(r.sem_equivalente())),
-        _ => Err("Escolha \"mapa\" ou \"sem\".".into()),
+        _ => Err("Escolha qual lista salvar: \"mapa\" ou \"sem\".".into()),
     })
 }
 

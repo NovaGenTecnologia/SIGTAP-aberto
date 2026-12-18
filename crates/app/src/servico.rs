@@ -467,7 +467,7 @@ impl Servico {
         *self
             .recuperacao
             .lock()
-            .map_err(|_| "estado interno travado".to_string())? = None;
+            .map_err(|_| "O programa ficou num estado interno inesperado. Feche e abra o SIGTAP Aberto de novo.".to_string())? = None;
         ac.mudar(|p| p.indeterminado = false);
         let mut partes = Vec::new();
         let n = carregar_zips(&self.pastas, cancelar, &ac, false)?;
@@ -529,7 +529,7 @@ impl Servico {
         let mut g = self
             .servidor
             .lock()
-            .map_err(|_| "estado interno travado".to_string())?;
+            .map_err(|_| "O programa ficou num estado interno inesperado. Feche e abra o SIGTAP Aberto de novo.".to_string())?;
         *g = Some(disp.clone());
         drop(g);
         let ja = carregadas(&self.pastas)?;
@@ -575,7 +575,7 @@ impl Servico {
         let mut g = self
             .consulta
             .lock()
-            .map_err(|_| "estado interno travado".to_string())?;
+            .map_err(|_| "O programa ficou num estado interno inesperado. Feche e abra o SIGTAP Aberto de novo.".to_string())?;
         *g = nova;
         if let Ok(mut c) = self.carimbo.lock() {
             *c = carimbo;
@@ -616,7 +616,7 @@ impl Servico {
         let g = self
             .consulta
             .lock()
-            .map_err(|_| "estado interno travado".to_string())?;
+            .map_err(|_| "O programa ficou num estado interno inesperado. Feche e abra o SIGTAP Aberto de novo.".to_string())?;
         match g.as_ref() {
             Some(q) => f(q),
             None => Err(
@@ -741,7 +741,7 @@ impl Servico {
             let cache = self
                 .servidor
                 .lock()
-                .map_err(|_| "estado interno travado".to_string())?
+                .map_err(|_| "O programa ficou num estado interno inesperado. Feche e abra o SIGTAP Aberto de novo.".to_string())?
                 .clone();
             match cache {
                 Some(d) if !de_novo => d,
@@ -756,7 +756,7 @@ impl Servico {
                     *self
                         .servidor
                         .lock()
-                        .map_err(|_| "estado interno travado".to_string())? = Some(d.clone());
+                        .map_err(|_| "O programa ficou num estado interno inesperado. Feche e abra o SIGTAP Aberto de novo.".to_string())? = Some(d.clone());
                     d
                 }
             }

@@ -267,7 +267,7 @@ fn url_permitida(u: &str) -> bool {
 #[tauri::command]
 fn abrir_site(url: String) -> Result<(), String> {
     if !url_permitida(&url) {
-        return Err("endereço não permitido".into());
+        return Err("Este endereço não é permitido: o programa só abre o site do SIGTAP, o GitHub do projeto e o apoio ao projeto.".into());
     }
     #[cfg(windows)]
     let r = std::process::Command::new("rundll32")

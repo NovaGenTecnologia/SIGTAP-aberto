@@ -168,7 +168,7 @@ impl Agenda {
         let agenda = self.clone();
         std::thread::spawn(move || {
             let r = catch_unwind(AssertUnwindSafe(|| trabalho(&ctx)))
-                .unwrap_or_else(|_| Err("falha interna na tarefa".to_string()));
+                .unwrap_or_else(|_| Err("A tarefa parou por uma falha interna. Tente de novo; se repetir, feche e abra o programa.".to_string()));
             let cancelada = ctx.cancelar.load(Ordering::SeqCst);
             let fim = match r {
                 Ok(m) => Fim {
@@ -492,7 +492,12 @@ mod testes {
         s.send(()).unwrap();
         let f: Vec<Fim> = (0..3).map(|_| rx.recv_timeout(ESPERA).unwrap()).collect();
         assert!(f[0].ok);
-        assert!(!f[1].ok && f[1].mensagem.starts_with("falha interna"));
+        assert!(
+            !f[1].ok
+                && f[1]
+                    .mensagem
+                    .starts_with("A tarefa parou por uma falha interna")
+        );
         assert!(f[2].ok && f[2].mensagem == "p3");
         assert!(!a.alguma());
     }
