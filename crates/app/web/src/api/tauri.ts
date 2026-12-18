@@ -1,3 +1,4 @@
+import { textosComoWindows1252 } from "../util/windows1252";
 type Invocador = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
 type Escuta = (nome: string, cb: (e: { payload: unknown }) => void) => Promise<() => void>;
 interface TauriGlobal { core: { invoke: Invocador }; event: { listen: Escuta } }
@@ -17,7 +18,7 @@ function tauri(): TauriGlobal {
 export async function chamar<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   const t = tauri();
   try {
-    return (await t.core.invoke(cmd, args)) as T;
+    return textosComoWindows1252((await t.core.invoke(cmd, args)) as T);
   } catch (e) {
     const msg = typeof e === "string" ? e : e instanceof Error ? e.message : "Falha sem descrição.";
     throw new ErroDoPrograma(msg);
