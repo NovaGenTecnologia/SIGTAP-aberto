@@ -24,7 +24,7 @@ export function ValorDaProducao({ valor }: { valor: ValorDaRemessa }) {
       {parciais.length > 0 && (
         <div className="conf__valor-nota" role="status">
           <p>{`${inteiro(parciais.length)} procedimento(s) tiveram parte das unidades fora do total (secundárias de APAC cujo principal tem a regra condicionada 0009, com valor zero):`}</p>
-          <ul>{parciais.map((i) => <li key={i.codigo}>{`${i.codigo}: ${inteiro(i.quantidade_sem_valor_regra_0009 ?? 0)} de ${inteiro(i.quantidade)} unidade(s) sem valor.`}</li>)}</ul>
+          <ul>{parciais.map((i) => <li key={i.codigo}>{`${i.codigo}: ${inteiro(i.quantidade_sem_valor_regra_0009 ?? 0)} de ${inteiro(i.quantidade ?? 0)} unidade(s) sem valor.`}</li>)}</ul>
         </div>
       )}
       {financiamentos.length > 0 && (
