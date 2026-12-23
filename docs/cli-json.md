@@ -52,6 +52,14 @@ Para cada arquivo BPA ou APAC com a competência do cabeçalho carregada, o JSON
 
 Código de saída: 0 sem aviso novo, 2 com aviso novo, 1 se a rodada falhou. A primeira rodada trata tudo como novo. Só erros e advertências de remessa entram; informação não avisa. O painel entra só com SIGTAP, unidade e produção carregados; sem eles a rodada diz em `notas` o que não leu. Privacidade: só nome do arquivo, regra, campo e contagens, como no relatório de conferência. Regras não confirmadas seguem marcadas como tal no texto do painel/relatório.
 
+## conferir-lote (P114)
+
+`conferir-lote bpa|apac|raas|ciha <arquivo|pasta>... [--formato json] [--saida ARQ]` confere vários arquivos de uma vez. Esquema `sigtap-aberto/lote/1`: `totais` (`arquivos`, `arquivos_sem_erros`, `arquivos_com_erros`, `arquivos_nao_lidos`, `erros`, `advertencias`, `informacoes`), `sem_erros`, `arquivos[]` (`arquivo` só com o nome, `erro_de_leitura`, `leiaute`, `competencia`, `linhas`, contagens por gravidade, `regras[]` com `regra`, `severidade`, `titulo`, `ocorrencias`) e `por_regra[]` (somando os arquivos: `regra`, `severidade`, `estado`, `titulo`, `orientacao`, `arquivos`, `ocorrencias`). Nunca traz valor do arquivo. Saída 1 se algum arquivo tem erro ou não pôde ser lido.
+
+## impacto-remessa (P115)
+
+`impacto-remessa bpa|apac <arquivo> [--competencia AAAAMM] [--formato json]`: esquema `sigtap-aberto/impacto/1` com `competencia_arquivo`, `competencia_nova`, `procedimentos`, `sem_mudanca`, `fora_da_tabela_do_arquivo[]`, `diferenca_total` (centavos) e `impactados[]` (`codigo`, `nome`, `quantidade`, `situacao` = `mudou` ou `saiu_da_tabela`, `valor` com SA/SH/SP antes e depois e `diferenca_total`, `regras[]` com `tabela`, `tipo`, `chave` e `campos_alterados`, `regras_omitidas`). Informativo, sem regra nova e sem dado de paciente (códigos de procedimento e quantidades somadas).
+
 ## comparar-remessas (P108)
 
 `comparar-remessas bpa|apac|raas|ciha <antes> <depois> [--formato json]` confere os dois arquivos e compara os achados por regra, registro e campo. Esquema `sigtap-aberto/comparacao/1`: `resolvidos`, `novos` e `persistem`, cada item com `regra`, `severidade`, `titulo`, `registro`, `campo`, `antes` e `depois` (contagem de ocorrências). Nunca traz valor do arquivo. Em BPA e APAC, com o SIGTAP das duas competências carregado, traz também `valor` (`competencia_antes`, `competencia_depois`, `total_antes`, `total_depois`, `diferenca` em centavos, linhas ignoradas e `competencias_diferentes`): a conta da tabela SIGTAP, sem teto, glosa nem incentivo; campo acrescentado ao esquema `/1`. Saída 1 se a correção criou erro novo; senão 0.
