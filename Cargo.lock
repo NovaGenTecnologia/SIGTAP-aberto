@@ -3253,6 +3253,7 @@ version = "0.3.5"
 dependencies = [
  "proptest",
  "serde",
+ "serde_json",
  "toml 1.1.6+spec-1.1.0",
 ]
 

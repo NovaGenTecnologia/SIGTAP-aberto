@@ -8,6 +8,7 @@
 //!   traz todas as pessoas da UF, então é apagado logo depois de carregar a unidade escolhida;
 //! - `dados\usuario.db`: favoritos, anotações e a unidade escolhida.
 
+pub mod diagnostico;
 pub mod faturamento;
 pub mod producao;
 
