@@ -31,6 +31,8 @@ Você digita um código, um nome, um CID ou um CBO. O programa responde na hora:
 - **Conferência dos arquivos de faturamento (BPA, APAC, AIH) ainda não está pronta.** É o grande módulo seguinte, depois da Fase 4.5 (teto, composição da AIH, regras contratuais e desempenho em UF grande, ver [`docs/fases/fase-4-5.md`](docs/fases/fase-4-5.md)). Cada regra só deixa de ser "não confirmada" depois de provada com arquivo rejeitado real e o retorno oficial.
 - A correlação TUSS × SIGTAP está no roteiro, não no programa.
 
+**Primeira vez no programa?** Leia o [manual do faturista](docs/ajuda/README.md): uma página por tarefa, com o que fazer em cada passo.
+
 ## Princípios
 
 - **Dados oficiais não são redistribuídos.** O repositório não contém nenhuma tabela oficial. O programa baixa tudo das fontes oficiais, na sua máquina, e mostra a fonte e a data em cada tela.
