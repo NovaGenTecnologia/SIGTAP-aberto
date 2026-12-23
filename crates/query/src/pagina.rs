@@ -262,7 +262,10 @@ impl Consulta {
                 });
                 continue;
             }
-            let partes: Vec<String> = if l.tabela == "tb_servico_classificacao" {
+            // Serviço/classificação vira duas partes; os demais códigos podem ou não ter ponto no
+            // dado oficial (HIPÓTESE: o componente da rede, ex. 95.02, guarda o ponto; CBO/CID não).
+            // Por isso tenta o código como digitado e sem os pontos, e junta o que achar.
+            let variantes: Vec<Vec<String>> = if l.tabela == "tb_servico_classificacao" {
                 let d: String = l.codigo.chars().filter(char::is_ascii_digit).collect();
                 if d.len() != 6 {
                     return Err(ErroConsulta::Entrada(
@@ -270,12 +273,21 @@ impl Consulta {
                             .into(),
                     ));
                 }
-                vec![d[..3].to_string(), d[3..].to_string()]
+                vec![vec![d[..3].to_string(), d[3..].to_string()]]
             } else {
-                vec![l.codigo.trim().to_uppercase().replace('.', "")]
+                let com = l.codigo.trim().to_uppercase();
+                let sem = com.replace('.', "");
+                let mut v = vec![vec![sem.clone()]];
+                if com != sem {
+                    v.push(vec![com]);
+                }
+                v
             };
-            let refs: Vec<&str> = partes.iter().map(String::as_str).collect();
-            let achados = self.codigos_ligados(seq, &l.tabela, &refs)?;
+            let mut achados = BTreeSet::new();
+            for partes in &variantes {
+                let refs: Vec<&str> = partes.iter().map(String::as_str).collect();
+                achados.extend(self.codigos_ligados(seq, &l.tabela, &refs)?);
+            }
             r = Some(match r {
                 Some(antes) => antes.intersection(&achados).cloned().collect(),
                 None => achados,
@@ -430,6 +442,7 @@ mod testes {
         sql += "INSERT INTO rl_procedimento_leito VALUES(1,1,'0000000001','01'),(2,1,'0000000002','02'),(3,1,'0000000003','01');
                 INSERT INTO rl_procedimento_regra_cond VALUES(1,1,'0000000001','0012');
                 INSERT INTO rl_procedimento_comp_rede VALUES(1,1,'0000000002','03');
+                INSERT INTO rl_procedimento_comp_rede VALUES(2,1,'0000000001','95.02');
                 INSERT INTO rl_procedimento_renases VALUES(1,1,'0000000001','R1'),(2,1,'0000000002','R1');
                 INSERT INTO rl_procedimento_incremento VALUES(1,1,'0000000001','0802');
                 INSERT INTO rl_procedimento_habilitacao VALUES(1,1,'0000000002','0802','01');
@@ -467,6 +480,9 @@ mod testes {
             ["0000000001"]
         );
         assert_eq!(codigos(&q, s, "tb_componente_rede", "03"), ["0000000002"]);
+        // Código com ponto no dado oficial (95.02) acha digitado com ou sem o ponto.
+        assert_eq!(codigos(&q, s, "tb_componente_rede", "95.02"), ["0000000001"]);
+        assert_eq!(codigos(&q, s, "tb_componente_rede", "9502"), Vec::<String>::new());
         assert_eq!(
             codigos(&q, s, "tb_renases", "r1"),
             ["0000000001", "0000000002"]
