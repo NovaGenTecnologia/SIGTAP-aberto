@@ -21,6 +21,12 @@ pub const LIMITE_APOIO: usize = 50;
 const BUSCAS_GUARDADAS: usize = 6;
 
 /// Procedimento num resultado.
+/// Separa os valores do SIGTAP em (ambulatorial = SA, hospitalar = SH + SP). Nunca soma os dois lados:
+/// o mesmo procedimento pode ter SA e SH+SP como alternativas.
+pub(crate) fn separar_valores(sh: i64, sa: i64, sp: i64) -> (i64, i64) {
+    (sa, sh.saturating_add(sp))
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct ItemProcedimento {
     pub codigo: String,
@@ -28,8 +34,10 @@ pub struct ItemProcedimento {
     pub nome: String,
     pub tp_complexidade: String,
     pub complexidade: Option<String>,
-    /// SH + SA + SP, em centavos.
-    pub valor_total_centavos: i64,
+    /// Valor ambulatorial (SA), em centavos. Não se soma com o hospitalar.
+    pub valor_ambulatorial_centavos: i64,
+    /// Valor hospitalar (SH + SP), em centavos.
+    pub valor_hospitalar_centavos: i64,
     /// Instrumentos de registro (nomes de `tb_registro`).
     pub instrumentos: Vec<String>,
     /// Forma de organização (6 dígitos) e seu nome na competência, para agrupar listas.
@@ -191,7 +199,8 @@ impl Consulta {
             nome: texto(&v[1]),
             tp_complexidade: tp,
             complexidade,
-            valor_total_centavos: num(&v[3]) + num(&v[4]) + num(&v[5]),
+            valor_ambulatorial_centavos: separar_valores(num(&v[3]), num(&v[4]), num(&v[5])).0,
+            valor_hospitalar_centavos: separar_valores(num(&v[3]), num(&v[4]), num(&v[5])).1,
             instrumentos,
             na_descricao: false,
         }))
@@ -563,6 +572,13 @@ impl Consulta {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn valores_do_item_ficam_separados() {
+        // 0201010160 em 202608: SA 85,69, SH 68,15, SP 17,54 (conferido no ZIP).
+        assert_eq!(separar_valores(6815, 8569, 1754), (8569, 8569));
+        assert_eq!(separar_valores(0, 0, 0), (0, 0));
+    }
 
     #[test]
     fn termos_sem_operadores() {

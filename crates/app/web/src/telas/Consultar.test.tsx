@@ -15,7 +15,7 @@ const m = vi.mocked(comandos);
 const item = (codigo: string, nome: string, extra: Partial<ItemProcedimento> = {}): ItemProcedimento => ({
   na_descricao: false,
   codigo, codigo_mascarado: `${codigo.slice(0, 2)}.${codigo.slice(2, 4)}.${codigo.slice(4, 6)}.${codigo.slice(6, 9)}-${codigo.slice(9)}`,
-  nome, tp_complexidade: "2", complexidade: "Média Complexidade", valor_total_centavos: 1000, instrumentos: ["BPA (Consolidado)", "BPA (Individualizado)"],
+  nome, tp_complexidade: "2", complexidade: "Média Complexidade", valor_ambulatorial_centavos: 1000, valor_hospitalar_centavos: 0, instrumentos: ["BPA (Consolidado)", "BPA (Individualizado)"],
   forma: "030101", forma_nome: "Consultas médicas", ...extra,
 });
 
@@ -33,7 +33,7 @@ const pagina = (extra: Partial<BuscaPaginada> = {}): BuscaPaginada => ({
   consulta: "consulta", competencia: "202609", modo: "texto", total: 237, total_filtrado: 237, pagina: 1, paginas: 3,
   procedimentos: [
     item("0301010072", "Consulta médica em atenção especializada"),
-    item("0301010048", "Consulta de profissionais de nível superior", { valor_total_centavos: 630 }),
+    item("0301010048", "Consulta de profissionais de nível superior", { valor_ambulatorial_centavos: 630 }),
     item("0301010056", "Consulta com descrição", { na_descricao: true }),
   ],
   apoio: [], facetas: FACETAS, ...extra,
@@ -345,9 +345,9 @@ test("clicar no cabeçalho ordena a página; de novo inverte", async () => {
   const tabela = await screen.findByRole("grid", { name: "Procedimentos" });
   const codigos = () => within(tabela).getAllByRole("row").slice(1).map((r) => r.textContent?.match(/\d\d\.\d\d\.\d\d\.\d{3}-\d/)?.[0]);
   expect(codigos()).toEqual(["03.01.01.007-2", "03.01.01.004-8", "03.01.01.005-6"]);
-  await u.click(within(tabela).getByRole("columnheader", { name: /Valor total/ }));
+  await u.click(within(tabela).getByRole("columnheader", { name: /Ambulatorial \(SA\)/ }));
   expect(codigos()[0]).toBe("03.01.01.004-8");
-  await u.click(within(tabela).getByRole("columnheader", { name: /Valor total/ }));
+  await u.click(within(tabela).getByRole("columnheader", { name: /Ambulatorial \(SA\)/ }));
   expect(codigos()[0]).not.toBe("03.01.01.004-8");
 });
 

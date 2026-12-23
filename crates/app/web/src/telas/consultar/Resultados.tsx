@@ -18,7 +18,7 @@ import { Exportar } from "./Exportar";
 import { ImprimirLista } from "./ListaParaImpressao";
 import { MarcasDaLinha, useMapaDeMarcas, type MarcasDoItem } from "./MarcasDaLinha";
 import { codigoDeApoio, idDeApoio, rotuloDaTabela } from "./modelo/apoio";
-import { paraFiltrosDaBusca } from "./modelo/filtros";
+import { paraFiltrosDaBusca, textoDosLigados } from "./modelo/filtros";
 import { planilhaDeProcedimentos } from "./modelo/planilha";
 import { complexidadeCurta, instrumentosCurtos } from "./modelo/procedimento";
 import { Paginacao } from "./Paginacao";
@@ -52,7 +52,8 @@ function colunasDe(marcas: Map<string, MarcasDoItem>, volume: Extract<VolumeNaBu
       ),
     },
     { id: "complexidade", rotulo: "Complexidade", ordenavel: true, largura: "15%", larguraMinima: 120, celula: (l) => complexidadeCurta(l.complexidade ?? l.tp_complexidade) },
-    { id: "valor", rotulo: "Valor total", ordenavel: true, largura: "13%", larguraMinima: 100, celula: (l) => <span className="num consultar__valor">{reais(l.valor_total_centavos)}</span> },
+    { id: "valor_sa", rotulo: "Ambulatorial (SA)", ordenavel: true, largura: "10%", larguraMinima: 96, celula: (l) => <span className="num consultar__valor">{reais(l.valor_ambulatorial_centavos)}</span> },
+    { id: "valor_sh", rotulo: "Hospitalar (SH + SP)", ordenavel: true, largura: "10%", larguraMinima: 96, celula: (l) => <span className="num consultar__valor">{reais(l.valor_hospitalar_centavos)}</span> },
     { id: "instrumento", rotulo: "Instrumento", ordenavel: true, largura: "17%", larguraMinima: 120, celula: (l) => <span title={l.instrumentos.join(", ")}>{instrumentosCurtos(l.instrumentos)}</span> },
     { id: "marcas", rotulo: "Marcas", largura: "7%", larguraMinima: 72, celula: (l) => <MarcasDaLinha marcas={marcas.get(l.codigo)} /> },
   ];
@@ -71,7 +72,8 @@ const chaveDe = (l: LinhaProcedimento, coluna: string): string | number => {
     case "codigo": return l.codigo;
     case "nome": return l.nome;
     case "complexidade": return pesoDaComplexidade(complexidadeCurta(l.complexidade ?? l.tp_complexidade));
-    case "valor": return l.valor_total_centavos;
+    case "valor_sa": return l.valor_ambulatorial_centavos;
+    case "valor_sh": return l.valor_hospitalar_centavos;
     default: return instrumentosCurtos(l.instrumentos);
   }
 };
@@ -231,7 +233,7 @@ export function Resultados({ texto, filtros, pagina, aoMudarFiltros, aoIrParaPag
         <GrupoOpcoes rotulo="Visão" orientation="horizontal" value={visao} onChange={setVisao}
           opcoes={[{ valor: "lista", rotulo: "Lista" }, { valor: "forma", rotulo: "Por forma" }, { valor: "grupo", rotulo: "Por grupo" }]} />
       </div>
-      <ImprimirLista descricao={`Busca “${dados.consulta}”`} competencia={dados.competencia} total={dados.total_filtrado}
+      <ImprimirLista descricao={`Busca “${dados.consulta}”${textoDosLigados(filtros.ligado)}`} competencia={dados.competencia} total={dados.total_filtrado}
         carregar={async () => (dados.paginas > 1 ? (await buscarExportar(dados.consulta, doBackend, dados.competencia)).procedimentos : dados.procedimentos)} />
       <Exportar nome={`Procedimentos ${dados.consulta}`}
         montar={async () => {

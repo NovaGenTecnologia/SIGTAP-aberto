@@ -11,7 +11,7 @@
 
 A ficha tem partes, que você escolhe no alto:
 
-- **Resumo**: valores, complexidade, instrumentos de registro e as regras condicionadas.
+- **Resumo**: valores (ambulatorial SA e hospitalar SH + SP em linhas separadas, sem soma única: o mesmo procedimento pode ter os dois como alternativas), complexidade, instrumentos de registro e as regras condicionadas.
 - **Exigências**: CBO, CID, habilitação, serviço/classificação, leitos, compatibilidades e o que mais o SIGTAP liga ao procedimento.
 - **Histórico**: como cada campo e cada relação mudaram desde 2008.
 - **Quem faz na rede**: quem faz o procedimento no seu município, região de saúde e UF (precisa do CNES baixado).

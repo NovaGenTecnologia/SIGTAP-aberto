@@ -204,3 +204,6 @@
   .resultados__impressao tr { break-inside: avoid; }
   .resultados__fonte-impressa { font-size: 11px; margin: 4px 0 8px; }
 }
+
+.consultar__codigo, .previa__codigo { white-space: nowrap; }
+@media print { .resultados__impressao td:first-child { white-space: nowrap; } }

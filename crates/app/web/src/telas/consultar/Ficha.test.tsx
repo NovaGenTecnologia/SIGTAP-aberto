@@ -40,7 +40,7 @@ test("faixa: nome, código em caixas, trilha e dados principais", async () => {
   expect(await screen.findByRole("heading", { level: 1, name: "CONSULTA MEDICA EM ATENÇÃO ESPECIALIZADA" })).toBeInTheDocument();
   for (const n of ["grupo 03", "subgrupo 01", "forma 01", "procedimento 007", "dígito 2"]) expect(screen.getByRole("img", { name: n })).toBeInTheDocument();
   const principais = screen.getByRole("group", { name: "Dados principais" });
-  expect(within(principais).getByText("Valor total").nextElementSibling!.textContent!.replace(/ /g, " ")).toBe("R$ 10,00");
+  expect(within(principais).getByText("Valores").nextElementSibling!.textContent!.replace(/ /g, " ")).toBe("SA R$ 10,00");
   expect(within(principais).getByText("Instrumento").nextElementSibling).toHaveTextContent("BPA · APAC");
   expect(within(principais).getByText("Complexidade").nextElementSibling).toHaveTextContent("Média");
   expect(within(principais).getByText("Modalidade").nextElementSibling).toHaveTextContent("Ambulatorial");

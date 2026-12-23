@@ -5,14 +5,15 @@
 //! da competência vira "o SIGTAP não restringe" (o cruzamento correspondente não é feito).
 
 use crate::cnes::ConsultaCnes;
+use crate::producao::ConsultaProducao;
 use crate::{Consulta, ErroConsulta, util};
 use rusqlite::{Connection, types::Value};
 use sa_core::Competencia;
 use sa_validate::cnes::pares_do_arquivo;
 use sa_validate::cruzamento::codigos_de_procedimento;
 use sa_validate::{
-    Leiaute, ReferenciaCnes, ReferenciaSigtap, Relatorio, UnidadeCnes, competencia_do_cabecalho,
-    conferir_com_cnes,
+    Leiaute, ReferenciaCnes, ReferenciaProducao, ReferenciaSigtap, Relatorio, UnidadeCnes,
+    competencia_do_cabecalho, conferir_completo,
 };
 use std::collections::BTreeSet;
 
@@ -224,12 +225,62 @@ pub fn conferir_remessa(q: Option<&Consulta>, tipo: TipoRemessa, dados: &[u8]) -
     conferir_remessa_com_cnes(q, &[], tipo, dados)
 }
 
+/// Comparação de duas remessas do mesmo tipo (antes e depois de uma correção): o que a
+/// conferência resolveu, criou e manteve, mais a diferença de valor SIGTAP (BPA e APAC com as
+/// competências carregadas). Núcleo único do comando `comparar-remessas` e da tela.
+pub struct ComparacaoDeRemessas {
+    pub antes: Relatorio,
+    pub depois: Relatorio,
+    pub comparacao: sa_validate::Comparacao,
+    pub valor: Option<crate::simulador::DiferencaDeValor>,
+}
+
+/// Confere as duas remessas e as compara. O valor usa `valorizar_remessa`, a mesma conta da
+/// conferência, para herdar qualquer correção feita nela.
+pub fn comparar_remessas(
+    q: Option<&Consulta>,
+    cnes: &[ConsultaCnes],
+    producao: &[ConsultaProducao],
+    tipo: TipoRemessa,
+    antes: &[u8],
+    depois: &[u8],
+) -> ComparacaoDeRemessas {
+    let ra = conferir_remessa_completa(q, cnes, producao, tipo, antes);
+    let rd = conferir_remessa_completa(q, cnes, producao, tipo, depois);
+    let comparacao = ra.comparar(&rd);
+    let valor = q.and_then(|q| {
+        let a = q.valorizar_remessa(tipo, antes).ok()?;
+        let d = q.valorizar_remessa(tipo, depois).ok()?;
+        Some(a.diferenca(&d))
+    });
+    ComparacaoDeRemessas {
+        antes: ra,
+        depois: rd,
+        comparacao,
+        valor,
+    }
+}
+
 /// Como [`conferir_remessa`], cruzando também com os bancos do CNES (um por UF) em `cnes`.
 /// Sem banco de CNES, o relatório avisa com `CNE-000`. O CNES só é cruzado quando o SIGTAP da
 /// competência do arquivo está carregado (a aptidão depende dele).
 pub fn conferir_remessa_com_cnes(
     q: Option<&Consulta>,
     cnes: &[ConsultaCnes],
+    tipo: TipoRemessa,
+    dados: &[u8],
+) -> Relatorio {
+    conferir_remessa_completa(q, cnes, &[], tipo, dados)
+}
+
+/// Como [`conferir_remessa_com_cnes`], avisando também (`PRO-000` e `PRO-001`, só informação) o
+/// procedimento que a unidade não produziu nos meses de SIA carregados antes da competência do
+/// arquivo. `producao` são os bancos de produção por UF; vazio = o relatório avisa com `PRO-000`
+/// que essa checagem não foi feita.
+pub fn conferir_remessa_completa(
+    q: Option<&Consulta>,
+    cnes: &[ConsultaCnes],
+    producao: &[ConsultaProducao],
     tipo: TipoRemessa,
     dados: &[u8],
 ) -> Relatorio {
@@ -252,7 +303,46 @@ pub fn conferir_remessa_com_cnes(
         }
         _ => None,
     };
-    conferir_com_cnes(&leiaute, dados, referencia.as_ref(), ref_cnes.as_ref())
+    let ref_producao = match (producao.is_empty(), comp) {
+        (false, Some(c)) => Some(referencia_producao(
+            producao,
+            &c.to_string(),
+            &leiaute,
+            dados,
+        )),
+        _ => None,
+    };
+    conferir_completo(
+        &leiaute,
+        dados,
+        referencia.as_ref(),
+        ref_cnes.as_ref(),
+        ref_producao.as_ref(),
+    )
+}
+
+/// Procura cada CNES do arquivo nos bancos de produção por UF (o primeiro com produção da
+/// unidade na janela vale).
+fn referencia_producao(
+    bancos: &[ConsultaProducao],
+    competencia: &str,
+    leiaute: &Leiaute,
+    dados: &[u8],
+) -> ReferenciaProducao {
+    let (mut faltam, _) = pares_do_arquivo(leiaute, dados);
+    let mut ref_ = ReferenciaProducao::default();
+    for b in bancos {
+        if faltam.is_empty() {
+            break;
+        }
+        if let Ok(achadas) = b.historico_das_unidades(competencia, &faltam) {
+            for (c, h) in achadas {
+                faltam.remove(&c);
+                ref_.unidades.insert(c, h);
+            }
+        }
+    }
+    ref_
 }
 
 /// Procura cada CNES do arquivo nos bancos por UF e avalia a aptidão de cada par
@@ -339,6 +429,24 @@ mod testes {
         )
         .unwrap();
         c
+    }
+
+    #[test]
+    fn comparar_remessas_sem_consulta_nao_valoriza_e_compara_achados() {
+        let ruim = b"01#BPA#202608";
+        let r = comparar_remessas(None, &[], &[], TipoRemessa::Bpa, ruim, ruim);
+        assert!(r.valor.is_none(), "sem SIGTAP não há valor");
+        assert!(r.comparacao.resolvidos.is_empty() && r.comparacao.novos.is_empty());
+        assert!(
+            !r.comparacao.persistem.is_empty(),
+            "o mesmo problema continua nos dois"
+        );
+        // Arquivo vazio depois: tudo o que havia antes é resolvido ou muda; nada some em silêncio.
+        let r2 = comparar_remessas(None, &[], &[], TipoRemessa::Bpa, ruim, b"");
+        let total = r2.comparacao.resolvidos.len()
+            + r2.comparacao.novos.len()
+            + r2.comparacao.persistem.len();
+        assert!(total > 0);
     }
 
     #[test]

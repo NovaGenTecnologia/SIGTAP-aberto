@@ -6,6 +6,7 @@
 use crate::cnes::{self, ReferenciaCnes};
 use crate::cruzamento;
 use crate::manifesto::{Campo, Leiaute, Obrigatorio, Registro, Tipo};
+use crate::producao::{self, ReferenciaProducao};
 use crate::regras::{Regra, regra};
 use crate::relatorio::{Achado, Relatorio};
 use crate::sigtap::ReferenciaSigtap;
@@ -147,7 +148,7 @@ pub fn competencia_do_cabecalho(leiaute: &Leiaute, dados: &[u8]) -> Option<Strin
 
 /// Confere `dados` contra `leiaute` e devolve o relatório (sem cruzar com o SIGTAP).
 pub fn conferir(leiaute: &Leiaute, dados: &[u8]) -> Relatorio {
-    conferir_interno(leiaute, dados, None, None)
+    conferir_interno(leiaute, dados, None, None, None)
 }
 
 /// Como [`conferir`], e cruza procedimento, instrumento, CBO, CID, sexo e idade com o SIGTAP.
@@ -158,7 +159,7 @@ pub fn conferir_com_sigtap(
     dados: &[u8],
     sigtap: Option<&ReferenciaSigtap>,
 ) -> Relatorio {
-    conferir_interno(leiaute, dados, Some(sigtap), None)
+    conferir_interno(leiaute, dados, Some(sigtap), None, None)
 }
 
 /// Confere e cruza com o SIGTAP e com o CNES. `cnes = None` = CNES não carregado (`CNE-000`).
@@ -168,7 +169,20 @@ pub fn conferir_com_cnes(
     sigtap: Option<&ReferenciaSigtap>,
     cnes: Option<&ReferenciaCnes>,
 ) -> Relatorio {
-    conferir_interno(leiaute, dados, Some(sigtap), Some(cnes))
+    conferir_interno(leiaute, dados, Some(sigtap), Some(cnes), None)
+}
+
+/// Como [`conferir_com_cnes`], e avisa (`PRO-000`, `PRO-001`; só informação) o procedimento que a
+/// unidade não produziu nos meses de SIA carregados antes da competência do arquivo.
+/// `producao = None` = produção da unidade não carregada: o relatório avisa com `PRO-000`.
+pub fn conferir_completo(
+    leiaute: &Leiaute,
+    dados: &[u8],
+    sigtap: Option<&ReferenciaSigtap>,
+    cnes: Option<&ReferenciaCnes>,
+    producao: Option<&ReferenciaProducao>,
+) -> Relatorio {
+    conferir_interno(leiaute, dados, Some(sigtap), Some(cnes), Some(producao))
 }
 
 fn conferir_interno(
@@ -176,6 +190,7 @@ fn conferir_interno(
     dados: &[u8],
     cruzar_sigtap: Option<Option<&ReferenciaSigtap>>,
     cruzar_cnes: Option<Option<&ReferenciaCnes>>,
+    ref_producao: Option<Option<&ReferenciaProducao>>,
 ) -> Relatorio {
     let mut ac = Acum::default();
     let mut partes: Vec<&[u8]> = dados.split(|b| *b == b'\n').collect();
@@ -253,6 +268,7 @@ fn conferir_interno(
     };
 
     // Acúmulos para controle, contagem e vínculo.
+    let mut pares_producao = std::collections::BTreeMap::new();
     let mut soma: u128 = 0;
     let mut contadas = 0usize;
     let mut cab_ok: Option<&[u8]> = None;
@@ -320,6 +336,9 @@ fn conferir_interno(
         }
         if let Some(c) = ref_cnes {
             cnes::cruzar(reg, linha, n, c, &mut ac);
+        }
+        if matches!(ref_producao, Some(Some(_))) {
+            producao::coletar(reg, linha, n, &mut pares_producao);
         }
 
         for p in &leiaute.controle.parcelas {
@@ -411,6 +430,20 @@ fn conferir_interno(
     if let Some(s) = sigtap {
         cruzamento::conferir_incompatibilidade(&por_apac, s, &mut ac);
         cruzamento::conferir_quantidade_compativel(&por_apac, s, &mut ac);
+    }
+
+    match ref_producao {
+        Some(Some(r)) => producao::avisar(&pares_producao, r, sigtap, &mut ac),
+        Some(None) if competencia.is_some() => ac.marcar(
+            "PRO-000",
+            None,
+            None,
+            None,
+            Some(
+                "a produção (SIA) da UF não está carregada: carregue em Módulos e dados, em Produção, os 12 meses anteriores à competência do arquivo".to_string(),
+            ),
+        ),
+        _ => {}
     }
 
     // Controle.
@@ -1861,5 +1894,118 @@ mod testes {
         }
         let r = conferir_com_cnes(&l, &b, Some(&referencia()), Some(&rc));
         assert!(!ids(&r).is_empty() && ids(&r).iter().all(|i| *i == "CNE-001"));
+    }
+
+    fn historico(meses: usize, com_producao: usize, procs: &[&str]) -> crate::HistoricoUnidade {
+        crate::HistoricoUnidade {
+            meses_consultados: (0..meses).map(|i| format!("2025{:02}", i + 1)).collect(),
+            meses_com_producao: com_producao,
+            procedimentos: procs.iter().map(|p| p.to_string()).collect(),
+        }
+    }
+
+    fn ref_producao(l: &Leiaute, b: &[u8], h: crate::HistoricoUnidade) -> ReferenciaProducao {
+        let (cnes, _) = crate::cnes::pares_do_arquivo(l, b);
+        ReferenciaProducao {
+            unidades: cnes.into_iter().map(|c| (c, h.clone())).collect(),
+        }
+    }
+
+    #[test]
+    fn procedimento_sem_producao_da_unidade_vira_so_informacao_agrupada() {
+        let (l, b) = bpa_ok();
+        // A unidade produziu 0301010072 mas nunca 0301010030.
+        let rp = ref_producao(&l, &b, historico(12, 12, &["0301010072"]));
+        let rel = conferir_completo(&l, &b, Some(&referencia()), None, Some(&rp));
+        let pro: Vec<_> = rel
+            .achados
+            .iter()
+            .filter(|a| a.regra.starts_with("PRO-"))
+            .collect();
+        assert_eq!(pro.len(), 1, "{}", rel.texto());
+        assert_eq!(pro[0].regra, "PRO-001");
+        assert_eq!(pro[0].severidade, Severidade::Informacao);
+        assert_eq!(pro[0].estado, crate::Estado::NaoConfirmada);
+        let d = pro[0].detalhe.as_ref().unwrap();
+        assert!(
+            d.contains("12 de 12") && d.contains("0301010030") && !d.contains("0301010072"),
+            "{d}"
+        );
+        // Não vira erro nem advertência.
+        assert_eq!(rel.contar(Severidade::Erro), 0, "{}", rel.texto());
+        assert_eq!(rel.contar(Severidade::Advertencia), 0, "{}", rel.texto());
+    }
+
+    #[test]
+    fn menos_de_12_meses_diz_quantos_foram_consultados() {
+        let (l, b) = bpa_ok();
+        let rp = ref_producao(&l, &b, historico(5, 5, &["0301010072"]));
+        let rel = conferir_completo(&l, &b, Some(&referencia()), None, Some(&rp));
+        let d = rel
+            .achados
+            .iter()
+            .find(|a| a.regra == "PRO-001")
+            .unwrap()
+            .detalhe
+            .clone()
+            .unwrap();
+        assert!(
+            d.contains("5 de 12") && d.contains("só 5 dos 12 meses"),
+            "{d}"
+        );
+    }
+
+    #[test]
+    fn unidade_sem_producao_ou_nova_so_explica() {
+        let (l, b) = bpa_ok();
+        // Unidade ausente da produção carregada.
+        let vazio = ReferenciaProducao::default();
+        let rel = conferir_completo(&l, &b, Some(&referencia()), None, Some(&vazio));
+        assert_eq!(
+            ids(&rel)
+                .into_iter()
+                .filter(|i| i.starts_with("PRO-"))
+                .collect::<Vec<_>>(),
+            ["PRO-000"]
+        );
+        // Unidade com produção em só 2 meses (nova): também só explica.
+        let rp = ref_producao(&l, &b, historico(12, 2, &["0301010072"]));
+        let rel = conferir_completo(&l, &b, Some(&referencia()), None, Some(&rp));
+        assert_eq!(
+            ids(&rel)
+                .into_iter()
+                .filter(|i| i.starts_with("PRO-"))
+                .collect::<Vec<_>>(),
+            ["PRO-000"]
+        );
+    }
+
+    #[test]
+    fn sem_producao_carregada_avisa_que_nao_checou_e_procedimento_que_nao_existe_fica_com_sig_001()
+    {
+        let (l, b) = bpa_ok();
+        let rel = conferir_completo(&l, &b, Some(&referencia()), None, None);
+        let a = rel
+            .achados
+            .iter()
+            .find(|a| a.regra == "PRO-000")
+            .expect("avisa");
+        assert!(a.detalhe.as_ref().unwrap().contains("não está carregada"));
+        assert_eq!(a.severidade, Severidade::Informacao);
+        // As outras entradas não falam de produção.
+        assert!(
+            ids(&conferir_com_sigtap(&l, &b, Some(&referencia())))
+                .iter()
+                .all(|i| !i.starts_with("PRO-"))
+        );
+        let mut r = referencia();
+        r.procedimentos.remove("0301010030");
+        let rp = ref_producao(&l, &b, historico(12, 12, &["0301010072"]));
+        let rel = conferir_completo(&l, &b, Some(&r), None, Some(&rp));
+        assert!(
+            ids(&rel).contains(&"SIG-001") && !ids(&rel).contains(&"PRO-001"),
+            "{}",
+            rel.texto()
+        );
     }
 }
