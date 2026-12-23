@@ -233,6 +233,62 @@ pub fn reais(centavos: i64) -> String {
     )
 }
 
+/// Valor SIGTAP de uma remessa (BPA ou APAC) já escrita: a produção do arquivo, procedimento
+/// por procedimento, com os valores da competência do cabeçalho. Não leva nada de paciente.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct ValorDaRemessa {
+    pub tipo: String,
+    pub simulacao: Simulacao,
+    /// Linhas de produção sem código de procedimento válido ou sem quantidade numérica.
+    pub linhas_ignoradas: usize,
+}
+
+impl Consulta {
+    /// Soma o valor da tabela SIGTAP da competência do arquivo para a produção dele.
+    /// Só BPA e APAC; a competência do cabeçalho precisa estar carregada.
+    pub fn valorizar_remessa(
+        &self,
+        tipo: crate::conferencia::TipoRemessa,
+        dados: &[u8],
+    ) -> Result<ValorDaRemessa, ErroConsulta> {
+        use crate::conferencia::TipoRemessa;
+        let (nome, leiaute) = match tipo {
+            TipoRemessa::Bpa => ("bpa", sa_validate::Leiaute::bpa()),
+            TipoRemessa::Apac => ("apac", sa_validate::Leiaute::apac()),
+            _ => {
+                return Err(ErroConsulta::Entrada(
+                    "só BPA e APAC têm procedimento e quantidade para valorizar; use tipo bpa ou apac."
+                        .into(),
+                ));
+            }
+        };
+        let comp = sa_validate::competencia_do_cabecalho(&leiaute, dados)
+            .and_then(|c| Competencia::de_texto(&c).ok())
+            .ok_or_else(|| {
+                ErroConsulta::Entrada(
+                    "não achei a competência no cabeçalho do arquivo; confira se é uma remessa do tipo informado."
+                        .into(),
+                )
+            })?;
+        let (soma, linhas_ignoradas) = sa_validate::producao_por_procedimento(&leiaute, dados);
+        let entradas: Vec<EntradaSimulada> = soma
+            .into_iter()
+            .filter(|(_, q)| *q > 0)
+            .map(|(codigo, quantidade)| EntradaSimulada { codigo, quantidade })
+            .collect();
+        if entradas.is_empty() {
+            return Err(ErroConsulta::Entrada(
+                "o arquivo não tem linha de produção com procedimento e quantidade maiores que zero.".into(),
+            ));
+        }
+        Ok(ValorDaRemessa {
+            tipo: nome.into(),
+            simulacao: self.simular_producao(comp, &entradas)?,
+            linhas_ignoradas,
+        })
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;

@@ -25,6 +25,7 @@ pub use ciha::{LeiauteCiha, conferir_ciha, parece_ciha};
 pub use cnes::{ReferenciaCnes, UnidadeCnes};
 pub use conferir::{competencia_do_cabecalho, conferir, conferir_com_cnes, conferir_com_sigtap};
 pub use criticas::CriticaOficial;
+pub use cruzamento::producao_por_procedimento;
 pub use manifesto::{Leiaute, ManifestoInvalido};
 pub use regras::{Estado, Regra, Severidade};
 pub use relatorio::{Achado, Relatorio};

@@ -1407,6 +1407,21 @@ mod testes {
     }
 
     #[test]
+    fn producao_por_procedimento_soma_bpa_c_e_bpa_i() {
+        let (l, b) = bpa_ok();
+        let (soma, ignoradas) = crate::cruzamento::producao_por_procedimento(&l, &b);
+        assert_eq!(ignoradas, 0);
+        assert_eq!(soma.get("0301010072"), Some(&7));
+        assert_eq!(soma.get("0301010030"), Some(&2));
+        assert_eq!(soma.len(), 2);
+        // O mesmo código em duas linhas soma; linha com quantidade em branco é ignorada.
+        let mut dobro = b.clone();
+        dobro.extend_from_slice(&b);
+        let (soma, _) = crate::cruzamento::producao_por_procedimento(&l, &dobro);
+        assert_eq!(soma.get("0301010072"), Some(&14));
+    }
+
+    #[test]
     fn cbo_cid_sexo_e_idade_do_bpa_i() {
         let (l, b) = bpa_ok();
         let reg = l.registro("03").unwrap();
