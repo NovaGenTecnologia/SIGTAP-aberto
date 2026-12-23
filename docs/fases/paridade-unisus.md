@@ -19,7 +19,7 @@ as telas folha das listas "Tabelas" e as de compatibilidade não foram abertas. 
 | Imprimir a ficha | Tem (não provado no Windows) | PR #88 | P41 |
 | Imprimir a árvore, a lista da busca e os procedimentos ligados | Tem (não provado no Windows) | PR #125 (árvore), #126 (lista da busca), P65 (ligados) | P60 |
 | Exportar a ficha para planilha | Tem (não provado no Excel) | PR #89 | P41 |
-| Consulta por tipo de leito, regra condicionada, componente da rede como entrada própria | O site tem: Relatórios > Relacionamentos > Publicados > Procedimento x Leito, x Regras Condicionadas, x Componente de Rede (lido em 23/12/2026). Aqui só como seção da ficha | só como seção da ficha; `TABELAS_LIGADAS` em `pagina.rs` cobre 4 tabelas | Lacuna: P97 |
+| Consulta por tipo de leito, regra condicionada, componente da rede como entrada própria | O site tem: Relatórios > Relacionamentos > Publicados > Procedimento x Leito, x Regras Condicionadas, x Componente de Rede (lido em 23/12/2026). Aqui só como seção da ficha | só como seção da ficha; `TABELAS_LIGADAS` em `pagina.rs` cobre 4 tabelas | Lacuna: P99 |
 | Download da Tabela Unificada pelo programa | Tem (FTP com cortesia, modo manual) | `crates/download` | — |
 | Cruzamento SIGTAP × CNES × SIA × SIH, conferência pré-envio, TUSS | Além do site | Fases 3 a 6 | — |
 
@@ -37,7 +37,7 @@ competência), Compatibilidades (por competência e procedimento), Tabelas e Rel
 
 - **Relatórios > Procedimento > Publicados:** Com atributos; Com descrição; Por Competência; Variação de Valores por Período;
   Variação de Valores por Competência. Aqui: ficha e planilha (atributos e descrição), Mudanças (variação de valores por competência).
-  Não conferido: se o relatório "Por Competência" e a variação por período têm equivalente exato (P98).
+  Não conferido: se o relatório "Por Competência" e a variação por período têm equivalente exato (P100).
 - **Relatórios > Relacionamentos > Publicados** (15 relatórios): Procedimento x CBO; x Categoria de CBO; x Regras Condicionadas;
   x Renases; x Tuss; x CID; x Habilitação; x Incremento; x Serv./Classif.; x Instrumento de Registro; x Procedimento SIA/SIH;
   Procedimento SIA/SIH x Procedimento; Origem Sigtap x Procedimento; x Componente de Rede; x Leito.
@@ -48,4 +48,4 @@ competência), Compatibilidades (por competência e procedimento), Tabelas e Rel
 - **Tabelas:** Administrativas (Operacionais, Técnicas); Associadas; Relacionadas ao Procedimento, ao Sistema, ao Usuário,
   ao Atendimento e ao Estabelecimento (cada uma com Procedimento, Compatibilidades e Tabelas). Listas folha não abertas.
 
-Itens abertos: P97 (consulta reversa das relações que faltam) e P98 (abrir as telas folha que ficaram sem leitura).
+Itens abertos: P99 (consulta reversa das relações que faltam) e P100 (abrir as telas folha que ficaram sem leitura).
