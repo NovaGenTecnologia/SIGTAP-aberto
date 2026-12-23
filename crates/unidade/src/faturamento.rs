@@ -188,7 +188,7 @@ fn instrumentos_json(
         .collect();
     let listados = sig.registros_dos_procedimentos(comp)?;
     let vigentes = sig.valores_dos_procedimentos(comp)?;
-    let (mut n, mut valor) = (BTreeSet::new(), 0i64);
+    let (mut n, mut valor, mut ocultos) = (BTreeSet::new(), 0i64, 0usize);
     let mut itens: Vec<(i64, Value)> = Vec::new();
     for (proc, doc, qtd, v) in q.instrumentos_da_uf(comps)? {
         let Some(&reg) = registro.get(doc.as_str()) else {
@@ -196,6 +196,11 @@ fn instrumentos_json(
         };
         // Procedimento que nem existe na tabela vigente já aparece como "produz fora da tabela".
         if !vigentes.contains_key(&proc) || listados.get(&proc).is_some_and(|s| s.contains(reg)) {
+            continue;
+        }
+        // Piso de privacidade: procedimento × instrumento com poucas ocorrências na UF não sai.
+        if i64::try_from(qtd).unwrap_or(i64::MAX) < sa_query::faturamento::PISO_PRIVACIDADE {
+            ocultos += 1;
             continue;
         }
         n.insert(proc.clone());
@@ -215,6 +220,7 @@ fn instrumentos_json(
         "divergencias_da_uf": {
             "procedimentos": n.len(),
             "valor_centavos": valor,
+            "ocultos_abaixo_do_piso": ocultos,
             "itens": itens.into_iter().take(20).map(|x| x.1).collect::<Vec<_>>(),
         },
         "aviso": "Instrumento = como a produção foi registrada (BPA consolidado, BPA individualizado, APAC, RAAS). A divergência compara o instrumento usado na UF inteira com os que o SIGTAP lista para o procedimento: indica registro fora do previsto, não erro certo.",
