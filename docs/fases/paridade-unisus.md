@@ -2,8 +2,8 @@
 
 Estado: **primeiro corte, lido do código e da documentação do repositório**. A lista de funções do site oficial vem do
 levantamento de 30/09/2026 (`docs/fases/fase-2.md`, 1.1: ficha, máscara do código, domínios, idade em anos, competência).
-O site **não foi relido hoje** (a nuvem não alcança o host); cada linha marcada "conferir no site" precisa de leitura pelo
-navegador do dispositivo antes de virar item de código. Nada aqui foi provado no Windows.
+O menu do site foi lido em 23/12/2026 pelo navegador do dispositivo (P91; seção "Menu do site" abaixo). Só o menu foi lido:
+as telas folha das listas "Tabelas" e as de compatibilidade não foram abertas. Nada aqui foi provado no Windows.
 
 | Função da consulta oficial | Situação no programa | Evidência no repositório | Próximo passo |
 |---|---|---|---|
@@ -19,7 +19,7 @@ navegador do dispositivo antes de virar item de código. Nada aqui foi provado n
 | Imprimir a ficha | Tem (não provado no Windows) | PR #88 | P41 |
 | Imprimir a árvore, a lista da busca e os procedimentos ligados | Tem (não provado no Windows) | PR #125 (árvore), #126 (lista da busca), P65 (ligados) | P60 |
 | Exportar a ficha para planilha | Tem (não provado no Excel) | PR #89 | P41 |
-| Consulta por tipo de leito, regra condicionada, componente da rede como entrada própria | Conferir no site | só como seção da ficha | Ler o menu do site; se existir, tratar junto do P44 |
+| Consulta por tipo de leito, regra condicionada, componente da rede como entrada própria | O site tem: Relatórios > Relacionamentos > Publicados > Procedimento x Leito, x Regras Condicionadas, x Componente de Rede (lido em 23/12/2026). Aqui só como seção da ficha | só como seção da ficha; `TABELAS_LIGADAS` em `pagina.rs` cobre 4 tabelas | Lacuna: P97 |
 | Download da Tabela Unificada pelo programa | Tem (FTP com cortesia, modo manual) | `crates/download` | — |
 | Cruzamento SIGTAP × CNES × SIA × SIH, conferência pré-envio, TUSS | Além do site | Fases 3 a 6 | — |
 
@@ -29,3 +29,23 @@ A paridade da ficha está completa. A lacuna real, pelo que o código mostra, é
 resultados** (filtrar por CBO, CID, habilitação e serviço, que o UniSUS oferece como consultas próprias). Vira o item P44
 no painel. Antes de implementar: ler no navegador do dispositivo o menu de consultas do site oficial e registrar aqui as
 telas que existem.
+
+## Menu do site (lido em 23/12/2026, usuário "publico", só leitura)
+
+Menu principal: Procedimento (consulta por grupo, subgrupo, forma, código, nome, origem, documento de publicação e
+competência), Compatibilidades (por competência e procedimento), Tabelas e Relatórios. Fora do menu: Download, Wiki e Fale Conosco.
+
+- **Relatórios > Procedimento > Publicados:** Com atributos; Com descrição; Por Competência; Variação de Valores por Período;
+  Variação de Valores por Competência. Aqui: ficha e planilha (atributos e descrição), Mudanças (variação de valores por competência).
+  Não conferido: se o relatório "Por Competência" e a variação por período têm equivalente exato (P98).
+- **Relatórios > Relacionamentos > Publicados** (15 relatórios): Procedimento x CBO; x Categoria de CBO; x Regras Condicionadas;
+  x Renases; x Tuss; x CID; x Habilitação; x Incremento; x Serv./Classif.; x Instrumento de Registro; x Procedimento SIA/SIH;
+  Procedimento SIA/SIH x Procedimento; Origem Sigtap x Procedimento; x Componente de Rede; x Leito.
+  Aqui, na busca ("Ligado a"): CBO, CID, habilitação, serviço/classificação. **Sem consulta reversa:** Categoria de CBO,
+  Regras Condicionadas, Renases, Incremento, Instrumento de Registro, SIA/SIH (nos dois sentidos), Origem, Componente de Rede, Leito.
+  TUSS: o mapa TUSS×SIGTAP é próprio do programa (Fase 6), não uma relação do SIGTAP.
+- **Relatórios > Compatibilidades** e **Relatórios > Tabelas:** existem; telas não abertas.
+- **Tabelas:** Administrativas (Operacionais, Técnicas); Associadas; Relacionadas ao Procedimento, ao Sistema, ao Usuário,
+  ao Atendimento e ao Estabelecimento (cada uma com Procedimento, Compatibilidades e Tabelas). Listas folha não abertas.
+
+Itens abertos: P97 (consulta reversa das relações que faltam) e P98 (abrir as telas folha que ficaram sem leitura).
