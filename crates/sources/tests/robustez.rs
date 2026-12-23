@@ -160,3 +160,34 @@ fn zip_valido_abre() {
     assert_eq!(z.ler("a.txt").unwrap(), b"conteudo a");
     let _ = std::fs::remove_file(&p);
 }
+
+// P105: leitores de texto do TabWin (CNV e DEF) com entrada qualquer.
+const CNV_VALIDO: &str = "2 3 1 0 0\n1 5 3 ,01,02,03\n";
+const DEF_VALIDO: &str = "[Cabecalho]\nTitulo=teste\n[Linha]\nNome=Linha\n";
+
+proptest! {
+    #[test]
+    fn cnv_aleatorio_nao_da_panic(bytes in proptest::collection::vec(any::<u8>(), 0..4096)) {
+        let _ = sa_sources::tabwin_cnv::ler(&latin1::decodificar(&bytes));
+        let _ = sa_sources::tabwin_cnv::ler(&String::from_utf8_lossy(&bytes));
+    }
+
+    #[test]
+    fn def_aleatorio_nao_da_panic(bytes in proptest::collection::vec(any::<u8>(), 0..4096)) {
+        let _ = sa_sources::tabwin_def::ler(&latin1::decodificar(&bytes));
+        let _ = sa_sources::tabwin_def::ler(&String::from_utf8_lossy(&bytes));
+    }
+
+    #[test]
+    fn cnv_def_truncados_e_corrompidos(pos in 0usize..64, byte in any::<u8>(), corte in 0usize..64) {
+        for base in [CNV_VALIDO, DEF_VALIDO] {
+            let mut b = base.as_bytes().to_vec();
+            let i = pos % b.len();
+            b[i] = byte;
+            b.truncate(corte.min(b.len()));
+            let t = latin1::decodificar(&b);
+            let _ = sa_sources::tabwin_cnv::ler(&t);
+            let _ = sa_sources::tabwin_def::ler(&t);
+        }
+    }
+}
