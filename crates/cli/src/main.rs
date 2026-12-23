@@ -29,6 +29,7 @@ Comandos:
                                   grava os .txt e _layout.txt da competência, como no ZIP oficial
   conferir <pasta de zips>        reconstrói cada competência e compara com os ZIPs, byte a byte
   conferir-remessa bpa|apac|raas|ciha <arquivo> [--saida RELATORIO.txt] [--formato texto|json]
+  valorizar-remessa bpa|apac <arquivo> [--saida VALOR.json]   quanto a tabela SIGTAP da competência do arquivo paga pela produção (JSON, sem dado de paciente)
                                   confere um arquivo BPA, APAC ou RAAS antes do envio (leiaute, controle,
                                   contagens e, com o SIGTAP da competência carregado, procedimento,
                                   instrumento, CBO, CID, sexo e idade; com o CNES das UFs importadas
@@ -812,6 +813,43 @@ fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
             rel.contar(sa_validate::Severidade::Erro)
         ))
     }
+}
+
+fn cmd_valorizar_remessa(o: &Opcoes) -> Result<(), String> {
+    let (tipo, arquivo) = match o.livres.as_slice() {
+        [t, a] => (t.to_string_lossy().to_lowercase(), a.clone()),
+        _ => return Err("use: valorizar-remessa bpa|apac <arquivo>".into()),
+    };
+    let tipo = sa_query::conferencia::TipoRemessa::de_texto(&tipo)
+        .ok_or_else(|| format!("tipo \"{tipo}\" não reconhecido: use bpa ou apac"))?;
+    let dados = std::fs::read(&arquivo).map_err(|e| {
+        format!(
+            "não consegui ler {}: {e}. Confira o caminho do arquivo.",
+            arquivo.display()
+        )
+    })?;
+    let banco = if o.banco.exists() {
+        o.banco.clone()
+    } else {
+        pasta_de_dados(o).join("sigtap.db")
+    };
+    if !banco.exists() {
+        return Err(format!(
+            "banco do SIGTAP não encontrado em {}. Informe --banco <sigtap.db> ou --dados <pasta com sigtap.db> e carregue a competência do arquivo.",
+            o.banco.display()
+        ));
+    }
+    let q = sa_query::Consulta::abrir(&banco).map_err(|e| e.to_string())?;
+    let v = q
+        .valorizar_remessa(tipo, &dados)
+        .map_err(|e| e.to_string())?;
+    let texto = serde_json::to_string_pretty(&v).map_err(|e| e.to_string())?;
+    match &o.saida {
+        Some(p) => std::fs::write(p, &texto)
+            .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
+        None => println!("{texto}"),
+    }
+    Ok(())
 }
 
 fn ler_texto(p: &Path, o_que: &str) -> Result<String, String> {
@@ -1960,6 +1998,7 @@ fn main() -> ExitCode {
         "reconstruir" => cmd_reconstruir(&o),
         "conferir" => cmd_conferir(&o),
         "conferir-remessa" => cmd_conferir_remessa(&o),
+        "valorizar-remessa" => cmd_valorizar_remessa(&o),
         "conferir-tiss" => cmd_conferir_tiss(&o),
         "vigilancia-resumir" => cmd_vigilancia_resumir(&o),
         "vigilancia-importar" => cmd_vigilancia_importar(&o),

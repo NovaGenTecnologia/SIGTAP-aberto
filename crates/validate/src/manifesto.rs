@@ -45,6 +45,9 @@ pub enum Papel {
     Cnes,
     /// Quantidade de procedimentos produzidos (só onde a linha é de um paciente: BPA-I, APAC).
     Quantidade,
+    /// Quantidade somada de vários atendimentos (BPA consolidado). Não entra em SIG-007, que
+    /// confere a quantidade de uma execução; só alimenta o valor da remessa.
+    QuantidadeConsolidada,
     /// CNS do paciente.
     Cns,
     /// CPF do paciente.
