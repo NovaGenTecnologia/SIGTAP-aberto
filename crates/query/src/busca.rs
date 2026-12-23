@@ -259,6 +259,50 @@ impl Consulta {
         self.codigos_ligados_exato(seq, tabela, codigo)
     }
 
+    /// Procedimentos de uma relação própria (`RELACOES_PROPRIAS`): linhas vigentes de `rl` com
+    /// `col = código`, devolvendo a coluna `saida`. `sia_sih` aceita `A:código` ou `H:código`
+    /// (sem prefixo vale para os dois tipos). Competência sem a relação não traz nada.
+    pub(crate) fn codigos_da_relacao(
+        &self,
+        seq: i64,
+        nome: &str,
+        rl: &str,
+        col: &str,
+        saida: &str,
+        codigo: &str,
+    ) -> Result<BTreeSet<String>, ErroConsulta> {
+        let mut valor = codigo.trim().to_uppercase().replace(['.', '-'], "");
+        let mut tipo: Option<String> = None;
+        if let Some((t, c)) = valor.split_once(':').filter(|_| nome == "sia_sih") {
+            if t != "A" && t != "H" {
+                return Err(ErroConsulta::Entrada(
+                    "SIA/SIH: use A:código (ambulatorial), H:código (hospitalar) ou só o código."
+                        .into(),
+                ));
+            }
+            tipo = Some(t.to_string());
+            valor = c.to_string();
+        }
+        if valor.is_empty() {
+            return Err(ErroConsulta::Entrada(
+                "Informe o código para a consulta reversa.".into(),
+            ));
+        }
+        if !util::tabelas(self.conn(), seq)?.iter().any(|t| t == rl) {
+            return Ok(BTreeSet::new());
+        }
+        let mut filtros: Vec<(&str, &str)> = vec![(col, valor.as_str())];
+        if let Some(t) = tipo.as_deref() {
+            filtros.push(("tp_procedimento", t));
+        }
+        let sel = vec![(saida.to_string(), String::new())];
+        let mut out = BTreeSet::new();
+        for (_, v) in self.linhas_vigentes(seq, rl, &sel, &filtros)? {
+            out.insert(texto(&v[0]));
+        }
+        Ok(out)
+    }
+
     fn codigos_ligados_exato(
         &self,
         seq: i64,

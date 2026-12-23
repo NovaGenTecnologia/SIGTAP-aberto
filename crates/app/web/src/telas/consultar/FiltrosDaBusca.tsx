@@ -45,7 +45,7 @@ export const quantosFiltros = (f: FiltrosNaRota): number =>
 const trocar = (lista: string[], valor: string, marcado: boolean): string[] =>
   marcado ? (lista.includes(valor) ? lista : [...lista, valor]) : lista.filter((v) => v !== valor);
 
-/** Consulta reversa: só procedimentos ligados a um CBO, CID, habilitação ou serviço/classificação. */
+/** Consulta reversa: só procedimentos ligados a um código de apoio (CBO, CID, habilitação, serviço, leito, regra, rede, Renases, origem, SIA/SIH). */
 function Ligados({ filtros, aoMudar }: { filtros: FiltrosNaRota; aoMudar: (f: FiltrosNaRota) => void }) {
   const id = useId();
   const [tipo, setTipo] = useState<string>(TIPOS_LIGADOS[0].id);
@@ -69,7 +69,7 @@ function Ligados({ filtros, aoMudar }: { filtros: FiltrosNaRota; aoMudar: (f: Fi
       <select id={`${id}-tipo`} className="campo__entrada" value={tipo} onChange={(e) => { setTipo(e.target.value); setErro(null); }}>
         {TIPOS_LIGADOS.map((t) => <option key={t.id} value={t.id}>{t.rotulo}</option>)}
       </select>
-      <CampoTexto rotulo="Código" descricao={`Só procedimentos ligados a ele, por exemplo ${atual.exemplo}.${"nota" in atual ? ` ${atual.nota}` : ""}`} value={codigo} onChange={(v) => { setCodigo(v); setErro(null); }} isInvalid={!!erro} erro={erro ?? undefined}
+      <CampoTexto rotulo="Código" descricao={`Só procedimentos ligados a ele${"exemplo" in atual ? `, por exemplo ${atual.exemplo}` : ""}.${"nota" in atual ? ` ${atual.nota}` : ""}`} value={codigo} onChange={(v) => { setCodigo(v); setErro(null); }} isInvalid={!!erro} erro={erro ?? undefined}
         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); adicionar(); } }} />
       <Botao variante="secundario" onPress={adicionar}>Adicionar filtro</Botao>
     </div>
