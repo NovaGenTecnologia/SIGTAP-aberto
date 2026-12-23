@@ -15,7 +15,7 @@ const P = (codigo: string, nivel: NoDeArvore["nivel"], nome: string | null, proc
 const C = (codigo: string, nivel: NoDeCid["nivel"], nome: string | null, codigos = 2, procedimentos = 5): NoDeCid => ({ nivel, codigo, codigo_mascarado: codigo.length === 4 ? `${codigo.slice(0, 3)}.${codigo[3]}` : codigo, nome, codigos, procedimentos });
 const lig = (codigo: string, nome: string, valor: number, extra: Partial<ItemProcedimento> = {}): ItemProcedimento => ({
   na_descricao: false,
-  codigo, codigo_mascarado: codigo, nome, tp_complexidade: "2", complexidade: "Média Complexidade", valor_total_centavos: valor,
+  codigo, codigo_mascarado: codigo, nome, tp_complexidade: "2", complexidade: "Média Complexidade", valor_ambulatorial_centavos: valor, valor_hospitalar_centavos: 0,
   instrumentos: ["BPA (Individualizado)"], forma: "030204", forma_nome: "Forma", ...extra,
 });
 

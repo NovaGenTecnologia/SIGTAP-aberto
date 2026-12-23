@@ -3,21 +3,26 @@ import { montarResumo } from "./resumo";
 
 const nbsp = (s: string) => s.replace(/ /g, " ");
 
-test("faixa-chave: valor total, instrumentos, complexidade, modalidade, financiamento", () => {
+test("faixa-chave: valores separados, instrumentos, complexidade, modalidade, financiamento", () => {
   const r = montarResumo(fichaDeExemplo());
-  expect(nbsp(r.valorTotal)).toBe("R$ 10,00");
+  expect(nbsp(r.valoresCurto)).toBe("SA R$ 10,00");
   expect(r.instrumento).toBe("BPA · APAC");
   expect(r.complexidade).toBe("Média");
   expect(r.modalidade).toBe("Ambulatorial");
   expect(r.financiamentoCurto).toBe("MAC · 06");
 });
 
-test("valor total soma SH, SA e SP", () => {
+test("valores: SH e SP somam só entre si (hospitalar), nunca com o SA", () => {
   const f = fichaDeExemplo({ procedimento: [fichaDeExemplo().procedimento[0]!] });
   const p = f.procedimento[0]!;
   p.campos.find((c) => c.coluna === "vl_sh")!.valor = 250;
   p.campos.find((c) => c.coluna === "vl_sp")!.valor = 100;
-  expect(nbsp(montarResumo(f).valorTotal)).toBe("R$ 13,50");
+  const r = montarResumo(f);
+  expect(nbsp(r.valoresCurto)).toBe("SA R$ 10,00 · SH+SP R$ 3,50");
+  const v = Object.fromEntries(r.valores.map((l) => [l.rotulo, nbsp(l.valor)]));
+  expect(v["Total ambulatorial (SA)"]).toBe("R$ 10,00");
+  expect(v["Total hospitalar (SH + SP)"]).toBe("R$ 3,50");
+  expect(Object.keys(v)).not.toContain("Total");
 });
 
 test("para cobrar: sexo, idade, quantidade, permanência, pontos", () => {
@@ -51,10 +56,11 @@ test("valores: SH, SP, SA, total, financiamento e rubrica", () => {
   const v = Object.fromEntries(r.valores.map((l) => [l.rotulo, nbsp(l.valor)]));
   expect(v["Serviço hospitalar"]).toBe("R$ 0,00");
   expect(v["Serviço ambulatorial"]).toBe("R$ 10,00");
-  expect(v["Total"]).toBe("R$ 10,00");
+  expect(v["Total ambulatorial (SA)"]).toBe("R$ 10,00");
+  expect(v["Total hospitalar (SH + SP)"]).toBe("R$ 0,00");
   expect(v["Financiamento"]).toBe("Média e Alta Complexidade (MAC) · 06");
   expect(v["Rubrica"]).toBe("Sem rubrica");
-  expect(r.valores.filter((l) => l.origem).map((l) => l.rotulo)).toEqual(["Serviço hospitalar", "Serviço profissional", "Serviço ambulatorial", "Total"]);
+  expect(r.valores.filter((l) => l.origem).map((l) => l.rotulo)).toEqual(["Serviço hospitalar", "Serviço profissional", "Serviço ambulatorial", "Total ambulatorial (SA)", "Total hospitalar (SH + SP)"]);
 });
 
 test("incremento: nenhum, ou uma linha por habilitação", () => {
@@ -86,7 +92,7 @@ test("notas de origem: idade em meses, valor especial e total", () => {
   expect(dentro(r, "Quantidade máxima").nota).toBe("9999 no arquivo oficial");
   expect(dentro(r, "Permanência").nota).toBe("9999 no arquivo oficial");
   expect(dentro(r, "Sexo").nota).toBeUndefined();
-  expect(r.valores.find((l) => l.rotulo === "Total")!.nota).toBe("SH + SP + SA");
+  expect(r.valores.find((l) => l.rotulo === "Total hospitalar (SH + SP)")!.nota).toBe("SH + SP");
 });
 
 test("tempo de permanência só aparece quando o campo existe", () => {

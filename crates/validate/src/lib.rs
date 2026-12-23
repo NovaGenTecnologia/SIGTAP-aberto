@@ -17,6 +17,7 @@ pub mod criticas;
 pub mod cruzamento;
 pub mod lote;
 pub mod manifesto;
+pub mod producao;
 pub mod regras;
 pub mod relatorio;
 pub mod sigtap;
@@ -24,11 +25,14 @@ pub mod verificadores;
 
 pub use ciha::{LeiauteCiha, conferir_ciha, parece_ciha};
 pub use cnes::{ReferenciaCnes, UnidadeCnes};
-pub use conferir::{competencia_do_cabecalho, conferir, conferir_com_cnes, conferir_com_sigtap};
+pub use conferir::{
+    competencia_do_cabecalho, conferir, conferir_com_cnes, conferir_com_sigtap, conferir_completo,
+};
 pub use criticas::CriticaOficial;
 pub use cruzamento::{producao_por_procedimento, secundarios_por_principal};
 pub use lote::Lote;
 pub use manifesto::{Leiaute, ManifestoInvalido};
+pub use producao::{HistoricoUnidade, ReferenciaProducao};
 pub use regras::{Estado, Regra, Severidade};
 pub use relatorio::{Achado, Comparacao, Diferenca, Relatorio};
 pub use sigtap::{ProcedimentoSigtap, ReferenciaSigtap};

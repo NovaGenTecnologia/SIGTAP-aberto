@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { ValorAlterado } from "../../api/tipos";
 import { comSinal, percentual, reais } from "../../util/formatos";
 import { ir } from "../../shell/rotas";
-import { totalDoValor, variacaoDoValor } from "./modelo";
+import { parteMudou, valoresDoProcedimento, variacoesDoValor, type ParteDoValor } from "./modelo";
 
 const PRIMEIRAS = 10;
 
@@ -16,8 +16,15 @@ export function SelosDeAfeta({ produz, apta }: { produz: boolean; apta: boolean 
   );
 }
 
-function Variacao({ v }: { v: ValorAlterado }) {
-  const p = variacaoDoValor(v.antes, v.depois);
+/** Antes → depois de uma parte (SA ou SH + SP); só mostra a seta se aquela parte mudou. */
+function ValorDaParte({ v, parte }: { v: ValorAlterado; parte: ParteDoValor }) {
+  const antes = valoresDoProcedimento(v.antes)[parte], depois = valoresDoProcedimento(v.depois)[parte];
+  if (!parteMudou(v.antes, v.depois, parte)) return <span className="num">{reais(depois)}</span>;
+  return <span className="num">{reais(antes)} → <strong className="mud__forte">{reais(depois)}</strong></span>;
+}
+
+function Variacao({ v, parte }: { v: ValorAlterado; parte: ParteDoValor }) {
+  const p = parteMudou(v.antes, v.depois, parte) ? variacoesDoValor(v.antes, v.depois)[parte] : null;
   if (p === null) return <span>—</span>;
   const r = Math.round(p);
   return <span>{r > 0 ? "+" : ""}{percentual(p)}</span>;
@@ -41,9 +48,10 @@ export function TabelaDeValores({ valores, soAfeta }: { valores: ValorAlterado[]
           <thead>
             <tr>
               <th scope="col">Procedimento</th>
-              <th scope="col" className="mud__direita">Antes</th>
-              <th scope="col" className="mud__direita">Depois</th>
-              <th scope="col" className="mud__direita">Variação</th>
+              <th scope="col" className="mud__direita">Ambulatorial (SA), antes → depois</th>
+              <th scope="col" className="mud__direita">Variação SA</th>
+              <th scope="col" className="mud__direita">Hospitalar (SH + SP), antes → depois</th>
+              <th scope="col" className="mud__direita">Variação SH + SP</th>
               <th scope="col" className="mud__direita">Impacto na unidade</th>
               <th scope="col" className="mud__direita">Impacto na UF</th>
               <th scope="col">Afeta</th>
@@ -56,9 +64,10 @@ export function TabelaDeValores({ valores, soAfeta }: { valores: ValorAlterado[]
                   <a className="mud__codigo" href={`#/consultar/${v.procedimento}`} onClick={(e) => { e.preventDefault(); ir("consultar", v.procedimento); }}>{v.procedimento}</a>
                   {v.nome && <span className="mud__nome">{v.nome}</span>}
                 </th>
-                <td className="num mud__direita">{reais(totalDoValor(v.antes))}</td>
-                <td className="num mud__direita mud__forte">{reais(totalDoValor(v.depois))}</td>
-                <td className="num mud__direita"><Variacao v={v} /></td>
+                <td className="mud__direita"><ValorDaParte v={v} parte="ambulatorial" /></td>
+                <td className="num mud__direita"><Variacao v={v} parte="ambulatorial" /></td>
+                <td className="mud__direita"><ValorDaParte v={v} parte="hospitalar" /></td>
+                <td className="num mud__direita"><Variacao v={v} parte="hospitalar" /></td>
                 <td className="mud__direita"><Impacto centavos={v.impacto_unidade_anual_centavos} /></td>
                 <td className="mud__direita"><Impacto centavos={v.impacto_uf_anual_centavos} /></td>
                 <td><SelosDeAfeta produz={v.unidade_produz} apta={v.unidade_apta} /></td>

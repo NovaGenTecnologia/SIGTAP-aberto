@@ -61,7 +61,8 @@
   .conf__tabela tr { break-inside: auto; }
 }
 
-.conf__valor { border: 1px solid var(--cor-borda, #ccc); border-radius: 8px; padding: 12px 16px; margin: 8px 0; break-inside: avoid; }
+/* Mesmo nome de classe do número do resumo (.conf__valor, 22px/700): o bloco herdava negrito em tudo. Causa vista no CSS; falta provar no WebView2. */
+section.conf__valor { font-size: 1rem; font-weight: 400; line-height: 1.4; border: 1px solid var(--cor-borda, #ccc); border-radius: 8px; padding: 12px 16px; margin: 8px 0; break-inside: avoid; }
 .conf__valor-titulo { margin: 0 0 8px; font-size: 1rem; }
 .conf__valor-lista { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0; }
 .conf__valor-lista div { display: flex; flex-direction: column; }

@@ -15,7 +15,7 @@ mod ver;
 use sa_core::Competencia;
 use sa_download::atualizador;
 use servico::{Emissor, Pastas, PedidoDownload, Servico};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tarefas::{Contexto, Fonte, Quando, Recibo};
 use tauri::{
@@ -1484,6 +1484,29 @@ async fn escolher_arquivos_remessa(app: AppHandle) -> Vec<String> {
 /// Maior arquivo de remessa aceito (um BPA de hospital grande tem poucas dezenas de MB).
 const MAX_REMESSA: u64 = 256 * 1024 * 1024;
 
+/// Lê um arquivo de remessa com os limites e as mensagens da conferência.
+fn ler_remessa(caminho: &Path) -> Result<(Vec<u8>, u64), String> {
+    let meta = std::fs::metadata(caminho)
+        .map_err(|e| format!("Não consegui abrir o arquivo ({e}). Escolha o arquivo de novo."))?;
+    if !meta.is_file() {
+        return Err(
+            "O caminho escolhido não é um arquivo. Escolha o arquivo BPA, APAC, RAAS ou CIHA."
+                .into(),
+        );
+    }
+    if meta.len() > MAX_REMESSA {
+        return Err(format!(
+            "O arquivo tem {} MB, mais do que o programa confere ({} MB). Confira se é mesmo uma remessa BPA, APAC, RAAS ou CIHA.",
+            meta.len() / 1_048_576,
+            MAX_REMESSA / 1_048_576
+        ));
+    }
+    let dados = std::fs::read(caminho).map_err(|e| {
+        format!("Não consegui ler o arquivo ({e}). Feche-o em outro programa e tente de novo.")
+    })?;
+    Ok((dados, meta.len()))
+}
+
 /// Confere um arquivo BPA, APAC ou RAAS antes do envio. O arquivo é lido só na máquina; o relatório
 /// traz linha, campo e regra, nunca o conteúdo de um campo. Com o SIGTAP da competência do
 /// arquivo carregado, cruza com ele.
@@ -1493,25 +1516,11 @@ async fn conferir_arquivo(
     caminho: String,
     tipo: Option<String>,
 ) -> Result<serde_json::Value, String> {
-    use sa_query::conferencia::{TipoRemessa, conferir_remessa_com_cnes};
+    use sa_query::conferencia::{TipoRemessa, conferir_remessa_completa};
     let s = s.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
         let caminho = PathBuf::from(caminho);
-        let meta = std::fs::metadata(&caminho).map_err(|e| {
-            format!("Não consegui abrir o arquivo ({e}). Escolha o arquivo de novo.")
-        })?;
-        if !meta.is_file() {
-            return Err("O caminho escolhido não é um arquivo. Escolha o arquivo BPA, APAC, RAAS ou CIHA.".into());
-        }
-        if meta.len() > MAX_REMESSA {
-            return Err(format!(
-                "O arquivo tem {} MB, mais do que o programa confere ({} MB). Confira se é mesmo uma remessa BPA, APAC, RAAS ou CIHA.",
-                meta.len() / 1_048_576,
-                MAX_REMESSA / 1_048_576
-            ));
-        }
-        let dados = std::fs::read(&caminho)
-            .map_err(|e| format!("Não consegui ler o arquivo ({e}). Feche-o em outro programa e tente de novo."))?;
+        let (dados, tamanho) = ler_remessa(&caminho)?;
         let tipo = match tipo.as_deref().filter(|t| !t.is_empty() && *t != "auto") {
             Some(t) => TipoRemessa::de_texto(t)
                 .ok_or_else(|| format!("Tipo \"{t}\" não reconhecido: use BPA, APAC, RAAS ou CIHA."))?,
@@ -1522,8 +1531,9 @@ async fn conferir_arquivo(
         // Sem SIGTAP carregado a conferência segue só pelo leiaute (o relatório avisa).
         // Os bancos de CNES (um por UF) importados; sem nenhum, o relatório avisa com CNE-000.
         let cnes = unidade::bancos_cnes_abertos(&unidade::local(&s.pastas));
-        let rel = s.com_consulta(|q| Ok(conferir_remessa_com_cnes(Some(q), &cnes, tipo, &dados)))
-            .unwrap_or_else(|_| conferir_remessa_com_cnes(None, &[], tipo, &dados));
+        let producao = unidade::producao::bancos_producao_abertos(&unidade::local(&s.pastas));
+        let rel = s.com_consulta(|q| Ok(conferir_remessa_completa(Some(q), &cnes, &producao, tipo, &dados)))
+            .unwrap_or_else(|_| conferir_remessa_completa(None, &[], &[], tipo, &dados));
         let ciha = tipo == TipoRemessa::Ciha;
         let cruzou = !ciha && !rel.achados.iter().any(|a| a.regra == "SIG-000");
         let cruzou_cnes = !ciha && !rel.achados.iter().any(|a| a.regra == "CNE-000");
@@ -1548,7 +1558,7 @@ async fn conferir_arquivo(
                 TipoRemessa::Raas => "raas",
                 TipoRemessa::Ciha => "ciha",
             },
-            "tamanho_bytes": meta.len(),
+            "tamanho_bytes": tamanho,
             "cruzou_sigtap": cruzou,
             "cruzou_cnes": cruzou_cnes,
             "texto": rel.texto(),
@@ -1557,6 +1567,66 @@ async fn conferir_arquivo(
     })
     .await
     .map_err(|e| format!("falha interna ao conferir o arquivo ({e})"))?
+}
+
+/// Compara duas remessas do mesmo tipo (antes e depois de uma correção): o que a conferência
+/// resolveu, criou e manteve, e a diferença de valor SIGTAP. Mesmo núcleo do comando
+/// `comparar-remessas`. Só estrutura: regra, registro, campo e contagem; nunca valor de campo.
+#[tauri::command]
+async fn comparar_remessas(
+    s: Estado<'_>,
+    antes: String,
+    depois: String,
+    tipo: Option<String>,
+) -> Result<serde_json::Value, String> {
+    use sa_query::conferencia::{TipoRemessa, comparar_remessas as comparar};
+    let s = s.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let (da, _) = ler_remessa(&PathBuf::from(&antes))?;
+        let (dd, _) = ler_remessa(&PathBuf::from(&depois))?;
+        let reconhecer = |d: &[u8]| {
+            TipoRemessa::detectar(d).ok_or_else(|| {
+                "Não reconheci um dos arquivos: a primeira linha deveria começar com o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA. Escolha o tipo na lista ou confira se é o arquivo certo.".to_string()
+            })
+        };
+        let tipo = match tipo.as_deref().filter(|t| !t.is_empty() && *t != "auto") {
+            Some(t) => TipoRemessa::de_texto(t)
+                .ok_or_else(|| format!("Tipo \"{t}\" não reconhecido: use BPA, APAC, RAAS ou CIHA."))?,
+            None => {
+                let (ta, td) = (reconhecer(&da)?, reconhecer(&dd)?);
+                if ta != td {
+                    return Err("Os dois arquivos são de tipos diferentes (por exemplo BPA e APAC). Escolha dois arquivos do mesmo tipo.".into());
+                }
+                ta
+            }
+        };
+        let cnes = unidade::bancos_cnes_abertos(&unidade::local(&s.pastas));
+        let producao = unidade::producao::bancos_producao_abertos(&unidade::local(&s.pastas));
+        let r = s
+            .com_consulta(|q| Ok(comparar(Some(q), &cnes, &producao, tipo, &da, &dd)))
+            .unwrap_or_else(|_| comparar(None, &[], &[], tipo, &da, &dd));
+        let mut texto = r.comparacao.texto();
+        if let Some(v) = &r.valor {
+            texto = format!("{texto}\n{}", v.texto());
+        }
+        json(serde_json::json!({
+            "tipo": match tipo {
+                TipoRemessa::Bpa => "bpa",
+                TipoRemessa::Apac => "apac",
+                TipoRemessa::Raas => "raas",
+                TipoRemessa::Ciha => "ciha",
+            },
+            "antes": r.antes,
+            "depois": r.depois,
+            "comparacao": r.comparacao,
+            "valor": r.valor,
+            // Mesmo conteúdo nos dois arquivos (não só o mesmo nome): a comparação não tem o que mostrar.
+            "conteudo_igual": da == dd,
+            "texto": texto,
+        }))
+    })
+    .await
+    .map_err(|e| format!("falha interna ao comparar as remessas ({e})"))?
 }
 
 // ---- Revisão do mapa TUSS × SIGTAP ----
@@ -2086,6 +2156,7 @@ fn main() {
             escolher_arquivo_remessa,
             escolher_arquivos_remessa,
             conferir_arquivo,
+            comparar_remessas,
             tiss_xsd_estado,
             escolher_zip_xsd,
             escolher_pasta_xsd,

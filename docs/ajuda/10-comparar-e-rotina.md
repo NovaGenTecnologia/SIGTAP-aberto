@@ -1,8 +1,17 @@
-# Comparar remessas e conferir por rotina (linha de comando)
+# Comparar remessas e conferir por rotina
 
-Estas funções ficam só na linha de comando (`sigtap-aberto-cli`, ao lado do programa). Nada é enviado para fora do computador, e os relatórios não trazem dado de paciente.
+A comparação de remessas também tem tela (abaixo). O resto fica só na linha de comando (`sigtap-aberto-cli`, ao lado do programa). Nada é enviado para fora do computador, e os relatórios não trazem dado de paciente.
 
-## Depois de corrigir uma remessa rejeitada
+## Na tela: Conferir arquivo > Comparar remessas
+
+1. Abra **Conferir arquivo** e escolha a aba **Comparar remessas**.
+2. Use **Escolher o arquivo antes da correção…** e **Escolher o arquivo depois da correção…**. O **Tipo dos arquivos** vem em "Reconhecer pelos arquivos"; troque para BPA, APAC, RAAS ou CIHA se errar.
+3. Clique **Comparar**. A tela mostra erros, advertências e informações antes e depois, a lista de regras **resolvidas**, **novas** e que **continuam**, e (BPA e APAC) o valor pela tabela SIGTAP.
+4. **Salvar comparação (.txt)**, **Imprimir comparação** e **Exportar planilha** não levam dado de paciente.
+
+Provado no Windows só com remessas **sintéticas** e só o comando equivalente; a tela (diálogos de arquivo, impressão, janela de 1366x768) **não foi provada no Windows**. O valor segue a regra de [Simular e valorizar](09-simular-e-valorizar.md): só o SA entra na conta de BPA e APAC.
+
+## Depois de corrigir uma remessa rejeitada (linha de comando)
 
 ```
 sigtap-aberto-cli comparar-remessas bpa ANTES.txt DEPOIS.txt

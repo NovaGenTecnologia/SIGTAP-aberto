@@ -117,6 +117,23 @@ pub struct DaUnidade {
     pub competencias_sih: Vec<String>,
 }
 
+/// As `n` competências (`AAAAMM`) anteriores a `comp`, em ordem. Vazio se `comp` é inválida.
+pub(crate) fn janela_anterior(comp: &str, n: usize) -> Vec<String> {
+    let (Some(a), Some(m)) = (
+        comp.get(..4).and_then(|x| x.parse::<usize>().ok()),
+        comp.get(4..6).and_then(|x| x.parse::<usize>().ok()),
+    ) else {
+        return Vec::new();
+    };
+    if comp.len() != 6 || !(1..=12).contains(&m) {
+        return Vec::new();
+    }
+    let fim = a * 12 + (m - 1);
+    (fim.saturating_sub(n)..fim)
+        .map(|k| format!("{:04}{:02}", k / 12, k % 12 + 1))
+        .collect()
+}
+
 impl ConsultaProducao {
     /// Abre o banco de produção de uma UF (confere a versão do esquema).
     pub fn abrir(caminho: &Path) -> Result<Self, ErroConsulta> {
@@ -159,6 +176,55 @@ impl ConsultaProducao {
             competencias_rejeicao: self.competencias("rej_hosp")?,
             campos_confirmados,
         })
+    }
+
+    /// Histórico do SIA das unidades `cnes` nos 12 meses anteriores à competência do arquivo
+    /// (`AAAAMM`), para os avisos `PRO-*` da conferência. Só entram unidades com alguma
+    /// produção na janela; as outras ficam de fora e o motor explica. Só totais, sem paciente.
+    pub fn historico_das_unidades(
+        &self,
+        competencia: &str,
+        cnes: &std::collections::BTreeSet<String>,
+    ) -> Result<std::collections::HashMap<String, sa_validate::HistoricoUnidade>, ErroConsulta>
+    {
+        let janela = janela_anterior(competencia, sa_validate::producao::MESES_DA_JANELA);
+        let (Some(de), Some(ate)) = (janela.first(), janela.last()) else {
+            return Ok(Default::default());
+        };
+        let carregados: Vec<String> = {
+            let mut st = self.conn().prepare(
+                "SELECT DISTINCT comp FROM prod_amb WHERE comp BETWEEN ?1 AND ?2 ORDER BY comp",
+            )?;
+            st.query_map([de, ate], |r| r.get(0))?
+                .collect::<Result<_, _>>()?
+        };
+        let mut saida = std::collections::HashMap::new();
+        if carregados.is_empty() {
+            return Ok(saida);
+        }
+        for c in cnes {
+            let mut st = self.conn().prepare(
+                "SELECT DISTINCT comp, proc FROM prod_amb WHERE cnes = ?1 AND comp BETWEEN ?2 AND ?3",
+            )?;
+            let mut h = sa_validate::HistoricoUnidade {
+                meses_consultados: carregados.clone(),
+                ..Default::default()
+            };
+            let mut meses = HashSet::new();
+            for linha in st.query_map(rusqlite::params![c, de, ate], |r| {
+                Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+            })? {
+                let (m, p) = linha?;
+                meses.insert(m);
+                h.procedimentos.insert(p);
+            }
+            if meses.is_empty() {
+                continue;
+            }
+            h.meses_com_producao = meses.len();
+            saida.insert(c.clone(), h);
+        }
+        Ok(saida)
     }
 
     /// Quem produziu o procedimento (código de 10 dígitos), nas competências carregadas.
@@ -314,6 +380,47 @@ mod testes {
     use super::*;
     use sa_packs::producao::{Origem as Orig, sintetico::dbf};
     use sa_sources::producao::Manifesto;
+
+    #[test]
+    fn janela_anterior_conta_12_meses_antes_e_vira_o_ano() {
+        let j = janela_anterior("202603", 12);
+        assert_eq!(
+            (j.first().unwrap().as_str(), j.last().unwrap().as_str()),
+            ("202503", "202602")
+        );
+        assert_eq!(j.len(), 12);
+        assert_eq!(janela_anterior("202601", 2), ["202511", "202512"]);
+        assert!(janela_anterior("2026", 12).is_empty());
+        assert!(janela_anterior("202613", 12).is_empty());
+    }
+
+    #[test]
+    fn historico_das_unidades_so_traz_quem_produziu_na_janela() {
+        let q = consulta();
+        let cnes: std::collections::BTreeSet<String> = ["2000001", "2000002", "9999999"]
+            .iter()
+            .map(ToString::to_string)
+            .collect();
+        // Arquivo de 202608: a janela de 12 meses vai de 202508 a 202607.
+        let h = q.historico_das_unidades("202608", &cnes).unwrap();
+        assert_eq!(h.len(), 2, "9999999 não produziu nada");
+        let a = &h["2000001"];
+        assert_eq!(a.meses_consultados, ["202606", "202607"]);
+        assert_eq!(a.meses_com_producao, 2);
+        assert!(a.procedimentos.contains("0301010072") && a.procedimentos.contains("0202010503"));
+        let b = &h["2000002"];
+        assert_eq!(b.meses_com_producao, 1);
+        assert!(!b.procedimentos.contains("0202010503"));
+        // Competência fora do que está carregado: nada a dizer.
+        assert!(
+            q.historico_das_unidades("201001", &cnes)
+                .unwrap()
+                .is_empty()
+        );
+        // A própria competência do arquivo não entra na janela.
+        let h = q.historico_das_unidades("202607", &cnes).unwrap();
+        assert_eq!(h["2000001"].meses_consultados, ["202606"]);
+    }
 
     fn l(v: &[&str]) -> Vec<String> {
         v.iter().map(ToString::to_string).collect()

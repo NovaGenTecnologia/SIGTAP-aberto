@@ -1,4 +1,4 @@
-import type { AchadoDaConferencia, Planilha, RelatorioDaConferencia, ResultadoDaConferencia, SeveridadeDaRegra, ValorDaRemessa } from "../../api/tipos";
+import type { AchadoDaConferencia, DiferencaDeRegra, Planilha, RelatorioDaConferencia, ResultadoDaComparacao, ResultadoDaConferencia, SeveridadeDaRegra, ValorDaRemessa } from "../../api/tipos";
 
 export const ROTULO_DA_SEVERIDADE: Record<SeveridadeDaRegra, string> = { erro: "Erro", advertencia: "Advertência", informacao: "Informação" };
 const ORDEM: SeveridadeDaRegra[] = ["erro", "advertencia", "informacao"];
@@ -136,5 +136,34 @@ export function planilhaAgregadaDoLote(arquivos: ResultadoDaConferencia[]): Plan
   return {
     titulo: "Conferência de vários arquivos (uma linha por arquivo e regra)",
     abas: [{ nome: "Arquivo e regra", colunas: ["Arquivo", "Tipo", "Competência", "Gravidade", "Regra", "Título", "Estado da regra", "Ocorrências"], linhas }],
+  };
+}
+
+/** Texto da mudança de uma regra: "12 → 0". */
+export const mudanca = (d: { antes: number; depois: number }): string => `${d.antes.toLocaleString("pt-BR")} → ${d.depois.toLocaleString("pt-BR")}`;
+
+/** Planilha da comparação: resumo (com valor) e uma linha por regra. Só estrutura: nunca valor de campo nem nome de arquivo. */
+export function planilhaDaComparacao(r: ResultadoDaComparacao): Planilha {
+  const ca = contar(r.antes), cd = contar(r.depois);
+  const v = r.valor;
+  const reais = (c: number) => c / 100;
+  const resumo: (string | number)[][] = [
+    ["Tipo", r.tipo.toUpperCase()],
+    ["Competência antes", rotuloDaCompetencia(r.antes.competencia)], ["Competência depois", rotuloDaCompetencia(r.depois.competencia)],
+    ["Linhas antes", r.antes.linhas], ["Linhas depois", r.depois.linhas],
+    ["Erros antes (ocorrências)", ca.erro], ["Erros depois (ocorrências)", cd.erro],
+    ["Advertências antes (ocorrências)", ca.advertencia], ["Advertências depois (ocorrências)", cd.advertencia],
+  ];
+  if (v) resumo.push(["Valor SIGTAP antes (R$)", reais(v.total_antes)], ["Valor SIGTAP depois (R$)", reais(v.total_depois)], ["Diferença (R$)", reais(v.diferenca)]);
+  resumo.push(["Aviso", "Regras marcadas como não confirmadas ainda não foram provadas com arquivo rejeitado e retorno oficial. O valor usa só a tabela SIGTAP, sem teto, glosa nem incentivo."]);
+  const grupos: [string, DiferencaDeRegra[]][] = [["Resolvida", r.comparacao.resolvidos], ["Nova", r.comparacao.novos], ["Continua", r.comparacao.persistem]];
+  return {
+    titulo: `Comparação de remessas ${r.tipo.toUpperCase()}`,
+    abas: [
+      { nome: "Resumo", colunas: ["Item", "Valor"], linhas: resumo },
+      { nome: "Regras", colunas: ["Situação", "Gravidade", "Regra", "Título", "Onde", "Ocorrências antes", "Ocorrências depois"],
+        linhas: grupos.flatMap(([s, v2]) => v2.map((d) => [s, ROTULO_DA_SEVERIDADE[d.severidade], d.regra, d.titulo,
+          [d.registro ? `linha tipo ${d.registro}` : "", d.campo ? `campo ${d.campo}` : ""].filter(Boolean).join(" · "), d.antes, d.depois])) },
+    ],
   };
 }

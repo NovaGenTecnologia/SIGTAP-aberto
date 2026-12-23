@@ -55,7 +55,7 @@ export function FichaResumo({ ficha }: { ficha: Ficha }) {
   );
   const origem = (l: LinhaDoResumo) => ({
     fonte: "Tabela SIGTAP", competencia: ficha.rotulo,
-    limites: [l.rotulo === "Total" ? "Soma de serviço hospitalar, profissional e ambulatorial." : "Em reais; no arquivo oficial, em centavos."],
+    limites: [l.rotulo.startsWith("Total") ? "Ambulatorial (SA) e hospitalar (SH + SP) são valores separados e não se somam." : "Em reais; no arquivo oficial, em centavos."],
   });
   return (
     <div className="ficha-resumo">
@@ -75,7 +75,7 @@ export function FichaResumo({ ficha }: { ficha: Ficha }) {
           <Bloco titulo="Valores">
             <dl>
               {r.valores.map((l) => (
-                <div key={l.rotulo} className={`ficha-linha${l.rotulo === "Total" ? " ficha-linha--total" : ""}`}>
+                <div key={l.rotulo} className={`ficha-linha${l.rotulo.startsWith("Total") ? " ficha-linha--total" : ""}`}>
                   <dt>{l.rotulo}</dt>
                   <dd>{l.origem ? <NumeroComOrigem rotulo={l.rotulo} valor={l.valor} origem={origem(l)} /> : l.valor}{l.nota && <small className="ficha-linha__nota">{l.nota}</small>}</dd>
                 </div>

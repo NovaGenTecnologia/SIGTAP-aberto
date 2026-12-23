@@ -61,7 +61,7 @@ export function FaixaDaFicha({ ficha, resumo, refTitulo, aoImprimir }: { ficha: 
   }, []);
   const voltar = window.history.length > 1 && <span className="ficha__voltar"><Botao variante="discreto" onPress={() => window.history.back()}>Voltar</Botao></span>;
   const principais: [string, string][] = [
-    ["Valor total", resumo.valorTotal], ["Instrumento", resumo.instrumento], ["Complexidade", resumo.complexidade],
+    ["Valores", resumo.valoresCurto], ["Instrumento", resumo.instrumento], ["Complexidade", resumo.complexidade],
     ["Modalidade", resumo.modalidade], ["Financiamento", resumo.financiamentoCurto],
   ];
   return (
@@ -89,7 +89,7 @@ export function FaixaDaFicha({ ficha, resumo, refTitulo, aoImprimir }: { ficha: 
             <button type="button" className="ficha__copiavel" title="Clique para copiar o nome completo" onClick={() => copiar(resumo.nome, "Nome copiado")}>{resumo.nome}</button>
           </h1>
         </div>
-        {compacta && <span className="ficha__mini num">{mascararProcedimento(ficha.codigo)}<span className="ficha__mini-total">{resumo.valorTotal}</span></span>}
+        {compacta && <span className="ficha__mini num">{mascararProcedimento(ficha.codigo)}<span className="ficha__mini-total">{resumo.valoresCurto}</span></span>}
         <span role="status" className="ficha__copiado">{aviso}</span>
         <AcoesDaFicha codigo={ficha.codigo} anotando={anotando} aoAnotar={() => setAnotando((a) => !a)} />
         <span className="ficha__exportar"><Exportar nome={`Ficha ${ficha.codigo}`} rotulo="Exportar planilha" montar={() => planilhaDaFicha(ficha)}
