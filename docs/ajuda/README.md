@@ -13,14 +13,19 @@ Guia curto, por tarefa, para quem fatura no SUS e usa o SIGTAP Aberto. Cada pág
 5. [Preparar os dados: baixar competências e escolher o escopo](05-preparar-os-dados.md)
 6. [O download falhou: o que fazer](06-download-falhou.md)
 7. [O que o programa não faz](07-o-que-nao-faz.md)
+8. [Regras da conferência: lista completa](08-regras-de-conferencia.md)
+9. [Simular a produção e ver quanto a tabela paga](09-simular-e-valorizar.md)
+10. [Comparar remessas e conferir por rotina (linha de comando)](10-comparar-e-rotina.md)
+11. [Ligações TUSS × SIGTAP e pedido de suporte](11-tuss-e-suporte.md)
 
 ## As telas, em uma linha cada
 
-O menu lateral tem cinco telas:
+O menu lateral tem seis telas:
 
 - **Painel**: escolher a sua unidade e ver o que ela produz, o que o SIA/SIH rejeitou e o que falta carregar.
 - **Consultar**: busca, árvores (procedimentos e CIDs) e a ficha completa do procedimento.
 - **Mudanças**: o que mudou entre duas competências e quanto isso pesa.
+- **Simulador**: quanto a tabela SIGTAP paga por uma lista de procedimentos e quantidades.
 - **Conferir arquivo**: conferência pré-envio dos arquivos de faturamento.
 - **Dados**: o que está baixado (SIGTAP, CNES, Produção), com atualizar, importar e apagar.
 

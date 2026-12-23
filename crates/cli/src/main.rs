@@ -29,6 +29,7 @@ Comandos:
                                   grava os .txt e _layout.txt da competência, como no ZIP oficial
   conferir <pasta de zips> [--formato texto|json]  reconstrói cada competência e compara com os ZIPs, byte a byte
   conferir-remessa bpa|apac|raas|ciha <arquivo> [--saida RELATORIO.txt] [--formato texto|json]
+  regras [--formato texto|json]   lista todas as regras da conferência (gravidade, o que fazer, origem, se já foi confirmada); texto sai em Markdown
   comparar-remessas bpa|apac|raas|ciha <antes> <depois> [--saida ARQ] [--formato texto|json]
                                   compara a conferência da remessa antes e depois da correção: resolvidos, novos e que continuam
   valorizar-remessa bpa|apac <arquivo> [--saida ARQ] [--formato texto|json]   quanto a tabela SIGTAP da competência do arquivo paga pela produção (JSON por padrão, sem dado de paciente)
@@ -1625,6 +1626,24 @@ fn cmd_rotina(o: &Opcoes) -> Result<(), String> {
     Ok(())
 }
 
+fn cmd_regras(o: &Opcoes) -> Result<(), String> {
+    let texto = if o.json {
+        serde_json::to_string_pretty(sa_validate::regras::CATALOGO)
+            .map_err(|e| format!("não consegui montar o JSON das regras: {e}"))?
+            + "\n"
+    } else {
+        sa_validate::regras::catalogo_em_markdown()
+    };
+    match &o.saida {
+        Some(p) => std::fs::write(p, &texto)
+            .map_err(|e| format!("não consegui gravar {}: {e}. Confira a pasta.", p.display())),
+        None => {
+            print!("{texto}");
+            Ok(())
+        }
+    }
+}
+
 fn cmd_diagnostico(o: &Opcoes) -> Result<(), String> {
     let competencias: Vec<String> = if o.banco.exists() {
         sa_query::Consulta::abrir(&o.banco)
@@ -2219,6 +2238,7 @@ fn main() -> ExitCode {
         "tuss-candidatos" => cmd_tuss_candidatos(&o),
         "tuss-aceitar" => cmd_tuss_aceitar(&o),
         "diagnostico" => cmd_diagnostico(&o),
+        "regras" => cmd_regras(&o),
         "rotina" => cmd_rotina(&o),
         "listar-ftp" => cmd_listar_ftp(),
         "baixar" => cmd_baixar(&o),

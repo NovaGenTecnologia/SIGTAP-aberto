@@ -547,6 +547,62 @@ pub fn regra(id: &str) -> &'static Regra {
         .unwrap_or_else(|| panic!("regra desconhecida: {id}"))
 }
 
+/// Página de ajuda com todas as regras, gerada do catálogo (`docs/ajuda/08-regras-de-conferencia.md`).
+/// Um teste compara a página com esta saída; para refazer: `sigtap-aberto-cli regras > docs/ajuda/08-regras-de-conferencia.md`.
+pub fn catalogo_em_markdown() -> String {
+    let mut t = String::from(
+        "# Regras da conferência\n\n\
+         Lista de todas as regras que o programa aplica ao conferir um arquivo antes do envio. \
+         **Esta página é gerada do catálogo do programa** (`sigtap-aberto-cli regras`): não edite à mão.\n\n\
+         Estado **não confirmada** quer dizer que a regra vem do leiaute ou do manual oficial, mas ainda não foi \
+         comparada com um arquivo realmente rejeitado e o retorno oficial. Use como alerta, não como sentença.\n\n",
+    );
+    for (prefixo, nome) in [
+        ("CAB", "Cabeçalho"),
+        ("LEI", "Leiaute"),
+        ("CTL", "Controle"),
+        ("CNT", "Contagem"),
+        ("CMP", "Competência"),
+        ("FOL", "Folhas"),
+        ("PAC", "Paciente"),
+        ("DVR", "Dígito verificador"),
+        ("APA", "APAC"),
+        ("RAA", "RAAS"),
+        ("SIG", "Cruzamento com o SIGTAP"),
+        ("CNE", "Cruzamento com o CNES"),
+        ("CIH", "CIHA"),
+    ] {
+        let regras: Vec<&Regra> = CATALOGO
+            .iter()
+            .filter(|r| r.id.starts_with(prefixo))
+            .collect();
+        if regras.is_empty() {
+            continue;
+        }
+        t += &format!(
+            "## {nome} ({prefixo})\n\n| Regra | Gravidade | Estado | O que significa | O que fazer | Origem |\n|---|---|---|---|---|---|\n"
+        );
+        for r in regras {
+            let estado = match r.estado {
+                Estado::NaoConfirmada => "não confirmada",
+                Estado::Confirmada => "confirmada",
+            };
+            let c = |x: &str| x.replace('|', "\\|");
+            t += &format!(
+                "| {} | {} | {} | {} | {} | {} |\n",
+                r.id,
+                r.severidade.rotulo(),
+                estado,
+                c(r.titulo),
+                c(r.orientacao),
+                c(r.origem)
+            );
+        }
+        t += "\n";
+    }
+    t
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -571,5 +627,25 @@ mod testes {
                 r.id
             );
         }
+    }
+
+    #[test]
+    fn pagina_de_ajuda_das_regras_esta_em_dia_e_cobre_todas() {
+        let md = catalogo_em_markdown();
+        for r in CATALOGO {
+            assert!(
+                md.contains(&format!("| {} |", r.id)),
+                "{} fora da página",
+                r.id
+            );
+        }
+        let caminho = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../docs/ajuda/08-regras-de-conferencia.md");
+        let atual = std::fs::read_to_string(&caminho).unwrap_or_default();
+        assert_eq!(
+            atual.replace("\r\n", "\n"),
+            md,
+            "docs/ajuda/08-regras-de-conferencia.md velha: rode `cargo run -p sa-cli -- regras > docs/ajuda/08-regras-de-conferencia.md`"
+        );
     }
 }
