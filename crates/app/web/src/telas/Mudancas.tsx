@@ -8,7 +8,7 @@ import { useSessao } from "../shell/sessao";
 import { inteiro, ordenarCompetencias, rotuloCompetencia } from "../util/formatos";
 import { Exportar } from "./consultar/Exportar";
 import { Filtros } from "./mudancas/Filtros";
-import { descreverItem, nomeDoProcedimento, ROTULO_DA_MUDANCA, totalDoValor, variacaoDoValor } from "./mudancas/modelo";
+import { descreverItem, nomeDoProcedimento, parteMudou, ROTULO_DA_MUDANCA, valoresDoProcedimento, variacoesDoValor } from "./mudancas/modelo";
 import { ResumoMudancas } from "./mudancas/ResumoMudancas";
 import { SecoesTecnicas } from "./mudancas/SecoesTecnicas";
 import { TabelaDeValores } from "./mudancas/TabelaDeValores";
@@ -37,10 +37,12 @@ async function todosOsItens(de: string, para: string, t: TabelaDeMudanca, soAfet
 function abaDeValores(valores: ValorAlterado[]): AbaDePlanilha {
   return {
     nome: "Valores alterados",
-    colunas: ["Procedimento", "Nome", "Antes (R$)", "Depois (R$)", "Variação (%)", "Impacto na unidade (R$/ano)", "Impacto na UF (R$/ano)", "Produz", "Apta"],
+    colunas: ["Procedimento", "Nome", "SA antes (R$)", "SA depois (R$)", "SA variação (%)", "SH+SP antes (R$)", "SH+SP depois (R$)", "SH+SP variação (%)",
+      "Impacto na unidade (R$/ano)", "Impacto na UF (R$/ano)", "Produz", "Apta"],
     linhas: valores.map((v) => {
-      const p = variacaoDoValor(v.antes, v.depois);
-      return [v.procedimento, v.nome, reaisNumero(totalDoValor(v.antes)), reaisNumero(totalDoValor(v.depois)), p === null ? null : Math.round(p * 10) / 10,
+      const a = valoresDoProcedimento(v.antes), d = valoresDoProcedimento(v.depois), p = variacoesDoValor(v.antes, v.depois);
+      const pct = (parte: "ambulatorial" | "hospitalar") => (parteMudou(v.antes, v.depois, parte) && p[parte] !== null ? Math.round(p[parte]! * 10) / 10 : null);
+      return [v.procedimento, v.nome, reaisNumero(a.ambulatorial), reaisNumero(d.ambulatorial), pct("ambulatorial"), reaisNumero(a.hospitalar), reaisNumero(d.hospitalar), pct("hospitalar"),
         reaisNumero(v.impacto_unidade_anual_centavos), reaisNumero(v.impacto_uf_anual_centavos), v.unidade_produz ? "sim" : "não", v.unidade_apta === null ? null : v.unidade_apta ? "sim" : "não"];
     }),
   };
@@ -94,8 +96,8 @@ export function Mudancas() {
   const montarPlanilha = async (): Promise<Planilha> => {
     const abas: AbaDePlanilha[] = [abaDeValores(mostrados)];
     if (mostrados.length > 0) abas.push({
-      nome: "Impacto por subgrupo", colunas: ["Subgrupo", "Procedimentos com valor alterado", "Aumentos", "Quedas", "Impacto na unidade (R$/ano)", "Impacto na UF (R$/ano)"],
-      linhas: agruparPorGrupo(mostrados, "subgrupo").map((g) => [g.codigo, g.mudancas, g.aumentos, g.quedas, g.impacto_unidade_anual_centavos / 100, g.impacto_uf_anual_centavos / 100]),
+      nome: "Impacto por subgrupo", colunas: ["Subgrupo", "Parte", "Procedimentos com valor alterado", "Aumentos", "Quedas", "Impacto na unidade (R$/ano)", "Impacto na UF (R$/ano)"],
+      linhas: (["ambulatorial", "hospitalar"] as const).flatMap((parte) => agruparPorGrupo(mostrados, "subgrupo", parte).map((g) => [g.codigo, parte === "ambulatorial" ? "Ambulatorial (SA)" : "Hospitalar (SH + SP)", g[parte].mudancas, g[parte].aumentos, g[parte].quedas, g[parte].impacto_unidade_anual_centavos / 100, g[parte].impacto_uf_anual_centavos / 100])),
     });
     for (const t of mud.data?.tabelas ?? []) {
       if (t.incluidos + t.excluidos + t.alterados === 0) continue;

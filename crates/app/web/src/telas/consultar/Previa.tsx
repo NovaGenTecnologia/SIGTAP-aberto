@@ -4,7 +4,7 @@ import { Ligacao } from "../../componentes/base/Ligacao";
 import { Carregando, EstadoErro } from "../../componentes/dominio/Estados";
 import { useLigados, useFicha } from "../../dados/consultar";
 import { ir } from "../../shell/rotas";
-import { inteiro, reais } from "../../util/formatos";
+import { inteiro, reais, valoresSeparados } from "../../util/formatos";
 import type { ItemDeApoio } from "../../api/tipos";
 import type { No, TipoDeArvore } from "./modelo/arvore";
 import { BotaoFavorito } from "./FichaMarcas";
@@ -63,8 +63,8 @@ function PreviaProcedimento({ no, compacta }: { no: No; compacta: boolean }) {
       <div className="previa__compacta">
         <p className="previa__sub">{resumo}</p>
         <p className="previa__total">
-          <strong className="num">Total {v("Total")}</strong>
-          <span className="num"> (hospitalar {v("Serviço hospitalar")} · profissional {v("Serviço profissional")} · ambulatorial {v("Serviço ambulatorial")})</span>
+          <strong className="num">Ambulatorial {v("Total ambulatorial (SA)")} · Hospitalar {v("Total hospitalar (SH + SP)")}</strong>
+          <span className="num"> (SH {v("Serviço hospitalar")} · SP {v("Serviço profissional")} · SA {v("Serviço ambulatorial")})</span>
         </p>
         <p className="previa__sub">{[`Sexo ${valorDe(r.cobrar, "Sexo")}`, valorDe(r.cobrar, "Idade"), `${valorDe(r.cobrar, "CID")} CID`, `${valorDe(r.cobrar, "CBO")} CBO`].join(" · ")}</p>
         <div className="previa__acao">{abrir}<BotaoFavorito tipo="procedimento" codigo={no.id} /></div>
@@ -78,7 +78,7 @@ function PreviaProcedimento({ no, compacta }: { no: No; compacta: boolean }) {
         <h2 className="previa__nome">{r.nome}</h2>
         <p className="previa__sub">{resumo}</p>
       </div>
-      <Lista titulo="Valores" forte="Total" linhas={r.valores.slice(0, 4)} />
+      <Lista titulo="Valores" forte="Total ambulatorial (SA)" linhas={r.valores.slice(0, 5)} />
       <Lista titulo="Para cobrar" linhas={r.cobrar.filter((l) => COBRAR.includes(l.rotulo) && l.rotulo !== "CBO" && l.rotulo !== "CID")} />
       <Exigencia titulo="CBO" lista={r.cbos} />
       <Exigencia titulo="CID" lista={r.cids} />
@@ -96,8 +96,10 @@ function PreviaCid({ no, compacta }: { no: No; compacta: boolean }) {
   const lista = q.data;
   const n = lista.length;
   const ligados = n === 0 ? "Nenhum procedimento ligado" : `${inteiro(n)} ${n === 1 ? "procedimento ligado" : "procedimentos ligados"}`;
-  const valores = lista.map((p) => p.valor_total_centavos);
-  const faixa = n === 0 ? "—" : Math.min(...valores) === Math.max(...valores) ? reais(valores[0]!) : `${reais(Math.min(...valores))} a ${reais(Math.max(...valores))}`;
+  const faixaDe = (valores: number[]) => Math.min(...valores) === Math.max(...valores) ? reais(valores[0]!) : `${reais(Math.min(...valores))} a ${reais(Math.max(...valores))}`;
+  const faixaA = n === 0 ? "—" : faixaDe(lista.map((p) => p.valor_ambulatorial_centavos));
+  const faixaH = n === 0 ? "—" : faixaDe(lista.map((p) => p.valor_hospitalar_centavos));
+  const faixa = `SA ${faixaA} · SH+SP ${faixaH}`;
   const instrumentos = instrumentosCurtos(lista.flatMap((p) => p.instrumentos));
   const complexidade = [...new Set(lista.map((p) => complexidadeCurta(p.complexidade)))].join(" · ") || "—";
   const grupos = [...new Set(lista.map((p) => p.codigo.slice(0, 2)))].sort().join(" · ") || "—";
@@ -119,7 +121,7 @@ function PreviaCid({ no, compacta }: { no: No; compacta: boolean }) {
         <h2 className="previa__nome">{no.nome ?? "sem nome nesta competência"}</h2>
         <p className="previa__sub">{ligados}</p>
       </div>
-      {n > 0 && <Lista titulo="Resumo" linhas={[{ rotulo: "Valor total", valor: faixa }, { rotulo: "Instrumentos", valor: instrumentos }, { rotulo: "Complexidade", valor: complexidade }, { rotulo: "Grupos", valor: grupos }]} />}
+      {n > 0 && <Lista titulo="Resumo" linhas={[{ rotulo: "Ambulatorial (SA)", valor: faixaA }, { rotulo: "Hospitalar (SH + SP)", valor: faixaH }, { rotulo: "Instrumentos", valor: instrumentos }, { rotulo: "Complexidade", valor: complexidade }, { rotulo: "Grupos", valor: grupos }]} />}
       {n > 0 && (
         <section className="previa__secao">
           <h3>Procedimentos</h3>
@@ -127,7 +129,7 @@ function PreviaCid({ no, compacta }: { no: No; compacta: boolean }) {
             {(todos ? lista : lista.slice(0, 2)).map((p) => (
               <li key={p.codigo}>
                 <Ligacao href={`#/consultar/${p.codigo}`}>{p.codigo_mascarado}</Ligacao>
-                <span className="num previa__item-valor">{reais(p.valor_total_centavos)}</span>
+                <span className="num previa__item-valor">{valoresSeparados(p.valor_ambulatorial_centavos, p.valor_hospitalar_centavos)}</span>
                 <span className="previa__item-nome">{p.nome}</span>
               </li>
             ))}

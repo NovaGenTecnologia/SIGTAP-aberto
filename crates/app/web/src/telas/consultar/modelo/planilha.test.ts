@@ -5,7 +5,7 @@ import { planilhaDaFicha, planilhaDaRelacao, planilhaDeProcedimentos } from "./p
 
 const item = (codigo: string, mascarado: string, nome: string, centavos: number): ItemProcedimento => ({
   na_descricao: false,
-  codigo, codigo_mascarado: mascarado, nome, tp_complexidade: "2", complexidade: "Média", valor_total_centavos: centavos,
+  codigo, codigo_mascarado: mascarado, nome, tp_complexidade: "2", complexidade: "Média", valor_ambulatorial_centavos: centavos, valor_hospitalar_centavos: 0,
   instrumentos: ["BPA-C", "BPA-I"], forma: "030101", forma_nome: "Consultas médicas",
 });
 
@@ -15,9 +15,9 @@ test("lista de procedimentos: todas as linhas, cabeçalhos legíveis, código co
   expect(p.titulo).toBe("Busca: consulta");
   expect(p.abas).toHaveLength(1);
   const aba = p.abas[0]!;
-  expect(aba.colunas).toEqual(["Código", "Nome", "Complexidade", "Valor total (R$)", "Instrumentos", "Forma"]);
+  expect(aba.colunas).toEqual(["Código", "Nome", "Complexidade", "Ambulatorial SA (R$)", "Hospitalar SH+SP (R$)", "Instrumentos", "Forma"]);
   expect(aba.linhas).toHaveLength(450);
-  expect(aba.linhas[0]).toEqual(["03.01.01.00" + "0-0", "Nome 0", "Média", 10, "BPA-C, BPA-I", "03.01.01 Consultas médicas"]);
+  expect(aba.linhas[0]).toEqual(["03.01.01.00" + "0-0", "Nome 0", "Média", 10, 0, "BPA-C, BPA-I", "03.01.01 Consultas médicas"]);
   expect(aba.linhas[1]![3]).toBe(10.01);
 });
 

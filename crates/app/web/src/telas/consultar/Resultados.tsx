@@ -52,7 +52,8 @@ function colunasDe(marcas: Map<string, MarcasDoItem>, volume: Extract<VolumeNaBu
       ),
     },
     { id: "complexidade", rotulo: "Complexidade", ordenavel: true, largura: "15%", larguraMinima: 120, celula: (l) => complexidadeCurta(l.complexidade ?? l.tp_complexidade) },
-    { id: "valor", rotulo: "Valor total", ordenavel: true, largura: "13%", larguraMinima: 100, celula: (l) => <span className="num consultar__valor">{reais(l.valor_total_centavos)}</span> },
+    { id: "valor_sa", rotulo: "Ambulatorial (SA)", ordenavel: true, largura: "10%", larguraMinima: 96, celula: (l) => <span className="num consultar__valor">{reais(l.valor_ambulatorial_centavos)}</span> },
+    { id: "valor_sh", rotulo: "Hospitalar (SH + SP)", ordenavel: true, largura: "10%", larguraMinima: 96, celula: (l) => <span className="num consultar__valor">{reais(l.valor_hospitalar_centavos)}</span> },
     { id: "instrumento", rotulo: "Instrumento", ordenavel: true, largura: "17%", larguraMinima: 120, celula: (l) => <span title={l.instrumentos.join(", ")}>{instrumentosCurtos(l.instrumentos)}</span> },
     { id: "marcas", rotulo: "Marcas", largura: "7%", larguraMinima: 72, celula: (l) => <MarcasDaLinha marcas={marcas.get(l.codigo)} /> },
   ];
@@ -71,7 +72,8 @@ const chaveDe = (l: LinhaProcedimento, coluna: string): string | number => {
     case "codigo": return l.codigo;
     case "nome": return l.nome;
     case "complexidade": return pesoDaComplexidade(complexidadeCurta(l.complexidade ?? l.tp_complexidade));
-    case "valor": return l.valor_total_centavos;
+    case "valor_sa": return l.valor_ambulatorial_centavos;
+    case "valor_sh": return l.valor_hospitalar_centavos;
     default: return instrumentosCurtos(l.instrumentos);
   }
 };

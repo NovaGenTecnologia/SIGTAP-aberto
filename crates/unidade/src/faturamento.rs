@@ -1942,17 +1942,25 @@ pub fn impacto_das_mudancas(
     };
     let mut valores = Vec::new();
     let (mut total_uf, mut total_unidade) = (0i64, 0i64);
+    let (mut total_uf_a, mut total_un_a) = (0i64, 0i64);
     for m in sig.mudancas_de_valor(de, para).map_err(e)? {
         let d_sa = i128::from(m.depois.sa - m.antes.sa);
         let d_h = i128::from(m.depois.hospitalar() - m.antes.hospitalar());
         let q_sia = uf_sia.get(&m.procedimento).map_or(0, |t| t.quantidade);
         let q_sih = uf_sih.get(&m.procedimento).map_or(0, |t| t.quantidade);
-        let imp_uf = anual(d_sa * i128::from(q_sia), ns) + anual(d_h * i128::from(q_sih), nh);
+        // Ambulatorial (SA × SIA) e hospitalar (SH+SP × SIH) ficam separados; o total só ordena a lista.
+        let imp_uf_a = anual(d_sa * i128::from(q_sia), ns);
+        let imp_uf_h = anual(d_h * i128::from(q_sih), nh);
+        let imp_uf = imp_uf_a + imp_uf_h;
         let u_q_sia = u_sia.get(&m.procedimento).map_or(0, |t| t.0);
         let u_q_sih = u_sih.get(&m.procedimento).map_or(0, |t| t.0);
-        let imp_un = anual(d_sa * i128::from(u_q_sia), ns) + anual(d_h * i128::from(u_q_sih), nh);
+        let imp_un_a = anual(d_sa * i128::from(u_q_sia), ns);
+        let imp_un_h = anual(d_h * i128::from(u_q_sih), nh);
+        let imp_un = imp_un_a + imp_un_h;
         total_uf += imp_uf;
         total_unidade += imp_un;
+        total_uf_a += imp_uf_a;
+        total_un_a += imp_un_a;
         let produz = u_q_sia > 0 || u_q_sih > 0;
         let apta = estados_unidade.as_ref().map(|mapa| {
             matches!(
@@ -1970,6 +1978,10 @@ pub fn impacto_das_mudancas(
                 "quantidade_sia_uf": q_sia,
                 "aih_uf": q_sih,
                 "impacto_uf_anual_centavos": imp_uf,
+                "impacto_uf_anual_ambulatorial_centavos": imp_uf_a,
+                "impacto_uf_anual_hospitalar_centavos": imp_uf_h,
+                "impacto_unidade_anual_ambulatorial_centavos": imp_un_a,
+                "impacto_unidade_anual_hospitalar_centavos": imp_un_h,
                 "unidade_produz": produz,
                 "unidade_apta": apta,
                 "afeta": afeta(produz, apta),
@@ -2048,6 +2060,10 @@ pub fn impacto_das_mudancas(
         "mudancas_com_producao": com_producao,
         "impacto_uf_anual_centavos": total_uf,
         "impacto_unidade_anual_centavos": total_unidade,
+        "impacto_uf_anual_ambulatorial_centavos": total_uf_a,
+        "impacto_uf_anual_hospitalar_centavos": total_uf - total_uf_a,
+        "impacto_unidade_anual_ambulatorial_centavos": total_un_a,
+        "impacto_unidade_anual_hospitalar_centavos": total_unidade - total_un_a,
         "valores": valores.into_iter().take(100).map(|x| x.1).collect::<Vec<_>>(),
         "excluidos_com_producao": excluidos,
         "exigencias_novas_com_producao": exigencias.iter().take(100).map(|x| x.1.clone()).collect::<Vec<_>>(),
