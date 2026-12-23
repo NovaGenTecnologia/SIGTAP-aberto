@@ -222,7 +222,7 @@ export function RevisarTuss() {
         ) : (
           <p role="status">Não instalada. Baixe da ANS ou importe a planilha "TUSS 22 - Procedimentos e eventos em saúde".</p>
         )}
-        <CampoTexto rotulo="Endereço na ANS (opcional)" descricao="Página da TUSS ou link do ZIP; vazio usa a página padrão." value={endereco} onChange={setEndereco} />
+        <CampoTexto rotulo="Endereço na ANS (opcional)" descricao="Link do ZIP da ANS ou da página da TUSS; vazio procura o ZIP mais novo no portal da ANS." value={endereco} onChange={setEndereco} />
         <div className="conf__acoes">
           <Botao variante={instalada ? undefined : "primario"} onPress={() => void baixar()} carregando={ocupado}>
             {instalada ? "Baixar de novo da ANS" : "Baixar da ANS"}

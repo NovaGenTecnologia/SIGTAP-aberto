@@ -49,7 +49,8 @@ export const FILTROS_NA_ROTA_VAZIOS: FiltrosNaRota = { tipo: [], complexidade: [
 export type TelaConsultar =
   | { tela: "arvore"; arvore: "procedimentos" | "cid"; no: string | null }
   | { tela: "resultados"; texto: string; filtros: FiltrosNaRota; pagina: number }
-  | { tela: "ficha"; codigo: string; aba: AbaFicha; secao?: string };
+  | { tela: "ficha"; codigo: string; aba: AbaFicha; secao?: string }
+  | { tela: "tuss"; busca: string };
 
 const ABAS: AbaFicha[] = ["resumo", "exigencias", "historico", "rede"];
 
@@ -93,6 +94,7 @@ export function lerConsultar(resto: string[]): TelaConsultar {
       pagina: Number.isInteger(pagina) && pagina > 1 ? pagina : 1,
     };
   }
+  if (primeiro === "tuss") return { tela: "tuss", busca: segundo ? decodificar(segundo) : "" };
   if (primeiro === "arvore" || primeiro === "explorar") {
     const arvore = segundo === "cid" ? "cid" : "procedimentos";
     const no = segundo === "cid" || segundo === "procedimentos" ? terceiro : segundo;
@@ -124,6 +126,7 @@ export function caminhoConsultar(t: TelaConsultar): string[] {
     if (t.arvore === "cid") return t.no ? ["arvore", "cid", encodeURIComponent(t.no)] : ["arvore", "cid"];
     return t.no ? ["arvore", "procedimentos", encodeURIComponent(t.no)] : [];
   }
+  if (t.tela === "tuss") return t.busca ? ["tuss", encodeURIComponent(t.busca)] : ["tuss"];
   if (t.aba === "resumo") return [t.codigo];
   return t.secao ? [t.codigo, t.aba, encodeURIComponent(t.secao)] : [t.codigo, t.aba];
 }

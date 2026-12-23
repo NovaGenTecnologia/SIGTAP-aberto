@@ -15,6 +15,33 @@ use std::sync::atomic::AtomicBool;
 /// outro endereço (da página ou do ZIP).
 pub const PAGINA_PADRAO: &str = "https://www.gov.br/ans/pt-br/assuntos/prestadores/terminologia-unificada-da-saude-suplementar-tuss";
 
+/// Pasta e prefixo do ZIP da terminologia no portal da ANS; o nome termina com a competência
+/// (AAAAMM) da versão, ex.: `..._202611.zip`. Conferido no Windows em 23/12/2026 (a página do
+/// Padrão TISS não leva ao ZIP e o endereço antigo dava 404).
+const ZIP_ANS: &str =
+    "https://www.ans.gov.br/arquivos/extras/tiss/Padrao_TISS_Representacao_de_Conceitos_em_Saude_";
+/// Quantos meses para trás a busca do ZIP mais novo olha.
+const MESES_DE_BUSCA: u32 = 18;
+
+/// Endereços prováveis do ZIP, do mês de `hoje` (AAAA-MM-DD) para trás, do mais novo ao mais antigo.
+pub fn candidatos_zip_ans(hoje: &str, meses: u32) -> Vec<String> {
+    let ano: i64 = hoje.get(0..4).and_then(|a| a.parse().ok()).unwrap_or(0);
+    let mes: i64 = hoje.get(5..7).and_then(|m| m.parse().ok()).unwrap_or(0);
+    if ano < 2000 || !(1..=12).contains(&mes) {
+        return Vec::new();
+    }
+    (0..i64::from(meses))
+        .map(|i| {
+            let n = ano * 12 + (mes - 1) - i;
+            format!(
+                "{ZIP_ANS}{:04}{:02}.zip",
+                n.div_euclid(12),
+                n.rem_euclid(12) + 1
+            )
+        })
+        .collect()
+}
+
 /// Maior planilha aceita depois de descomprimida.
 const LIMITE_PLANILHA: u64 = 128 * 1024 * 1024;
 /// Tamanho de cada pedido de faixa.
@@ -229,6 +256,29 @@ pub fn planilha_do_zip(url: &str, cancelar: &AtomicBool) -> Result<Baixado, Stri
     }
 }
 
+/// Baixa a planilha da TUSS 22 da versão mais nova que o portal publica: testa os endereços do ZIP
+/// mês a mês (do atual para trás) e usa o primeiro que existe. Sem achar, orienta a baixar à mão.
+pub fn baixar_planilha_mais_nova(hoje: &str, cancelar: &AtomicBool) -> Result<Baixado, String> {
+    let manual = " Baixe o ZIP \"Representação de Conceitos em Saúde\" no portal da ANS (www.ans.gov.br, Padrão TISS), extraia a planilha \"TUSS 22 - Procedimentos e eventos em saúde\" e use \"Importar planilha\"; ou cole aqui o link direto do ZIP.";
+    let candidatos = candidatos_zip_ans(hoje, MESES_DE_BUSCA);
+    if candidatos.is_empty() {
+        return Err(format!(
+            "A data do computador está inválida; não consegui procurar a versão mais nova.{manual}"
+        ));
+    }
+    let http = Http::novo(Cortesia::default()).com_limite(BLOCO + 1024);
+    for url in &candidatos {
+        match http.obter_faixa(url, 0, 0, cancelar, &mut |_| {}) {
+            Ok(_) => return planilha_do_zip(url, cancelar).map_err(|e| format!("{e}.{manual}")),
+            Err(ErroHttp::Status { codigo: 404, .. }) => continue,
+            Err(e) => return Err(format!("{e}.{manual}")),
+        }
+    }
+    Err(format!(
+        "Não achei no portal da ANS um ZIP da TUSS dos últimos {MESES_DE_BUSCA} meses.{manual}"
+    ))
+}
+
 /// Baixa a planilha da TUSS 22. `endereco` pode ser o link direto do ZIP ou a página da ANS.
 pub fn baixar_planilha(
     endereco: &str,
@@ -267,6 +317,17 @@ mod testes {
     use super::*;
     use std::io::{Cursor, Write};
     use std::net::TcpListener;
+
+    #[test]
+    fn candidatos_vao_do_mes_atual_para_tras_virando_o_ano() {
+        let c = candidatos_zip_ans("2026-12-23", 14);
+        assert_eq!(c.len(), 14);
+        assert!(c[0].ends_with("_Saude_202612.zip"));
+        assert!(c[1].ends_with("_202611.zip"));
+        assert!(c[11].ends_with("_202601.zip"));
+        assert!(c[12].ends_with("_202512.zip"));
+        assert!(candidatos_zip_ans("lixo", 5).is_empty());
+    }
 
     #[test]
     fn acha_o_zip_mais_novo_da_tuss() {

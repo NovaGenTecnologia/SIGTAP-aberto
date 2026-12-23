@@ -11,6 +11,7 @@ import { FichaExigencias } from "./FichaExigencias";
 import { FichaExigenciasPapel } from "./FichaExigenciasPapel";
 import { FichaHistorico } from "./FichaHistorico";
 import { FichaRede } from "./FichaRede";
+import { FichaTuss } from "./FichaTuss";
 import { FichaResumo } from "./FichaResumo";
 import { montarResumo } from "./modelo/resumo";
 import "./ficha.css";
@@ -93,7 +94,7 @@ export function Ficha() {
         selectedKey={aba}
         onSelectionChange={(k) => ir("consultar", codigo, ...(k === "resumo" ? [] : [String(k)]))}
         abas={[
-          { id: "resumo", rotulo: "Resumo", conteudo: <FichaResumo ficha={ficha} /> },
+          { id: "resumo", rotulo: "Resumo", conteudo: <><FichaResumo ficha={ficha} /><FichaTuss codigo={codigo} /></> },
           { id: "exigencias", rotulo: "Exigências", conteudo: aba === "exigencias" ? <FichaExigencias ficha={ficha} secao={secao} /> : null },
           { id: "historico", rotulo: "Histórico", conteudo: <FichaHistorico codigo={codigo} /> },
           { id: "rede", rotulo: "Quem faz na rede", conteudo: aba === "rede" ? <FichaRede codigo={codigo} /> : null },
@@ -101,7 +102,7 @@ export function Ficha() {
       />
       {pedidos > 0 && (
         <div className="ficha__impressao" data-testid="ficha-impressao">
-          <h2>Resumo</h2><FichaResumo ficha={ficha} />
+          <h2>Resumo</h2><FichaResumo ficha={ficha} /><FichaTuss codigo={codigo} />
           <h2>Exigências</h2><FichaExigenciasPapel ficha={ficha} />
           <h2>Histórico</h2><FichaHistorico codigo={codigo} papel />
           <h2>Quem faz na rede</h2><FichaRede codigo={codigo} papel />
