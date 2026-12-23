@@ -1492,7 +1492,7 @@ async fn conferir_arquivo(
     caminho: String,
     tipo: Option<String>,
 ) -> Result<serde_json::Value, String> {
-    use sa_query::conferencia::{TipoRemessa, conferir_remessa_com_cnes};
+    use sa_query::conferencia::{TipoRemessa, conferir_remessa_completa};
     let s = s.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
         let caminho = PathBuf::from(caminho);
@@ -1521,8 +1521,9 @@ async fn conferir_arquivo(
         // Sem SIGTAP carregado a conferência segue só pelo leiaute (o relatório avisa).
         // Os bancos de CNES (um por UF) importados; sem nenhum, o relatório avisa com CNE-000.
         let cnes = unidade::bancos_cnes_abertos(&unidade::local(&s.pastas));
-        let rel = s.com_consulta(|q| Ok(conferir_remessa_com_cnes(Some(q), &cnes, tipo, &dados)))
-            .unwrap_or_else(|_| conferir_remessa_com_cnes(None, &[], tipo, &dados));
+        let producao = unidade::producao::bancos_producao_abertos(&unidade::local(&s.pastas));
+        let rel = s.com_consulta(|q| Ok(conferir_remessa_completa(Some(q), &cnes, &producao, tipo, &dados)))
+            .unwrap_or_else(|_| conferir_remessa_completa(None, &[], &[], tipo, &dados));
         let ciha = tipo == TipoRemessa::Ciha;
         let cruzou = !ciha && !rel.achados.iter().any(|a| a.regra == "SIG-000");
         let cruzou_cnes = !ciha && !rel.achados.iter().any(|a| a.regra == "CNE-000");

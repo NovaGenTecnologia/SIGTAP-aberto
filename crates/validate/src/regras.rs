@@ -259,6 +259,20 @@ pub const CATALOGO: &[Regra] = &[
         "PDF do leiaute RAAS: ras_total_acoes (não confirmada; sem arquivo real)",
     ),
     r(
+        "PRO-000",
+        Info,
+        "Histórico de produção da unidade insuficiente para avisar procedimento novo",
+        "O programa só avisa quando a unidade tem produção do SIA nos meses carregados. Carregue em Módulos e dados a produção (SIA) da UF dos 12 meses anteriores à competência do arquivo; para unidade nova, nada a corrigir.",
+        "Produção SIA carregada (prod_amb). Informação, não confirmada; não conta como erro nem advertência",
+    ),
+    r(
+        "PRO-001",
+        Info,
+        "Procedimento sem produção da unidade nos meses consultados",
+        "A unidade não aparece produzindo este procedimento no SIA carregado, nos meses indicados antes da competência do arquivo. Pode ser procedimento novo para a unidade (nada a corrigir) ou código digitado errado que existe no SIGTAP; confira. O texto diz quantos meses foram consultados.",
+        "Produção SIA carregada (prod_amb, só o que o SIA aprovou). Informação, não confirmada; não conta como erro nem advertência; não muda o código de saída",
+    ),
+    r(
         "SIG-000",
         Info,
         "Cruzamento com o SIGTAP não feito",
@@ -570,6 +584,7 @@ pub fn catalogo_em_markdown() -> String {
         ("RAA", "RAAS"),
         ("SIG", "Cruzamento com o SIGTAP"),
         ("CNE", "Cruzamento com o CNES"),
+        ("PRO", "Histórico de produção da unidade"),
         ("CIH", "CIHA"),
     ] {
         let regras: Vec<&Regra> = CATALOGO

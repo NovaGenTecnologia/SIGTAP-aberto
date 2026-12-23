@@ -794,15 +794,14 @@ fn cmd_reconstruir(o: &Opcoes) -> Result<(), String> {
 }
 
 /// Conferência pré-envio de BPA, APAC, RAAS ou CIHA. Lê o arquivo só na máquina local.
-fn contexto_da_conferencia(
-    o: &Opcoes,
-) -> Result<
-    (
-        Option<sa_query::Consulta>,
-        Vec<sa_query::cnes::ConsultaCnes>,
-    ),
-    String,
-> {
+/// SIGTAP, bancos de CNES e bancos de produção que a conferência cruza.
+type ContextoDaConferencia = (
+    Option<sa_query::Consulta>,
+    Vec<sa_query::cnes::ConsultaCnes>,
+    Vec<sa_query::producao::ConsultaProducao>,
+);
+
+fn contexto_da_conferencia(o: &Opcoes) -> Result<ContextoDaConferencia, String> {
     // Com o SIGTAP da competência do arquivo carregado, cruza com ele; sem, só confere o leiaute.
     // Se o banco padrão não existe mas --dados foi dado, procura dados\sigtap.db nessa pasta.
     let banco = banco_do_sigtap(o)?;
@@ -821,7 +820,8 @@ fn contexto_da_conferencia(
         dados: pasta_de_dados(o),
     };
     let cnes = sa_unidade::bancos_cnes_abertos(&pastas);
-    Ok((q, cnes))
+    let producao = sa_unidade::producao::bancos_producao_abertos(&pastas);
+    Ok((q, cnes, producao))
 }
 
 fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
@@ -837,8 +837,14 @@ fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
             arquivo.display()
         )
     })?;
-    let (q, cnes) = contexto_da_conferencia(o)?;
-    let rel = sa_query::conferencia::conferir_remessa_com_cnes(q.as_ref(), &cnes, tipo, &dados);
+    let (q, cnes, producao) = contexto_da_conferencia(o)?;
+    let rel = sa_query::conferencia::conferir_remessa_completa(
+        q.as_ref(),
+        &cnes,
+        &producao,
+        tipo,
+        &dados,
+    );
     let texto = if o.json { rel.json() } else { rel.texto() };
     match &o.saida {
         Some(p) => std::fs::write(p, &texto)
@@ -894,7 +900,7 @@ fn cmd_conferir_lote(o: &Opcoes) -> Result<(), String> {
         .ok_or_else(|| format!("tipo \"{tipo}\" não reconhecido: use bpa, apac, raas ou ciha"))?;
     let arquivos = arquivos_do_lote(pedidos)?;
     // Banco do SIGTAP e CNES abertos uma vez só para o lote inteiro.
-    let (q, cnes) = contexto_da_conferencia(o)?;
+    let (q, cnes, producao) = contexto_da_conferencia(o)?;
     let mut lote = sa_validate::Lote::novo();
     for arq in &arquivos {
         let nome = arq
@@ -903,9 +909,10 @@ fn cmd_conferir_lote(o: &Opcoes) -> Result<(), String> {
             .unwrap_or_default();
         match std::fs::read(arq) {
             Ok(dados) => {
-                let rel = sa_query::conferencia::conferir_remessa_com_cnes(
+                let rel = sa_query::conferencia::conferir_remessa_completa(
                     q.as_ref(),
                     &cnes,
+                    &producao,
                     tipo,
                     &dados,
                 );
@@ -985,9 +992,11 @@ fn cmd_comparar_remessas(o: &Opcoes) -> Result<(), String> {
         })
     };
     let (da, dd) = (ler(&antes)?, ler(&depois)?);
-    let (q, cnes) = contexto_da_conferencia(o)?;
-    let ra = sa_query::conferencia::conferir_remessa_com_cnes(q.as_ref(), &cnes, tipo, &da);
-    let rd = sa_query::conferencia::conferir_remessa_com_cnes(q.as_ref(), &cnes, tipo, &dd);
+    let (q, cnes, producao) = contexto_da_conferencia(o)?;
+    let ra =
+        sa_query::conferencia::conferir_remessa_completa(q.as_ref(), &cnes, &producao, tipo, &da);
+    let rd =
+        sa_query::conferencia::conferir_remessa_completa(q.as_ref(), &cnes, &producao, tipo, &dd);
     let c = ra.comparar(&rd);
     // BPA e APAC: diferença de valor SIGTAP (centavos), se o SIGTAP das competências está carregado.
     let valor = q.as_ref().and_then(|q| {
@@ -1674,6 +1683,7 @@ fn cmd_rotina(o: &Opcoes) -> Result<(), String> {
 
     // 2) Pastas de remessas.
     let cnes = un::bancos_cnes_abertos(&pastas);
+    let producao = un::producao::bancos_producao_abertos(&pastas);
     for pedido in &o.remessas {
         let (tipo_txt, pasta) = rotina::separar_pedido(pedido)?;
         let tipo = sa_query::conferencia::TipoRemessa::de_texto(&tipo_txt.to_lowercase())
@@ -1696,9 +1706,10 @@ fn cmd_rotina(o: &Opcoes) -> Result<(), String> {
                 .unwrap_or_default();
             match std::fs::read(&arq) {
                 Ok(dados_arq) => {
-                    let rel = sa_query::conferencia::conferir_remessa_com_cnes(
+                    let rel = sa_query::conferencia::conferir_remessa_completa(
                         q.as_ref(),
                         &cnes,
+                        &producao,
                         tipo,
                         &dados_arq,
                     );
