@@ -68,6 +68,8 @@ dias_uti = "UTI_MES_TO"
 # Destino dos demais campos do RD (23/12/2026, P86): dimensões categóricas e somas medidas no Informe Técnico; carga não medida em SP.
 dimensoes = ["REGCT", "CAR_INT", "COMPLEX", "FAEC_TP", "IDENT", "COBRANCA", "ESPEC"]
 somas = ["VAL_SH_FED", "VAL_SP_FED", "VAL_SH_GES", "VAL_SP_GES", "VAL_UTI", "VAL_SH", "VAL_SP", "VAL_UCI", "UTI_INT_TO", "QT_DIARIAS", "DIAR_ACOM"]
+# Óbito na internação (23/12/2026, decisão do cliente): só contagem por UF e procedimento, com o piso < 5 na consulta e na exportação.
+dimensoes_uf = ["MORTE"]
 municipio = "MUNIC_MOV"
 # Pessoais do inventário 5.1 (paciente, CPF do gestor/autorizador e texto livre): presentes, nunca lidos.
 pessoais = ["N_AIH", "NASC", "SEXO", "CEP", "MUNIC_RES", "CNS_PAC", "COD_IDADE", "IDADE", "NUM_FILHOS", "INSTRU", "CBOR", "RACA_COR", "ETNIA", "INSC_PN", "CNAER", "HOMONIMO", "GESTOR_CPF", "CPF_AUT", "GESTOR_COD", "GESTOR_TP", "GESTOR_DT", "AUD_JUST", "SIS_JUST"]
