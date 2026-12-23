@@ -1652,6 +1652,26 @@ async fn tuss_sem_equivalente(
 }
 
 #[tauri::command]
+async fn tuss_do_sigtap(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+    codigo: String,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || tuss::ligacoes_do_sigtap(&p, &g, &codigo)).await
+}
+
+#[tauri::command]
+async fn tuss_consultar(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+    busca: String,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || tuss::consultar(&p, &g, &busca)).await
+}
+
+#[tauri::command]
 async fn tuss_texto(s: Estado<'_>, g: EstadoTuss<'_>, qual: String) -> Result<String, String> {
     let (p, g) = (s.pastas.clone(), g.inner().clone());
     tuss_em_fundo(move || tuss::texto(&p, &g, &qual)).await
@@ -1666,11 +1686,12 @@ async fn tuss_baixar(
 ) -> Result<serde_json::Value, String> {
     let (p, g) = (s.pastas.clone(), g.inner().clone());
     tuss_em_fundo(move || {
-        let end = endereco
-            .filter(|e| !e.trim().is_empty())
-            .unwrap_or_else(|| sa_download::tuss::PAGINA_PADRAO.to_string());
         let parar = std::sync::atomic::AtomicBool::new(false);
-        let b = sa_download::tuss::baixar_planilha(&end, &parar, &mut |_| {})?;
+        // Sem endereço: procura o ZIP mais novo publicado pela ANS; com endereço, usa o informado.
+        let b = match endereco.filter(|e| !e.trim().is_empty()) {
+            Some(end) => sa_download::tuss::baixar_planilha(&end, &parar, &mut |_| {})?,
+            None => sa_download::tuss::baixar_planilha_mais_nova(&sa_tuss::hoje(), &parar)?,
+        };
         tuss::instalar_planilha(&p, &g, &b.bytes, &b.origem)
     })
     .await
@@ -2071,6 +2092,8 @@ fn main() {
             tuss_aceitar,
             tuss_remover_par,
             tuss_sem_equivalente,
+            tuss_do_sigtap,
+            tuss_consultar,
             tuss_texto,
             tuss_baixar,
             tuss_importar,

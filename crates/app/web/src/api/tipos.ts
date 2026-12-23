@@ -501,8 +501,12 @@ export interface LinhaTuss {
   situacao: SituacaoTuss;
   pares: ParTuss[];
   marca: [string, string] | null;
+  fora_da_versao?: boolean;
 }
 export interface FilaTuss { total: number; pagina: number; linhas: LinhaTuss[] }
+export interface ParDoSigtap { tuss: string; termo: string | null; grau: number | null; origem: string; data: string; fora_da_versao: boolean }
+export interface LigacoesDoSigtap { planilha_instalada: boolean; pares: ParDoSigtap[] }
+export interface ConsultaTuss { planilha_instalada: boolean; sigtap_carregado: boolean; total: number; linhas: LinhaTuss[] }
 export interface CandidatoTuss { sigtap: string; nome: string; pontuacao: number }
 
 // ---- Simulador de produção (forma conferida contra crates/query/src/simulador.rs) ----

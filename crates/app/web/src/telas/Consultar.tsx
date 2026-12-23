@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { Botao } from "../componentes/base/Botao";
 import { EstadoVazio } from "../componentes/dominio/Estados";
 import { useSituacao } from "../dados/consultas";
 import { usePesquisasRecentes } from "../dados/pesquisasRecentes";
@@ -7,6 +8,7 @@ import { useDebounce } from "../shell/useDebounce";
 import { CampoDeConsulta } from "./consultar/CampoDeConsulta";
 import { Explorar } from "./consultar/Explorar";
 import { Ficha } from "./consultar/Ficha";
+import { ConsultarTuss } from "./consultar/ConsultarTuss";
 import { Resultados } from "./consultar/Resultados";
 import "./consultar/consultar.css";
 
@@ -19,7 +21,7 @@ const resultadosDe = (texto: string, filtros: FiltrosNaRota, pagina: number) => 
  * Consultar: um campo só. Vazio, a tela é a árvore (Explorar) com a prévia; com 2 caracteres ou mais, ela passa a ser
  * os resultados (filtros à esquerda, lista de 100 por página). Texto, filtros e página moram na rota.
  */
-function Pesquisa({ rota }: { rota: Exclude<TelaConsultar, { tela: "ficha" }> }) {
+function Pesquisa({ rota }: { rota: Exclude<TelaConsultar, { tela: "ficha" | "tuss" }> }) {
   const emResultados = rota.tela === "resultados";
   const textoDaRota = rota.tela === "resultados" ? rota.texto : "";
   const filtros = rota.tela === "resultados" ? rota.filtros : FILTROS_NA_ROTA_VAZIOS;
@@ -48,6 +50,8 @@ function Pesquisa({ rota }: { rota: Exclude<TelaConsultar, { tela: "ficha" }> })
 
   const buscarAgora = (t: string) => {
     guardar(t);
+    // Código TUSS tem 8 dígitos (o do SIGTAP, 10): vai para a consulta da TUSS.
+    if (/^\d{8}$/.test(t.trim())) { ir("consultar", "tuss", t.trim()); return; }
     const alvo = t.trim().length >= MINIMO_DE_CARACTERES ? t.trim() : "";
     escrito.current = alvo;
     substituir("consultar", ...resultadosDe(alvo, filtros, 1));
@@ -96,10 +100,11 @@ export function Consultar() {
 
   // A ficha ocupa a tela inteira (sem o campo de consulta).
   if (rota.tela === "ficha") return <Ficha />;
+  if (rota.tela === "tuss") return <ConsultarTuss busca={rota.busca} />;
 
   return (
     <div className={`consultar${rota.tela === "resultados" ? " consultar--resultados" : ""}`}>
-      <header className="consultar__titulo"><h1>Consultar</h1></header>
+      <header className="consultar__titulo"><h1>Consultar</h1><Botao variante="discreto" onPress={() => ir("consultar", "tuss")}>Consultar item TUSS</Botao></header>
       <Pesquisa rota={rota} />
     </div>
   );
