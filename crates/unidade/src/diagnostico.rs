@@ -44,7 +44,11 @@ pub fn limpar(texto: &str) -> String {
                     .is_some_and(|x| x.is_alphanumeric() || *x == '.')
                 || c[i] == '~' && c.get(i + 1) == Some(&'/'));
         if windows || unc || unix {
-            let sep = if c[i] == '/' || c[i] == '~' { '/' } else { '\\' };
+            let sep = if c[i] == '/' || c[i] == '~' {
+                '/'
+            } else {
+                '\\'
+            };
             loop {
                 while i < c.len() && !c[i].is_whitespace() && !"\"')]>".contains(c[i]) {
                     i += 1;
