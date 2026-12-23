@@ -28,6 +28,10 @@ Cada achado: `regra`, `severidade` (`erro`, `advertencia`, `informacao`), `estad
 
 Privacidade: só números de linha, nome e posição de campo e regra; nunca valor de campo nem dado de paciente.
 
+## Reconstrução dos ZIPs: `conferir --formato json`
+
+`sigtap-aberto-cli conferir <pasta de zips> --formato json [--saida ARQ.json]` imprime o esquema `sigtap-aberto/reconstrucao/1`: `zips`, `identicos`, `bytes_identicos`, `diferentes`, `sem_diferencas`, `segundos` e `tabelas_diferentes[]` (`tabela`, `competencia`). Só contagens e nomes de tabela do SIGTAP. Código de saída 1 se alguma tabela difere.
+
 ## Outros comandos que já são JSON
 
 `faturamento-painel`, `unidade`, `producao-unidade` e as consultas (`ficha`, `buscar`, `mudou`...) imprimem JSON por padrão.

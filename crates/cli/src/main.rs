@@ -27,7 +27,7 @@ Comandos:
   remover --competencia AAAAMM    tira uma competência do banco
   reconstruir --competencia AAAAMM --saida PASTA
                                   grava os .txt e _layout.txt da competência, como no ZIP oficial
-  conferir <pasta de zips>        reconstrói cada competência e compara com os ZIPs, byte a byte
+  conferir <pasta de zips> [--formato texto|json]  reconstrói cada competência e compara com os ZIPs, byte a byte
   conferir-remessa bpa|apac|raas|ciha <arquivo> [--saida RELATORIO.txt] [--formato texto|json]
   valorizar-remessa bpa|apac <arquivo> [--saida VALOR.json]   quanto a tabela SIGTAP da competência do arquivo paga pela produção (JSON, sem dado de paciente)
                                   confere um arquivo BPA, APAC ou RAAS antes do envio (leiaute, controle,
@@ -1290,10 +1290,38 @@ fn cmd_vigilancia_totais(o: &Opcoes) -> Result<(), String> {
     Ok(())
 }
 
+/// JSON do comando `conferir` (esquema `sigtap-aberto/reconstrucao/1`): só contagens e nomes de
+/// tabela do SIGTAP com a competência; nenhum dado de paciente.
+fn json_reconstrucao(
+    identicos: usize,
+    bytes: usize,
+    zips: usize,
+    segundos: f64,
+    diferentes: &[(String, String)],
+) -> String {
+    let v = serde_json::json!({
+        "esquema": "sigtap-aberto/reconstrucao/1",
+        "zips": zips,
+        "identicos": identicos,
+        "bytes_identicos": bytes,
+        "diferentes": diferentes.len(),
+        "sem_diferencas": diferentes.is_empty(),
+        "segundos": (segundos * 10.0).round() / 10.0,
+        "tabelas_diferentes": diferentes
+            .iter()
+            .map(|(t, c)| serde_json::json!({"tabela": t, "competencia": c}))
+            .collect::<Vec<_>>(),
+    });
+    let mut t = serde_json::to_string_pretty(&v).unwrap_or_default();
+    t.push('\n');
+    t
+}
+
 fn cmd_conferir(o: &Opcoes) -> Result<(), String> {
     let zips = zips_em(&o.livres)?;
     let b = abrir_banco(o)?;
     let (mut ok, mut dif, mut bytes) = (0usize, 0usize, 0usize);
+    let mut diferentes: Vec<(String, String)> = Vec::new();
     let t0 = Instant::now();
     for z in &zips {
         let mut zip = ZipSigtap::abrir(z).map_err(|e| e.to_string())?;
@@ -1311,16 +1339,34 @@ fn cmd_conferir(o: &Opcoes) -> Result<(), String> {
                 bytes += original.dados.len();
             } else {
                 dif += 1;
-                println!("DIFERENTE: {t} em {c}");
+                if !o.json {
+                    println!("DIFERENTE: {t} em {c}");
+                }
+                diferentes.push((t.to_string(), c.to_string()));
             }
         }
     }
-    println!(
-        "Conferência: {ok} arquivos idênticos byte a byte ({:.1} MB), {dif} diferentes, {} ZIPs, {:.1} s",
-        bytes as f64 / 1e6,
-        zips.len(),
-        t0.elapsed().as_secs_f64()
-    );
+    if o.json {
+        let texto = json_reconstrucao(
+            ok,
+            bytes,
+            zips.len(),
+            t0.elapsed().as_secs_f64(),
+            &diferentes,
+        );
+        match &o.saida {
+            Some(p) => std::fs::write(p, &texto)
+                .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
+            None => print!("{texto}"),
+        }
+    } else {
+        println!(
+            "Conferência: {ok} arquivos idênticos byte a byte ({:.1} MB), {dif} diferentes, {} ZIPs, {:.1} s",
+            bytes as f64 / 1e6,
+            zips.len(),
+            t0.elapsed().as_secs_f64()
+        );
+    }
     if dif > 0 {
         Err(format!("{dif} arquivos diferentes"))
     } else {
@@ -2101,6 +2147,26 @@ fn main() -> ExitCode {
 
 #[cfg(test)]
 mod testes {
+    #[test]
+    fn json_da_reconstrucao_tem_esquema_e_contagens() {
+        let v: serde_json::Value = serde_json::from_str(&super::json_reconstrucao(
+            8,
+            1000,
+            2,
+            1.234,
+            &[("TB_X.TXT".into(), "202609".into())],
+        ))
+        .unwrap();
+        assert_eq!(v["esquema"], "sigtap-aberto/reconstrucao/1");
+        assert_eq!(v["identicos"], 8);
+        assert_eq!(v["diferentes"], 1);
+        assert_eq!(v["sem_diferencas"], false);
+        assert_eq!(v["tabelas_diferentes"][0]["competencia"], "202609");
+        let limpo: serde_json::Value =
+            serde_json::from_str(&super::json_reconstrucao(1, 1, 1, 0.0, &[])).unwrap();
+        assert_eq!(limpo["sem_diferencas"], true);
+    }
+
     use super::*;
 
     #[test]
