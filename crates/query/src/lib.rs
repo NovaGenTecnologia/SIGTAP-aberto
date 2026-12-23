@@ -20,6 +20,7 @@ pub mod exportar;
 pub mod faturamento;
 pub mod ficha;
 pub mod historico;
+pub mod impacto;
 pub mod mudancas;
 mod pagina;
 pub mod preparo;

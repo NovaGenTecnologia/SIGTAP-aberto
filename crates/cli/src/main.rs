@@ -32,6 +32,12 @@ Comandos:
   regras [--formato texto|json]   lista todas as regras da conferência (gravidade, o que fazer, origem, se já foi confirmada); texto sai em Markdown
   comparar-remessas bpa|apac|raas|ciha <antes> <depois> [--saida ARQ] [--formato texto|json]
                                   compara a conferência da remessa antes e depois da correção: resolvidos, novos e que continuam
+  conferir-lote bpa|apac|raas|ciha <arquivo|pasta>... [--saida ARQ] [--formato texto|json]
+                                  confere vários arquivos (ou todos os arquivos de uma pasta) de uma vez; resumo por arquivo
+                                  e por regra; saída 1 se algum arquivo tem erro ou não pôde ser lido
+  impacto-remessa bpa|apac <arquivo> [--competencia AAAAMM] [--saida ARQ] [--formato texto|json]
+                                  quais procedimentos do arquivo mudaram de valor ou de regra entre a competência do
+                                  cabeçalho e a mais nova carregada (ou a de --competencia); só informa
   valorizar-remessa bpa|apac <arquivo> [--saida ARQ] [--formato texto|json]   quanto a tabela SIGTAP da competência do arquivo paga pela produção (JSON por padrão, sem dado de paciente)
                                   confere um arquivo BPA, APAC ou RAAS antes do envio (leiaute, controle,
                                   contagens e, com o SIGTAP da competência carregado, procedimento,
@@ -847,6 +853,120 @@ fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
             rel.contar(sa_validate::Severidade::Erro)
         ))
     }
+}
+
+/// Arquivos de um pedido do lote: o próprio arquivo, ou os arquivos de uma pasta (sem descer
+/// em subpastas), em ordem alfabética.
+fn arquivos_do_lote(pedidos: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
+    let mut v = Vec::new();
+    for p in pedidos {
+        if p.is_dir() {
+            let mut da_pasta: Vec<PathBuf> = std::fs::read_dir(p)
+                .map_err(|e| {
+                    format!(
+                        "não consegui ler a pasta {}: {e}. Confira o caminho.",
+                        p.display()
+                    )
+                })?
+                .filter_map(|e| e.ok().map(|e| e.path()))
+                .filter(|x| x.is_file())
+                .collect();
+            da_pasta.sort();
+            v.extend(da_pasta);
+        } else {
+            v.push(p.clone());
+        }
+    }
+    if v.is_empty() {
+        return Err(
+            "nenhum arquivo para conferir. Informe arquivos ou uma pasta com as remessas.".into(),
+        );
+    }
+    Ok(v)
+}
+
+fn cmd_conferir_lote(o: &Opcoes) -> Result<(), String> {
+    let (tipo, pedidos) = match o.livres.split_first() {
+        Some((t, resto)) if !resto.is_empty() => (t.to_string_lossy().to_lowercase(), resto),
+        _ => return Err("use: conferir-lote bpa|apac|raas|ciha <arquivo|pasta>...".into()),
+    };
+    let tipo = sa_query::conferencia::TipoRemessa::de_texto(&tipo)
+        .ok_or_else(|| format!("tipo \"{tipo}\" não reconhecido: use bpa, apac, raas ou ciha"))?;
+    let arquivos = arquivos_do_lote(pedidos)?;
+    // Banco do SIGTAP e CNES abertos uma vez só para o lote inteiro.
+    let (q, cnes) = contexto_da_conferencia(o)?;
+    let mut lote = sa_validate::Lote::novo();
+    for arq in &arquivos {
+        let nome = arq
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        match std::fs::read(arq) {
+            Ok(dados) => {
+                let rel = sa_query::conferencia::conferir_remessa_com_cnes(
+                    q.as_ref(),
+                    &cnes,
+                    tipo,
+                    &dados,
+                );
+                lote.juntar(&nome, Ok(&rel));
+            }
+            Err(e) => lote.juntar(
+                &nome,
+                Err(format!(
+                    "não consegui ler o arquivo: {e}. Confira o caminho e a permissão."
+                )),
+            ),
+        }
+    }
+    let texto = if o.json { lote.json() } else { lote.texto() };
+    match &o.saida {
+        Some(p) => std::fs::write(p, &texto)
+            .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
+        None => print!("{texto}"),
+    }
+    if lote.sem_erros() {
+        Ok(())
+    } else {
+        let t = lote.totais();
+        Err(format!(
+            "{} arquivo(s) com erro e {} não lido(s); veja o resumo.",
+            t.arquivos_com_erros, t.arquivos_nao_lidos
+        ))
+    }
+}
+
+fn cmd_impacto_remessa(o: &Opcoes) -> Result<(), String> {
+    let (tipo, arquivo) = match o.livres.as_slice() {
+        [t, a] => (t.to_string_lossy().to_lowercase(), a.clone()),
+        _ => return Err("use: impacto-remessa bpa|apac <arquivo> [--competencia AAAAMM]".into()),
+    };
+    let tipo = sa_query::conferencia::TipoRemessa::de_texto(&tipo)
+        .ok_or_else(|| format!("tipo \"{tipo}\" não reconhecido: use bpa ou apac"))?;
+    let dados = std::fs::read(&arquivo).map_err(|e| {
+        format!(
+            "não consegui ler {}: {e}. Confira o caminho do arquivo.",
+            arquivo.display()
+        )
+    })?;
+    let banco = banco_do_sigtap(o)?;
+    if !banco.exists() {
+        return Err(format!(
+            "banco do SIGTAP não encontrado em {}. Informe --banco <sigtap.db> ou --dados <pasta com sigtap.db> e carregue a competência do arquivo e a de destino.",
+            o.banco.display()
+        ));
+    }
+    let q = sa_query::Consulta::abrir(&banco).map_err(|e| e.to_string())?;
+    let r = q
+        .impacto_da_remessa(tipo, &dados, o.competencia)
+        .map_err(|e| e.to_string())?;
+    let texto = if o.json { r.json() } else { r.texto() };
+    match &o.saida {
+        Some(p) => std::fs::write(p, &texto)
+            .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
+        None => print!("{texto}"),
+    }
+    Ok(())
 }
 
 fn cmd_comparar_remessas(o: &Opcoes) -> Result<(), String> {
@@ -2226,6 +2346,8 @@ fn main() -> ExitCode {
         "conferir-remessa" => cmd_conferir_remessa(&o),
         "valorizar-remessa" => cmd_valorizar_remessa(&o),
         "comparar-remessas" => cmd_comparar_remessas(&o),
+        "conferir-lote" => cmd_conferir_lote(&o),
+        "impacto-remessa" => cmd_impacto_remessa(&o),
         "conferir-tiss" => cmd_conferir_tiss(&o),
         "vigilancia-resumir" => cmd_vigilancia_resumir(&o),
         "vigilancia-importar" => cmd_vigilancia_importar(&o),
@@ -2309,6 +2431,37 @@ fn main() -> ExitCode {
 
 #[cfg(test)]
 mod testes {
+    #[test]
+    fn lote_expande_pasta_em_ordem_e_recusa_pedido_vazio() {
+        let dir = std::env::temp_dir().join(format!("sa_lote_{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("sub")).unwrap();
+        std::fs::write(dir.join("b.txt"), b"x").unwrap();
+        std::fs::write(dir.join("a.txt"), b"x").unwrap();
+        let solto = dir.join("sub").join("c.txt");
+        std::fs::write(&solto, b"x").unwrap();
+        let v = super::arquivos_do_lote(&[dir.clone(), solto.clone()]).unwrap();
+        let nomes: Vec<String> = v
+            .iter()
+            .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            nomes,
+            ["a.txt", "b.txt", "c.txt"],
+            "pasta sem subpastas + arquivo solto"
+        );
+        assert!(super::arquivos_do_lote(&[dir.join("sub").join("vazia")]).is_ok());
+        assert!(
+            super::arquivos_do_lote(&[])
+                .unwrap_err()
+                .contains("nenhum arquivo")
+        );
+        let _ = std::fs::remove_file(dir.join("a.txt"));
+        let _ = std::fs::remove_file(dir.join("b.txt"));
+        let _ = std::fs::remove_file(&solto);
+        let _ = std::fs::remove_dir(dir.join("sub"));
+        let _ = std::fs::remove_dir(&dir);
+    }
+
     #[test]
     fn json_da_reconstrucao_tem_esquema_e_contagens() {
         let v: serde_json::Value = serde_json::from_str(&super::json_reconstrucao(

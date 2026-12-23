@@ -241,7 +241,7 @@ impl Consulta {
     }
 
     /// Conteúdos vigentes em `seq` (usado só quando a tabela existe em um lado da comparação).
-    fn ids_em(&self, tabela: &str, seq: i64) -> Result<Vec<i64>, ErroConsulta> {
+    pub(crate) fn ids_em(&self, tabela: &str, seq: i64) -> Result<Vec<i64>, ErroConsulta> {
         let v = ident_vig(tabela)?;
         let mut st = self.conn().prepare_cached(&format!(
             "SELECT DISTINCT sa_id FROM {v} WHERE vig_ini <= ?1 AND vig_fim >= ?1 ORDER BY sa_id"
@@ -262,7 +262,7 @@ impl Consulta {
     }
 
     /// Valores da chave natural (texto) de cada linha, lendo só as colunas da chave.
-    fn chaves_dos_ids(
+    pub(crate) fn chaves_dos_ids(
         &self,
         tabela: &str,
         chave: &[String],

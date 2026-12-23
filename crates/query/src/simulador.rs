@@ -354,13 +354,12 @@ impl DiferencaDeValor {
 }
 
 impl Consulta {
-    /// Soma o valor da tabela SIGTAP da competência do arquivo para a produção dele.
-    /// Só BPA e APAC; a competência do cabeçalho precisa estar carregada.
-    pub fn valorizar_remessa(
-        &self,
+    /// Competência do cabeçalho e produção (código e quantidade somados) de uma remessa BPA ou
+    /// APAC, mais o número de linhas ignoradas. Só estrutura e contagens, nada de paciente.
+    pub(crate) fn producao_da_remessa(
         tipo: crate::conferencia::TipoRemessa,
         dados: &[u8],
-    ) -> Result<ValorDaRemessa, ErroConsulta> {
+    ) -> Result<(&'static str, Competencia, Vec<EntradaSimulada>, usize), ErroConsulta> {
         use crate::conferencia::TipoRemessa;
         let (nome, leiaute) = match tipo {
             TipoRemessa::Bpa => ("bpa", sa_validate::Leiaute::bpa()),
@@ -391,6 +390,17 @@ impl Consulta {
                 "o arquivo não tem linha de produção com procedimento e quantidade maiores que zero.".into(),
             ));
         }
+        Ok((nome, comp, entradas, linhas_ignoradas))
+    }
+
+    /// Soma o valor da tabela SIGTAP da competência do arquivo para a produção dele.
+    /// Só BPA e APAC; a competência do cabeçalho precisa estar carregada.
+    pub fn valorizar_remessa(
+        &self,
+        tipo: crate::conferencia::TipoRemessa,
+        dados: &[u8],
+    ) -> Result<ValorDaRemessa, ErroConsulta> {
+        let (nome, comp, entradas, linhas_ignoradas) = Self::producao_da_remessa(tipo, dados)?;
         Ok(ValorDaRemessa {
             tipo: nome.into(),
             simulacao: self.simular_producao(comp, &entradas)?,
