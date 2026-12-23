@@ -272,3 +272,4 @@
 .tuss-par__detalhe { color: var(--cor-texto-secundario, inherit); font-size: 0.875em; }
 .tuss-par__detalhe--nao-confirmado { font-style: italic; font-weight: 600; }
 .tuss-item h2 { font-size: 1rem; margin: 0.75rem 0 0.25rem; }
+.tuss-par__aviso { font-weight: 600; }

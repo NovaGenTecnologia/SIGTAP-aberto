@@ -6,6 +6,7 @@ import { Carregando, EstadoErro } from "../../componentes/dominio/Estados";
 import { ir } from "../../shell/rotas";
 import { mascararProcedimento } from "../../util/campos";
 import { DetalheDoPar } from "./ParesTuss";
+import { AVISO_FORA_DA_VERSAO } from "./modelo/tuss";
 
 /** Consulta de itens TUSS (código ou palavras do termo) com os procedimentos SIGTAP ligados (sentido TUSS → SIGTAP). */
 export function ConsultarTuss({ busca }: { busca: string }) {
@@ -41,6 +42,7 @@ export function ConsultarTuss({ busca }: { busca: string }) {
                 {q.data.linhas.map((l) => (
                   <li key={l.codigo} className="tuss-item">
                     <h2><span className="num">{l.codigo}</span> {l.termo || <span className="ficha-itens__sem">termo indisponível</span>}</h2>
+                    {l.fora_da_versao && <p className="tuss-par__aviso">Este código está {AVISO_FORA_DA_VERSAO}.</p>}
                     {l.pares.length > 0 ? (
                       <ul aria-label={`Procedimentos SIGTAP ligados a ${l.codigo}`}>
                         {l.pares.map((p) => (

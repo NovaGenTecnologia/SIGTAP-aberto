@@ -18,3 +18,5 @@ export function rotuloDoPar(origem: string): string {
 }
 
 export const textoDoGrau = (grau: number | null): string => (grau ? `grau ${grau}` : "sem grau");
+
+export const AVISO_FORA_DA_VERSAO = "fora da versão da TUSS carregada (o par fica no mapa)";

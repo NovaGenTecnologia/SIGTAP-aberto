@@ -4,6 +4,7 @@ import { Botao } from "../../componentes/base/Botao";
 import { Carregando } from "../../componentes/dominio/Estados";
 import { ir } from "../../shell/rotas";
 import { DetalheDoPar } from "./ParesTuss";
+import { AVISO_FORA_DA_VERSAO } from "./modelo/tuss";
 
 /** Ficha do procedimento: códigos TUSS ligados a ele (sentido SIGTAP → TUSS), com origem, grau e data. */
 export function FichaTuss({ codigo }: { codigo: string }) {
@@ -23,6 +24,7 @@ export function FichaTuss({ codigo }: { codigo: string }) {
                 <span className="num">{p.tuss}</span>
                 <span>{p.termo ?? <span className="ficha-itens__sem">termo indisponível: baixe a TUSS em Conferir › Revisar TUSS × SIGTAP</span>}</span>
                 <DetalheDoPar origem={p.origem} grau={p.grau} data={p.data} />
+                {p.fora_da_versao && <span className="tuss-par__aviso">{AVISO_FORA_DA_VERSAO}</span>}
                 <Botao variante="discreto" aria-label={`Abrir o item TUSS ${p.tuss}`} onPress={() => ir("consultar", "tuss", p.tuss)}>abrir</Botao>
               </li>
             ))}

@@ -22,14 +22,15 @@ test("a origem distingue ANS, revisado e semelhança", () => {
 
 test("a ficha lista os códigos TUSS com origem, grau e data", async () => {
   m.tussDoSigtap.mockResolvedValue({ planilha_instalada: false, pares: [
-    { tuss: "10101012", termo: null, grau: 3, origem: "ans-2017", data: "2017-04-01" },
-    { tuss: "10101039", termo: "Consulta em pronto socorro", grau: null, origem: "similaridade-v1", data: "2026-12-23" },
+    { tuss: "10101012", termo: null, grau: 3, origem: "ans-2017", data: "2017-04-01", fora_da_versao: true },
+    { tuss: "10101039", termo: "Consulta em pronto socorro", grau: null, origem: "similaridade-v1", data: "2026-12-23", fora_da_versao: false },
   ] });
   com(<FichaTuss codigo="0301010072" />);
   expect(await screen.findByText("10101012")).toBeInTheDocument();
   expect(screen.getByText(/ANS 2017 · grau 3 · 2017-04-01/)).toBeInTheDocument();
   expect(screen.getByText(/similaridade|por semelhança de nome \(não confirmado\) · sem grau · 2026-12-23/)).toBeInTheDocument();
   expect(screen.getByText(/termo indisponível/)).toBeInTheDocument();
+  expect(screen.getAllByText(/fora da versão da TUSS carregada/)).toHaveLength(1);
 });
 
 test("sem par a ficha diz que não há ligação, sem presumir equivalente", async () => {

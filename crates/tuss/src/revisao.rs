@@ -102,6 +102,8 @@ pub struct ParDoSigtap {
     pub grau: Option<u8>,
     pub origem: String,
     pub data: String,
+    /// Mesmo sentido de `Linha::fora_da_versao`.
+    pub fora_da_versao: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -111,6 +113,9 @@ pub struct Linha {
     pub situacao: Situacao,
     pub pares: Vec<ParVisto>,
     pub marca: Option<(String, String)>,
+    /// Com a TUSS baixada: o código não está vigente nela (saiu da tabela ou foi encerrado). O par
+    /// continua no mapa; a tela só avisa. Sem a TUSS baixada, sempre `false` (não dá para saber).
+    pub fora_da_versao: bool,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -197,6 +202,10 @@ impl Revisao {
         }
     }
 
+    fn fora_da_versao(&self, cod: &str) -> bool {
+        !self.termos.is_empty() && !self.termos.iter().any(|t| t.codigo == cod)
+    }
+
     fn linha(&self, t: &TermoTuss) -> Linha {
         self.linha_de(&t.codigo, &t.termo)
     }
@@ -218,6 +227,7 @@ impl Revisao {
             codigo: codigo.to_string(),
             termo: termo.to_string(),
             situacao: self.situacao(codigo),
+            fora_da_versao: self.fora_da_versao(codigo),
             pares,
             marca: self
                 .sem
@@ -318,6 +328,7 @@ impl Revisao {
                 grau: p.grau,
                 origem: p.origem.clone(),
                 data: p.data.clone(),
+                fora_da_versao: self.fora_da_versao(&p.tuss),
             })
             .collect();
         v.sort_by(|a, b| a.tuss.cmp(&b.tuss));
@@ -484,6 +495,7 @@ mod testes {
     #[test]
     fn consulta_por_codigo_texto_e_sentido_inverso() {
         let r = rev();
+        assert!(!r.pares_do_sigtap("0301010072")[0].fora_da_versao);
         let (n, v) = r.consultar("10101012", 10);
         assert_eq!((n, v.len()), (1, 1));
         assert_eq!(v[0].pares[0].sigtap, "0301010072");
@@ -509,9 +521,14 @@ mod testes {
             "co_tuss;co_sigtap;grau;origem;data\n10101012;0301010072;;similaridade-v1;2026-12-23\n",
         )
         .unwrap();
-        let r = Revisao::novo(vec![], mapa, vec![]);
+        let r = Revisao::novo(vec![], mapa.clone(), vec![]);
         let (n, v) = r.consultar("1010", 10);
         assert_eq!((n, v[0].termo.as_str()), (1, ""));
+        assert!(!v[0].fora_da_versao, "sem TUSS baixada não dá para saber");
+        // TUSS baixada sem o código do mapa: o par fica, marcado como fora da versão
+        let r2 = Revisao::novo(vec![termo("20101015", "Radiografia", None)], mapa, vec![]);
+        assert!(r2.consultar("10101012", 10).1[0].fora_da_versao);
+        assert!(r2.pares_do_sigtap("0301010072")[0].fora_da_versao);
         assert_eq!(v[0].pares[0].grau, None);
         assert_eq!(r.pares_do_sigtap("0301010072")[0].termo, None);
     }
