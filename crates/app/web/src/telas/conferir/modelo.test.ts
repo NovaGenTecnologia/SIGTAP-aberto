@@ -79,7 +79,7 @@ test("resumo por regra soma as ocorrências entre arquivos, conta os arquivos e 
 test("planilha do lote numera os arquivos e não leva o nome original", () => {
   const pl = planilhaDoLote([arq([achado({ ocorrencias: 3 })]), arq([], "202609")]);
   expect(pl.abas.map((a) => a.nome)).toEqual(["Arquivos", "Por regra"]);
-  expect(pl.abas[0]!.linhas).toEqual([["Arquivo 1", "BPA", "08/2026", 10, 3, 0, 0, "", ""], ["Arquivo 2", "BPA", "09/2026", 10, 0, 0, 0, "", ""]]);
+  expect(pl.abas[0]!.linhas).toEqual([["Arquivo 1", "BPA", "08/2026", 10, 3, 0, 0, "", "", ""], ["Arquivo 2", "BPA", "09/2026", 10, 0, 0, 0, "", "", ""]]);
   expect(pl.abas[1]!.linhas).toEqual([["Erro", "LEI-001", "t", "não confirmada", 3, 1]]);
 });
 
@@ -100,6 +100,8 @@ test("planilha agregada do lote: uma linha por arquivo e regra, soma a regra rep
 test("planilha do lote leva o valor SIGTAP (só SA) e os itens fora do total de cada arquivo", () => {
   const comValor: ResultadoDaConferencia = { ...arq([]), valor: { tipo: "bpa", linhas_ignoradas: 0, simulacao: { competencia: "202608", total_ambulatorial: 20500, total_hospitalar: 99900, por_financiamento: {}, nao_encontrados: [], aviso: "", itens: [{ codigo: "0301010072", fora_do_total: null }, { codigo: "0305010034", fora_do_total: "não admitido no instrumento" }] } } };
   const pl = planilhaDoLote([comValor, arq([])]);
-  expect(pl.abas[0]!.colunas.slice(-2)).toEqual(["Valor SIGTAP, só SA (R$)", "Itens fora do total"]);
-  expect(pl.abas[0]!.linhas.map((l) => l.slice(-2))).toEqual([[205, 1], ["", ""]]);
+  expect(pl.abas[0]!.colunas.slice(-3)).toEqual(["Valor SIGTAP, só SA (R$)", "Itens fora do total", "APAC sem verificação dos secundários"]);
+  expect(pl.abas[0]!.linhas.map((l) => l.slice(-3))).toEqual([[205, 1, 0], ["", "", ""]]);
+  const semPrincipal: ResultadoDaConferencia = { ...comValor, valor: { ...comValor.valor!, apac_sem_principal: 2, apac_sem_corpo: 1 } };
+  expect(planilhaDoLote([semPrincipal]).abas[0]!.linhas[0]!.slice(-1)).toEqual([3]);
 });

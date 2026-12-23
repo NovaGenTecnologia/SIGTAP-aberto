@@ -475,6 +475,9 @@ export interface LigacoesTussDoTiss {
 export interface ValorDaRemessa {
   tipo: "bpa" | "apac";
   linhas_ignoradas: number;
+  /** APAC sem procedimento principal informado / sem corpo 14: a regra dos secundários (0009) não foi verificada nelas. */
+  apac_sem_principal?: number;
+  apac_sem_corpo?: number;
   simulacao: {
     competencia: string;
     total_ambulatorial: number;

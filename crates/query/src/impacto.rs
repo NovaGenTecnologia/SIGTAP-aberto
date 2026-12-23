@@ -179,7 +179,7 @@ impl Consulta {
         dados: &[u8],
         ate: Option<Competencia>,
     ) -> Result<ImpactoDaRemessa, ErroConsulta> {
-        let (nome, de, entradas, _) = Self::producao_da_remessa(tipo, dados)?;
+        let (nome, de, entradas, _, _) = Self::producao_da_remessa(tipo, dados)?;
         let para = match ate {
             Some(c) => c,
             None => self.mais_recente()?,

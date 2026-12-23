@@ -185,6 +185,19 @@ test("APAC com parte das unidades secundárias da regra 0009: mostra quantas fic
   expect(within(bloco).queryByText(/ficaram fora do total:/)).toBeNull();
 });
 
+test("APAC sem principal informado ou sem corpo: o bloco avisa que a regra dos secundários não foi verificada", async () => {
+  m.escolherArquivoRemessa.mockResolvedValue("D:/hospital/APAC.TXT");
+  m.conferirArquivo.mockResolvedValue(resultado({ valor: {
+    tipo: "apac", linhas_ignoradas: 0, apac_sem_principal: 2, apac_sem_corpo: 1,
+    simulacao: { competencia: "202608", total_ambulatorial: 25000, total_hospitalar: 0, por_financiamento: { "04": 25000 }, nao_encontrados: [], aviso: "Conta feita só com os valores da tabela SIGTAP.", itens: [] },
+  } }));
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
+  const bloco = await screen.findByRole("region", { name: /Quanto a tabela SIGTAP paga/ });
+  expect(within(bloco).getByRole("alert")).toHaveTextContent(/2 APAC sem procedimento principal informado e 1 APAC com linhas de procedimento mas sem o corpo/);
+  expect(within(bloco).getByRole("alert")).toHaveTextContent(/pode estar acima do que a tabela paga/);
+});
+
 test("sem valor (RAAS, CIHA ou competência não carregada), o bloco não aparece", async () => {
   m.escolherArquivoRemessa.mockResolvedValue("D:/hospital/BPA.TXT");
   m.conferirArquivo.mockResolvedValue(resultado({ valor: null }));

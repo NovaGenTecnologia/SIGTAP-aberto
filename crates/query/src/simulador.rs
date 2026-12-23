@@ -421,9 +421,19 @@ pub struct ValorDaRemessa {
     pub simulacao: Simulacao,
     /// Linhas de produção sem código de procedimento válido ou sem quantidade numérica.
     pub linhas_ignoradas: usize,
+    /// APAC cujo corpo 14 vem sem procedimento principal válido: a regra dos secundários (0009)
+    /// não pôde ser verificada nelas e o total pode estar acima do que a tabela paga.
+    pub apac_sem_principal: usize,
+    /// APAC com linhas 13 mas sem corpo 14: mesma limitação.
+    pub apac_sem_corpo: usize,
 }
 
 impl ValorDaRemessa {
+    /// Quantas APAC não puderam ter a regra dos secundários verificada.
+    pub fn apac_nao_verificadas(&self) -> usize {
+        self.apac_sem_principal + self.apac_sem_corpo
+    }
+
     /// Resumo legível: totais, por financiamento e o que ficou de fora. Sem dado de paciente.
     pub fn texto(&self) -> String {
         use std::fmt::Write;
@@ -484,6 +494,13 @@ impl ValorDaRemessa {
                 t,
                 "Linhas ignoradas (sem procedimento válido ou quantidade): {}",
                 self.linhas_ignoradas
+            );
+        }
+        if self.apac_nao_verificadas() > 0 {
+            let _ = writeln!(
+                t,
+                "ATENÇÃO: {} APAC sem procedimento principal informado e {} APAC sem corpo (linha 14): a regra dos procedimentos secundários (0009) não pôde ser verificada nelas e o total pode estar acima do que a tabela paga.",
+                self.apac_sem_principal, self.apac_sem_corpo
             );
         }
         let _ = writeln!(t, "{}", s.aviso);
@@ -556,13 +573,22 @@ impl DiferencaDeValor {
     }
 }
 
+/// Nome do instrumento, competência, produção, linhas ignoradas e APAC sem principal/sem corpo.
+pub(crate) type ProducaoDaRemessa = (
+    &'static str,
+    Competencia,
+    Vec<EntradaSimulada>,
+    usize,
+    (usize, usize),
+);
+
 impl Consulta {
     /// Competência do cabeçalho e produção (código e quantidade somados) de uma remessa BPA ou
     /// APAC, mais o número de linhas ignoradas. Só estrutura e contagens, nada de paciente.
     pub(crate) fn producao_da_remessa(
         tipo: crate::conferencia::TipoRemessa,
         dados: &[u8],
-    ) -> Result<(&'static str, Competencia, Vec<EntradaSimulada>, usize), ErroConsulta> {
+    ) -> Result<ProducaoDaRemessa, ErroConsulta> {
         use crate::conferencia::TipoRemessa;
         let (nome, leiaute) = match tipo {
             TipoRemessa::Bpa => ("bpa", sa_validate::Leiaute::bpa()),
@@ -583,11 +609,13 @@ impl Consulta {
                 )
             })?;
         let (soma, linhas_ignoradas) = sa_validate::producao_por_procedimento(&leiaute, dados);
-        let mut secundarias = if nome == "apac" {
+        let sec = if nome == "apac" {
             sa_validate::secundarios_por_principal(&leiaute, dados)
         } else {
-            BTreeMap::new()
+            sa_validate::SecundariosDaApac::default()
         };
+        let nao_verificadas = (sec.apac_sem_principal, sec.apac_sem_corpo);
+        let mut secundarias = sec.por_codigo;
         let entradas: Vec<EntradaSimulada> = soma
             .into_iter()
             .filter(|(_, q)| *q > 0)
@@ -605,7 +633,7 @@ impl Consulta {
                 "o arquivo não tem linha de produção com procedimento e quantidade maiores que zero.".into(),
             ));
         }
-        Ok((nome, comp, entradas, linhas_ignoradas))
+        Ok((nome, comp, entradas, linhas_ignoradas, nao_verificadas))
     }
 
     /// Soma o valor da tabela SIGTAP da competência do arquivo para a produção dele.
@@ -615,11 +643,14 @@ impl Consulta {
         tipo: crate::conferencia::TipoRemessa,
         dados: &[u8],
     ) -> Result<ValorDaRemessa, ErroConsulta> {
-        let (nome, comp, entradas, linhas_ignoradas) = Self::producao_da_remessa(tipo, dados)?;
+        let (nome, comp, entradas, linhas_ignoradas, (apac_sem_principal, apac_sem_corpo)) =
+            Self::producao_da_remessa(tipo, dados)?;
         Ok(ValorDaRemessa {
             tipo: nome.into(),
             simulacao: self.simular_remessa(comp, &entradas, registros_do_instrumento(nome))?,
             linhas_ignoradas,
+            apac_sem_principal,
+            apac_sem_corpo,
         })
     }
 }
@@ -635,6 +666,8 @@ mod testes {
             tipo: "bpa".into(),
             simulacao: simular(&c, 5, comp, &[e("0000000001", q)], Modo::Livre).unwrap(),
             linhas_ignoradas: 0,
+            apac_sem_principal: 0,
+            apac_sem_corpo: 0,
         };
         let d = mk(3, "202608").diferenca(&mk(2, "202608"));
         assert_eq!(
@@ -730,8 +763,21 @@ mod testes {
             tipo: "bpa".into(),
             simulacao,
             linhas_ignoradas: 2,
+            apac_sem_principal: 0,
+            apac_sem_corpo: 0,
         };
         let t = v.texto();
+        assert!(!t.contains("ATENÇÃO"), "{t}");
+        let t2 = ValorDaRemessa {
+            apac_sem_principal: 2,
+            apac_sem_corpo: 1,
+            ..v.clone()
+        }
+        .texto();
+        assert!(
+            t2.contains("2 APAC sem procedimento principal") && t2.contains("1 APAC sem corpo"),
+            "{t2}"
+        );
         assert!(
             t.contains("Valor da remessa BPA (tabela SIGTAP 202608)"),
             "{t}"

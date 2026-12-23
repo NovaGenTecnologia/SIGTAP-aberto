@@ -11,7 +11,7 @@ import { AvisoDeLimite } from "../../componentes/dominio/AvisoDeLimite";
 import { Carregando, EstadoVazio } from "../../componentes/dominio/Estados";
 import { SeloDeConfianca } from "../../componentes/dominio/SeloDeConfianca";
 import { Exportar } from "../consultar/Exportar";
-import { contar, nomeDoRelatorio, planilhaAgregadaDoLote, planilhaDoLote, resumoPorRegra, rotuloDaCompetencia, ROTULO_DA_SEVERIDADE } from "./modelo";
+import { apacNaoVerificadas, contar, nomeDoRelatorio, planilhaAgregadaDoLote, planilhaDoLote, resumoPorRegra, rotuloDaCompetencia, ROTULO_DA_SEVERIDADE } from "./modelo";
 import "../telas.css";
 import "./conferir.css";
 import { textoDoErro } from "../../util/erros";
@@ -114,7 +114,7 @@ export function ConferirRemessa() {
                   <tr key={`${it.nome}|${i}`}>
                     <td>{it.nome}</td>
                     {it.res && c
-                      ? <><td>{it.res.tipo.toUpperCase()}</td><td>{rotuloDaCompetencia(it.res.relatorio.competencia)}</td><td>{c.erro.toLocaleString("pt-BR")}</td><td>{c.advertencia.toLocaleString("pt-BR")}</td><td>{it.res.valor ? reais(it.res.valor.simulacao.total_ambulatorial) : "—"}</td>
+                      ? <><td>{it.res.tipo.toUpperCase()}</td><td>{rotuloDaCompetencia(it.res.relatorio.competencia)}</td><td>{c.erro.toLocaleString("pt-BR")}</td><td>{c.advertencia.toLocaleString("pt-BR")}</td><td>{it.res.valor ? reais(it.res.valor.simulacao.total_ambulatorial) : "—"}{Number(apacNaoVerificadas(it.res)) > 0 && <span role="alert">{` · atenção: ${apacNaoVerificadas(it.res)} APAC sem principal ou sem corpo (regra dos secundários não verificada)`}</span>}</td>
                           <td><Botao onPress={() => setRes(it.res!)}>{`Ver relatório de ${it.nome}`}</Botao></td></>
                       : <td colSpan={6}>{it.erro}</td>}
                   </tr>

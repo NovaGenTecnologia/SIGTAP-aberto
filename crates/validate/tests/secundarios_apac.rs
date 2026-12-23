@@ -73,6 +73,8 @@ fn secundario_e_agrupado_pelo_principal_da_mesma_apac() {
         ],
     ));
     let s = secundarios_por_principal(&l, &d);
+    assert_eq!((s.apac_sem_principal, s.apac_sem_corpo), (0, 0));
+    let s = s.por_codigo;
     assert_eq!(
         s.len(),
         1,
@@ -85,5 +87,43 @@ fn secundario_e_agrupado_pelo_principal_da_mesma_apac() {
 
 #[test]
 fn bpa_nao_tem_secundario() {
-    assert!(secundarios_por_principal(&Leiaute::bpa(), b"01#BPA#\n").is_empty());
+    assert!(
+        secundarios_por_principal(&Leiaute::bpa(), b"01#BPA#\n")
+            .por_codigo
+            .is_empty()
+    );
+}
+
+#[test]
+fn apac_sem_principal_ou_sem_corpo_e_contada_e_nao_deduzida() {
+    let l = Leiaute::apac();
+    let mut d = Vec::new();
+    // APAC 1: corpo 14 com o principal em branco; suas linhas 13 não viram secundárias.
+    d.extend(linha(&l, "14", 537, &[("apa-num", "1111111111111")]));
+    d.extend(linha(
+        &l,
+        "13",
+        100,
+        &[
+            ("pap-num", "1111111111111"),
+            ("pap-codproc", "0201010160"),
+            ("pap-qtdprod", "0000002"),
+        ],
+    ));
+    // APAC 2: linhas 13 (duas) sem corpo 14: conta uma APAC.
+    for cod in ["0201010160", "0301010072"] {
+        d.extend(linha(
+            &l,
+            "13",
+            100,
+            &[
+                ("pap-num", "2222222222222"),
+                ("pap-codproc", cod),
+                ("pap-qtdprod", "0000001"),
+            ],
+        ));
+    }
+    let s = secundarios_por_principal(&l, &d);
+    assert!(s.por_codigo.is_empty());
+    assert_eq!((s.apac_sem_principal, s.apac_sem_corpo), (1, 1));
 }

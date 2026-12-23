@@ -79,6 +79,8 @@ function abasDoValor(v: ValorDaRemessa): Planilha["abas"] {
       ["Procedimentos fora do total", fora.length],
       ["Procedimentos sem vigência na competência", s.nao_encontrados.length],
       ["Linhas ignoradas (sem procedimento ou quantidade válidos)", v.linhas_ignoradas],
+      ["APAC sem procedimento principal (regra dos secundários não verificada)", v.apac_sem_principal ?? 0],
+      ["APAC sem corpo 14 (regra dos secundários não verificada)", v.apac_sem_corpo ?? 0],
       ["Aviso", s.aviso],
     ] },
     { nome: "Fora do total", colunas: ["Procedimento", "Motivo"], linhas: [
@@ -113,12 +115,17 @@ export function valorDoArquivo(a: ResultadoDaConferencia): [number | string, num
   return [s.total_ambulatorial / 100, (s.itens ?? []).filter((i) => i.fora_do_total).length];
 }
 
+/** APAC em que a regra dos secundários (0009) não pôde ser verificada (sem principal ou sem corpo); vazio sem valor. */
+export function apacNaoVerificadas(a: ResultadoDaConferencia): number | string {
+  return a.valor ? (a.valor.apac_sem_principal ?? 0) + (a.valor.apac_sem_corpo ?? 0) : "";
+}
+
 export function planilhaDoLote(arquivos: ResultadoDaConferencia[]): Planilha {
   return {
     titulo: "Conferência de vários arquivos",
     abas: [
-      { nome: "Arquivos", colunas: ["Arquivo", "Tipo", "Competência", "Linhas", "Erros", "Advertências", "Informações", "Valor SIGTAP, só SA (R$)", "Itens fora do total"],
-        linhas: arquivos.map((a, i) => { const c = contar(a.relatorio); return [`Arquivo ${i + 1}`, a.tipo.toUpperCase(), rotuloDaCompetencia(a.relatorio.competencia), a.relatorio.linhas, c.erro, c.advertencia, c.informacao, ...valorDoArquivo(a)]; }) },
+      { nome: "Arquivos", colunas: ["Arquivo", "Tipo", "Competência", "Linhas", "Erros", "Advertências", "Informações", "Valor SIGTAP, só SA (R$)", "Itens fora do total", "APAC sem verificação dos secundários"],
+        linhas: arquivos.map((a, i) => { const c = contar(a.relatorio); return [`Arquivo ${i + 1}`, a.tipo.toUpperCase(), rotuloDaCompetencia(a.relatorio.competencia), a.relatorio.linhas, c.erro, c.advertencia, c.informacao, ...valorDoArquivo(a), apacNaoVerificadas(a)]; }) },
       { nome: "Por regra", colunas: ["Gravidade", "Regra", "Título", "Estado da regra", "Ocorrências", "Arquivos com a regra"],
         linhas: resumoPorRegra(arquivos).map((r) => [ROTULO_DA_SEVERIDADE[r.severidade], r.regra, r.titulo, r.estado === "nao_confirmada" ? "não confirmada" : "confirmada", r.ocorrencias, r.arquivos]) },
     ],
