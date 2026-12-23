@@ -53,6 +53,7 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
         </dl>
         <div className="sobre__acoes">
           <Botao isDisabled={!repo} onPress={() => repo && void abrir(repo)}>Código-fonte no GitHub</Botao>
+          <Botao isDisabled={!repo} onPress={() => repo && void abrir(`${repo}/blob/main/docs/ajuda/README.md`)}>Manual do faturista</Botao>
           <Botao isDisabled={!repo} onPress={() => repo && void abrir(`${repo}/issues/new`)}>Sugerir ou relatar</Botao>
           <Botao onPress={() => void copiarDiagnostico()}>Copiar diagnóstico para o suporte</Botao>
           <Botao carregando={procurando} onPress={() => void procurar()}>Procurar atualizações</Botao>
