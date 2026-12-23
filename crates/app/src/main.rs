@@ -1600,8 +1600,9 @@ async fn comparar_remessas(
             }
         };
         let cnes = unidade::bancos_cnes_abertos(&unidade::local(&s.pastas));
+        let producao = unidade::producao::bancos_producao_abertos(&unidade::local(&s.pastas));
         let r = s
-            .com_consulta(|q| Ok(comparar(Some(q), &cnes, &[], tipo, &da, &dd)))
+            .com_consulta(|q| Ok(comparar(Some(q), &cnes, &producao, tipo, &da, &dd)))
             .unwrap_or_else(|_| comparar(None, &[], &[], tipo, &da, &dd));
         let mut texto = r.comparacao.texto();
         if let Some(v) = &r.valor {
