@@ -218,6 +218,14 @@ impl Indice {
         Self { itens, idf }
     }
 
+    /// Nome vigente de um código SIGTAP.
+    pub fn nome(&self, sigtap: &str) -> Option<&str> {
+        self.itens
+            .iter()
+            .find(|i| i.0 == sigtap)
+            .map(|i| i.1.as_str())
+    }
+
     /// Até `k` candidatos para o termo; com `subgrupos`, só procedimentos desses 4 dígitos iniciais.
     pub fn candidatos(
         &self,

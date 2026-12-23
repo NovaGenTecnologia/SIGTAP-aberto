@@ -312,6 +312,22 @@ impl Revisao {
         (total, v)
     }
 
+    /// Ligações dos códigos TUSS (código, citações) citados em um arquivo, com o mapa de trabalho
+    /// (revisões da pessoa incluídas), os códigos sem equivalente e os nomes do SIGTAP carregado.
+    pub fn ligar_codigos(&self, codigos: &[(String, usize)]) -> Vec<crate::ligacoes::Ligacao> {
+        let nomes: std::collections::HashMap<String, String> = self
+            .mapa
+            .iter()
+            .filter(|p| codigos.iter().any(|c| c.0 == p.tuss))
+            .filter_map(|p| {
+                let n = self.indice.as_ref()?.nome(&p.sigtap)?;
+                Some((p.sigtap.clone(), n.to_string()))
+            })
+            .collect();
+        let sem: Vec<String> = self.sem.iter().map(|s| s.tuss.clone()).collect();
+        crate::ligacoes::ligar(codigos, &self.mapa, &sem, &nomes)
+    }
+
     /// Códigos TUSS ligados a um procedimento do SIGTAP (sentido SIGTAP → TUSS), com origem, grau e data.
     pub fn pares_do_sigtap(&self, sigtap: &str) -> Vec<ParDoSigtap> {
         let mut v: Vec<ParDoSigtap> = self
@@ -490,6 +506,26 @@ mod testes {
             ),
             ("0204030153".into(), "RADIOGRAFIA DE TORAX (PA)".into()),
         ])
+    }
+
+    #[test]
+    fn ligar_codigos_usa_mapa_de_trabalho_e_sem_equivalente() {
+        let mapa = ler_mapa(
+            "co_tuss;co_sigtap;grau;origem;data\n10101012;0301010072;;similaridade-v1;2026-12-23\n",
+        )
+        .unwrap();
+        let sem = vec![SemEquivalente {
+            tuss: "40000000".into(),
+            origem: "x".into(),
+            data: "2026-12-23".into(),
+        }];
+        let r = Revisao::novo(Vec::new(), mapa, sem)
+            .com_sigtap(&[("0301010072".to_string(), "CONSULTA".to_string())]);
+        let l = r.ligar_codigos(&[("10101012".into(), 1), ("40000000".into(), 1)]);
+        assert!(
+            matches!(&l[0].situacao, crate::ligacoes::Situacao::Ligado(v) if v[0].nome.as_deref() == Some("CONSULTA"))
+        );
+        assert_eq!(l[1].situacao, crate::ligacoes::Situacao::SemEquivalente);
     }
 
     #[test]

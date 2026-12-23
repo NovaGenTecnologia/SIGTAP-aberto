@@ -1892,8 +1892,13 @@ const MAX_TISS: u64 = 256 * 1024 * 1024;
 /// Confere um XML TISS: bem-formado, raiz, hash do epílogo e, com os XSD instalados, o esquema.
 /// O arquivo é lido só na máquina; o relatório nunca traz valor de campo.
 #[tauri::command]
-async fn conferir_tiss(s: Estado<'_>, caminho: String) -> Result<serde_json::Value, String> {
+async fn conferir_tiss(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+    caminho: String,
+) -> Result<serde_json::Value, String> {
     let pasta = s.pastas.tiss_xsd();
+    let (pastas, gestor) = (s.pastas.clone(), g.inner().clone());
     tauri::async_runtime::spawn_blocking(move || {
         let caminho = PathBuf::from(caminho);
         let meta = std::fs::metadata(&caminho)
@@ -1918,6 +1923,7 @@ async fn conferir_tiss(s: Estado<'_>, caminho: String) -> Result<serde_json::Val
             None => (None, None),
         };
         let rel = sa_tiss::conferir_xml(&dados, esquemas.as_ref());
+        let ligacoes = tuss::ligacoes_do_tiss(&pastas, &gestor, &dados);
         let nome = caminho
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -1929,6 +1935,7 @@ async fn conferir_tiss(s: Estado<'_>, caminho: String) -> Result<serde_json::Val
             "aviso_xsd": aviso_xsd,
             "texto": rel.texto(),
             "relatorio": rel,
+            "ligacoes_tuss": ligacoes,
         }))
     })
     .await

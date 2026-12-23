@@ -101,3 +101,19 @@ test("erro do programa aparece com a orientação", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "Escolher XML…" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Escolha o arquivo de novo");
 });
+
+test("mostra as ligações TUSS × SIGTAP, com par por semelhança como não confirmado, sem tratar falta de par como erro", async () => {
+  m.escolherArquivoTiss.mockResolvedValue("D:/hospital/lote.xml");
+  m.conferirTiss.mockResolvedValue(resultado({ relatorio: { leiaute: "TISS (XML)", competencia: null, linhas: 1, achados: [] }, ligacoes_tuss: {
+    erro: null, sigtap_carregado: true, texto: "LIGACOES-TEXTO", itens: [
+      { tuss: "10101012", citacoes: 2, situacao: "ligado", pares: [
+        { sigtap: "0301010072", nome: "CONSULTA MEDICA", grau: 3, origem: "ans-2017", nao_confirmado: false },
+        { sigtap: "0301010056", nome: "OUTRA", grau: null, origem: "similaridade-v1", nao_confirmado: true }] },
+      { tuss: "99999999", citacoes: 1, situacao: "sem_par", pares: [] }] } }));
+  abrir();
+  await userEvent.click(await screen.findByRole("button", { name: "Escolher XML…" }));
+  expect(await screen.findByText(/TUSS 10101012/)).toBeInTheDocument();
+  expect(screen.getByText(/0301010056 OUTRA/)).toHaveTextContent("não confirmado");
+  expect(screen.getByText(/sem par no mapa \(ainda não revisado\)/)).toBeInTheDocument();
+  expect(screen.getByText(/2 código\(s\) TUSS no arquivo; 1 sem par/)).toBeInTheDocument();
+});

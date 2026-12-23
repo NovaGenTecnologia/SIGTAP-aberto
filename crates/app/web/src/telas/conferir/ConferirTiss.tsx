@@ -7,6 +7,7 @@ import { AvisoDeLimite } from "../../componentes/dominio/AvisoDeLimite";
 import { Carregando, EstadoVazio } from "../../componentes/dominio/Estados";
 import { SeloDeConfianca } from "../../componentes/dominio/SeloDeConfianca";
 import { nomeDoRelatorio } from "./modelo";
+import { LigacoesDoTiss } from "./LigacoesDoTiss";
 import { RelatorioDeAchados } from "./RelatorioDeAchados";
 import "../telas.css";
 import "./conferir.css";
@@ -61,7 +62,7 @@ export function ConferirTiss() {
   async function salvar() {
     if (!res) return;
     try {
-      const destino = await salvarRelatorio(nomeDoRelatorio("tiss", null), res.texto);
+      const destino = await salvarRelatorio(nomeDoRelatorio("tiss", null), res.ligacoes_tuss?.texto ? `${res.texto}\n${res.ligacoes_tuss.texto}` : res.texto);
       if (destino) avisar(`Relatório salvo em ${destino}`, "ok");
     } catch (e) {
       avisar(texto(e), "erro");
@@ -114,6 +115,7 @@ export function ConferirTiss() {
       {res && !lendo && (
         <RelatorioDeAchados key={`${res.arquivo}|${res.tamanho_bytes}`} relatorio={res.relatorio} avisos={res.aviso_xsd ? <AvisoDeLimite>{res.aviso_xsd}</AvisoDeLimite> : null} />
       )}
+      {res?.ligacoes_tuss && !lendo && <LigacoesDoTiss ligacoes={res.ligacoes_tuss} />}
     </div>
   );
 }
