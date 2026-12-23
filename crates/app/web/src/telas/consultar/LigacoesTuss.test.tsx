@@ -50,3 +50,15 @@ test("o item TUSS mostra os procedimentos SIGTAP ligados e orienta quando a TUSS
   expect(screen.getByText(/ainda não foi baixada/)).toBeInTheDocument();
   expect(screen.getByText(/Sem par no mapa ainda/)).toBeInTheDocument();
 });
+
+test("sem termo, o texto muda conforme a TUSS esteja baixada ou não", async () => {
+  const par = { tuss: "10101012", termo: null, grau: 3, origem: "ans-2017", data: "2017-04-01", fora_da_versao: true };
+  m.tussDoSigtap.mockResolvedValue({ planilha_instalada: true, pares: [par] });
+  const a = com(<FichaTuss codigo="0301010072" />);
+  expect(await screen.findByText(/o código não está na versão da TUSS carregada/)).toBeInTheDocument();
+  expect(screen.queryByText(/baixe a TUSS/)).not.toBeInTheDocument();
+  a.unmount();
+  m.tussDoSigtap.mockResolvedValue({ planilha_instalada: false, pares: [{ ...par, fora_da_versao: false }] });
+  com(<FichaTuss codigo="0301010072" />);
+  expect(await screen.findByText(/baixe a TUSS em Conferir/)).toBeInTheDocument();
+});

@@ -6,6 +6,12 @@ import { ir } from "../../shell/rotas";
 import { DetalheDoPar } from "./ParesTuss";
 import { AVISO_FORA_DA_VERSAO } from "./modelo/tuss";
 
+/** Sem termo: com a TUSS baixada o código não está na versão carregada; sem ela, falta baixar. */
+export const textoSemTermo = (planilhaInstalada: boolean): string =>
+  planilhaInstalada
+    ? "termo indisponível: o código não está na versão da TUSS carregada"
+    : "termo indisponível: baixe a TUSS em Conferir › Revisar TUSS × SIGTAP";
+
 /** Ficha do procedimento: códigos TUSS ligados a ele (sentido SIGTAP → TUSS), com origem, grau e data. */
 export function FichaTuss({ codigo }: { codigo: string }) {
   const q = useQuery({ queryKey: ["tuss_do_sigtap", codigo], queryFn: () => tussDoSigtap(codigo) });
@@ -22,7 +28,7 @@ export function FichaTuss({ codigo }: { codigo: string }) {
             {q.data.pares.map((p) => (
               <li key={p.tuss} className="tuss-par">
                 <span className="num">{p.tuss}</span>
-                <span>{p.termo ?? <span className="ficha-itens__sem">termo indisponível: baixe a TUSS em Conferir › Revisar TUSS × SIGTAP</span>}</span>
+                <span>{p.termo ?? <span className="ficha-itens__sem">{textoSemTermo(q.data.planilha_instalada)}</span>}</span>
                 <DetalheDoPar origem={p.origem} grau={p.grau} data={p.data} />
                 {p.fora_da_versao && <span className="tuss-par__aviso">{AVISO_FORA_DA_VERSAO}</span>}
                 <Botao variante="discreto" aria-label={`Abrir o item TUSS ${p.tuss}`} onPress={() => ir("consultar", "tuss", p.tuss)}>abrir</Botao>
