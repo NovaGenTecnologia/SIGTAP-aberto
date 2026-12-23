@@ -608,7 +608,10 @@ mod testes {
             .filter(|p| p.origem.starts_with("similaridade-"))
             .collect();
         assert_eq!(sim.len(), 105);
-        assert!(sim.iter().all(|p| p.grau.is_none() && p.data == "2026-12-23"));
+        assert!(
+            sim.iter()
+                .all(|p| p.grau.is_none() && p.data == "2026-12-23")
+        );
         // Nenhum código TUSS recebe par por semelhança se a ANS já mapeou o código.
         let ans: std::collections::HashSet<_> = m
             .iter()
