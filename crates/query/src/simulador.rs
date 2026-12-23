@@ -20,7 +20,7 @@ pub struct EntradaSimulada {
     pub quantidade: u64,
     /// Parte da quantidade lançada como NÃO principal em APAC, por procedimento principal da
     /// mesma APAC (`principal → quantidade`). Se o principal tem a regra condicionada 0009 na
-    /// competência, essa parte vale zero (OCI). Vazio em BPA e no simulador livre.
+    /// competência, essa parte vale zero (regra 0009). Vazio em BPA e no simulador livre.
     pub secundaria_de: BTreeMap<String, u64>,
 }
 
@@ -45,8 +45,8 @@ pub struct ItemSimulado {
     pub no_total_ambulatorial: i64,
     /// Motivo de o item não somar no total da remessa (só no modo ambulatorial); `None` = soma.
     pub fora_do_total: Option<String>,
-    /// Quantidade que ficou sem valor por ser secundária de principal com a regra 0009 (OCI).
-    pub quantidade_sem_valor_oci: u64,
+    /// Quantidade que ficou sem valor por ser secundária de principal com a regra 0009.
+    pub quantidade_sem_valor_regra_0009: u64,
     pub avisos: Vec<String>,
 }
 
@@ -239,21 +239,21 @@ pub(crate) fn simular(
                 );
             }
         }
-        let sem_valor_oci = e
+        let sem_valor_regra = e
             .secundaria_de
             .iter()
             .filter(|(p, _)| com_regra_oci.contains(*p))
             .map(|(_, q)| *q)
             .sum::<u64>()
             .min(e.quantidade);
-        if sem_valor_oci > 0 && fora.is_none() && *sa != 0 {
-            if sem_valor_oci == e.quantidade {
+        if sem_valor_regra > 0 && fora.is_none() && *sa != 0 {
+            if sem_valor_regra == e.quantidade {
                 fora = Some(format!(
-                    "Procedimento secundário de OCI: o principal da mesma APAC tem a regra condicionada {REGRA_OCI}, então o valor é só o do principal e este não soma."
+                    "Procedimento secundário: o principal da mesma APAC tem a regra condicionada {REGRA_OCI}, então o valor é só o do principal e este não soma."
                 ));
             } else {
                 avisos.push(format!(
-                    "{sem_valor_oci} de {} unidades são secundárias de OCI (principal da mesma APAC com a regra condicionada {REGRA_OCI}) e valem zero; só as demais somam.",
+                    "{sem_valor_regra} de {} unidades são secundárias (principal da mesma APAC com a regra condicionada {REGRA_OCI}) e valem zero; só as demais somam.",
                     e.quantidade
                 ));
             }
@@ -262,7 +262,9 @@ pub(crate) fn simular(
             Modo::Livre => (isa, ish.saturating_add(isp)),
             Modo::Remessa(_) if fora.is_some() => (0, 0),
             Modo::Remessa(_) => (
-                sa.saturating_mul(i64::try_from(e.quantidade - sem_valor_oci).unwrap_or(i64::MAX)),
+                sa.saturating_mul(
+                    i64::try_from(e.quantidade - sem_valor_regra).unwrap_or(i64::MAX),
+                ),
                 0,
             ),
         };
@@ -293,8 +295,8 @@ pub(crate) fn simular(
             financiamento: fin.clone(),
             no_total_ambulatorial: conta_a,
             fora_do_total: fora,
-            quantidade_sem_valor_oci: if sem_valor_oci > 0 && *sa != 0 {
-                sem_valor_oci
+            quantidade_sem_valor_regra_0009: if sem_valor_regra > 0 && *sa != 0 {
+                sem_valor_regra
             } else {
                 0
             },
@@ -871,7 +873,7 @@ mod testes {
         ];
         let s = simular(&c, 5, "202608", &ent, Modo::Remessa(&["06", "07"])).unwrap();
         let sec_item = &s.itens[1];
-        assert_eq!(sec_item.quantidade_sem_valor_oci, 2);
+        assert_eq!(sec_item.quantidade_sem_valor_regra_0009, 2);
         assert_eq!(sec_item.no_total_ambulatorial, 8569);
         assert!(sec_item.fora_do_total.is_none());
         assert!(sec_item.avisos.iter().any(|a| a.contains("0009")));
@@ -888,7 +890,7 @@ mod testes {
         assert_eq!(s.total_ambulatorial, 12500);
         let motivo = s.itens[1].fora_do_total.as_deref().unwrap();
         assert!(
-            motivo.contains("secundário de OCI") && motivo.contains("0009"),
+            motivo.contains("Procedimento secundário") && motivo.contains("0009"),
             "{motivo}"
         );
         // 3 unidades, 1 delas em APAC de OCI: só as 2 fora da OCI somam.
@@ -906,7 +908,7 @@ mod testes {
         // Competência anterior à regra (vigência começa em 5): o secundário soma normalmente.
         let antes = simular(&c, 4, "202607", &so_oci, Modo::Remessa(&["06", "07"])).unwrap();
         assert_eq!(antes.total_ambulatorial, 12500 + 2 * 8569);
-        assert_eq!(antes.itens[1].quantidade_sem_valor_oci, 0);
+        assert_eq!(antes.itens[1].quantidade_sem_valor_regra_0009, 0);
         // BPA e simulador livre não olham a regra.
         let livre = simular(&c, 5, "202608", &so_oci, Modo::Livre).unwrap();
         assert_eq!(livre.total_ambulatorial, 12500 + 2 * 8569);
