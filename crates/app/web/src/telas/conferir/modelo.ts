@@ -106,12 +106,19 @@ export function resumoPorRegra(arquivos: ResultadoDaConferencia[]): RegraDoLote[
 }
 
 /** Planilha do lote: um arquivo por linha (numerado, sem o nome original) e o resumo por regra. Só estrutura: nunca valor de campo. */
+/** Valor SIGTAP (só SA, em reais) e quantos itens ficaram fora do total; vazio sem valor (RAAS, CIHA ou competência não carregada). Só estrutura: nunca dado de paciente. */
+export function valorDoArquivo(a: ResultadoDaConferencia): [number | string, number | string] {
+  const s = a.valor?.simulacao;
+  if (!s) return ["", ""];
+  return [s.total_ambulatorial / 100, (s.itens ?? []).filter((i) => i.fora_do_total).length];
+}
+
 export function planilhaDoLote(arquivos: ResultadoDaConferencia[]): Planilha {
   return {
     titulo: "Conferência de vários arquivos",
     abas: [
-      { nome: "Arquivos", colunas: ["Arquivo", "Tipo", "Competência", "Linhas", "Erros", "Advertências", "Informações"],
-        linhas: arquivos.map((a, i) => { const c = contar(a.relatorio); return [`Arquivo ${i + 1}`, a.tipo.toUpperCase(), rotuloDaCompetencia(a.relatorio.competencia), a.relatorio.linhas, c.erro, c.advertencia, c.informacao]; }) },
+      { nome: "Arquivos", colunas: ["Arquivo", "Tipo", "Competência", "Linhas", "Erros", "Advertências", "Informações", "Valor SIGTAP, só SA (R$)", "Itens fora do total"],
+        linhas: arquivos.map((a, i) => { const c = contar(a.relatorio); return [`Arquivo ${i + 1}`, a.tipo.toUpperCase(), rotuloDaCompetencia(a.relatorio.competencia), a.relatorio.linhas, c.erro, c.advertencia, c.informacao, ...valorDoArquivo(a)]; }) },
       { nome: "Por regra", colunas: ["Gravidade", "Regra", "Título", "Estado da regra", "Ocorrências", "Arquivos com a regra"],
         linhas: resumoPorRegra(arquivos).map((r) => [ROTULO_DA_SEVERIDADE[r.severidade], r.regra, r.titulo, r.estado === "nao_confirmada" ? "não confirmada" : "confirmada", r.ocorrencias, r.arquivos]) },
     ],

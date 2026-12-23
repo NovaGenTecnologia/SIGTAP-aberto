@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { conferirArquivo, escolherArquivoRemessa, escolherArquivosRemessa, salvarRelatorio } from "../../api/comandos";
 import type { ResultadoDaConferencia } from "../../api/tipos";
+import { reais } from "../../util/formatos";
 import { useAvisos } from "../../componentes/base/Avisos";
 import { Botao } from "../../componentes/base/Botao";
 import { Selecao } from "../../componentes/base/Selecao";
@@ -105,7 +106,7 @@ export function ConferirRemessa() {
       {lote.length > 1 && (
         <section aria-label="Resumo dos arquivos conferidos" className="conf__rolagem">
           <table className="conf__tabela">
-            <thead><tr><th>Arquivo</th><th>Tipo</th><th>Competência</th><th>Erros</th><th>Advertências</th><th></th></tr></thead>
+            <thead><tr><th>Arquivo</th><th>Tipo</th><th>Competência</th><th>Erros</th><th>Advertências</th><th>Valor SIGTAP (SA)</th><th></th></tr></thead>
             <tbody>
               {lote.map((it, i) => {
                 const c = it.res ? contar(it.res.relatorio) : null;
@@ -113,9 +114,9 @@ export function ConferirRemessa() {
                   <tr key={`${it.nome}|${i}`}>
                     <td>{it.nome}</td>
                     {it.res && c
-                      ? <><td>{it.res.tipo.toUpperCase()}</td><td>{rotuloDaCompetencia(it.res.relatorio.competencia)}</td><td>{c.erro.toLocaleString("pt-BR")}</td><td>{c.advertencia.toLocaleString("pt-BR")}</td>
+                      ? <><td>{it.res.tipo.toUpperCase()}</td><td>{rotuloDaCompetencia(it.res.relatorio.competencia)}</td><td>{c.erro.toLocaleString("pt-BR")}</td><td>{c.advertencia.toLocaleString("pt-BR")}</td><td>{it.res.valor ? reais(it.res.valor.simulacao.total_ambulatorial) : "—"}</td>
                           <td><Botao onPress={() => setRes(it.res!)}>{`Ver relatório de ${it.nome}`}</Botao></td></>
-                      : <td colSpan={5}>{it.erro}</td>}
+                      : <td colSpan={6}>{it.erro}</td>}
                   </tr>
                 );
               })}
