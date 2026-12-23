@@ -12,9 +12,9 @@ use sa_core::Competencia;
 use sa_query::Consulta;
 use sa_query::cnes::{CriterioPar, Estado, EstadoDetalhado};
 use sa_query::faturamento::{
-    ItemAbc, JANELA_LONGA_MESES, JANELA_MESES, classificar_procedimento, curva_abc, dias_no_mes,
-    janela, mediana, mes_incompleto_da_unidade, mesmo_mes_do_ano_anterior, percentil_abaixo,
-    por_100_aih, sazonalidade, tendencia,
+    ItemAbc, JANELA_LONGA_MESES, JANELA_MESES, PISO_PRIVACIDADE, classificar_procedimento,
+    curva_abc, dias_no_mes, janela, mediana, mes_incompleto_da_unidade, mesmo_mes_do_ano_anterior,
+    percentil_abaixo, por_100_aih, sazonalidade, tendencia,
 };
 use sa_query::producao::{ConsultaProducao, Origem};
 use serde_json::{Value, json};
@@ -167,6 +167,50 @@ fn ou_ausencia(
     }
 }
 
+/// Procedimentos produzidos na UF em instrumento que o SIGTAP não lista para eles. `linhas` =
+/// (procedimento, PA_DOCORIG, quantidade, valor). Com o piso de privacidade: procedimento ×
+/// instrumento com quantidade abaixo de [`PISO_PRIVACIDADE`] não sai, só entra em `ocultos_abaixo_do_piso`.
+fn divergencias_da_uf(
+    linhas: Vec<(String, String, i64, i64)>,
+    registro: &HashMap<&str, &str>,
+    listados: &HashMap<String, BTreeSet<String>>,
+    vigente: impl Fn(&str) -> bool,
+    nome: impl Fn(&str) -> Value,
+) -> Value {
+    let (mut n, mut valor, mut ocultos) = (BTreeSet::new(), 0i64, 0usize);
+    let mut itens: Vec<(i64, Value)> = Vec::new();
+    for (proc, doc, qtd, v) in linhas {
+        let Some(&reg) = registro.get(doc.as_str()) else {
+            continue;
+        };
+        // Procedimento que nem existe na tabela vigente já aparece como "produz fora da tabela".
+        if !vigente(&proc) || listados.get(&proc).is_some_and(|s| s.contains(reg)) {
+            continue;
+        }
+        if qtd < PISO_PRIVACIDADE {
+            ocultos += 1;
+            continue;
+        }
+        n.insert(proc.clone());
+        valor += v;
+        itens.push((
+            v,
+            json!({
+                "procedimento": proc, "nome": nome(&proc), "instrumento": doc,
+                "quantidade": qtd, "valor_centavos": v,
+                "registros_do_sigtap": listados.get(&proc).map(|s| s.iter().collect::<Vec<_>>()),
+            }),
+        ));
+    }
+    itens.sort_by_key(|x| std::cmp::Reverse(x.0));
+    json!({
+        "procedimentos": n.len(),
+        "valor_centavos": valor,
+        "ocultos_abaixo_do_piso": ocultos,
+        "itens": itens.into_iter().take(20).map(|x| x.1).collect::<Vec<_>>(),
+    })
+}
+
 /// Valor da unidade por instrumento de registro e, na UF, o que foi produzido em instrumento que o SIGTAP
 /// não lista para o procedimento (o instrumento do SIA vira o registro do SIGTAP pelo manifesto).
 fn instrumentos_json(
@@ -188,41 +232,16 @@ fn instrumentos_json(
         .collect();
     let listados = sig.registros_dos_procedimentos(comp)?;
     let vigentes = sig.valores_dos_procedimentos(comp)?;
-    let (mut n, mut valor, mut ocultos) = (BTreeSet::new(), 0i64, 0usize);
-    let mut itens: Vec<(i64, Value)> = Vec::new();
-    for (proc, doc, qtd, v) in q.instrumentos_da_uf(comps)? {
-        let Some(&reg) = registro.get(doc.as_str()) else {
-            continue;
-        };
-        // Procedimento que nem existe na tabela vigente já aparece como "produz fora da tabela".
-        if !vigentes.contains_key(&proc) || listados.get(&proc).is_some_and(|s| s.contains(reg)) {
-            continue;
-        }
-        // Piso de privacidade: procedimento × instrumento com poucas ocorrências na UF não sai.
-        if i64::try_from(qtd).unwrap_or(i64::MAX) < sa_query::faturamento::PISO_PRIVACIDADE {
-            ocultos += 1;
-            continue;
-        }
-        n.insert(proc.clone());
-        valor += v;
-        itens.push((
-            v,
-            json!({
-                "procedimento": proc, "nome": nome_do(sig, comp, &proc), "instrumento": doc,
-                "quantidade": qtd, "valor_centavos": v,
-                "registros_do_sigtap": listados.get(&proc).map(|s| s.iter().collect::<Vec<_>>()),
-            }),
-        ));
-    }
-    itens.sort_by_key(|x| std::cmp::Reverse(x.0));
+    let divergencias = divergencias_da_uf(
+        q.instrumentos_da_uf(comps)?,
+        &registro,
+        &listados,
+        |p| vigentes.contains_key(p),
+        |p| nome_do(sig, comp, p),
+    );
     Ok(json!({
         "da_unidade": por,
-        "divergencias_da_uf": {
-            "procedimentos": n.len(),
-            "valor_centavos": valor,
-            "ocultos_abaixo_do_piso": ocultos,
-            "itens": itens.into_iter().take(20).map(|x| x.1).collect::<Vec<_>>(),
-        },
+        "divergencias_da_uf": divergencias,
         "aviso": "Instrumento = como a produção foi registrada (BPA consolidado, BPA individualizado, APAC, RAAS). A divergência compara o instrumento usado na UF inteira com os que o SIGTAP lista para o procedimento: indica registro fora do previsto, não erro certo.",
     }))
 }
@@ -3582,6 +3601,37 @@ mod testes {
         let a = ausencia(&q, Bloco::Composicao, "1", &sih).unwrap();
         assert_eq!(a["motivo"], "sem_campo");
         assert_eq!(a["campo"], "SP_ATOPROF");
+    }
+
+    #[test]
+    fn divergencias_da_uf_escondem_abaixo_do_piso_e_contam_os_ocultos() {
+        let registro: HashMap<&str, &str> = HashMap::from([("C", "01")]);
+        let listados: HashMap<String, BTreeSet<String>> = ["A", "B", "C", "D"]
+            .iter()
+            .map(|p| (p.to_string(), BTreeSet::from(["02".to_string()])))
+            .collect();
+        let linhas = vec![
+            ("A".to_string(), "C".to_string(), 4, 400),
+            ("B".to_string(), "C".to_string(), 5, 500),
+            ("C".to_string(), "C".to_string(), 1, 100),
+            ("D".to_string(), "X".to_string(), 1, 100), // instrumento sem registro: ignorado
+        ];
+        let r = divergencias_da_uf(linhas, &registro, &listados, |p| p != "E", |_| Value::Null);
+        assert_eq!(
+            r["ocultos_abaixo_do_piso"], 2,
+            "quantidades 4 e 1 ficam ocultas"
+        );
+        assert_eq!(r["procedimentos"], 1);
+        assert_eq!(r["valor_centavos"], 500, "o oculto não entra no valor");
+        let itens = r["itens"].as_array().unwrap();
+        assert_eq!(itens.len(), 1);
+        assert_eq!(
+            (
+                itens[0]["procedimento"].as_str(),
+                itens[0]["quantidade"].as_i64()
+            ),
+            (Some("B"), Some(5))
+        );
     }
 
     #[test]
