@@ -1342,6 +1342,7 @@ fn cmd_rotina(o: &Opcoes) -> Result<(), String> {
     let estado_arq = pasta_rotina.join("estado.json");
     let anterior = rotina::Estado::ler(std::fs::read_to_string(&estado_arq).ok().as_deref());
     let mut avisos = Vec::new();
+    let mut valores: Vec<rotina::ValorArquivo> = Vec::new();
     let mut notas = Vec::new();
 
     // Banco do SIGTAP e CNES, uma vez só; sem eles a conferência só olha o leiaute.
@@ -1409,13 +1410,32 @@ fn cmd_rotina(o: &Opcoes) -> Result<(), String> {
                         &dados_arq,
                     );
                     avisos.extend(rotina::avisos_da_remessa(&nome, &rel));
+                    // P103: valor SIGTAP da produção (só BPA e APAC, com a competência carregada).
+                    if let Some(q) = q.as_ref()
+                        && matches!(
+                            tipo,
+                            sa_query::conferencia::TipoRemessa::Bpa
+                                | sa_query::conferencia::TipoRemessa::Apac
+                        )
+                        && let Ok(v) = q.valorizar_remessa(tipo, &dados_arq)
+                    {
+                        valores.push(rotina::ValorArquivo {
+                            arquivo: nome.clone(),
+                            tipo: v.tipo,
+                            competencia: v.simulacao.competencia,
+                            total_ambulatorial: v.simulacao.total_ambulatorial,
+                            total_hospitalar: v.simulacao.total_hospitalar,
+                            linhas_ignoradas: v.linhas_ignoradas,
+                        });
+                    }
                 }
                 Err(e) => notas.push(format!("Não li {nome}: {e}.")),
             }
         }
     }
 
-    let r = rotina::comparar(&anterior, avisos, notas);
+    let mut r = rotina::comparar(&anterior, avisos, notas);
+    r.valores = valores;
     let escrever = |arq: PathBuf, txt: &str| {
         std::fs::write(&arq, txt).map_err(|e| format!("não consegui gravar {}: {e}", arq.display()))
     };
