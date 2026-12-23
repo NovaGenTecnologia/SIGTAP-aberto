@@ -73,8 +73,10 @@ pub struct Simulacao {
     pub total_ambulatorial: i64,
     /// Soma de SH + SP (hospitalar), em centavos. Sempre 0 no modo `ambulatorial`.
     pub total_hospitalar: i64,
-    /// Totais por código de financiamento (no modo livre SA + SH + SP; no ambulatorial só SA).
+    /// Totais ambulatoriais (SA) por código de financiamento; só entra financiamento com valor.
     pub por_financiamento: BTreeMap<String, i64>,
+    /// Totais hospitalares (SH + SP) por código de financiamento; vazio no modo `ambulatorial`.
+    pub por_financiamento_hospitalar: BTreeMap<String, i64>,
     pub aviso: String,
 }
 
@@ -131,6 +133,7 @@ pub(crate) fn simular(
     let mut nao_encontrados = Vec::new();
     let (mut tot_a, mut tot_h) = (0i64, 0i64);
     let mut por_fin: BTreeMap<String, i64> = BTreeMap::new();
+    let mut por_fin_h: BTreeMap<String, i64> = BTreeMap::new();
     for e in &entradas {
         let Some((nome, sa, sh, sp, fin)) = valores.get(&e.codigo) else {
             nao_encontrados.push(e.codigo.clone());
@@ -175,6 +178,19 @@ pub(crate) fn simular(
                     "A tabela não traz valor ambulatorial para este procedimento.".to_string()
                 });
             }
+            // Na produção aprovada de MS, 11 códigos em APAC secundária (registro 07) tiveram o SP como
+            // valor aprovado (causa provável, não norma oficial).
+            if fora.is_none()
+                && admitidos.contains(&"07")
+                && regs.is_some_and(|r| r.contains("07"))
+                && *sp != 0
+                && sa != sp
+            {
+                avisos.push(
+                    "APAC secundária (registro 07) com SA diferente de SP: na produção aprovada de MS, 11 códigos assim tiveram o SP como valor aprovado (causa provável, sem norma oficial). O valor aqui usa o SA."
+                        .to_string(),
+                );
+            }
             if fora.is_none() && (*sh != 0 || *sp != 0) {
                 avisos.push(
                     "Tem também valor hospitalar (SH+SP), que não entra na remessa ambulatorial; só o SA soma. Conferido na produção aprovada de MS (sem norma oficial localizada); complemento e incentivo podem dar valor diferente."
@@ -188,8 +204,14 @@ pub(crate) fn simular(
         };
         tot_a = tot_a.saturating_add(conta_a);
         tot_h = tot_h.saturating_add(conta_h);
-        let e_fin = por_fin.entry(fin.clone()).or_insert(0);
-        *e_fin = e_fin.saturating_add(conta_a).saturating_add(conta_h);
+        if conta_a != 0 {
+            let e = por_fin.entry(fin.clone()).or_insert(0);
+            *e = e.saturating_add(conta_a);
+        }
+        if conta_h != 0 {
+            let e = por_fin_h.entry(fin.clone()).or_insert(0);
+            *e = e.saturating_add(conta_h);
+        }
         if *sa == 0 && *sh == 0 && *sp == 0 {
             avisos.push("A tabela não traz valor para este procedimento (0).".to_string());
         }
@@ -240,6 +262,7 @@ pub(crate) fn simular(
         total_ambulatorial: tot_a,
         total_hospitalar: tot_h,
         por_financiamento: por_fin,
+        por_financiamento_hospitalar: por_fin_h,
         aviso: AVISO.to_string(),
     })
 }
@@ -359,11 +382,19 @@ impl ValorDaRemessa {
                 );
             }
         }
-        if !s.por_financiamento.is_empty() {
-            let _ = writeln!(t, "Por financiamento:");
-            for (f, v) in &s.por_financiamento {
-                let f = if f.is_empty() { "sem código" } else { f };
-                let _ = writeln!(t, "  {f}: R$ {}", reais(*v));
+        for (titulo, mapa) in [
+            ("Por financiamento (ambulatorial, SA)", &s.por_financiamento),
+            (
+                "Por financiamento (hospitalar, SH+SP)",
+                &s.por_financiamento_hospitalar,
+            ),
+        ] {
+            if !mapa.is_empty() {
+                let _ = writeln!(t, "{titulo}:");
+                for (f, v) in mapa {
+                    let f = if f.is_empty() { "sem código" } else { f };
+                    let _ = writeln!(t, "  {f}: R$ {}", reais(*v));
+                }
             }
         }
         if !s.nao_encontrados.is_empty() {
@@ -590,7 +621,10 @@ mod testes {
             (0, 30000, 15150, 45150)
         );
         assert_eq!(s.por_financiamento["01"], 2000);
-        assert_eq!(s.por_financiamento["04"], 45150);
+        // Financiamento separado: SA num mapa, SH+SP no outro; sem linha zerada.
+        assert_eq!(s.por_financiamento.get("04"), None);
+        assert_eq!(s.por_financiamento_hospitalar["04"], 45150);
+        assert_eq!(s.por_financiamento_hospitalar.get("01"), None);
     }
 
     #[test]
@@ -700,6 +734,16 @@ mod testes {
                 .any(|a| a.contains("valor hospitalar"))
         );
         assert_eq!(apac.por_financiamento.get("04"), Some(&8569));
+        // 0001 (só BPA) e 0003 (só AIH) ficaram fora: não geram linha de financiamento zerada.
+        assert_eq!(apac.por_financiamento.get("01"), None);
+        assert!(apac.por_financiamento_hospitalar.is_empty());
+        // SP > 0 e SA diferente de SP, mas o 0005 só tem registro 06: sem aviso de APAC secundária.
+        assert!(
+            !apac.itens[2]
+                .avisos
+                .iter()
+                .any(|a| a.contains("secundária"))
+        );
         let bpa = simular(&c, 5, "202608", &ent, Modo::Remessa(&["01", "02"])).unwrap();
         assert_eq!(bpa.total_ambulatorial, 2000);
         // Modo livre: dois totais, e o item 0005 aparece nos dois (nenhuma soma única).
@@ -707,5 +751,43 @@ mod testes {
         assert_eq!(livre.modo, "livre");
         assert_eq!(livre.total_ambulatorial, 2000 + 8569);
         assert_eq!(livre.total_hospitalar, 15050 + 6815 + 1754);
+    }
+
+    #[test]
+    fn apac_secundaria_com_sa_diferente_de_sp_avisa_sem_mudar_a_conta() {
+        let c = banco();
+        c.execute_batch(
+            "CREATE TABLE rl_procedimento_registro(sa_id INTEGER, co_procedimento TEXT, co_registro TEXT);
+             CREATE TABLE rl_procedimento_registro__vig(sa_id INTEGER, vig_ini INTEGER, vig_fim INTEGER);
+             INSERT INTO sa_tabela VALUES (5,'rl_procedimento_registro');
+             INSERT INTO tb_procedimento VALUES
+               (6,'0000000006','SECUNDARIO','I',9999,9999,9999,1000,0,400,'04'),
+               (7,'0000000007','IGUAL','I',9999,9999,9999,400,0,400,'04');
+             INSERT INTO tb_procedimento__vig VALUES (6,3,9),(7,3,9);
+             INSERT INTO rl_procedimento_registro VALUES
+               (1,'0000000006','07'),(2,'0000000007','07');
+             INSERT INTO rl_procedimento_registro__vig VALUES (1,3,9),(2,3,9);",
+        )
+        .unwrap();
+        let ent = [e("0000000006", 1), e("0000000007", 1)];
+        let r = simular(&c, 5, "202608", &ent, Modo::Remessa(&["06", "07"])).unwrap();
+        assert!(
+            r.itens[0]
+                .avisos
+                .iter()
+                .any(|a| a.contains("APAC secundária")),
+            "SA 10,00 e SP 4,00"
+        );
+        assert!(
+            !r.itens[1]
+                .avisos
+                .iter()
+                .any(|a| a.contains("APAC secundária")),
+            "SA igual a SP"
+        );
+        assert_eq!(r.total_ambulatorial, 1400, "a conta segue usando o SA");
+        // BPA não tem registro 07: sem o aviso.
+        let b = simular(&c, 5, "202608", &ent, Modo::Remessa(&["01", "02"])).unwrap();
+        assert!(b.itens.iter().all(|i| i.fora_do_total.is_some()));
     }
 }

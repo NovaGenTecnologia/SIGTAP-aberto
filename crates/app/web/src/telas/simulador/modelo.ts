@@ -36,8 +36,9 @@ export function planilhaDaSimulacao(s: Simulacao): Planilha {
           reaisNumero(i.sa), reaisNumero(i.sh), reaisNumero(i.sp), reaisNumero(i.hospitalar), i.financiamento, i.avisos.join(" | ")]),
       },
       {
-        nome: "Por financiamento", colunas: ["Financiamento", "Total (R$)"],
-        linhas: Object.entries(s.por_financiamento).map(([f, v]) => [f || "(sem financiamento)", reaisNumero(v)]),
+        nome: "Por financiamento", colunas: ["Financiamento", "Ambulatorial SA (R$)", "Hospitalar SH+SP (R$)"],
+        linhas: [...new Set([...Object.keys(s.por_financiamento), ...Object.keys(s.por_financiamento_hospitalar ?? {})])].sort()
+          .map((f) => [f || "(sem financiamento)", reaisNumero(s.por_financiamento[f] ?? 0), reaisNumero((s.por_financiamento_hospitalar ?? {})[f] ?? 0)]),
       },
       {
         nome: "Resumo", colunas: ["Item", "Valor"],

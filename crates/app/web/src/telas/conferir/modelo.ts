@@ -1,4 +1,4 @@
-import type { AchadoDaConferencia, Planilha, RelatorioDaConferencia, ResultadoDaConferencia, SeveridadeDaRegra } from "../../api/tipos";
+import type { AchadoDaConferencia, Planilha, RelatorioDaConferencia, ResultadoDaConferencia, SeveridadeDaRegra, ValorDaRemessa } from "../../api/tipos";
 
 export const ROTULO_DA_SEVERIDADE: Record<SeveridadeDaRegra, string> = { erro: "Erro", advertencia: "Advertência", informacao: "Informação" };
 const ORDEM: SeveridadeDaRegra[] = ["erro", "advertencia", "informacao"];
@@ -45,8 +45,9 @@ export function nomeDoRelatorio(tipo: "bpa" | "apac" | "raas" | "ciha" | "tiss",
 }
 
 /** Planilha do relatório: resumo e uma linha por regra (como na tela, na ordem erro, advertência, informação). Só estrutura: nunca valor de campo. */
-export function planilhaDoRelatorio(r: RelatorioDaConferencia): Planilha {
+export function planilhaDoRelatorio(r: RelatorioDaConferencia, valor?: ValorDaRemessa | null): Planilha {
   const c = contar(r);
+  const abasDeValor = valor ? abasDoValor(valor) : [];
   return {
     titulo: `Conferência ${r.leiaute}`,
     abas: [
@@ -60,8 +61,31 @@ export function planilhaDoRelatorio(r: RelatorioDaConferencia): Planilha {
           ROTULO_DA_SEVERIDADE[a.severidade], a.regra, a.titulo, a.estado === "nao_confirmada" ? "não confirmada" : "confirmada", a.moterro ?? "",
           onde(a), a.ocorrencias, a.exemplos.join(", "), a.detalhe ?? "", a.orientacao,
         ]) },
+      ...abasDeValor,
     ],
   };
+}
+
+/** Abas "Valor pela tabela" (só SA, por financiamento) e "Fora do total" (código e motivo). Só código de procedimento e quantidade: sem paciente. */
+function abasDoValor(v: ValorDaRemessa): Planilha["abas"] {
+  const s = v.simulacao;
+  const reais = (c: number) => c / 100;
+  const fora = (s.itens ?? []).filter((i) => i.fora_do_total);
+  return [
+    { nome: "Valor pela tabela", colunas: ["Item", "Valor"], linhas: [
+      ["Competência da tabela SIGTAP", rotuloDaCompetencia(s.competencia)],
+      ["Total ambulatorial SA (R$)", reais(s.total_ambulatorial)],
+      ...Object.entries(s.por_financiamento).map(([f, c]) => [`Financiamento ${f || "(sem código)"} (R$)`, reais(c)] as (string | number)[]),
+      ["Procedimentos fora do total", fora.length],
+      ["Procedimentos sem vigência na competência", s.nao_encontrados.length],
+      ["Linhas ignoradas (sem procedimento ou quantidade válidos)", v.linhas_ignoradas],
+      ["Aviso", s.aviso],
+    ] },
+    { nome: "Fora do total", colunas: ["Procedimento", "Motivo"], linhas: [
+      ...fora.map((i) => [i.codigo, i.fora_do_total ?? ""] as (string | number)[]),
+      ...s.nao_encontrados.map((c) => [c, "Sem vigência na competência da tabela."] as (string | number)[]),
+    ] },
+  ];
 }
 
 export interface RegraDoLote { regra: string; titulo: string; severidade: SeveridadeDaRegra; estado: AchadoDaConferencia["estado"]; ocorrencias: number; arquivos: number }

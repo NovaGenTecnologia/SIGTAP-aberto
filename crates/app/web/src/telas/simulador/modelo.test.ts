@@ -17,11 +17,11 @@ test("recusa linha sem quantidade, quantidade zero, código curto ou sobra", () 
 test("a planilha leva reais, financiamento e os avisos como não confirmados", () => {
   const s: Simulacao = {
     competencia: "202609", nao_encontrados: ["9999999999"], incompativeis: [{ a: "0301010072", b: "0301010080" }],
-    total_ambulatorial: 1000, total_hospitalar: 250, por_financiamento: { "04": 1250 }, aviso: "x",
+    total_ambulatorial: 1000, total_hospitalar: 250, por_financiamento: { "04": 1000 }, por_financiamento_hospitalar: { "04": 250 }, aviso: "x",
     itens: [{ codigo: "0301010072", nome: "Consulta", quantidade: 10, sa_unitario: 100, sh_unitario: 0, sp_unitario: 0, sa: 1000, sh: 0, sp: 0, hospitalar: 0, financiamento: "04", avisos: ["Regra não confirmada."] }],
   };
   const p = planilhaDaSimulacao(s);
   expect(p.abas[0]!.linhas[0]!.slice(2, 7)).toEqual([10, 1, 0, 0, 10]);
-  expect(p.abas[1]!.linhas).toEqual([["04", 12.5]]);
+  expect(p.abas[1]!.linhas).toEqual([["04", 10, 2.5]]); // SA e SH+SP em colunas separadas, sem soma
   expect(p.abas[2]!.linhas[3]).toEqual(["Não encontrados na competência", "9999999999"]);
 });

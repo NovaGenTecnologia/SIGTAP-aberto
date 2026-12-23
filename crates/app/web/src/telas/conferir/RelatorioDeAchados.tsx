@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
-import type { RelatorioDaConferencia } from "../../api/tipos";
+import type { RelatorioDaConferencia, ValorDaRemessa } from "../../api/tipos";
 import { Botao } from "../../componentes/base/Botao";
 import { Selecao } from "../../componentes/base/Selecao";
 import { Exportar } from "../consultar/Exportar";
@@ -14,7 +14,7 @@ const FILTROS = [
 ];
 
 /** Resumo, veredito, filtro e tabela de achados de um relatório do motor de conferência. */
-export function RelatorioDeAchados({ relatorio, avisos }: { relatorio: RelatorioDaConferencia; avisos?: ReactNode }) {
+export function RelatorioDeAchados({ relatorio, avisos, valor }: { relatorio: RelatorioDaConferencia; avisos?: ReactNode; valor?: ValorDaRemessa | null }) {
   const [filtro, setFiltro] = useState<FiltroDeSeveridade>("todas");
   const c = contar(relatorio);
   const achados = filtrar(relatorio.achados, filtro);
@@ -40,7 +40,7 @@ export function RelatorioDeAchados({ relatorio, avisos }: { relatorio: Relatorio
             <span className="conf__contagem">{achados.length} {achados.length === 1 ? "regra" : "regras"}</span>
             <span className="conf__imprimir"><Botao onPress={() => window.print()}>Imprimir relatório</Botao></span>
             <Exportar nome={`conferencia-${relatorio.leiaute}${relatorio.competencia ? `-${relatorio.competencia}` : ""}`} rotulo="Exportar planilha"
-              montar={() => planilhaDoRelatorio(relatorio)} mensagemOk={(pl) => `${pl.abas[1]!.linhas.length} regras exportadas.`} />
+              montar={() => planilhaDoRelatorio(relatorio, valor)} mensagemOk={(pl) => `${pl.abas[1]!.linhas.length} regras exportadas.`} />
           </div>
           {achados.length === 0 ? (
             <p className="conf__vazio">Nada a mostrar neste filtro.</p>

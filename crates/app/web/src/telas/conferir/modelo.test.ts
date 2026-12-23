@@ -34,6 +34,20 @@ test("competência e nome do relatório sem o nome do arquivo do hospital", () =
   expect(nomeDoRelatorio("apac", null)).toBe("conferencia-apac");
 });
 
+test("planilha do relatório com valor: traz o total SA e os itens fora do total com o motivo, sem paciente", () => {
+  const r: RelatorioDaConferencia = { leiaute: "APAC", competencia: "202608", linhas: 3, achados: [] };
+  const valor = { tipo: "apac" as const, linhas_ignoradas: 2, simulacao: { competencia: "202608", total_ambulatorial: 25000, total_hospitalar: 0, por_financiamento: { "04": 25000 }, nao_encontrados: ["0000000000"], aviso: "Conta da tabela.",
+    itens: [{ codigo: "0901010014" }, { codigo: "0305010034", fora_do_total: "O SIGTAP não admite este procedimento em BPA/APAC (SIG-002): não entra no total." }] } };
+  const p = planilhaDoRelatorio(r, valor);
+  expect(p.abas.map((a) => a.nome)).toEqual(["Resumo", "Achados", "Valor pela tabela", "Fora do total"]);
+  expect(p.abas[2]!.linhas).toContainEqual(["Total ambulatorial SA (R$)", 250]);
+  expect(p.abas[2]!.linhas).toContainEqual(["Financiamento 04 (R$)", 250]);
+  expect(p.abas[2]!.linhas).toContainEqual(["Procedimentos fora do total", 1]);
+  expect(p.abas[3]!.linhas.map((l) => l[0])).toEqual(["0305010034", "0000000000"]);
+  expect(JSON.stringify(p)).not.toMatch(/hospitalar \(SH/i);
+  expect(planilhaDoRelatorio(r).abas).toHaveLength(2);
+});
+
 test("planilha do relatório: resumo e achados ordenados, sem conteúdo de campo", () => {
   const r: RelatorioDaConferencia = { leiaute: "BPA", competencia: "202608", linhas: 100, achados: [
     achado({ regra: "SIG-003", severidade: "advertencia", ocorrencias: 7, exemplos: [3, 9], registro: "03", campo: "prd-pa (27-36)" }),
