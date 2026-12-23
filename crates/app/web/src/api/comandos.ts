@@ -8,7 +8,7 @@ import type {
   ResultadoDaConferencia,
   ResultadoDaConferenciaTiss,
   EstadoDosXsd,
-  EstadoTuss, FilaTuss, CandidatoTuss, ResumoTuss, SituacaoTuss,
+  EstadoTuss, FilaTuss, LigacoesDoSigtap, ConsultaTuss, CandidatoTuss, ResumoTuss, SituacaoTuss,
   Simulacao, EntradaDeSimulacao, UnidadeCompleta, AptidaoUnidade, GrupoDeAptidao, UnidadeComNome, FaturamentoUnidade, FaturamentoIndisponivel, ProcedimentosDaUnidade,
 } from "./tipos";
 
@@ -156,6 +156,9 @@ export const conferirTiss = (caminho: string) => chamar<ResultadoDaConferenciaTi
 export const tussEstado = () => chamar<EstadoTuss>("tuss_estado");
 export const tussFila = (situacao: SituacaoTuss, busca: string, deslocamento: number) =>
   chamar<FilaTuss>("tuss_fila", { situacao, busca, deslocamento });
+/** Ligações nos dois sentidos: TUSS de um procedimento SIGTAP e procedimentos SIGTAP de um item TUSS. */
+export const tussDoSigtap = (codigo: string) => chamar<LigacoesDoSigtap>("tuss_do_sigtap", { codigo });
+export const tussConsultar = (busca: string) => chamar<ConsultaTuss>("tuss_consultar", { busca });
 export const tussCandidatos = (codigo: string) => chamar<CandidatoTuss[]>("tuss_candidatos", { codigo });
 export const tussBuscarSigtap = (busca: string) => chamar<CandidatoTuss[]>("tuss_buscar_sigtap", { busca });
 export const tussAceitar = (tussCodigo: string, sigtap: string, grau: number | null) =>

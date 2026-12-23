@@ -1,0 +1,34 @@
+import { useQuery } from "@tanstack/react-query";
+import { tussDoSigtap } from "../../api/comandos";
+import { Botao } from "../../componentes/base/Botao";
+import { Carregando } from "../../componentes/dominio/Estados";
+import { ir } from "../../shell/rotas";
+import { DetalheDoPar } from "./ParesTuss";
+
+/** Ficha do procedimento: códigos TUSS ligados a ele (sentido SIGTAP → TUSS), com origem, grau e data. */
+export function FichaTuss({ codigo }: { codigo: string }) {
+  const q = useQuery({ queryKey: ["tuss_do_sigtap", codigo], queryFn: () => tussDoSigtap(codigo) });
+  return (
+    <section aria-labelledby="ficha-tuss" className="ficha-bloco ficha-tuss">
+      <h2 id="ficha-tuss">Ligações com a TUSS</h2>
+      {q.isError && <p role="alert">Não foi possível ler o mapa TUSS × SIGTAP. Feche e abra o programa de novo; se continuar, avise o projeto.</p>}
+      {q.isPending && <Carregando rotulo="Lendo o mapa TUSS" />}
+      {q.data && (
+        q.data.pares.length === 0 ? (
+          <p>Nenhum código TUSS ligado a este procedimento no mapa. Isso não prova que não exista equivalente: o mapa ainda está incompleto.</p>
+        ) : (
+          <ul aria-label="Códigos TUSS ligados">
+            {q.data.pares.map((p) => (
+              <li key={p.tuss} className="tuss-par">
+                <span className="num">{p.tuss}</span>
+                <span>{p.termo ?? <span className="ficha-itens__sem">termo indisponível: baixe a TUSS em Conferir › Revisar TUSS × SIGTAP</span>}</span>
+                <DetalheDoPar origem={p.origem} grau={p.grau} data={p.data} />
+                <Botao variante="discreto" aria-label={`Abrir o item TUSS ${p.tuss}`} onPress={() => ir("consultar", "tuss", p.tuss)}>abrir</Botao>
+              </li>
+            ))}
+          </ul>
+        )
+      )}
+    </section>
+  );
+}

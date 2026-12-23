@@ -1,0 +1,51 @@
+import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import * as comandos from "../../api/comandos";
+import { ConsultarTuss } from "./ConsultarTuss";
+import { FichaTuss } from "./FichaTuss";
+import { rotuloDoPar, tipoDoPar } from "./modelo/tuss";
+
+vi.mock("../../api/comandos");
+const m = vi.mocked(comandos);
+
+const com = (ui: React.ReactElement) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
+
+beforeEach(() => { m.tussDoSigtap.mockReset(); m.tussConsultar.mockReset(); });
+
+test("a origem distingue ANS, revisado e semelhança", () => {
+  expect(tipoDoPar("ans-2017")).toBe("ans");
+  expect(tipoDoPar("revisao-manual")).toBe("revisado");
+  expect(tipoDoPar("similaridade-v1")).toBe("similaridade");
+  expect(tipoDoPar("xyz")).toBe("outro");
+  expect(rotuloDoPar("similaridade-v1")).toMatch(/não confirmado/);
+});
+
+test("a ficha lista os códigos TUSS com origem, grau e data", async () => {
+  m.tussDoSigtap.mockResolvedValue({ planilha_instalada: false, pares: [
+    { tuss: "10101012", termo: null, grau: 3, origem: "ans-2017", data: "2017-04-01" },
+    { tuss: "10101039", termo: "Consulta em pronto socorro", grau: null, origem: "similaridade-v1", data: "2026-12-23" },
+  ] });
+  com(<FichaTuss codigo="0301010072" />);
+  expect(await screen.findByText("10101012")).toBeInTheDocument();
+  expect(screen.getByText(/ANS 2017 · grau 3 · 2017-04-01/)).toBeInTheDocument();
+  expect(screen.getByText(/similaridade|por semelhança de nome \(não confirmado\) · sem grau · 2026-12-23/)).toBeInTheDocument();
+  expect(screen.getByText(/termo indisponível/)).toBeInTheDocument();
+});
+
+test("sem par a ficha diz que não há ligação, sem presumir equivalente", async () => {
+  m.tussDoSigtap.mockResolvedValue({ planilha_instalada: true, pares: [] });
+  com(<FichaTuss codigo="0301010072" />);
+  expect(await screen.findByText(/Nenhum código TUSS ligado/)).toBeInTheDocument();
+});
+
+test("o item TUSS mostra os procedimentos SIGTAP ligados e orienta quando a TUSS não foi baixada", async () => {
+  m.tussConsultar.mockResolvedValue({ planilha_instalada: false, sigtap_carregado: true, total: 2, linhas: [
+    { codigo: "10101012", termo: "", situacao: "mapeado", marca: null,
+      pares: [{ sigtap: "0301010072", nome: "CONSULTA MEDICA", grau: 3, origem: "ans-2017", data: "2017-04-01" }] },
+    { codigo: "10101039", termo: "", situacao: "pendente", marca: null, pares: [] },
+  ] });
+  com(<ConsultarTuss busca="1010" />);
+  expect(await screen.findByText("03.01.01.007-2")).toBeInTheDocument();
+  expect(screen.getByText(/ainda não foi baixada/)).toBeInTheDocument();
+  expect(screen.getByText(/Sem par no mapa ainda/)).toBeInTheDocument();
+});

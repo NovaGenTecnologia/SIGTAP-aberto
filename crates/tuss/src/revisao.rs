@@ -95,6 +95,16 @@ pub struct ParVisto {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct ParDoSigtap {
+    pub tuss: String,
+    /// Termo na TUSS 22 vigente instalada; `None` quando a TUSS não foi baixada ou o código não está vigente.
+    pub termo: Option<String>,
+    pub grau: Option<u8>,
+    pub origem: String,
+    pub data: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct Linha {
     pub codigo: String,
     pub termo: String,
@@ -188,10 +198,14 @@ impl Revisao {
     }
 
     fn linha(&self, t: &TermoTuss) -> Linha {
+        self.linha_de(&t.codigo, &t.termo)
+    }
+
+    fn linha_de(&self, codigo: &str, termo: &str) -> Linha {
         let pares = self
             .mapa
             .iter()
-            .filter(|p| p.tuss == t.codigo)
+            .filter(|p| p.tuss == codigo)
             .map(|p| ParVisto {
                 sigtap: p.sigtap.clone(),
                 nome: self.nomes.get(&p.sigtap).cloned(),
@@ -201,14 +215,14 @@ impl Revisao {
             })
             .collect();
         Linha {
-            codigo: t.codigo.clone(),
-            termo: t.termo.clone(),
-            situacao: self.situacao(&t.codigo),
+            codigo: codigo.to_string(),
+            termo: termo.to_string(),
+            situacao: self.situacao(codigo),
             pares,
             marca: self
                 .sem
                 .iter()
-                .find(|s| s.tuss == t.codigo)
+                .find(|s| s.tuss == codigo)
                 .map(|s| (s.origem.clone(), s.data.clone())),
         }
     }
@@ -246,6 +260,68 @@ impl Revisao {
             .map(|t| self.linha(t))
             .collect();
         (total, v)
+    }
+
+    /// Consulta de um item TUSS em qualquer situação. Dígitos: código por prefixo (inclui códigos que só
+    /// existem no mapa, com termo vazio quando a TUSS não foi baixada); texto: todas as palavras do termo.
+    /// Busca vazia não devolve nada. Devolve (total, até `limite` linhas em ordem de código).
+    pub fn consultar(&self, busca: &str, limite: usize) -> (usize, Vec<Linha>) {
+        let b = busca.trim();
+        if b.is_empty() {
+            return (0, Vec::new());
+        }
+        let mut achados: std::collections::BTreeMap<&str, &str> = std::collections::BTreeMap::new();
+        if b.bytes().all(|c| c.is_ascii_digit()) {
+            for t in self.termos.iter().filter(|t| t.codigo.starts_with(b)) {
+                achados.insert(&t.codigo, &t.termo);
+            }
+            let soltos = self
+                .mapa
+                .iter()
+                .map(|p| p.tuss.as_str())
+                .chain(self.sem.iter().map(|s| s.tuss.as_str()));
+            for c in soltos.filter(|c| c.starts_with(b)) {
+                achados.entry(c).or_insert("");
+            }
+        } else {
+            let pal = palavras(b);
+            for t in self
+                .termos
+                .iter()
+                .filter(|t| palavras(&t.termo).is_superset(&pal))
+            {
+                achados.insert(&t.codigo, &t.termo);
+            }
+        }
+        let total = achados.len();
+        let v = achados
+            .into_iter()
+            .take(limite)
+            .map(|(c, t)| self.linha_de(c, t))
+            .collect();
+        (total, v)
+    }
+
+    /// Códigos TUSS ligados a um procedimento do SIGTAP (sentido SIGTAP → TUSS), com origem, grau e data.
+    pub fn pares_do_sigtap(&self, sigtap: &str) -> Vec<ParDoSigtap> {
+        let mut v: Vec<ParDoSigtap> = self
+            .mapa
+            .iter()
+            .filter(|p| p.sigtap == sigtap)
+            .map(|p| ParDoSigtap {
+                tuss: p.tuss.clone(),
+                termo: self
+                    .termos
+                    .iter()
+                    .find(|t| t.codigo == p.tuss)
+                    .map(|t| t.termo.clone()),
+                grau: p.grau,
+                origem: p.origem.clone(),
+                data: p.data.clone(),
+            })
+            .collect();
+        v.sort_by(|a, b| a.tuss.cmp(&b.tuss));
+        v
     }
 
     fn termo(&self, cod: &str) -> Result<&TermoTuss, String> {
@@ -403,6 +479,41 @@ mod testes {
             ),
             ("0204030153".into(), "RADIOGRAFIA DE TORAX (PA)".into()),
         ])
+    }
+
+    #[test]
+    fn consulta_por_codigo_texto_e_sentido_inverso() {
+        let r = rev();
+        let (n, v) = r.consultar("10101012", 10);
+        assert_eq!((n, v.len()), (1, 1));
+        assert_eq!(v[0].pares[0].sigtap, "0301010072");
+        assert_eq!(v[0].pares[0].origem, "ans-2017");
+        let (n, v) = r.consultar("consulta consultorio", 10);
+        assert_eq!((n, v[0].codigo.as_str()), (1, "10101012"));
+        // sem par: aparece como pendente, sem presumir equivalente
+        let (_, v) = r.consultar("20101015", 10);
+        assert_eq!(v[0].situacao, Situacao::Pendente);
+        assert!(v[0].pares.is_empty());
+        assert_eq!(r.consultar("  ", 10).0, 0);
+        let p = r.pares_do_sigtap("0301010072");
+        assert_eq!(p.len(), 1);
+        assert_eq!(p[0].tuss, "10101012");
+        assert_eq!(p[0].termo.as_deref(), Some("Consulta em consultório"));
+        assert_eq!(p[0].grau, Some(3));
+        assert!(r.pares_do_sigtap("0204030153").is_empty());
+    }
+
+    #[test]
+    fn consulta_sem_planilha_acha_codigo_so_do_mapa() {
+        let mapa = ler_mapa(
+            "co_tuss;co_sigtap;grau;origem;data\n10101012;0301010072;;similaridade-v1;2026-12-23\n",
+        )
+        .unwrap();
+        let r = Revisao::novo(vec![], mapa, vec![]);
+        let (n, v) = r.consultar("1010", 10);
+        assert_eq!((n, v[0].termo.as_str()), (1, ""));
+        assert_eq!(v[0].pares[0].grau, None);
+        assert_eq!(r.pares_do_sigtap("0301010072")[0].termo, None);
     }
 
     #[test]
