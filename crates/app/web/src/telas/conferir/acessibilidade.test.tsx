@@ -58,7 +58,7 @@ test("a tela abre sem violações e as abas se alcançam pelo teclado", async ()
   const { container } = tela();
   expect(await violacoes(container)).toEqual([]);
   const abas = screen.getAllByRole("tab");
-  expect(abas.map((a) => a.textContent)).toEqual(["Ver arquivo DBF/DBC", "Conferir BPA e APAC", "Conferir XML TISS", "Revisar TUSS × SIGTAP"]);
+  expect(abas.map((a) => a.textContent)).toEqual(["Ver arquivo DBF/DBC", "Conferir BPA e APAC", "Comparar remessas", "Conferir XML TISS", "Revisar TUSS × SIGTAP"]);
   abas[0]!.focus();
   await u.keyboard("{ArrowRight}");
   expect(screen.getByRole("tab", { name: "Conferir BPA e APAC" })).toHaveFocus();
@@ -103,5 +103,25 @@ test("Revisar TUSS × SIGTAP abre sem violações", async () => {
   const u = userEvent.setup();
   const { container } = tela();
   await u.click(screen.getByRole("tab", { name: "Revisar TUSS × SIGTAP" }));
+  expect(await violacoes(container)).toEqual([]);
+});
+
+test("Comparar remessas: vazio e com resultado, sem violações", async () => {
+  const u = userEvent.setup();
+  const { container } = tela();
+  await u.click(screen.getByRole("tab", { name: "Comparar remessas" }));
+  expect(await violacoes(container)).toEqual([]);
+  m.escolherArquivoRemessa.mockResolvedValueOnce("D:/h/A.TXT").mockResolvedValueOnce("D:/h/B.TXT");
+  m.compararRemessas.mockResolvedValue({
+    tipo: "bpa", texto: "C", antes: { leiaute: "BPA", competencia: "202608", linhas: 5, achados: [] }, depois: { leiaute: "BPA", competencia: "202608", linhas: 5, achados: [] },
+    comparacao: { resolvidos: [{ regra: "SIG-002", severidade: "erro", titulo: "T", registro: "03", campo: "prd-pa", antes: 2, depois: 0 }], novos: [], persistem: [] },
+    valor: { competencia_antes: "202608", competencia_depois: "202608", total_antes: 100, total_depois: 50, diferenca: -50, linhas_ignoradas_antes: 0, linhas_ignoradas_depois: 0, competencias_diferentes: false },
+  });
+  await u.click(screen.getByRole("button", { name: "Escolher o arquivo antes da correção…" }));
+  await screen.findByText(/Antes: A\.TXT/);
+  await u.click(screen.getByRole("button", { name: "Escolher o arquivo depois da correção…" }));
+  await screen.findByText(/Depois: B\.TXT/);
+  await u.click(screen.getByRole("button", { name: "Comparar" }));
+  await screen.findByRole("region", { name: "Resumo da comparação" });
   expect(await violacoes(container)).toEqual([]);
 });

@@ -33,6 +33,7 @@ const casos: [string, () => Promise<unknown>, string, Record<string, unknown>?][
   ["escolher vários arquivos de remessa", () => c.escolherArquivosRemessa(), "escolher_arquivos_remessa", undefined],
   ["conferir arquivo, tipo pelo cabeçalho", () => c.conferirArquivo("D:/x/BPA.TXT"), "conferir_arquivo", { caminho: "D:/x/BPA.TXT", tipo: "auto" }],
   ["conferir arquivo com tipo", () => c.conferirArquivo("D:/x/A.TXT", "apac"), "conferir_arquivo", { caminho: "D:/x/A.TXT", tipo: "apac" }],
+  ["comparar remessas", () => c.compararRemessas("D:/a.TXT", "D:/b.TXT", "bpa"), "comparar_remessas", { antes: "D:/a.TXT", depois: "D:/b.TXT", tipo: "bpa" }],
   ["XSD TISS: estado", () => c.tissXsdEstado(), "tiss_xsd_estado", undefined],
   ["XSD TISS: escolher ZIP", () => c.escolherZipXsd(), "escolher_zip_xsd", undefined],
   ["XSD TISS: escolher pasta", () => c.escolherPastaXsd(), "escolher_pasta_xsd", undefined],
