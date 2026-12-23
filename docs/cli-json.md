@@ -71,3 +71,7 @@ Código de saída: 0 sem aviso novo, 2 com aviso novo, 1 se a rodada falhou. A p
 ## Simulação e valor da remessa (`simular`, `valorizar-remessa`)
 
 `Simulacao`: `modo` (`livre` no `simular`, com `total_ambulatorial` = SA e `total_hospitalar` = SH+SP em totais separados e sem soma única; `ambulatorial` no `valorizar-remessa`, só SA). Cada item traz `no_total_ambulatorial` (centavos que ele soma) e `fora_do_total` (motivo em texto, ou `null` se soma). Campos acrescentados; quem lê pode ignorá-los. Regra da remessa conferida na produção aprovada de MS, sem norma oficial localizada.
+
+## Valores do SIGTAP separados (`ficha`, `buscar`, `mudou`, impacto de mudança de valor)
+
+Nenhuma saída soma SA com SH + SP. `buscar` (itens): `valor_ambulatorial_centavos` (SA) e `valor_hospitalar_centavos` (SH + SP) substituem `valor_total_centavos`. No impacto de mudança de valor, cada item de `valores` e o total ganham `impacto_uf_anual_ambulatorial_centavos`, `impacto_uf_anual_hospitalar_centavos`, `impacto_unidade_anual_ambulatorial_centavos` e `impacto_unidade_anual_hospitalar_centavos`; `impacto_uf_anual_centavos` e `impacto_unidade_anual_centavos` continuam como soma das duas produções (SIA e SIH) só para ordenar.

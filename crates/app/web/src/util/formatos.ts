@@ -33,6 +33,12 @@ export const comSinal = (centavos: number): string =>
   centavos === 0 ? reais(0) : `${centavos > 0 ? "+" : "−"}${reais(Math.abs(centavos))}`;
 
 const unidadeDe = (n: number, sufixo: string) => `R$ ${decimal.format(n)} ${sufixo}`.replace(/ /g, "\u00a0");
+/** Valor de um procedimento sem somar SA com SH+SP: "SA R$ 10,00 · SH+SP R$ 5,00" (só o que tem valor; "—" se nenhum). */
+export function valoresSeparados(ambulatorial: number, hospitalar: number): string {
+  const partes = [ambulatorial ? `SA ${reais(ambulatorial)}` : "", hospitalar ? `SH+SP ${reais(hospitalar)}` : ""].filter(Boolean);
+  return partes.length ? partes.join(" · ") : "—";
+}
+
 /** Valor abreviado para listas estreitas: R$ 3,1 mi, R$ 850 mil; abaixo de R$ 10 mil, o valor inteiro. */
 export function reaisCompacto(centavos: number): string {
   const r = Math.abs(centavos) / 100;

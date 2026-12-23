@@ -36,7 +36,8 @@ export type Quando = "agora" | "depois";
 export interface ItemProcedimento {
   codigo: string; codigo_mascarado: string; nome: string;
   tp_complexidade: string; complexidade: string | null;
-  valor_total_centavos: number; instrumentos: string[];
+  /** SA e SH+SP em centavos, separados (nunca somados). */
+  valor_ambulatorial_centavos: number; valor_hospitalar_centavos: number; instrumentos: string[];
   forma: string; forma_nome: string | null;
   /** Achado só pela descrição oficial (não pelo nome nem pelo código). */
   na_descricao: boolean;
@@ -154,6 +155,9 @@ export interface ValorAlterado {
   procedimento: string; nome: string | null;
   antes: ValorDoProcedimento; depois: ValorDoProcedimento;
   impacto_uf_anual_centavos: number; impacto_unidade_anual_centavos: number;
+  /** O mesmo impacto separado: ambulatorial (SA × SIA) e hospitalar (SH + SP × SIH). Ausentes em respostas antigas. */
+  impacto_uf_anual_ambulatorial_centavos?: number; impacto_uf_anual_hospitalar_centavos?: number;
+  impacto_unidade_anual_ambulatorial_centavos?: number; impacto_unidade_anual_hospitalar_centavos?: number;
   unidade_produz: boolean; unidade_apta: boolean | null; afeta: boolean;
 }
 export type Impacto =

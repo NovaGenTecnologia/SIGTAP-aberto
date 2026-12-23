@@ -69,7 +69,7 @@ test("notas e prévias aparecem sob o valor", () => {
   const cobrar = screen.getByRole("region", { name: "Para cobrar" });
   expect(within(cobrar).getByText("Idade", { selector: "dt" }).nextElementSibling).toHaveTextContent("0 a 1.571 meses no arquivo oficial");
   expect(within(cobrar).getByText("CBO", { selector: "dt" }).nextElementSibling).toHaveTextContent("223100 Ocupação 0; 223101 Ocupação 1; 223102 Ocupação 2; e mais 66");
-  expect(within(screen.getByRole("region", { name: "Valores" })).getByText("Total", { selector: "dt" }).nextElementSibling).toHaveTextContent("SH + SP + SA");
+  expect(within(screen.getByRole("region", { name: "Valores" })).getByText("Total hospitalar (SH + SP)", { selector: "dt" }).nextElementSibling).toHaveTextContent("SH + SP");
 });
 
 test("incremento com habilitação lista o percentual", () => {

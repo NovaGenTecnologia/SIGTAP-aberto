@@ -1,6 +1,6 @@
 import type { CampoOficial, Ficha, LinhaOficial, RelacaoOficial } from "../../../api/tipos";
-import { campoDe, textoDoCampo, valorTotalCentavos } from "../../../util/campos";
-import { inteiro, reais } from "../../../util/formatos";
+import { campoDe, textoDoCampo, valoresCentavos } from "../../../util/campos";
+import { inteiro, reais, valoresSeparados } from "../../../util/formatos";
 import { complexidadeCurta, instrumentosCurtos } from "./procedimento";
 
 export interface LinhaDoResumo {
@@ -19,7 +19,8 @@ export interface ItemDoResumo { codigo: string; nome: string | null; texto: stri
 export interface Resumo {
   nome: string;
   descricao: string | null;
-  valorTotal: string;
+  /** SA e SH+SP lado a lado, sem soma ("SA R$ 10,00 · SH+SP R$ 5,00"). */
+  valoresCurto: string;
   instrumento: string;
   complexidade: string;
   modalidade: string;
@@ -159,7 +160,7 @@ export function montarResumo(f: Ficha): Resumo {
   const rubrica = String(campoDe(p, "co_rubrica")?.valor ?? "");
   const modalidades = nomesDe(relacaoDe(f, "rl_procedimento_modalidade"), "tb_modalidade");
   const instrumentos = nomesDe(relacaoDe(f, "rl_procedimento_registro"), "tb_registro");
-  const total = p ? valorTotalCentavos(p) : 0;
+  const total = p ? valoresCentavos(p) : { ambulatorial: 0, hospitalar: 0 };
   const descricao = campoDe(relacaoDe(f, "tb_descricao")?.linhas[0], "ds_procedimento")?.valor;
 
   const exigencia = (rotulo: string, tabela: string, um: string, varios: string): LinhaDoResumo => {
@@ -170,7 +171,7 @@ export function montarResumo(f: Ficha): Resumo {
   return {
     nome: String(campoDe(p, "no_procedimento")?.valor ?? f.codigo_mascarado),
     descricao: descricao ? String(descricao) : null,
-    valorTotal: reais(total),
+    valoresCurto: valoresSeparados(total.ambulatorial, total.hospitalar),
     instrumento: instrumentosCurtos(instrumentos),
     complexidade: complexidadeCurta(campoDe(p, "tp_complexidade")?.descricao ?? null),
     modalidade: modalidades.length ? modalidades.join(" · ") : "—",
@@ -192,7 +193,8 @@ export function montarResumo(f: Ficha): Resumo {
       { rotulo: "Serviço hospitalar", valor: texto("vl_sh"), origem: true },
       { rotulo: "Serviço profissional", valor: texto("vl_sp"), origem: true },
       { rotulo: "Serviço ambulatorial", valor: texto("vl_sa"), origem: true },
-      { rotulo: "Total", valor: reais(total), origem: true, nota: "SH + SP + SA" },
+      { rotulo: "Total ambulatorial (SA)", valor: reais(total.ambulatorial), origem: true, nota: "SA" },
+      { rotulo: "Total hospitalar (SH + SP)", valor: reais(total.hospitalar), origem: true, nota: "SH + SP" },
       { rotulo: "Financiamento", valor: [financiamento, codigoFin].filter(Boolean).join(" · ") || "—" },
       { rotulo: "Rubrica", valor: rubrica ? nomeDe(p, "tb_rubrica") ?? rubrica : "Sem rubrica", nota: rubrica ? `código ${rubrica}` : undefined },
     ],

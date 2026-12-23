@@ -1,13 +1,24 @@
 import type { ItemDeMudanca, LinhaOficial, ValorAlterado, ValorDoProcedimento } from "../../api/tipos";
 
-/** Valor total do procedimento na competência (centavos): ambulatorial + hospitalar + profissional. */
-export const totalDoValor = (v: ValorDoProcedimento): number => v.sa + v.sh + v.sp;
+export type ParteDoValor = "ambulatorial" | "hospitalar";
 
-/** Variação percentual do total; sem valor antes não há base de comparação. */
-export function variacaoDoValor(antes: ValorDoProcedimento, depois: ValorDoProcedimento): number | null {
-  const a = totalDoValor(antes);
-  return a > 0 ? ((totalDoValor(depois) - a) * 100) / a : null;
+/** Ambulatorial (SA) e hospitalar (SH + SP) do procedimento, em centavos, sempre separados. */
+export const valoresDoProcedimento = (v: ValorDoProcedimento): Record<ParteDoValor, number> => ({ ambulatorial: v.sa, hospitalar: v.sh + v.sp });
+
+/** Variação percentual de uma parte; sem valor antes não há base de comparação. */
+export function variacaoPercentual(antes: number, depois: number): number | null {
+  return antes > 0 ? ((depois - antes) * 100) / antes : null;
 }
+
+/** Variação própria de cada parte: o que só mudou no hospitalar não é mudança ambulatorial. */
+export function variacoesDoValor(antes: ValorDoProcedimento, depois: ValorDoProcedimento): Record<ParteDoValor, number | null> {
+  const a = valoresDoProcedimento(antes), d = valoresDoProcedimento(depois);
+  return { ambulatorial: variacaoPercentual(a.ambulatorial, d.ambulatorial), hospitalar: variacaoPercentual(a.hospitalar, d.hospitalar) };
+}
+
+/** Verdadeiro quando a parte tem valor diferente antes e depois. */
+export const parteMudou = (antes: ValorDoProcedimento, depois: ValorDoProcedimento, parte: ParteDoValor): boolean =>
+  valoresDoProcedimento(antes)[parte] !== valoresDoProcedimento(depois)[parte];
 
 const linhaDe = (i: ItemDeMudanca): LinhaOficial | null => i.depois ?? i.antes;
 
@@ -42,26 +53,44 @@ export function secaoDaTabela(tabela: string): IdDeSecao {
 
 export const ROTULO_DA_MUDANCA: Record<ItemDeMudanca["tipo"], string> = { incluido: "Incluída", excluido: "Excluída", alterado: "Alterada" };
 
-export interface ResumoDoGrupo {
-  codigo: string; mudancas: number; aumentos: number; quedas: number;
-  /** Soma da diferença de valor total (depois − antes), em centavos, de um atendimento de cada procedimento. */
+export interface ParcelaDoGrupo {
+  mudancas: number; aumentos: number; quedas: number;
+  /** Soma da diferença de valor (depois − antes), em centavos, de um atendimento de cada procedimento. */
   diferenca_centavos: number; impacto_uf_anual_centavos: number; impacto_unidade_anual_centavos: number;
 }
+export interface ResumoDoGrupo { codigo: string; mudancas: number; ambulatorial: ParcelaDoGrupo; hospitalar: ParcelaDoGrupo }
 
-/** Valores alterados somados por grupo (2 dígitos) ou subgrupo (4); ordenado pelo maior impacto absoluto na UF. */
-export function agruparPorGrupo(valores: ValorAlterado[], nivel: "grupo" | "subgrupo"): ResumoDoGrupo[] {
+const parcelaVazia = (): ParcelaDoGrupo => ({ mudancas: 0, aumentos: 0, quedas: 0, diferenca_centavos: 0, impacto_uf_anual_centavos: 0, impacto_unidade_anual_centavos: 0 });
+
+/**
+ * Valores alterados somados por grupo (2 dígitos) ou subgrupo (4), com o ambulatorial (SA) e o hospitalar (SH + SP) em
+ * partes separadas: um procedimento só conta numa parte se o valor dela mudou. Ordenado pelo maior impacto absoluto
+ * da parte pedida na UF.
+ */
+export function agruparPorGrupo(valores: ValorAlterado[], nivel: "grupo" | "subgrupo", parte: ParteDoValor): ResumoDoGrupo[] {
   const n = nivel === "grupo" ? 2 : 4;
   const mapa = new Map<string, ResumoDoGrupo>();
   for (const v of valores) {
     const codigo = v.procedimento.slice(0, n);
-    const g = mapa.get(codigo) ?? { codigo, mudancas: 0, aumentos: 0, quedas: 0, diferenca_centavos: 0, impacto_uf_anual_centavos: 0, impacto_unidade_anual_centavos: 0 };
-    const d = totalDoValor(v.depois) - totalDoValor(v.antes);
+    const g = mapa.get(codigo) ?? { codigo, mudancas: 0, ambulatorial: parcelaVazia(), hospitalar: parcelaVazia() };
     g.mudancas += 1;
-    if (d > 0) g.aumentos += 1; else if (d < 0) g.quedas += 1;
-    g.diferenca_centavos += d;
-    g.impacto_uf_anual_centavos += v.impacto_uf_anual_centavos;
-    g.impacto_unidade_anual_centavos += v.impacto_unidade_anual_centavos;
+    const antes = valoresDoProcedimento(v.antes), depois = valoresDoProcedimento(v.depois);
+    const impactos: Record<ParteDoValor, [number, number]> = {
+      ambulatorial: [v.impacto_uf_anual_ambulatorial_centavos ?? 0, v.impacto_unidade_anual_ambulatorial_centavos ?? 0],
+      hospitalar: [v.impacto_uf_anual_hospitalar_centavos ?? 0, v.impacto_unidade_anual_hospitalar_centavos ?? 0],
+    };
+    for (const p of ["ambulatorial", "hospitalar"] as const) {
+      const d = depois[p] - antes[p];
+      if (d === 0) continue;
+      const c = g[p];
+      c.mudancas += 1;
+      if (d > 0) c.aumentos += 1; else c.quedas += 1;
+      c.diferenca_centavos += d;
+      c.impacto_uf_anual_centavos += impactos[p][0];
+      c.impacto_unidade_anual_centavos += impactos[p][1];
+    }
     mapa.set(codigo, g);
   }
-  return [...mapa.values()].sort((a, b) => Math.abs(b.impacto_uf_anual_centavos) - Math.abs(a.impacto_uf_anual_centavos) || a.codigo.localeCompare(b.codigo));
+  return [...mapa.values()].filter((g) => g[parte].mudancas > 0)
+    .sort((a, b) => Math.abs(b[parte].impacto_uf_anual_centavos) - Math.abs(a[parte].impacto_uf_anual_centavos) || a.codigo.localeCompare(b.codigo));
 }

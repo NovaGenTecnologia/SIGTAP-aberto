@@ -257,7 +257,12 @@ fn busca_casos_reais() {
     for t in ["04.06.01.057-9", "0406010579"] {
         let r = b(t);
         assert_eq!(r.total_procedimentos, 1, "{t}");
-        assert_eq!(r.procedimentos[0].valor_total_centavos, 236_645);
+        assert_eq!(
+            r.procedimentos[0].valor_ambulatorial_centavos
+                + r.procedimentos[0].valor_hospitalar_centavos,
+            236_645,
+            "SA + (SH + SP) do 0301010072 conferido no ZIP; o total não é mostrado ao usuário"
+        );
         assert_eq!(r.procedimentos[0].instrumentos, ["AIH (Proc. Principal)"]);
     }
     assert_eq!(b("04.06.01").total_procedimentos, 149);
@@ -882,7 +887,8 @@ fn a_pagina_traz_os_mesmos_itens_da_busca_antiga() {
     for (a, n) in antiga.procedimentos.iter().zip(&nova.procedimentos) {
         assert_eq!(a.codigo, n.codigo);
         assert_eq!(a.nome, n.nome);
-        assert_eq!(a.valor_total_centavos, n.valor_total_centavos);
+        assert_eq!(a.valor_ambulatorial_centavos, n.valor_ambulatorial_centavos);
+        assert_eq!(a.valor_hospitalar_centavos, n.valor_hospitalar_centavos);
         assert_eq!(a.instrumentos, n.instrumentos);
         assert_eq!(a.forma_nome, n.forma_nome);
         assert_eq!(a.na_descricao, n.na_descricao);

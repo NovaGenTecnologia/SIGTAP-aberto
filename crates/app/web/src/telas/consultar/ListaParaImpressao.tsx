@@ -45,11 +45,11 @@ export function ImprimirLista({ descricao, competencia, carregar, total }: {
             {`${descricao} na competência ${rotuloCompetencia(competencia)}: ${inteiro(itens.length)} procedimentos${cortou ? ` dos ${inteiro(total)} encontrados (a impressão leva no máximo ${inteiro(LIMITE_DA_IMPRESSAO)}; use Exportar para a lista inteira)` : ""}. ${soNaDescricao ? ` ${inteiro(soNaDescricao)} ${soNaDescricao === 1 ? "foi achado" : "foram achados"} só na descrição oficial e ${soNaDescricao === 1 ? "vem marcado" : "vêm marcados"} com (descrição).` : ""} Impressa pelo SIGTAP Aberto (programa não oficial, gerado neste computador).`}
           </p>
           <table>
-            <thead><tr><th>Código</th><th>Nome</th><th>Complexidade</th><th>Instrumentos</th><th>Valor total</th></tr></thead>
+            <thead><tr><th>Código</th><th>Nome</th><th>Complexidade</th><th>Instrumentos</th><th>Ambulatorial (SA)</th><th>Hospitalar (SH + SP)</th></tr></thead>
             <tbody>
               {itens.map((i) => (
                 <tr key={i.codigo}>
-                  <td>{i.codigo_mascarado}</td><td>{i.nome}{i.na_descricao ? " (descrição)" : ""}</td><td>{i.complexidade ?? i.tp_complexidade}</td><td>{i.instrumentos.join(", ")}</td><td>{reais(i.valor_total_centavos)}</td>
+                  <td>{i.codigo_mascarado}</td><td>{i.nome}{i.na_descricao ? " (descrição)" : ""}</td><td>{i.complexidade ?? i.tp_complexidade}</td><td>{i.instrumentos.join(", ")}</td><td>{reais(i.valor_ambulatorial_centavos)}</td><td>{reais(i.valor_hospitalar_centavos)}</td>
                 </tr>
               ))}
             </tbody>

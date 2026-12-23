@@ -170,13 +170,14 @@ test("impacto por grupo: soma por grupo, troca para subgrupo e não tem violaç�
   const u = userEvent.setup();
   const { container } = abrir();
   await screen.findByRole("heading", { level: 2, name: /Impacto por grupo/ });
-  const tabela = screen.getByRole("region", { name: "Impacto por grupo, tabela" });
+  const tabela = screen.getByRole("region", { name: "Impacto por grupo, Ambulatorial (SA × produção do SIA)" });
+  expect(screen.getByRole("heading", { level: 3, name: /Hospitalar \(SH \+ SP/ })).toBeInTheDocument();
   expect(tabela).toHaveTextContent("03");
   expect(tabela).toHaveTextContent("04");
   expect(tabela).toHaveTextContent("05");
   await u.click(screen.getByRole("button", { name: /Agrupar/ }));
   await u.click(await screen.findByRole("option", { name: "Por subgrupo" }));
   expect(await screen.findByRole("heading", { level: 2, name: /Impacto por subgrupo/ })).toBeInTheDocument();
-  expect(screen.getByRole("region", { name: "Impacto por grupo, tabela" })).toHaveTextContent("0301");
+  expect(screen.getByRole("region", { name: "Impacto por grupo, Ambulatorial (SA × produção do SIA)" })).toHaveTextContent("0301");
   expect(await violacoesAxe(container)).toEqual([]);
 });

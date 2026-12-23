@@ -12,9 +12,9 @@ export function planilhaDeProcedimentos(itens: ItemProcedimento[], titulo: strin
     titulo,
     abas: [{
       nome: "Procedimentos",
-      colunas: ["Código", "Nome", "Complexidade", "Valor total (R$)", "Instrumentos", "Forma"],
+      colunas: ["Código", "Nome", "Complexidade", "Ambulatorial SA (R$)", "Hospitalar SH+SP (R$)", "Instrumentos", "Forma"],
       linhas: itens.map((i) => [
-        i.codigo_mascarado, i.nome, i.complexidade ?? i.tp_complexidade, i.valor_total_centavos / 100, i.instrumentos.join(", "),
+        i.codigo_mascarado, i.nome, i.complexidade ?? i.tp_complexidade, i.valor_ambulatorial_centavos / 100, i.valor_hospitalar_centavos / 100, i.instrumentos.join(", "),
         `${mascararForma(i.forma)}${i.forma_nome ? ` ${i.forma_nome}` : ""}`,
       ]),
     }],

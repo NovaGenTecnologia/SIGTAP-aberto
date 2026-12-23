@@ -1860,6 +1860,41 @@ fn rotulo(c: &str) -> String {
     }
 }
 
+/// Leva um valor da janela de `meses` a 12 meses.
+fn anual_12_meses(valor: i128, meses: usize) -> i64 {
+    if meses == 0 {
+        0
+    } else {
+        i64::try_from(valor * 12 / meses as i128).unwrap_or(i64::MAX)
+    }
+}
+
+/// Impacto anual de uma mudança de valor, com o ambulatorial (diferença do SA × produção do SIA) e o
+/// hospitalar (diferença de SH + SP × AIH do SIH) separados, na UF e na unidade.
+struct ImpactoDoItem {
+    uf_a: i64,
+    uf_h: i64,
+    un_a: i64,
+    un_h: i64,
+}
+
+/// `d_sa`/`d_h`: diferença de valor (depois − antes) do SA e de SH + SP. `uf`/`un`: quantidade (SIA, SIH) da UF e
+/// da unidade na janela. `meses`: meses completos da janela (SIA, SIH).
+fn impacto_do_item(
+    d_sa: i128,
+    d_h: i128,
+    uf: (i128, i128),
+    un: (i128, i128),
+    meses: (usize, usize),
+) -> ImpactoDoItem {
+    ImpactoDoItem {
+        uf_a: anual_12_meses(d_sa * uf.0, meses.0),
+        uf_h: anual_12_meses(d_h * uf.1, meses.1),
+        un_a: anual_12_meses(d_sa * un.0, meses.0),
+        un_h: anual_12_meses(d_h * un.1, meses.1),
+    }
+}
+
 /// Impacto financeiro estimado das mudanças da tabela (de `de` para `para`) sobre a produção da UF
 /// e da unidade. Estimativa: quantidade produzida nos meses completos × diferença de valor, levada a
 /// 12 meses. No SIH usa só o valor do procedimento principal (SH + SP).
@@ -1927,14 +1962,6 @@ pub fn impacto_das_mudancas(
         ),
         None => (HashMap::new(), HashMap::new()),
     };
-    // Leva a janela a 12 meses.
-    let anual = |valor: i128, meses: usize| -> i64 {
-        if meses == 0 {
-            0
-        } else {
-            i64::try_from(valor * 12 / meses as i128).unwrap_or(i64::MAX)
-        }
-    };
     let (ns, nh) = (j.sia.len(), j.sih.len());
     let estados_unidade = match (&cnes, consulta_cnes(p, &uf)) {
         (Some(c), Ok(cn)) => cn.estados_detalhados(sig, para, c).ok().flatten(),
@@ -1942,17 +1969,33 @@ pub fn impacto_das_mudancas(
     };
     let mut valores = Vec::new();
     let (mut total_uf, mut total_unidade) = (0i64, 0i64);
+    let (mut total_uf_a, mut total_un_a) = (0i64, 0i64);
     for m in sig.mudancas_de_valor(de, para).map_err(e)? {
         let d_sa = i128::from(m.depois.sa - m.antes.sa);
         let d_h = i128::from(m.depois.hospitalar() - m.antes.hospitalar());
         let q_sia = uf_sia.get(&m.procedimento).map_or(0, |t| t.quantidade);
         let q_sih = uf_sih.get(&m.procedimento).map_or(0, |t| t.quantidade);
-        let imp_uf = anual(d_sa * i128::from(q_sia), ns) + anual(d_h * i128::from(q_sih), nh);
+        // Ambulatorial (SA × SIA) e hospitalar (SH+SP × SIH) ficam separados; o total só ordena a lista.
         let u_q_sia = u_sia.get(&m.procedimento).map_or(0, |t| t.0);
         let u_q_sih = u_sih.get(&m.procedimento).map_or(0, |t| t.0);
-        let imp_un = anual(d_sa * i128::from(u_q_sia), ns) + anual(d_h * i128::from(u_q_sih), nh);
+        let ImpactoDoItem {
+            uf_a: imp_uf_a,
+            uf_h: imp_uf_h,
+            un_a: imp_un_a,
+            un_h: imp_un_h,
+        } = impacto_do_item(
+            d_sa,
+            d_h,
+            (i128::from(q_sia), i128::from(q_sih)),
+            (i128::from(u_q_sia), i128::from(u_q_sih)),
+            (ns, nh),
+        );
+        let imp_uf = imp_uf_a + imp_uf_h;
+        let imp_un = imp_un_a + imp_un_h;
         total_uf += imp_uf;
         total_unidade += imp_un;
+        total_uf_a += imp_uf_a;
+        total_un_a += imp_un_a;
         let produz = u_q_sia > 0 || u_q_sih > 0;
         let apta = estados_unidade.as_ref().map(|mapa| {
             matches!(
@@ -1970,6 +2013,10 @@ pub fn impacto_das_mudancas(
                 "quantidade_sia_uf": q_sia,
                 "aih_uf": q_sih,
                 "impacto_uf_anual_centavos": imp_uf,
+                "impacto_uf_anual_ambulatorial_centavos": imp_uf_a,
+                "impacto_uf_anual_hospitalar_centavos": imp_uf_h,
+                "impacto_unidade_anual_ambulatorial_centavos": imp_un_a,
+                "impacto_unidade_anual_hospitalar_centavos": imp_un_h,
                 "unidade_produz": produz,
                 "unidade_apta": apta,
                 "afeta": afeta(produz, apta),
@@ -2048,6 +2095,10 @@ pub fn impacto_das_mudancas(
         "mudancas_com_producao": com_producao,
         "impacto_uf_anual_centavos": total_uf,
         "impacto_unidade_anual_centavos": total_unidade,
+        "impacto_uf_anual_ambulatorial_centavos": total_uf_a,
+        "impacto_uf_anual_hospitalar_centavos": total_uf - total_uf_a,
+        "impacto_unidade_anual_ambulatorial_centavos": total_un_a,
+        "impacto_unidade_anual_hospitalar_centavos": total_unidade - total_un_a,
         "valores": valores.into_iter().take(100).map(|x| x.1).collect::<Vec<_>>(),
         "excluidos_com_producao": excluidos,
         "exigencias_novas_com_producao": exigencias.iter().take(100).map(|x| x.1.clone()).collect::<Vec<_>>(),
@@ -3576,6 +3627,33 @@ mod testes {
         let a = ausencia(&q, Bloco::Composicao, "1", &sih).unwrap();
         assert_eq!(a["motivo"], "sem_campo");
         assert_eq!(a["campo"], "SP_ATOPROF");
+    }
+
+    #[test]
+    fn impacto_separa_ambulatorial_de_hospitalar_por_item_e_no_total() {
+        // Janela de 6 meses no SIA e 3 no SIH: o 12 meses multiplica por 2 e por 4.
+        let meses = (6, 3);
+        // A: só o SA muda (+R$ 1,00 = 100); B: só SH+SP muda (+R$ 2,00 = 200); C: os dois mudam.
+        let a = impacto_do_item(100, 0, (10, 7), (3, 2), meses);
+        let b = impacto_do_item(0, 200, (10, 7), (3, 2), meses);
+        let c = impacto_do_item(-50, 20, (10, 7), (3, 2), meses);
+        // Item A: só entra no ambulatorial (100 × 10 SIA × 2); a AIH não conta, a diferença hospitalar é 0.
+        assert_eq!((a.uf_a, a.uf_h, a.un_a, a.un_h), (2000, 0, 600, 0));
+        // Item B: só entra no hospitalar (200 × 7 AIH × 4); a produção do SIA não conta.
+        assert_eq!((b.uf_a, b.uf_h, b.un_a, b.un_h), (0, 5600, 0, 1600));
+        // Item C: cada parte com a sua diferença e a sua produção.
+        assert_eq!((c.uf_a, c.uf_h, c.un_a, c.un_h), (-1000, 560, -300, 160));
+        // Total: cada parte soma só com a mesma parte; o total geral é a soma das duas produções.
+        let (tot_a, tot_h) = (
+            [&a, &b, &c].iter().map(|x| x.uf_a).sum::<i64>(),
+            [&a, &b, &c].iter().map(|x| x.uf_h).sum::<i64>(),
+        );
+        assert_eq!((tot_a, tot_h), (1000, 6160));
+        assert_eq!(
+            anual_12_meses(100, 0),
+            0,
+            "janela sem mês completo não gera impacto"
+        );
     }
 
     #[test]

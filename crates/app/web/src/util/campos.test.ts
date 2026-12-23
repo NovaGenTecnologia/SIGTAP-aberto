@@ -1,5 +1,5 @@
 import type { CampoOficial, LinhaOficial } from "../api/tipos";
-import { campoDe, mascararProcedimento, normalizarEntrada, textoDoCampo, valorTotalCentavos } from "./campos";
+import { campoDe, mascararProcedimento, normalizarEntrada, textoDoCampo, valoresCentavos } from "./campos";
 
 const campo = (o: Partial<CampoOficial>): CampoOficial => ({ coluna: "x", coluna_origem: "X", valor: 0, ...o });
 const linha = (campos: CampoOficial[]): LinhaOficial => ({ quantidade: 1, campos, nomes: [] });
@@ -40,10 +40,10 @@ describe("textoDoCampo", () => {
     expect(textoDoCampo(campo({ valor: 7 }))).toBe("7");
   });
 });
-test("valor total soma SH, SA e SP e ignora ausentes", () => {
+test("SA fica separado de SH + SP e ausentes contam zero", () => {
   const l = linha([campo({ coluna: "vl_sh", valor: 100 }), campo({ coluna: "vl_sa", valor: 250 }), campo({ coluna: "vl_sp", valor: null })]);
-  expect(valorTotalCentavos(l)).toBe(350);
-  expect(valorTotalCentavos(linha([]))).toBe(0);
+  expect(valoresCentavos(l)).toEqual({ ambulatorial: 250, hospitalar: 100 });
+  expect(valoresCentavos(linha([]))).toEqual({ ambulatorial: 0, hospitalar: 0 });
 });
 test("campoDe acha pela coluna", () => {
   const l = linha([campo({ coluna: "a", valor: 1 })]);

@@ -49,10 +49,12 @@ export function campoDe(l: LinhaOficial | undefined, coluna: string): CampoOfici
   return l?.campos.find((c) => c.coluna === coluna);
 }
 
-/** SH + SA + SP, em centavos; campo ausente ou nulo conta zero. */
-export function valorTotalCentavos(p: LinhaOficial): number {
-  return ["vl_sh", "vl_sa", "vl_sp"].reduce((soma, col) => {
-    const v = campoDe(p, col)?.valor;
-    return soma + (typeof v === "number" ? v : Number(v) || 0);
-  }, 0);
+const centavosDe = (p: LinhaOficial, col: string): number => {
+  const v = campoDe(p, col)?.valor;
+  return typeof v === "number" ? v : Number(v) || 0;
+};
+
+/** Ambulatorial (SA) e hospitalar (SH + SP) em centavos, separados: nunca somados entre si. Campo ausente ou nulo conta zero. */
+export function valoresCentavos(p: LinhaOficial): { ambulatorial: number; hospitalar: number } {
+  return { ambulatorial: centavosDe(p, "vl_sa"), hospitalar: centavosDe(p, "vl_sh") + centavosDe(p, "vl_sp") };
 }

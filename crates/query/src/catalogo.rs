@@ -16,7 +16,8 @@ pub struct LinhaDoCatalogo {
     pub nome: String,
     pub tp_complexidade: String,
     pub complexidade: Option<String>,
-    pub valor_total_centavos: i64,
+    pub valor_ambulatorial_centavos: i64,
+    pub valor_hospitalar_centavos: i64,
     pub instrumentos: Vec<String>,
     /// Forma de organização (6 dígitos) e seu nome.
     pub forma: String,
@@ -31,7 +32,8 @@ impl LinhaDoCatalogo {
             nome: self.nome.clone(),
             tp_complexidade: self.tp_complexidade.clone(),
             complexidade: self.complexidade.clone(),
-            valor_total_centavos: self.valor_total_centavos,
+            valor_ambulatorial_centavos: self.valor_ambulatorial_centavos,
+            valor_hospitalar_centavos: self.valor_hospitalar_centavos,
             instrumentos: self.instrumentos.clone(),
             forma: self.forma.clone(),
             forma_nome: self.forma_nome.clone(),
@@ -105,9 +107,18 @@ impl Consulta {
                 nome: texto(&x.get::<_, Value>(1)?),
                 tp_complexidade: tp,
                 complexidade,
-                valor_total_centavos: num(&x.get::<_, Value>(3)?)
-                    + num(&x.get::<_, Value>(4)?)
-                    + num(&x.get::<_, Value>(5)?),
+                valor_ambulatorial_centavos: crate::busca::separar_valores(
+                    num(&x.get::<_, Value>(3)?),
+                    num(&x.get::<_, Value>(4)?),
+                    num(&x.get::<_, Value>(5)?),
+                )
+                .0,
+                valor_hospitalar_centavos: crate::busca::separar_valores(
+                    num(&x.get::<_, Value>(3)?),
+                    num(&x.get::<_, Value>(4)?),
+                    num(&x.get::<_, Value>(5)?),
+                )
+                .1,
                 instrumentos: Vec::new(),
                 codigo,
             });
@@ -204,7 +215,8 @@ mod testes {
             let i = q.item_procedimento(seq, &l.codigo).unwrap().unwrap();
             assert_eq!(l.nome, i.nome, "{}", l.codigo);
             assert_eq!(
-                l.valor_total_centavos, i.valor_total_centavos,
+                (l.valor_ambulatorial_centavos, l.valor_hospitalar_centavos),
+                (i.valor_ambulatorial_centavos, i.valor_hospitalar_centavos),
                 "{}",
                 l.codigo
             );
