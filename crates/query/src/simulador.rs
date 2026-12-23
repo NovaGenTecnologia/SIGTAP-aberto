@@ -288,6 +288,71 @@ impl ValorDaRemessa {
     }
 }
 
+/// Diferença de valor SIGTAP entre a remessa antes e depois da correção. Só totais em centavos.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct DiferencaDeValor {
+    pub competencia_antes: String,
+    pub competencia_depois: String,
+    pub total_antes: i64,
+    pub total_depois: i64,
+    /// `total_depois - total_antes`; negativo quando a correção reduziu o valor.
+    pub diferenca: i64,
+    pub linhas_ignoradas_antes: usize,
+    pub linhas_ignoradas_depois: usize,
+    /// Verdadeiro quando as competências dos cabeçalhos diferem (a conta usa tabelas distintas).
+    pub competencias_diferentes: bool,
+}
+
+impl ValorDaRemessa {
+    fn total(&self) -> i64 {
+        self.simulacao.total_ambulatorial + self.simulacao.total_hospitalar
+    }
+
+    /// Compara o valor desta remessa (antes) com o da corrigida (depois).
+    pub fn diferenca(&self, depois: &ValorDaRemessa) -> DiferencaDeValor {
+        DiferencaDeValor {
+            competencia_antes: self.simulacao.competencia.clone(),
+            competencia_depois: depois.simulacao.competencia.clone(),
+            total_antes: self.total(),
+            total_depois: depois.total(),
+            diferenca: depois.total() - self.total(),
+            linhas_ignoradas_antes: self.linhas_ignoradas,
+            linhas_ignoradas_depois: depois.linhas_ignoradas,
+            competencias_diferentes: self.simulacao.competencia != depois.simulacao.competencia,
+        }
+    }
+}
+
+impl DiferencaDeValor {
+    pub fn texto(&self) -> String {
+        let sinal = match self.diferenca {
+            d if d > 0 => "+",
+            d if d < 0 => "-",
+            _ => "",
+        };
+        let mut t = format!(
+            "Valor SIGTAP da remessa: R$ {} -> R$ {} ({sinal}R$ {}).\n",
+            reais(self.total_antes),
+            reais(self.total_depois),
+            reais(self.diferenca.abs())
+        );
+        if self.competencias_diferentes {
+            t += &format!(
+                "Atenção: as competências dos cabeçalhos diferem ({} e {}); a conta usa tabelas SIGTAP distintas.\n",
+                self.competencia_antes, self.competencia_depois
+            );
+        }
+        if self.linhas_ignoradas_antes != self.linhas_ignoradas_depois {
+            t += &format!(
+                "Linhas ignoradas (sem procedimento válido ou quantidade): {} -> {}.\n",
+                self.linhas_ignoradas_antes, self.linhas_ignoradas_depois
+            );
+        }
+        t += "Conta só com valores da tabela SIGTAP, sem teto, glosa nem incentivo.\n";
+        t
+    }
+}
+
 impl Consulta {
     /// Soma o valor da tabela SIGTAP da competência do arquivo para a produção dele.
     /// Só BPA e APAC; a competência do cabeçalho precisa estar carregada.
@@ -337,6 +402,30 @@ impl Consulta {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn diferenca_de_valor_mostra_sinal_e_avisa_competencia_distinta() {
+        let c = banco();
+        let mk = |q: u64, comp: &str| ValorDaRemessa {
+            tipo: "bpa".into(),
+            simulacao: simular(&c, 5, comp, &[e("0000000001", q)]).unwrap(),
+            linhas_ignoradas: 0,
+        };
+        let d = mk(3, "202608").diferenca(&mk(2, "202608"));
+        assert_eq!(
+            (d.total_antes, d.total_depois, d.diferenca),
+            (3000, 2000, -1000)
+        );
+        assert!(!d.competencias_diferentes);
+        assert!(
+            d.texto().contains("R$ 30,00 -> R$ 20,00 (-R$ 10,00)"),
+            "{}",
+            d.texto()
+        );
+        let d = mk(2, "202608").diferenca(&mk(3, "202609"));
+        assert!(d.competencias_diferentes);
+        assert!(d.texto().contains("(+R$ 10,00)") && d.texto().contains("Atenção"));
+    }
 
     fn banco() -> Connection {
         let c = Connection::open_in_memory().unwrap();
