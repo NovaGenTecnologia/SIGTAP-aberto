@@ -158,7 +158,7 @@ export function ConferirRemessa() {
       )}
 
       {res && !lendo && (
-        <RelatorioDeAchados relatorio={res.relatorio} avisos={<>
+        <RelatorioDeAchados relatorio={res.relatorio} valor={res.valor} avisos={<>
           {res.valor && <ValorDaProducao valor={res.valor} />}
           {res.tipo === "ciha" && (
             <AvisoDeLimite>A CIHA é conferida só pela estrutura do arquivo (leiaute, datas, obrigatórios e coerência entre campos). O cruzamento com o SIGTAP e com o CNES ainda não existe para este tipo.</AvisoDeLimite>

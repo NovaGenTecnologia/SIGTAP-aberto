@@ -73,8 +73,10 @@ pub struct Simulacao {
     pub total_ambulatorial: i64,
     /// Soma de SH + SP (hospitalar), em centavos. Sempre 0 no modo `ambulatorial`.
     pub total_hospitalar: i64,
-    /// Totais por código de financiamento (no modo livre SA + SH + SP; no ambulatorial só SA).
+    /// Totais ambulatoriais (SA) por código de financiamento; só entra financiamento com valor.
     pub por_financiamento: BTreeMap<String, i64>,
+    /// Totais hospitalares (SH + SP) por código de financiamento; vazio no modo `ambulatorial`.
+    pub por_financiamento_hospitalar: BTreeMap<String, i64>,
     pub aviso: String,
 }
 
@@ -131,6 +133,7 @@ pub(crate) fn simular(
     let mut nao_encontrados = Vec::new();
     let (mut tot_a, mut tot_h) = (0i64, 0i64);
     let mut por_fin: BTreeMap<String, i64> = BTreeMap::new();
+    let mut por_fin_h: BTreeMap<String, i64> = BTreeMap::new();
     for e in &entradas {
         let Some((nome, sa, sh, sp, fin)) = valores.get(&e.codigo) else {
             nao_encontrados.push(e.codigo.clone());
@@ -188,8 +191,14 @@ pub(crate) fn simular(
         };
         tot_a = tot_a.saturating_add(conta_a);
         tot_h = tot_h.saturating_add(conta_h);
-        let e_fin = por_fin.entry(fin.clone()).or_insert(0);
-        *e_fin = e_fin.saturating_add(conta_a).saturating_add(conta_h);
+        if conta_a != 0 {
+            let e = por_fin.entry(fin.clone()).or_insert(0);
+            *e = e.saturating_add(conta_a);
+        }
+        if conta_h != 0 {
+            let e = por_fin_h.entry(fin.clone()).or_insert(0);
+            *e = e.saturating_add(conta_h);
+        }
         if *sa == 0 && *sh == 0 && *sp == 0 {
             avisos.push("A tabela não traz valor para este procedimento (0).".to_string());
         }
@@ -240,6 +249,7 @@ pub(crate) fn simular(
         total_ambulatorial: tot_a,
         total_hospitalar: tot_h,
         por_financiamento: por_fin,
+        por_financiamento_hospitalar: por_fin_h,
         aviso: AVISO.to_string(),
     })
 }
@@ -359,11 +369,19 @@ impl ValorDaRemessa {
                 );
             }
         }
-        if !s.por_financiamento.is_empty() {
-            let _ = writeln!(t, "Por financiamento:");
-            for (f, v) in &s.por_financiamento {
-                let f = if f.is_empty() { "sem código" } else { f };
-                let _ = writeln!(t, "  {f}: R$ {}", reais(*v));
+        for (titulo, mapa) in [
+            ("Por financiamento (ambulatorial, SA)", &s.por_financiamento),
+            (
+                "Por financiamento (hospitalar, SH+SP)",
+                &s.por_financiamento_hospitalar,
+            ),
+        ] {
+            if !mapa.is_empty() {
+                let _ = writeln!(t, "{titulo}:");
+                for (f, v) in mapa {
+                    let f = if f.is_empty() { "sem código" } else { f };
+                    let _ = writeln!(t, "  {f}: R$ {}", reais(*v));
+                }
             }
         }
         if !s.nao_encontrados.is_empty() {
@@ -590,7 +608,10 @@ mod testes {
             (0, 30000, 15150, 45150)
         );
         assert_eq!(s.por_financiamento["01"], 2000);
-        assert_eq!(s.por_financiamento["04"], 45150);
+        // Financiamento separado: SA num mapa, SH+SP no outro; sem linha zerada.
+        assert_eq!(s.por_financiamento.get("04"), None);
+        assert_eq!(s.por_financiamento_hospitalar["04"], 45150);
+        assert_eq!(s.por_financiamento_hospitalar.get("01"), None);
     }
 
     #[test]
@@ -700,6 +721,9 @@ mod testes {
                 .any(|a| a.contains("valor hospitalar"))
         );
         assert_eq!(apac.por_financiamento.get("04"), Some(&8569));
+        // 0001 (só BPA) e 0003 (só AIH) ficaram fora: não geram linha de financiamento zerada.
+        assert_eq!(apac.por_financiamento.get("01"), None);
+        assert!(apac.por_financiamento_hospitalar.is_empty());
         let bpa = simular(&c, 5, "202608", &ent, Modo::Remessa(&["01", "02"])).unwrap();
         assert_eq!(bpa.total_ambulatorial, 2000);
         // Modo livre: dois totais, e o item 0005 aparece nos dois (nenhuma soma única).

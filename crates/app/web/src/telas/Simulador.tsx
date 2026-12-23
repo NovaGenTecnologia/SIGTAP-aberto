@@ -68,25 +68,25 @@ function Resultado({ s }: { s: Simulacao }) {
       )}
       <div className="sim__rolagem" tabIndex={0} role="region" aria-label="Itens simulados">
         <table className="sim__tabela">
-          <thead><tr><th>Procedimento</th><th className="sim__dir">Qtd.</th><th className="sim__dir">SA unit.</th><th className="sim__dir">SH unit.</th><th className="sim__dir">SP unit.</th><th className="sim__dir">Total</th></tr></thead>
+          <thead><tr><th>Procedimento</th><th className="sim__dir">Qtd.</th><th className="sim__dir">SA unit.</th><th className="sim__dir">SH unit.</th><th className="sim__dir">SP unit.</th><th className="sim__dir">Ambulatorial (SA)</th><th className="sim__dir">Hospitalar (SH + SP)</th></tr></thead>
           <tbody>
             {s.itens.map((i) => (
               <tr key={i.codigo}>
                 <td><span className="sim__codigo">{i.codigo}</span> <span>{i.nome}</span>{i.financiamento && <span className="sim__fin">{`Financiamento ${i.financiamento}`}</span>}</td>
                 <td className="sim__dir">{inteiro(i.quantidade)}</td>
                 <td className="sim__dir">{reais(i.sa_unitario)}</td><td className="sim__dir">{reais(i.sh_unitario)}</td><td className="sim__dir">{reais(i.sp_unitario)}</td>
-                <td className="sim__dir sim__forte">{reais(i.sa + i.sh + i.sp)}</td>
+                <td className="sim__dir sim__forte">{reais(i.sa)}</td><td className="sim__dir sim__forte">{reais(i.hospitalar)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      {Object.keys(s.por_financiamento).length > 0 && (
-        <div className="sim__bloco">
-          <h2>Por financiamento</h2>
-          <ul className="sim__lista">{Object.entries(s.por_financiamento).map(([f, v]) => <li key={f}><span>{f ? `Financiamento ${f}` : "Sem financiamento informado"}</span><span>{reais(v)}</span></li>)}</ul>
+      {([["Por financiamento: ambulatorial (SA)", s.por_financiamento], ["Por financiamento: hospitalar (SH + SP)", s.por_financiamento_hospitalar ?? {}]] as const).map(([titulo, mapa]) => Object.keys(mapa).length > 0 && (
+        <div className="sim__bloco" key={titulo}>
+          <h2>{titulo}</h2>
+          <ul className="sim__lista">{Object.entries(mapa).map(([f, v]) => <li key={f}><span>{f ? `Financiamento ${f}` : "Sem financiamento informado"}</span><span>{reais(v)}</span></li>)}</ul>
         </div>
-      )}
+      ))}
       {(comAviso.length > 0 || s.incompativeis.length > 0) && (
         <div className="sim__bloco">
           <h2>Avisos <SeloDeConfianca estado="nao-confirmada" texto="Regras não confirmadas" /></h2>

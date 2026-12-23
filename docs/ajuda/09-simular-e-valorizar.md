@@ -8,7 +8,7 @@ Duas telas respondem "quanto vale isso na tabela SIGTAP". As duas fazem **só a 
 2. Digite uma linha por procedimento: o código de 10 dígitos (com ou sem pontos), um espaço e a quantidade. Exemplo: `03.01.01.007-2 10`.
 3. Clique em **Simular**.
 
-Você vê o total de **SA** (ambulatorial) e o de **SH+SP** (hospitalar) **separados**: o programa não mostra uma soma única, porque o mesmo procedimento pode ter valor ambulatorial e hospitalar como alternativas (conferido na produção aprovada de MS, sem norma oficial localizada) e somar os dois infla o número. Há também a divisão por tipo de financiamento. Código sem vigência na competência fica **fora dos totais** e vem listado: confira o código ou troque a competência.
+Você vê o total de **SA** (ambulatorial) e o de **SH+SP** (hospitalar) **separados**: o programa não mostra uma soma única, porque o mesmo procedimento pode ter valor ambulatorial e hospitalar como alternativas (conferido na produção aprovada de MS, sem norma oficial localizada) e somar os dois infla o número. Há também a divisão por tipo de financiamento, também separada (SA de um lado, SH+SP do outro; financiamento sem valor não aparece). A planilha exportada da conferência de BPA/APAC traz o valor pela tabela e a lista dos procedimentos fora do total, com o motivo. Código sem vigência na competência fica **fora dos totais** e vem listado: confira o código ou troque a competência.
 
 Quantidade acima do máximo e procedimentos incompatíveis aparecem como avisos com o selo **Regras não confirmadas**: use como pista para conferir, não como erro (veja [ler o relatório](04-ler-o-relatorio.md)).
 
@@ -22,7 +22,7 @@ Ao conferir um BPA ou uma APAC, o relatório ganha o bloco **Quanto a tabela pag
 - BPA e APAC são ambulatoriais: entra **só o SA**, e só de procedimento que o SIGTAP admite no instrumento (BPA-C/BPA-I: registros 01 e 02; APAC: 06 e 07). O SH+SP não é somado.
 - Procedimento que o SIGTAP não admite no instrumento (SIG-002), ou sem valor ambulatorial (SA = 0), fica **fora do total** e a tela diz o motivo, item a item.
 - Itens sem vigência ficam fora da soma e são avisados.
-- Regra **conferida na produção aprovada de MS** (PAMS 202606 a 202610, só procedimentos com SA e SH+SP maiores que zero, sem complemento nem incentivo): 99,7% dos 388.554 registros batem com o SA e nenhum bate com SA+SH+SP. **Não há norma oficial localizada.** Complementos, incentivos e alguns procedimentos (11 códigos em que o aprovado é igual ao SP, causa desconhecida) podem dar valor diferente. Não medido: outras UFs, SIH e quantidade aprovada zero.
+- Regra **conferida na produção aprovada de MS** (PAMS 202606 a 202610, só procedimentos com SA e SH+SP maiores que zero, sem complemento nem incentivo): 99,7% dos 388.554 registros batem com o SA e nenhum bate com SA+SH+SP. **Não há norma oficial localizada.** Complementos e incentivos podem dar valor diferente. Em APAC secundária (registro 07), na produção de MS, houve registros aprovados com valor zero (11 códigos, causa em investigação). Não medido: outras UFs, SIH e quantidade aprovada zero.
 - RAAS e CIHA não têm essa conta: o programa não sabe somar a produção delas com fonte oficial.
 - Na linha de comando: `sigtap-aberto-cli valorizar-remessa bpa|apac ARQUIVO [--formato texto|json]`.
 

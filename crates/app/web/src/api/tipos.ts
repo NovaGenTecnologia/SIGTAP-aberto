@@ -573,4 +573,6 @@ export interface Simulacao {
   modo?: "livre" | "ambulatorial";
   total_ambulatorial: number; total_hospitalar: number;
   por_financiamento: Record<string, number>; aviso: string;
+  /** Totais SH + SP por financiamento (vazio na remessa ambulatorial). `por_financiamento` é só o SA. */
+  por_financiamento_hospitalar?: Record<string, number>;
 }
