@@ -5,7 +5,7 @@ import type {
   AtualizacaoDoPrograma, Busca, BuscaPaginada, FiltrosDaBusca, ItemMarcado, Marcado, Planilha, Ficha, Historico, ItemProcedimento, NoDeArvore, NoDeCid, Estabelecimento, Fonte, InfoPrograma, Ofertas, Quando, PedidoDownload, PedidoProducao, PlanoProducao,
   Situacao, SituacaoCnesCompleta, SituacaoProducao, OpcoesDeEscopo, Painel, Impacto, Mudancas,
   ResumoVer, PaginaVer, VolumeNaBusca,
-  ResultadoDaConferencia,
+  ResultadoDaComparacao, ResultadoDaConferencia,
   ResultadoDaConferenciaTiss,
   EstadoDosXsd,
   EstadoTuss, FilaTuss, LigacoesDoSigtap, ConsultaTuss, CandidatoTuss, ResumoTuss, SituacaoTuss,
@@ -142,6 +142,9 @@ export const escolherArquivosRemessa = () => chamar<string[]>("escolher_arquivos
 /** Confere o arquivo na máquina (tipo `auto` pelo cabeçalho). Cruza com o SIGTAP da competência, se carregado. */
 export const conferirArquivo = (caminho: string, tipo: "auto" | "bpa" | "apac" | "raas" | "ciha" = "auto") =>
   chamar<ResultadoDaConferencia>("conferir_arquivo", { caminho, tipo });
+/** Compara duas remessas do mesmo tipo (antes e depois da correção) na máquina: regras resolvidas, novas e que continuam, e a diferença de valor SIGTAP. */
+export const compararRemessas = (antes: string, depois: string, tipo: "auto" | "bpa" | "apac" | "raas" | "ciha" = "auto") =>
+  chamar<ResultadoDaComparacao>("comparar_remessas", { antes, depois, tipo });
 /** XSD do padrão TISS (ANS) instalados neste programa. */
 export const tissXsdEstado = () => chamar<EstadoDosXsd>("tiss_xsd_estado");
 export const escolherZipXsd = () => chamar<string | null>("escolher_zip_xsd");

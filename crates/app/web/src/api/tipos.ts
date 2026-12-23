@@ -478,6 +478,7 @@ export interface ValorDaRemessa {
     por_financiamento: Record<string, number>;
     nao_encontrados: string[];
     aviso: string;
+    itens?: { codigo: string; fora_do_total?: string | null }[];
   };
 }
 export interface ResultadoDaConferencia {
@@ -491,6 +492,37 @@ export interface ResultadoDaConferencia {
   cruzou_cnes?: boolean;
   texto: string;
   relatorio: RelatorioDaConferencia;
+}
+
+/** Uma regra com a contagem de ocorrências antes e depois (só estrutura, nunca valor de campo). */
+export interface DiferencaDeRegra {
+  regra: string;
+  severidade: SeveridadeDaRegra;
+  titulo: string;
+  registro: string | null;
+  campo: string | null;
+  antes: number;
+  depois: number;
+}
+/** Diferença de valor SIGTAP entre as duas remessas (centavos). */
+export interface DiferencaDeValor {
+  competencia_antes: string;
+  competencia_depois: string;
+  total_antes: number;
+  total_depois: number;
+  diferenca: number;
+  linhas_ignoradas_antes: number;
+  linhas_ignoradas_depois: number;
+  competencias_diferentes: boolean;
+}
+export interface ResultadoDaComparacao {
+  tipo: "bpa" | "apac" | "raas" | "ciha";
+  antes: RelatorioDaConferencia;
+  depois: RelatorioDaConferencia;
+  comparacao: { resolvidos: DiferencaDeRegra[]; novos: DiferencaDeRegra[]; persistem: DiferencaDeRegra[] };
+  /** Só BPA e APAC com as competências dos dois arquivos carregadas. */
+  valor: DiferencaDeValor | null;
+  texto: string;
 }
 
 /** Revisão do mapa TUSS × SIGTAP. */
@@ -526,10 +558,13 @@ export interface ItemSimulado {
   sa_unitario: number; sh_unitario: number; sp_unitario: number;
   sa: number; sh: number; sp: number; hospitalar: number;
   financiamento: string; avisos: string[];
+  no_total_ambulatorial?: number; fora_do_total?: string | null;
 }
 export interface Simulacao {
   competencia: string; itens: ItemSimulado[]; nao_encontrados: string[];
   incompativeis: { a: string; b: string }[];
+  /** "livre" (SA e SH+SP separados) ou "ambulatorial" (remessa BPA/APAC: só SA). */
+  modo?: "livre" | "ambulatorial";
   total_ambulatorial: number; total_hospitalar: number;
   por_financiamento: Record<string, number>; aviso: string;
 }
