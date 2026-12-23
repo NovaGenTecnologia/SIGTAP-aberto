@@ -19,7 +19,7 @@ as telas folha das listas "Tabelas" e as de compatibilidade não foram abertas. 
 | Imprimir a ficha | Tem (não provado no Windows) | PR #88 | P41 |
 | Imprimir a árvore, a lista da busca e os procedimentos ligados | Tem (não provado no Windows) | PR #125 (árvore), #126 (lista da busca), P65 (ligados) | P60 |
 | Exportar a ficha para planilha | Tem (não provado no Excel) | PR #89 | P41 |
-| Consulta por tipo de leito, regra condicionada, componente da rede como entrada própria | O site tem: Relatórios > Relacionamentos > Publicados > Procedimento x Leito, x Regras Condicionadas, x Componente de Rede (lido em 23/12/2026). Aqui só como seção da ficha | só como seção da ficha; `TABELAS_LIGADAS` em `pagina.rs` cobre 4 tabelas | Lacuna: P99 |
+| Consulta por tipo de leito, regra condicionada, componente da rede como entrada própria | O site tem: Relatórios > Relacionamentos > Publicados > Procedimento x Leito, x Regras Condicionadas, x Componente de Rede (lido em 23/12/2026). Aqui só como seção da ficha | `TABELAS_LIGADAS` e `RELACOES_PROPRIAS` em `pagina.rs`; filtro "Ligado a" | P99 feito em código (leito, regra condicionada, componente da rede) em 23/12/2026; só teste sintético, não provado no banco real nem no Windows |
 | Download da Tabela Unificada pelo programa | Tem (FTP com cortesia, modo manual) | `crates/download` | — |
 | Cruzamento SIGTAP × CNES × SIA × SIH, conferência pré-envio, TUSS | Além do site | Fases 3 a 6 | — |
 
@@ -48,4 +48,9 @@ competência), Compatibilidades (por competência e procedimento), Tabelas e Rel
 - **Tabelas:** Administrativas (Operacionais, Técnicas); Associadas; Relacionadas ao Procedimento, ao Sistema, ao Usuário,
   ao Atendimento e ao Estabelecimento (cada uma com Procedimento, Compatibilidades e Tabelas). Listas folha não abertas.
 
-Itens abertos: P99 (consulta reversa das relações que faltam) e P100 (abrir as telas folha que ficaram sem leitura).
+P99 (23/12/2026, só teste sintético no Linux): o filtro "Ligado a" ganhou tipo de leito, regra condicionada, componente da rede,
+Renases, incremento (separado de "habilitação exigida"), origem nos dois sentidos e SIA/SIH (código com `A:` ou `H:`).
+Instrumento de registro já era o filtro de Instrumento nas facetas. **Fica de fora:** Categoria de CBO (o banco não tem
+categoria; não presumir, depende de ler o relatório do site, P100) e TUSS (mapa próprio, Fase 6).
+
+Itens abertos: P100 (abrir as telas folha que ficaram sem leitura).

@@ -7,6 +7,15 @@ export const TIPOS_LIGADOS = [
   { id: "cid", rotulo: "CID", tabela: "tb_cid", exemplo: "I420" },
   { id: "hab", rotulo: "Habilitação", tabela: "tb_habilitacao", exemplo: "0802", nota: "Traz os que exigem a habilitação e também os que só ganham incremento com ela." },
   { id: "serv", rotulo: "Serviço/classificação", tabela: "tb_servico_classificacao", exemplo: "145001" },
+  { id: "incr", rotulo: "Incremento (habilitação)", tabela: "incremento", exemplo: "0802", nota: "Só os que ganham incremento com a habilitação; os que a exigem ficam em Habilitação exigida." },
+  { id: "exige", rotulo: "Habilitação exigida", tabela: "exige_habilitacao", exemplo: "0802", nota: "Só os que exigem a habilitação, sem os que apenas ganham incremento." },
+  { id: "leito", rotulo: "Tipo de leito", tabela: "tb_tipo_leito", nota: "Informe o código do tipo de leito da tabela do SIGTAP." },
+  { id: "regra", rotulo: "Regra condicionada", tabela: "tb_regra_condicionada", exemplo: "0012" },
+  { id: "rede", rotulo: "Componente da rede", tabela: "tb_componente_rede", nota: "Informe o código do componente da rede de atenção." },
+  { id: "renases", rotulo: "Renases", tabela: "tb_renases", nota: "Informe o código da Renases." },
+  { id: "orig", rotulo: "Origem (procedimento de origem)", tabela: "origem", exemplo: "0301010072", nota: "Traz os procedimentos que têm este como origem." },
+  { id: "origde", rotulo: "É origem de (procedimento)", tabela: "origem_de", exemplo: "0301010072", nota: "Traz os procedimentos que são a origem deste." },
+  { id: "siasih", rotulo: "Procedimento SIA/SIH", tabela: "sia_sih", nota: "Código do SIA ou do SIH; use A:código (ambulatorial) ou H:código (hospitalar) para escolher o sistema." },
 ] as const;
 
 /** Separa `cbo:225125` em tipo e código; `null` se o tipo não existe. */
