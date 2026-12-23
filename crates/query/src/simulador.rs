@@ -18,6 +18,10 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct EntradaSimulada {
     pub codigo: String,
     pub quantidade: u64,
+    /// Parte da quantidade lançada como NÃO principal em APAC, por procedimento principal da
+    /// mesma APAC (`principal → quantidade`). Se o principal tem a regra condicionada 0009 na
+    /// competência, essa parte vale zero (regra 0009). Vazio em BPA e no simulador livre.
+    pub secundaria_de: BTreeMap<String, u64>,
 }
 
 /// Resultado de um procedimento, valores em centavos.
@@ -41,6 +45,8 @@ pub struct ItemSimulado {
     pub no_total_ambulatorial: i64,
     /// Motivo de o item não somar no total da remessa (só no modo ambulatorial); `None` = soma.
     pub fora_do_total: Option<String>,
+    /// Quantidade que ficou sem valor por ser secundária de principal com a regra 0009.
+    pub quantidade_sem_valor_regra_0009: u64,
     pub avisos: Vec<String>,
 }
 
@@ -84,21 +90,64 @@ const AVISO: &str = "Conta feita só com os valores da tabela SIGTAP desta compe
 Não considera teto, glosa, incentivos nem o que o gestor local paga. Os avisos de quantidade \
 e incompatibilidade usam regras ainda não confirmadas com rejeição real.";
 
+/// Regra condicionada da SIGTAP que marca os principais de OCI (Oferta de Cuidados
+/// Integrados): os secundários da mesma APAC têm valor zerado. Fonte a confirmar no original
+/// (Portaria SAES/MS 2.331/2024, Anexo II) depois da prova no Windows.
+pub(crate) const REGRA_OCI: &str = "0009";
+
+/// Dos principais citados em `secundaria_de`, os que têm a regra [`REGRA_OCI`] na competência.
+fn principais_com_regra_oci(
+    conn: &Connection,
+    seq: i64,
+    entradas: &[EntradaSimulada],
+) -> Result<BTreeSet<String>, ErroConsulta> {
+    let principais: BTreeSet<String> = entradas
+        .iter()
+        .flat_map(|e| e.secundaria_de.keys().cloned())
+        .collect();
+    let mut achados = BTreeSet::new();
+    if principais.is_empty() {
+        return Ok(achados);
+    }
+    let presentes: BTreeSet<String> = crate::util::tabelas(conn, seq)?.into_iter().collect();
+    crate::conferencia::ler_ligacao(
+        conn,
+        seq,
+        &presentes,
+        ("rl_procedimento_regra_cond", "co_regra_condicionada"),
+        &principais,
+        |p, regra| {
+            if regra == REGRA_OCI {
+                achados.insert(p.to_string());
+            }
+        },
+    )?;
+    Ok(achados)
+}
+
 /// Junta entradas repetidas do mesmo código (soma as quantidades), na ordem da primeira.
 fn agrupar(entradas: &[EntradaSimulada]) -> Vec<EntradaSimulada> {
     let mut ordem: Vec<String> = Vec::new();
-    let mut soma: BTreeMap<String, u64> = BTreeMap::new();
+    let mut soma: BTreeMap<String, (u64, BTreeMap<String, u64>)> = BTreeMap::new();
     for e in entradas {
         if !soma.contains_key(&e.codigo) {
             ordem.push(e.codigo.clone());
         }
-        *soma.entry(e.codigo.clone()).or_insert(0) += e.quantidade;
+        let acc = soma.entry(e.codigo.clone()).or_default();
+        acc.0 += e.quantidade;
+        for (p, q) in &e.secundaria_de {
+            *acc.1.entry(p.clone()).or_insert(0) += q;
+        }
     }
     ordem
         .into_iter()
-        .map(|c| EntradaSimulada {
-            quantidade: soma[&c],
-            codigo: c,
+        .map(|c| {
+            let (quantidade, secundaria_de) = soma.remove(&c).unwrap_or_default();
+            EntradaSimulada {
+                codigo: c,
+                quantidade,
+                secundaria_de,
+            }
         })
         .collect()
 }
@@ -129,6 +178,11 @@ pub(crate) fn simular(
         }
     }
     let ref_ = referencia(conn, seq, competencia, &codigos)?;
+    let com_regra_oci = if matches!(modo, Modo::Remessa(_)) {
+        principais_com_regra_oci(conn, seq, &entradas)?
+    } else {
+        BTreeSet::new()
+    };
     let mut itens = Vec::new();
     let mut nao_encontrados = Vec::new();
     let (mut tot_a, mut tot_h) = (0i64, 0i64);
@@ -185,9 +239,34 @@ pub(crate) fn simular(
                 );
             }
         }
+        let sem_valor_regra = e
+            .secundaria_de
+            .iter()
+            .filter(|(p, _)| com_regra_oci.contains(*p))
+            .map(|(_, q)| *q)
+            .sum::<u64>()
+            .min(e.quantidade);
+        if sem_valor_regra > 0 && fora.is_none() && *sa != 0 {
+            if sem_valor_regra == e.quantidade {
+                fora = Some(format!(
+                    "Procedimento secundário: o principal da mesma APAC tem a regra condicionada {REGRA_OCI}, então o valor é só o do principal e este não soma."
+                ));
+            } else {
+                avisos.push(format!(
+                    "{sem_valor_regra} de {} unidades são secundárias (principal da mesma APAC com a regra condicionada {REGRA_OCI}) e valem zero; só as demais somam.",
+                    e.quantidade
+                ));
+            }
+        }
         let (conta_a, conta_h) = match modo {
             Modo::Livre => (isa, ish.saturating_add(isp)),
-            Modo::Remessa(_) => (if fora.is_some() { 0 } else { isa }, 0),
+            Modo::Remessa(_) if fora.is_some() => (0, 0),
+            Modo::Remessa(_) => (
+                sa.saturating_mul(
+                    i64::try_from(e.quantidade - sem_valor_regra).unwrap_or(i64::MAX),
+                ),
+                0,
+            ),
         };
         tot_a = tot_a.saturating_add(conta_a);
         tot_h = tot_h.saturating_add(conta_h);
@@ -216,6 +295,11 @@ pub(crate) fn simular(
             financiamento: fin.clone(),
             no_total_ambulatorial: conta_a,
             fora_do_total: fora,
+            quantidade_sem_valor_regra_0009: if sem_valor_regra > 0 && *sa != 0 {
+                sem_valor_regra
+            } else {
+                0
+            },
             avisos,
         });
     }
@@ -301,7 +385,11 @@ pub fn ler_entrada(texto: &str) -> Result<EntradaSimulada, ErroConsulta> {
     if quantidade == 0 {
         return Err(ruim());
     }
-    Ok(EntradaSimulada { codigo, quantidade })
+    Ok(EntradaSimulada {
+        codigo,
+        quantidade,
+        secundaria_de: BTreeMap::new(),
+    })
 }
 
 /// Centavos em reais, `1234` → `12,34`.
@@ -495,10 +583,22 @@ impl Consulta {
                 )
             })?;
         let (soma, linhas_ignoradas) = sa_validate::producao_por_procedimento(&leiaute, dados);
+        let mut secundarias = if nome == "apac" {
+            sa_validate::secundarios_por_principal(&leiaute, dados)
+        } else {
+            BTreeMap::new()
+        };
         let entradas: Vec<EntradaSimulada> = soma
             .into_iter()
             .filter(|(_, q)| *q > 0)
-            .map(|(codigo, quantidade)| EntradaSimulada { codigo, quantidade })
+            .map(|(codigo, quantidade)| {
+                let secundaria_de = secundarias.remove(&codigo).unwrap_or_default();
+                EntradaSimulada {
+                    codigo,
+                    quantidade,
+                    secundaria_de,
+                }
+            })
             .collect();
         if entradas.is_empty() {
             return Err(ErroConsulta::Entrada(
@@ -578,6 +678,7 @@ mod testes {
         EntradaSimulada {
             codigo: c.into(),
             quantidade: q,
+            secundaria_de: Default::default(),
         }
     }
 
@@ -731,5 +832,85 @@ mod testes {
         assert_eq!(livre.modo, "livre");
         assert_eq!(livre.total_ambulatorial, 2000 + 8569);
         assert_eq!(livre.total_hospitalar, 15050 + 6815 + 1754);
+    }
+    #[test]
+    fn secundarios_de_oci_valem_zero_por_apac_e_so_com_a_regra_vigente() {
+        let c = banco();
+        c.execute_batch(
+            "CREATE TABLE rl_procedimento_registro(sa_id INTEGER, co_procedimento TEXT, co_registro TEXT);
+             CREATE TABLE rl_procedimento_registro__vig(sa_id INTEGER, vig_ini INTEGER, vig_fim INTEGER);
+             CREATE TABLE rl_procedimento_regra_cond(sa_id INTEGER, co_procedimento TEXT, co_regra_condicionada TEXT);
+             CREATE TABLE rl_procedimento_regra_cond__vig(sa_id INTEGER, vig_ini INTEGER, vig_fim INTEGER);
+             INSERT INTO sa_tabela VALUES (5,'rl_procedimento_registro'),(5,'rl_procedimento_regra_cond'),
+               (4,'tb_procedimento'),(4,'rl_procedimento_registro'),(4,'rl_procedimento_regra_cond');
+             INSERT INTO tb_procedimento VALUES
+               (5,'0000000010','PRINCIPAL OCI','I',9999,9999,9999,12500,0,0,'04'),
+               (6,'0000000011','SECUNDARIO','I',9999,9999,9999,8569,0,0,'04'),
+               (7,'0000000012','PRINCIPAL COMUM','I',9999,9999,9999,3000,0,0,'04');
+             INSERT INTO tb_procedimento__vig VALUES (5,3,9),(6,3,9),(7,3,9);
+             INSERT INTO rl_procedimento_registro VALUES (1,'0000000010','06'),(2,'0000000011','06'),(3,'0000000012','06');
+             INSERT INTO rl_procedimento_registro__vig VALUES (1,3,9),(2,3,9),(3,3,9);
+             -- regra 0009 só no principal de OCI, vigente da competência 5 em diante.
+             INSERT INTO rl_procedimento_regra_cond VALUES (1,'0000000010','0009'),(2,'0000000012','0012');
+             INSERT INTO rl_procedimento_regra_cond__vig VALUES (1,5,9),(2,3,9);",
+        )
+        .unwrap();
+        let sec = |pares: &[(&str, u64)]| -> BTreeMap<String, u64> {
+            pares.iter().map(|(p, q)| ((*p).to_string(), *q)).collect()
+        };
+        // Um arquivo mistura APAC de OCI (principal 10) e comum (principal 12): o secundário 11
+        // tem 2 unidades na APAC de OCI e 1 na comum; só as 2 da OCI valem zero.
+        let ent = [
+            EntradaSimulada {
+                secundaria_de: BTreeMap::new(),
+                ..e("0000000010", 1)
+            },
+            EntradaSimulada {
+                secundaria_de: sec(&[("0000000010", 2), ("0000000012", 1)]),
+                ..e("0000000011", 3)
+            },
+            e("0000000012", 1),
+        ];
+        let s = simular(&c, 5, "202608", &ent, Modo::Remessa(&["06", "07"])).unwrap();
+        let sec_item = &s.itens[1];
+        assert_eq!(sec_item.quantidade_sem_valor_regra_0009, 2);
+        assert_eq!(sec_item.no_total_ambulatorial, 8569);
+        assert!(sec_item.fora_do_total.is_none());
+        assert!(sec_item.avisos.iter().any(|a| a.contains("0009")));
+        assert_eq!(s.total_ambulatorial, 12500 + 8569 + 3000);
+        // Só secundário, todo dentro da APAC de OCI: fica fora, com o motivo.
+        let so_oci = [
+            e("0000000010", 1),
+            EntradaSimulada {
+                secundaria_de: sec(&[("0000000010", 2)]),
+                ..e("0000000011", 2)
+            },
+        ];
+        let s = simular(&c, 5, "202608", &so_oci, Modo::Remessa(&["06", "07"])).unwrap();
+        assert_eq!(s.total_ambulatorial, 12500);
+        let motivo = s.itens[1].fora_do_total.as_deref().unwrap();
+        assert!(
+            motivo.contains("Procedimento secundário") && motivo.contains("0009"),
+            "{motivo}"
+        );
+        // 3 unidades, 1 delas em APAC de OCI: só as 2 fora da OCI somam.
+        let tres = [
+            e("0000000010", 1),
+            e("0000000012", 1),
+            EntradaSimulada {
+                secundaria_de: sec(&[("0000000010", 1)]),
+                ..e("0000000011", 3)
+            },
+        ];
+        let s = simular(&c, 5, "202608", &tres, Modo::Remessa(&["06", "07"])).unwrap();
+        assert_eq!(s.itens[2].no_total_ambulatorial, 2 * 8569);
+        assert_eq!(s.total_ambulatorial, 12500 + 3000 + 2 * 8569);
+        // Competência anterior à regra (vigência começa em 5): o secundário soma normalmente.
+        let antes = simular(&c, 4, "202607", &so_oci, Modo::Remessa(&["06", "07"])).unwrap();
+        assert_eq!(antes.total_ambulatorial, 12500 + 2 * 8569);
+        assert_eq!(antes.itens[1].quantidade_sem_valor_regra_0009, 0);
+        // BPA e simulador livre não olham a regra.
+        let livre = simular(&c, 5, "202608", &so_oci, Modo::Livre).unwrap();
+        assert_eq!(livre.total_ambulatorial, 12500 + 2 * 8569);
     }
 }

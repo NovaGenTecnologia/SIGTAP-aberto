@@ -20,7 +20,7 @@ use std::collections::BTreeSet;
 /// Coluna `(tabela, coluna)` ligada ao procedimento pela chave `co_procedimento`.
 type Ligacao = (&'static str, &'static str);
 
-fn ler_ligacao(
+pub(crate) fn ler_ligacao(
     conn: &Connection,
     seq: i64,
     presentes: &BTreeSet<String>,

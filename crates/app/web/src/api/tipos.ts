@@ -482,7 +482,7 @@ export interface ValorDaRemessa {
     por_financiamento: Record<string, number>;
     nao_encontrados: string[];
     aviso: string;
-    itens?: { codigo: string; fora_do_total?: string | null }[];
+    itens?: { codigo: string; quantidade?: number; quantidade_sem_valor_regra_0009?: number; fora_do_total?: string | null }[];
   };
 }
 export interface ResultadoDaConferencia {
@@ -564,7 +564,7 @@ export interface ItemSimulado {
   sa_unitario: number; sh_unitario: number; sp_unitario: number;
   sa: number; sh: number; sp: number; hospitalar: number;
   financiamento: string; avisos: string[];
-  no_total_ambulatorial?: number; fora_do_total?: string | null;
+  no_total_ambulatorial?: number; fora_do_total?: string | null; quantidade_sem_valor_regra_0009?: number;
 }
 export interface Simulacao {
   competencia: string; itens: ItemSimulado[]; nao_encontrados: string[];

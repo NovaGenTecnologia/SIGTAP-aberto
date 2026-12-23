@@ -150,6 +150,7 @@ async fn simular(
                     codigo: sa_query::ficha::normalizar_codigo(&e.codigo)
                         .map_err(|e| e.to_string())?,
                     quantidade: e.quantidade,
+                    secundaria_de: Default::default(),
                 })
             })
             .collect::<Result<Vec<_>, String>>()?;
