@@ -46,7 +46,7 @@ pub struct ItemSimulado {
 
 /// Como a conta trata SA e SH+SP. `Livre`: dois totais separados, sem soma única.
 /// `Remessa`: BPA/APAC, que são ambulatoriais; só o SA entra e só para procedimento que o
-/// SIGTAP admite no instrumento (registros). Regra ainda não confirmada com valor aprovado real.
+/// SIGTAP admite no instrumento (registros). Conferida na produção aprovada de MS, sem norma oficial localizada.
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum Modo {
     Livre,
@@ -177,7 +177,7 @@ pub(crate) fn simular(
             }
             if fora.is_none() && (*sh != 0 || *sp != 0) {
                 avisos.push(
-                    "Tem também valor hospitalar (SH+SP), que não entra na remessa ambulatorial; só o SA soma. Regra não confirmada com valor aprovado real."
+                    "Tem também valor hospitalar (SH+SP), que não entra na remessa ambulatorial; só o SA soma. Conferido na produção aprovada de MS (sem norma oficial localizada); complemento e incentivo podem dar valor diferente."
                         .to_string(),
                 );
             }
