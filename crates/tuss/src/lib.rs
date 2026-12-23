@@ -664,6 +664,23 @@ mod testes {
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalogo/tuss_sigtap.csv");
         let m = ler_mapa(&std::fs::read_to_string(caminho).unwrap()).unwrap();
         let (pares, tuss, _, _) = resumo(&m);
-        assert_eq!((pares, tuss), (4270, 3172));
+        assert_eq!((pares, tuss), (4375, 3277));
+        // Pares por semelhança não são oficiais: sem grau, origem própria e data do dia da busca.
+        let sim: Vec<_> = m
+            .iter()
+            .filter(|p| p.origem.starts_with("similaridade-"))
+            .collect();
+        assert_eq!(sim.len(), 105);
+        assert!(
+            sim.iter()
+                .all(|p| p.grau.is_none() && p.data == "2026-12-23")
+        );
+        // Nenhum código TUSS recebe par por semelhança se a ANS já mapeou o código.
+        let ans: std::collections::HashSet<_> = m
+            .iter()
+            .filter(|p| p.origem.starts_with("ans-"))
+            .map(|p| &p.tuss)
+            .collect();
+        assert!(sim.iter().all(|p| !ans.contains(&p.tuss)));
     }
 }
