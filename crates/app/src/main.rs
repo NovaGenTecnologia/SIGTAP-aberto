@@ -1463,12 +1463,21 @@ async fn conferir_arquivo(
         let ciha = tipo == TipoRemessa::Ciha;
         let cruzou = !ciha && !rel.achados.iter().any(|a| a.regra == "SIG-000");
         let cruzou_cnes = !ciha && !rel.achados.iter().any(|a| a.regra == "CNE-000");
+        // P102: quanto a tabela SIGTAP paga pela produção (só BPA e APAC com a competência
+        // carregada). Falha aqui não derruba a conferência: o bloco só não aparece.
+        let valor = if cruzou && matches!(tipo, TipoRemessa::Bpa | TipoRemessa::Apac) {
+            s.com_consulta(|q| q.valorizar_remessa(tipo, &dados).map_err(|e| e.to_string()))
+                .ok()
+        } else {
+            None
+        };
         let nome = caminho
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         json(serde_json::json!({
             "arquivo": nome,
+            "valor": valor,
             "tipo": match tipo {
                 TipoRemessa::Bpa => "bpa",
                 TipoRemessa::Apac => "apac",
