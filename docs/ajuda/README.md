@@ -17,6 +17,9 @@ Guia curto, por tarefa, para quem fatura no SUS e usa o SIGTAP Aberto. Cada pág
 9. [Simular a produção e ver quanto a tabela paga](09-simular-e-valorizar.md)
 10. [Comparar remessas e conferir por rotina (linha de comando)](10-comparar-e-rotina.md)
 11. [Ligações TUSS × SIGTAP e pedido de suporte](11-tuss-e-suporte.md)
+12. [Árvore, listas impressas e Ver arquivo](12-arvore-listas-e-ver-arquivo.md)
+13. [Painel da unidade: produção, rejeições e cadastro](13-painel-da-unidade.md)
+14. [Vigilância (SIM e SINASC) pela linha de comando](14-vigilancia-por-linha-de-comando.md)
 
 ## As telas, em uma linha cada
 
