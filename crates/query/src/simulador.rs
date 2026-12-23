@@ -243,6 +243,51 @@ pub struct ValorDaRemessa {
     pub linhas_ignoradas: usize,
 }
 
+impl ValorDaRemessa {
+    /// Resumo legível: totais, por financiamento e o que ficou de fora. Sem dado de paciente.
+    pub fn texto(&self) -> String {
+        use std::fmt::Write;
+        let s = &self.simulacao;
+        let mut t = String::new();
+        let _ = writeln!(
+            t,
+            "Valor da remessa {} (tabela SIGTAP {}):",
+            self.tipo.to_uppercase(),
+            s.competencia
+        );
+        let _ = writeln!(t, "  Ambulatorial (SA): R$ {}", reais(s.total_ambulatorial));
+        let _ = writeln!(t, "  Hospitalar (SH+SP): R$ {}", reais(s.total_hospitalar));
+        let _ = writeln!(
+            t,
+            "  Total: R$ {}",
+            reais(s.total_ambulatorial + s.total_hospitalar)
+        );
+        if !s.por_financiamento.is_empty() {
+            let _ = writeln!(t, "Por financiamento:");
+            for (f, v) in &s.por_financiamento {
+                let f = if f.is_empty() { "sem código" } else { f };
+                let _ = writeln!(t, "  {f}: R$ {}", reais(*v));
+            }
+        }
+        if !s.nao_encontrados.is_empty() {
+            let _ = writeln!(
+                t,
+                "Fora dos totais (sem vigência na competência): {}",
+                s.nao_encontrados.join(", ")
+            );
+        }
+        if self.linhas_ignoradas > 0 {
+            let _ = writeln!(
+                t,
+                "Linhas ignoradas (sem procedimento válido ou quantidade): {}",
+                self.linhas_ignoradas
+            );
+        }
+        let _ = writeln!(t, "{}", s.aviso);
+        t
+    }
+}
+
 impl Consulta {
     /// Soma o valor da tabela SIGTAP da competência do arquivo para a produção dele.
     /// Só BPA e APAC; a competência do cabeçalho precisa estar carregada.
@@ -349,6 +394,38 @@ mod testes {
         );
         assert_eq!(s.por_financiamento["01"], 2000);
         assert_eq!(s.por_financiamento["04"], 45150);
+    }
+
+    #[test]
+    fn texto_da_remessa_mostra_totais_e_o_que_ficou_fora() {
+        let c = banco();
+        let simulacao = simular(
+            &c,
+            5,
+            "202608",
+            &[e("0000000001", 2), e("0000000003", 3), e("0000000099", 1)],
+        )
+        .unwrap();
+        let v = ValorDaRemessa {
+            tipo: "bpa".into(),
+            simulacao,
+            linhas_ignoradas: 2,
+        };
+        let t = v.texto();
+        assert!(
+            t.contains("Valor da remessa BPA (tabela SIGTAP 202608)"),
+            "{t}"
+        );
+        assert!(t.contains("Ambulatorial (SA): R$ 20,00"), "{t}");
+        assert!(t.contains("Hospitalar (SH+SP): R$ 451,50"), "{t}");
+        assert!(t.contains("Total: R$ 471,50"), "{t}");
+        assert!(t.contains("01: R$ 20,00"), "{t}");
+        assert!(t.contains("0000000099"), "{t}");
+        assert!(t.contains("Linhas ignoradas"), "{t}");
+        assert!(
+            t.contains("não considera teto") || t.contains("Não considera teto"),
+            "{t}"
+        );
     }
 
     #[test]

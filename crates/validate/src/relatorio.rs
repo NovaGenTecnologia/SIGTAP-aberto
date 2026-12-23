@@ -167,6 +167,131 @@ impl Relatorio {
     }
 }
 
+/// Versão do esquema da comparação de dois relatórios.
+pub const ESQUEMA_COMPARACAO: &str = "sigtap-aberto/comparacao/1";
+
+/// Uma regra (no mesmo registro e campo) com a contagem antes e depois.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct Diferenca {
+    pub regra: &'static str,
+    pub severidade: Severidade,
+    pub titulo: &'static str,
+    pub registro: Option<String>,
+    pub campo: Option<String>,
+    pub antes: usize,
+    pub depois: usize,
+}
+
+/// Compara a conferência de uma remessa antes e depois da correção: o que foi resolvido, o que
+/// apareceu e o que continua. Só regra, registro, campo e contagem; nunca valor do arquivo.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct Comparacao {
+    pub esquema: &'static str,
+    pub resolvidos: Vec<Diferenca>,
+    pub novos: Vec<Diferenca>,
+    /// Continuam, com a contagem antes e depois (pode ter diminuído ou aumentado).
+    pub persistem: Vec<Diferenca>,
+}
+
+impl Relatorio {
+    /// Compara este relatório (antes) com o da remessa corrigida (depois).
+    pub fn comparar(&self, depois: &Relatorio) -> Comparacao {
+        use std::collections::BTreeMap;
+        type Chave = (&'static str, Option<String>, Option<String>);
+        let agrupar = |r: &Relatorio| {
+            let mut m: BTreeMap<Chave, (&'static str, Severidade, usize)> = BTreeMap::new();
+            for a in &r.achados {
+                let e = m
+                    .entry((a.regra, a.registro.clone(), a.campo.clone()))
+                    .or_insert((a.titulo, a.severidade, 0));
+                e.2 += a.ocorrencias;
+            }
+            m
+        };
+        let (a, d) = (agrupar(self), agrupar(depois));
+        let mut c = Comparacao {
+            esquema: ESQUEMA_COMPARACAO,
+            resolvidos: vec![],
+            novos: vec![],
+            persistem: vec![],
+        };
+        let mut chaves: Vec<&Chave> = a.keys().chain(d.keys()).collect();
+        chaves.sort();
+        chaves.dedup();
+        for k in chaves {
+            let antes = a.get(k).map_or(0, |x| x.2);
+            let dep = d.get(k).map_or(0, |x| x.2);
+            let (titulo, sev, _) = a.get(k).or_else(|| d.get(k)).copied().unwrap();
+            let df = Diferenca {
+                regra: k.0,
+                severidade: sev,
+                titulo,
+                registro: k.1.clone(),
+                campo: k.2.clone(),
+                antes,
+                depois: dep,
+            };
+            match (antes > 0, dep > 0) {
+                (true, false) => c.resolvidos.push(df),
+                (false, true) => c.novos.push(df),
+                (true, true) => c.persistem.push(df),
+                _ => {}
+            }
+        }
+        c
+    }
+}
+
+impl Comparacao {
+    pub fn json(&self) -> String {
+        serde_json::to_string_pretty(self).unwrap_or_else(|_| "{}".into())
+    }
+
+    pub fn texto(&self) -> String {
+        let mut s = String::new();
+        let _ = writeln!(
+            s,
+            "Comparação da conferência: {} resolvido(s), {} novo(s), {} que continua(m).\n",
+            self.resolvidos.len(),
+            self.novos.len(),
+            self.persistem.len()
+        );
+        let mut bloco = |titulo: &str, v: &[Diferenca]| {
+            if v.is_empty() {
+                return;
+            }
+            let _ = writeln!(s, "{titulo}");
+            for d in v {
+                let mut onde = Vec::new();
+                if let Some(r) = &d.registro {
+                    onde.push(format!("linha tipo {r}"));
+                }
+                if let Some(c) = &d.campo {
+                    onde.push(format!("campo {c}"));
+                }
+                let _ = writeln!(
+                    s,
+                    "  [{}] {} ({}) {}: {} -> {} ocorrência(s)",
+                    d.severidade.rotulo().to_uppercase(),
+                    d.regra,
+                    d.titulo,
+                    onde.join("; "),
+                    d.antes,
+                    d.depois
+                );
+            }
+            let _ = writeln!(s);
+        };
+        bloco("Resolvidos (sumiram):", &self.resolvidos);
+        bloco(
+            "Novos (não existiam antes; confira se a correção os criou):",
+            &self.novos,
+        );
+        bloco("Continuam:", &self.persistem);
+        s
+    }
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -206,5 +331,40 @@ mod testes {
         let v: serde_json::Value = serde_json::from_str(&r.json()).unwrap();
         assert!(v["competencia"].is_null());
         assert_eq!(v["sem_erros"], true);
+    }
+
+    #[test]
+    fn comparar_separa_resolvidos_novos_e_que_continuam() {
+        let achado = |i: usize, n: usize| {
+            let mut a = Achado::novo(&crate::regras::CATALOGO[i]);
+            a.ocorrencias = n;
+            a
+        };
+        let rel = |v: Vec<Achado>| Relatorio {
+            leiaute: "BPA".into(),
+            competencia: None,
+            linhas: 1,
+            achados: v,
+        };
+        let antes = rel(vec![achado(0, 3), achado(1, 2)]);
+        let depois = rel(vec![achado(1, 1), achado(2, 4)]);
+        let c = antes.comparar(&depois);
+        assert_eq!(c.resolvidos.len(), 1);
+        assert_eq!(c.resolvidos[0].regra, crate::regras::CATALOGO[0].id);
+        assert_eq!((c.resolvidos[0].antes, c.resolvidos[0].depois), (3, 0));
+        assert_eq!(c.novos.len(), 1);
+        assert_eq!((c.novos[0].antes, c.novos[0].depois), (0, 4));
+        assert_eq!(c.persistem.len(), 1);
+        assert_eq!((c.persistem[0].antes, c.persistem[0].depois), (2, 1));
+        assert!(
+            c.texto()
+                .contains("1 resolvido(s), 1 novo(s), 1 que continua(m)")
+        );
+        let v: serde_json::Value = serde_json::from_str(&c.json()).unwrap();
+        assert_eq!(v["esquema"], ESQUEMA_COMPARACAO);
+        // iguais: nada muda
+        let igual = antes.comparar(&antes);
+        assert!(igual.resolvidos.is_empty() && igual.novos.is_empty());
+        assert_eq!(igual.persistem.len(), 2);
     }
 }
