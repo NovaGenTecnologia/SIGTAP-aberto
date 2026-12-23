@@ -273,3 +273,6 @@
 .tuss-par__detalhe--nao-confirmado { font-style: italic; font-weight: 600; }
 .tuss-item h2 { font-size: 1rem; margin: 0.75rem 0 0.25rem; }
 .tuss-par__aviso { font-weight: 600; }
+
+/* Código com dígito verificador (03.01.04.016-8) não quebra no hífen. Causa suspeita do "DV em outra linha" (P60); falta provar no Windows. */
+.ficha__codigo, .ficha__codigo .num { white-space: nowrap; }
