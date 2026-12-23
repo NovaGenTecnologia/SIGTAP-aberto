@@ -281,6 +281,15 @@ impl Consulta {
                 if com != sem {
                     v.push(vec![com]);
                 }
+                // Componente da rede: o código oficial tem ponto (95.02, provado no banco real);
+                // 9502 digitado vira 95.02.
+                if l.tabela == "tb_componente_rede"
+                    && sem.len() >= 3
+                    && sem.chars().all(|c| c.is_ascii_digit())
+                {
+                    let (a, b) = sem.split_at(sem.len() - 2);
+                    v.push(vec![format!("{a}.{b}")]);
+                }
                 v
             };
             let mut achados = BTreeSet::new();
@@ -481,8 +490,11 @@ mod testes {
         );
         assert_eq!(codigos(&q, s, "tb_componente_rede", "03"), ["0000000002"]);
         // Código com ponto no dado oficial (95.02) acha digitado com ou sem o ponto.
-        assert_eq!(codigos(&q, s, "tb_componente_rede", "95.02"), ["0000000001"]);
-        assert_eq!(codigos(&q, s, "tb_componente_rede", "9502"), Vec::<String>::new());
+        assert_eq!(
+            codigos(&q, s, "tb_componente_rede", "95.02"),
+            ["0000000001"]
+        );
+        assert_eq!(codigos(&q, s, "tb_componente_rede", "9502"), ["0000000001"]);
         assert_eq!(
             codigos(&q, s, "tb_renases", "r1"),
             ["0000000001", "0000000002"]
