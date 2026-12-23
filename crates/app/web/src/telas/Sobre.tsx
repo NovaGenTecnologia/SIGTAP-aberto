@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { abrirSite, consultarAtualizacao, infoPrograma } from "../api/comandos";
+import { abrirSite, consultarAtualizacao, diagnosticoSuporte, infoPrograma } from "../api/comandos";
 import { useAvisos } from "../componentes/base/Avisos";
 import { Botao } from "../componentes/base/Botao";
 import { Dialogo } from "../componentes/base/Dialogo";
@@ -26,6 +26,13 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
   const copiar = (texto: string, o_que: string) =>
     navigator.clipboard.writeText(texto).then(() => avisar(`${o_que} copiado.`, "ok"), () => avisar("Não foi possível copiar.", "erro"));
 
+  async function copiarDiagnostico() {
+    try {
+      await navigator.clipboard.writeText(await diagnosticoSuporte());
+      avisar("Diagnóstico copiado. Cole na mensagem ao suporte; ele não tem dado de paciente nem caminho de usuário.", "ok");
+    } catch (e) { avisar(`Não foi possível gerar o diagnóstico: ${e instanceof Error ? e.message : String(e)} Tente de novo ou descreva o problema ao suporte.`, "erro"); }
+  }
+
   async function procurar() {
     setProcurando(true);
     try {
@@ -48,6 +55,7 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
           <Botao isDisabled={!repo} onPress={() => repo && void abrir(repo)}>Código-fonte no GitHub</Botao>
           <Botao isDisabled={!repo} onPress={() => repo && void abrir(`${repo}/blob/main/docs/ajuda/README.md`)}>Manual do faturista</Botao>
           <Botao isDisabled={!repo} onPress={() => repo && void abrir(`${repo}/issues/new`)}>Sugerir ou relatar</Botao>
+          <Botao onPress={() => void copiarDiagnostico()}>Copiar diagnóstico para o suporte</Botao>
           <Botao carregando={procurando} onPress={() => void procurar()}>Procurar atualizações</Botao>
         </div>
         <p role="status" className="sobre__resultado">{resultado}</p>

@@ -349,6 +349,30 @@ fn info_programa() -> serde_json::Value {
     })
 }
 
+/// Texto de diagnóstico para o suporte (versão, sistema, competências, tamanhos dos bancos, fim dos
+/// logs), já sem CPF, CNS, número de AIH/APAC, e-mail e caminho de usuário.
+#[tauri::command]
+async fn diagnostico_suporte(s: Estado<'_>) -> Result<String, String> {
+    let s = s.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let competencias: Vec<String> = s
+            .com_consulta(|q| q.competencias().map_err(|e| e.to_string()))
+            .map(|v| v.into_iter().map(|c| c.competencia).collect())
+            .unwrap_or_default();
+        sa_unidade::diagnostico::gerar(&sa_unidade::diagnostico::Entrada {
+            versao: sa_core::VERSAO,
+            so: std::env::consts::OS,
+            arquitetura: std::env::consts::ARCH,
+            competencias: &competencias,
+            pasta_dados: &s.pastas.dados,
+        })
+    })
+    .await
+    .map_err(|e| {
+        format!("falha interna ao montar o diagnóstico ({e}). Feche e abra o programa de novo.")
+    })?
+}
+
 /// Consulta o último lançamento do programa no GitHub.
 #[tauri::command]
 async fn consultar_atualizacao() -> Result<serde_json::Value, String> {
@@ -2059,6 +2083,7 @@ fn main() {
             verificar_dados,
             abrir_site,
             info_programa,
+            diagnostico_suporte,
             consultar_atualizacao,
             atualizar_programa,
             buscar,

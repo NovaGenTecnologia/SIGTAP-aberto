@@ -44,8 +44,21 @@ pub fn limpar(texto: &str) -> String {
                     .is_some_and(|x| x.is_alphanumeric() || *x == '.')
                 || c[i] == '~' && c.get(i + 1) == Some(&'/'));
         if windows || unc || unix {
-            while i < c.len() && !c[i].is_whitespace() && !"\"')]>".contains(c[i]) {
-                i += 1;
+            let sep = if c[i] == '/' || c[i] == '~' {
+                '/'
+            } else {
+                '\\'
+            };
+            loop {
+                while i < c.len() && !c[i].is_whitespace() && !"\"')]>".contains(c[i]) {
+                    i += 1;
+                }
+                // Nome com espaço (C:\Users\Maria Silva\...): continua se, em até 3
+                // palavras, aparecer o mesmo separador de pasta.
+                match continua_apos_espaco(&c, i, sep) {
+                    Some(j) => i = j,
+                    None => break,
+                }
             }
             passo1.push_str("<caminho removido>");
             continue;
@@ -54,6 +67,28 @@ pub fn limpar(texto: &str) -> String {
         i += 1;
     }
     sem_numeros_e_emails(&passo1)
+}
+
+/// Em `i` há um espaço dentro de um caminho? Devolve a posição onde a busca segue.
+fn continua_apos_espaco(c: &[char], i: usize, sep: char) -> Option<usize> {
+    if c.get(i) != Some(&' ') {
+        return None;
+    }
+    let mut j = i;
+    for _ in 0..3 {
+        j += 1; // pula o espaço
+        let ini = j;
+        while j < c.len() && !c[j].is_whitespace() && !"\"')]>,;".contains(c[j]) {
+            if c[j] == sep {
+                return Some(j);
+            }
+            j += 1;
+        }
+        if j == ini || c.get(j) != Some(&' ') {
+            return None;
+        }
+    }
+    None
 }
 
 fn sem_numeros_e_emails(texto: &str) -> String {
@@ -215,6 +250,7 @@ mod testes {
             "700000000000005",
             "3526000123456",
             "Maria",
+            "Silva",
             "joao",
             "srv",
             "maria@",
@@ -259,6 +295,7 @@ mod testes {
             "700000000000005",
             "3526000123456",
             "Maria",
+            "Silva",
             "joao",
             "maria@",
             "Users",
