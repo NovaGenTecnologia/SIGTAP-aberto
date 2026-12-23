@@ -1,0 +1,232 @@
+# Dicionário de campos de produção (SIA PA, SIH RD): texto curto mostrado como ajuda na tela "Ver arquivo".
+# Só entra campo cujo significado está em documento oficial já lido (registrado em docs/fontes/inventario-de-dados.md,
+# seções 4.1.1 e 5.1). Campo sem significado publicado (ex.: PA_FLER) fica de fora de propósito: a tela não inventa descrição.
+# Tudo aqui é dado: o código não tem descrição fixa.
+
+[[campo]]
+tipo = "PA"
+campo = "PA_DOCORIG"
+descricao = "Instrumento de registro: C = BPA consolidado, I = BPA individualizado, P = APAC principal, S = APAC secundário, A = RAAS atenção domiciliar, B = RAAS psicossocial."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_INDICA"
+descricao = "Situação da produção: 5 = aprovada totalmente, 6 = aprovada parcialmente, 0 = não aprovada."
+fonte = "Tabela INDICA.cnv do TAB_SIA (DATASUS)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_VALPRO"
+descricao = "Valor apresentado (antes da crítica)."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_VALAPR"
+descricao = "Valor aprovado."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_CODOCO"
+descricao = "Código de ocorrência da aprovação; agrupa os motivos detalhados de PA_FLQT."
+fonte = "Tabela CODOCO.cnv do TAB_SIA (DATASUS)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_FLQT"
+descricao = "Motivo detalhado da aprovação da quantidade (por exemplo teto físico ou financeiro); lido junto com PA_CODOCO."
+fonte = "Tabela CODOCO.cnv do TAB_SIA (DATASUS)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_FLIDADE"
+descricao = "Idade compatível com a faixa do SIGTAP: 0 = não exigida, 1 = compatível, 2 = fora da faixa, 3 = inexistente, 4 = em branco."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_REGCT"
+descricao = "Regra contratual do estabelecimento (mesmos códigos da regra contratual do CNES)."
+fonte = "Informe Técnico do SIASUS (07/2019) e REGRA_C.cnv do TAB_SIA"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_NIVCPL"
+descricao = "Complexidade do procedimento: 1 = atenção básica, 2 = média, 3 = alta (mesma codificação de COMPLEX2.CNV)."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_SUBFIN"
+descricao = "Subtipo de financiamento."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_INCOUT"
+descricao = "Código do incremento do tipo \"outros\"."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_INCURG"
+descricao = "Código do incremento de urgência."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_CBOCOD"
+descricao = "CBO do profissional que executou o procedimento."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_SRV_C"
+descricao = "Serviço especializado e classificação executados, de acordo com o CNES."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_CIDPRI"
+descricao = "CID principal (só APAC e BPA individualizado)."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_CIDSEC"
+descricao = "CID secundário (só APAC e BPA individualizado)."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_CIDCAS"
+descricao = "CID de causas associadas (só APAC e BPA individualizado)."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_CATEND"
+descricao = "Caráter do atendimento (por exemplo 01 = eletivo, 02 = urgência)."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_CMP"
+descricao = "Competência da realização do atendimento; pode ser anterior à competência de processamento (PA_MVM) quando há reapresentação."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_VL_CL"
+descricao = "Valor do complemento local."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_VL_CF"
+descricao = "Valor do complemento federal."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_VL_CRD"
+descricao = "Valor de crédito."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "PA"
+campo = "PA_DIF_VAL"
+descricao = "Diferença do valor praticado pelo gestor em relação à tabela SIGTAP."
+fonte = "Informe Técnico do SIASUS (07/2019)"
+
+[[campo]]
+tipo = "RD"
+campo = "VAL_TOT"
+descricao = "Valor total da AIH."
+fonte = "Informe Técnico do SIHSUS (03/2016)"
+
+[[campo]]
+tipo = "RD"
+campo = "VAL_SH"
+descricao = "Valor dos serviços hospitalares."
+fonte = "Informe Técnico do SIHSUS (03/2016)"
+
+[[campo]]
+tipo = "RD"
+campo = "VAL_SP"
+descricao = "Valor dos serviços profissionais."
+fonte = "Informe Técnico do SIHSUS (03/2016)"
+
+[[campo]]
+tipo = "RD"
+campo = "VAL_SH_FED"
+descricao = "Complemento federal de serviços hospitalares, incluído no valor total."
+fonte = "Informe Técnico do SIHSUS (03/2016)"
+
+[[campo]]
+tipo = "RD"
+campo = "VAL_SP_FED"
+descricao = "Complemento federal de serviços profissionais, incluído no valor total."
+fonte = "Informe Técnico do SIHSUS (03/2016)"
+
+[[campo]]
+tipo = "RD"
+campo = "VAL_SH_GES"
+descricao = "Complemento do gestor de serviços hospitalares, incluído no valor total."
+fonte = "Informe Técnico do SIHSUS (03/2016)"
+
+[[campo]]
+tipo = "RD"
+campo = "VAL_SP_GES"
+descricao = "Complemento do gestor de serviços profissionais, incluído no valor total."
+fonte = "Informe Técnico do SIHSUS (03/2016)"
+
+[[campo]]
+tipo = "RD"
+campo = "PROC_SOLIC"
+descricao = "Procedimento solicitado."
+fonte = "Informe Técnico do SIHSUS (03/2016)"
+
+[[campo]]
+tipo = "RD"
+campo = "PROC_REA"
+descricao = "Procedimento realizado."
+fonte = "Informe Técnico do SIHSUS (03/2016)"
+
+[[campo]]
+tipo = "RD"
+campo = "DIAS_PERM"
+descricao = "Dias de permanência."
+fonte = "Informe Técnico do SIHSUS (03/2016)"
+
+[[campo]]
+tipo = "RD"
+campo = "UTI_MES_TO"
+descricao = "Dias de UTI no mês."
+fonte = "Informe Técnico do SIHSUS (03/2016)"
+
+[[campo]]
+tipo = "RD"
+campo = "IDENT"
+descricao = "Tipo da AIH (1 = normal, 5 = longa permanência)."
+fonte = "Informe Técnico do SIHSUS (03/2016)"
+
+[[campo]]
+tipo = "RD"
+campo = "ESPEC"
+descricao = "Especialidade do leito."
+fonte = "Informe Técnico do SIHSUS (03/2016)"
+
+[[campo]]
+tipo = "RD"
+campo = "REGCT"
+descricao = "Regra contratual (mesmo código da regra contratual do CNES)."
+fonte = "Informe Técnico do SIHSUS (03/2016)"
+
+[[campo]]
+tipo = "RD"
+campo = "FAEC_TP"
+descricao = "Subtipo FAEC."
+fonte = "Informe Técnico do SIHSUS (03/2016)"
