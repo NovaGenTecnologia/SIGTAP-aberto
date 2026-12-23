@@ -36,18 +36,58 @@ pub struct Filtros {
 /// Um código de apoio para a consulta reversa.
 #[derive(Debug, Clone, Deserialize)]
 pub struct Ligado {
-    /// Tabela de apoio: `tb_ocupacao`, `tb_cid`, `tb_habilitacao` ou `tb_servico_classificacao`.
+    /// Tabela de apoio (`TABELAS_LIGADAS`) ou relação própria (`RELACOES_PROPRIAS`).
     pub tabela: String,
     /// Código (CBO, CID, habilitação) ou serviço+classificação (`145001` ou `145/001`).
     pub codigo: String,
 }
 
-/// Tabelas aceitas na consulta reversa.
-pub const TABELAS_LIGADAS: [&str; 4] = [
+/// Tabelas de apoio aceitas na consulta reversa (a relação `rl_*` é achada pelo manifesto de referências).
+pub const TABELAS_LIGADAS: [&str; 8] = [
     "tb_ocupacao",
     "tb_cid",
     "tb_habilitacao",
     "tb_servico_classificacao",
+    "tb_tipo_leito",
+    "tb_regra_condicionada",
+    "tb_componente_rede",
+    "tb_renases",
+];
+
+/// Relações com nome próprio: apontam para uma só `rl_*` e, às vezes, num só sentido
+/// (ex.: habilitação que só dá incremento, ou o procedimento de origem). Cada uma é
+/// `(nome, relação, coluna do código informado, coluna com o procedimento devolvido)`.
+pub const RELACOES_PROPRIAS: [(&str, &str, &str, &str); 5] = [
+    (
+        "incremento",
+        "rl_procedimento_incremento",
+        "co_habilitacao",
+        "co_procedimento",
+    ),
+    (
+        "exige_habilitacao",
+        "rl_procedimento_habilitacao",
+        "co_habilitacao",
+        "co_procedimento",
+    ),
+    (
+        "origem",
+        "rl_procedimento_origem",
+        "co_procedimento_origem",
+        "co_procedimento",
+    ),
+    (
+        "origem_de",
+        "rl_procedimento_origem",
+        "co_procedimento",
+        "co_procedimento_origem",
+    ),
+    (
+        "sia_sih",
+        "rl_procedimento_sia_sih",
+        "co_procedimento_sia_sih",
+        "co_procedimento",
+    ),
 ];
 
 /// Uma opção de filtro e quantos resultados ela traz.
@@ -207,13 +247,25 @@ impl Consulta {
         let mut r: Option<BTreeSet<String>> =
             f.codigos.as_ref().map(|c| c.iter().cloned().collect());
         for l in &f.ligados {
-            if !TABELAS_LIGADAS.contains(&l.tabela.as_str()) {
+            let propria = RELACOES_PROPRIAS.iter().find(|r| r.0 == l.tabela);
+            if propria.is_none() && !TABELAS_LIGADAS.contains(&l.tabela.as_str()) {
                 return Err(ErroConsulta::Entrada(format!(
-                    "Filtro por \"{}\" não existe. Use CBO, CID, habilitação ou serviço/classificação.",
+                    "Filtro por \"{}\" não existe. Use CBO, CID, habilitação, serviço/classificação, tipo de leito, regra condicionada, componente da rede, Renases, incremento, origem ou SIA/SIH.",
                     l.tabela
                 )));
             }
-            let partes: Vec<String> = if l.tabela == "tb_servico_classificacao" {
+            if let Some(&(_, rl, col, saida)) = propria {
+                let achados = self.codigos_da_relacao(seq, &l.tabela, rl, col, saida, &l.codigo)?;
+                r = Some(match r {
+                    Some(antes) => antes.intersection(&achados).cloned().collect(),
+                    None => achados,
+                });
+                continue;
+            }
+            // Serviço/classificação vira duas partes; os demais códigos podem ou não ter ponto no
+            // dado oficial (HIPÓTESE: o componente da rede, ex. 95.02, guarda o ponto; CBO/CID não).
+            // Por isso tenta o código como digitado e sem os pontos, e junta o que achar.
+            let variantes: Vec<Vec<String>> = if l.tabela == "tb_servico_classificacao" {
                 let d: String = l.codigo.chars().filter(char::is_ascii_digit).collect();
                 if d.len() != 6 {
                     return Err(ErroConsulta::Entrada(
@@ -221,12 +273,30 @@ impl Consulta {
                             .into(),
                     ));
                 }
-                vec![d[..3].to_string(), d[3..].to_string()]
+                vec![vec![d[..3].to_string(), d[3..].to_string()]]
             } else {
-                vec![l.codigo.trim().to_uppercase().replace('.', "")]
+                let com = l.codigo.trim().to_uppercase();
+                let sem = com.replace('.', "");
+                let mut v = vec![vec![sem.clone()]];
+                if com != sem {
+                    v.push(vec![com]);
+                }
+                // Componente da rede: o código oficial tem ponto (95.02, provado no banco real);
+                // 9502 digitado vira 95.02.
+                if l.tabela == "tb_componente_rede"
+                    && sem.len() >= 3
+                    && sem.chars().all(|c| c.is_ascii_digit())
+                {
+                    let (a, b) = sem.split_at(sem.len() - 2);
+                    v.push(vec![format!("{a}.{b}")]);
+                }
+                v
             };
-            let refs: Vec<&str> = partes.iter().map(String::as_str).collect();
-            let achados = self.codigos_ligados(seq, &l.tabela, &refs)?;
+            let mut achados = BTreeSet::new();
+            for partes in &variantes {
+                let refs: Vec<&str> = partes.iter().map(String::as_str).collect();
+                achados.extend(self.codigos_ligados(seq, &l.tabela, &refs)?);
+            }
             r = Some(match r {
                 Some(antes) => antes.intersection(&achados).cloned().collect(),
                 None => achados,
@@ -311,5 +381,161 @@ fn facetas(
         instrumento,
         grupo,
         forma,
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+    use sa_packs::sigtap::BancoSigtap;
+
+    /// Banco sintético com uma competência e relações de pouco tamanho (dado inventado).
+    fn consulta() -> (Consulta, i64) {
+        let seq = Competencia::de_seq(2026 * 12 + 7).unwrap().seq();
+        let b = BancoSigtap::em_memoria().unwrap();
+        let rl = |nome: &str, cols: &str| {
+            format!(
+                "CREATE TABLE {nome}(sa_id INTEGER, sa_qtd INTEGER, {cols}); CREATE TABLE {nome}__vig(sa_id INTEGER, vig_ini INTEGER, vig_fim INTEGER);"
+            )
+        };
+        let mut sql = format!(
+            "INSERT INTO sa_competencia VALUES({seq},'202608','x.zip',NULL,'h','2026-08-01');"
+        );
+        let tabelas = [
+            (
+                "rl_procedimento_leito",
+                "co_procedimento TEXT, co_tipo_leito TEXT",
+            ),
+            (
+                "rl_procedimento_regra_cond",
+                "co_procedimento TEXT, co_regra_condicionada TEXT",
+            ),
+            (
+                "rl_procedimento_comp_rede",
+                "co_procedimento TEXT, co_componente_rede TEXT",
+            ),
+            (
+                "rl_procedimento_renases",
+                "co_procedimento TEXT, co_renases TEXT",
+            ),
+            (
+                "rl_procedimento_incremento",
+                "co_procedimento TEXT, co_habilitacao TEXT",
+            ),
+            (
+                "rl_procedimento_habilitacao",
+                "co_procedimento TEXT, co_habilitacao TEXT, nu_grupo_habilitacao TEXT",
+            ),
+            (
+                "rl_procedimento_origem",
+                "co_procedimento TEXT, co_procedimento_origem TEXT",
+            ),
+            (
+                "rl_procedimento_sia_sih",
+                "co_procedimento TEXT, co_procedimento_sia_sih TEXT, tp_procedimento TEXT",
+            ),
+        ];
+        for (n, c) in tabelas {
+            sql += &rl(n, c);
+            sql += &format!(
+                "INSERT INTO sa_tabela VALUES({seq},'{n}',0,0);INSERT INTO {n}__vig VALUES(1,{seq},{seq}),(2,{seq},{seq}),(3,1,2);"
+            );
+            for (i, col) in c.split(", ").enumerate() {
+                sql += &format!(
+                    "INSERT INTO sa_leiaute VALUES({seq},'{n}',{i},'{}','{}',1,1,1,'C');",
+                    col.split(' ').next().unwrap(),
+                    col.split(' ').next().unwrap().to_uppercase()
+                );
+            }
+        }
+        sql += "INSERT INTO rl_procedimento_leito VALUES(1,1,'0000000001','01'),(2,1,'0000000002','02'),(3,1,'0000000003','01');
+                INSERT INTO rl_procedimento_regra_cond VALUES(1,1,'0000000001','0012');
+                INSERT INTO rl_procedimento_comp_rede VALUES(1,1,'0000000002','03');
+                INSERT INTO rl_procedimento_comp_rede VALUES(2,1,'0000000001','95.02');
+                INSERT INTO rl_procedimento_renases VALUES(1,1,'0000000001','R1'),(2,1,'0000000002','R1');
+                INSERT INTO rl_procedimento_incremento VALUES(1,1,'0000000001','0802');
+                INSERT INTO rl_procedimento_habilitacao VALUES(1,1,'0000000002','0802','01');
+                INSERT INTO rl_procedimento_origem VALUES(1,1,'0000000002','0000000001');
+                INSERT INTO rl_procedimento_sia_sih VALUES(1,1,'0000000001','0101010010','A'),(2,1,'0000000002','0101010010','H');";
+        b.conexao().execute_batch(&sql).unwrap();
+        (Consulta::de_banco(b).unwrap(), seq)
+    }
+
+    fn lig(t: &str, c: &str) -> Filtros {
+        Filtros {
+            ligados: vec![Ligado {
+                tabela: t.into(),
+                codigo: c.into(),
+            }],
+            ..Default::default()
+        }
+    }
+
+    fn codigos(q: &Consulta, seq: i64, t: &str, c: &str) -> Vec<String> {
+        q.restricao(seq, &lig(t, c))
+            .unwrap()
+            .unwrap()
+            .into_iter()
+            .collect()
+    }
+
+    #[test]
+    fn relacoes_do_manifesto_viram_consulta_reversa() {
+        let (q, s) = consulta();
+        // O procedimento 3 só vigora antes da competência: não entra.
+        assert_eq!(codigos(&q, s, "tb_tipo_leito", "01"), ["0000000001"]);
+        assert_eq!(
+            codigos(&q, s, "tb_regra_condicionada", "0012"),
+            ["0000000001"]
+        );
+        assert_eq!(codigos(&q, s, "tb_componente_rede", "03"), ["0000000002"]);
+        // Código com ponto no dado oficial (95.02) acha digitado com ou sem o ponto.
+        assert_eq!(
+            codigos(&q, s, "tb_componente_rede", "95.02"),
+            ["0000000001"]
+        );
+        assert_eq!(codigos(&q, s, "tb_componente_rede", "9502"), ["0000000001"]);
+        assert_eq!(
+            codigos(&q, s, "tb_renases", "r1"),
+            ["0000000001", "0000000002"]
+        );
+        assert!(codigos(&q, s, "tb_tipo_leito", "99").is_empty());
+    }
+
+    #[test]
+    fn incremento_e_exigencia_de_habilitacao_ficam_separados() {
+        let (q, s) = consulta();
+        assert_eq!(codigos(&q, s, "incremento", "0802"), ["0000000001"]);
+        assert_eq!(codigos(&q, s, "exige_habilitacao", "0802"), ["0000000002"]);
+    }
+
+    #[test]
+    fn origem_vale_nos_dois_sentidos_e_aceita_mascara() {
+        let (q, s) = consulta();
+        assert_eq!(codigos(&q, s, "origem", "0000000001"), ["0000000002"]);
+        assert_eq!(
+            codigos(&q, s, "origem_de", "00.00.00.000-2"),
+            ["0000000001"]
+        );
+    }
+
+    #[test]
+    fn sia_sih_filtra_pelo_tipo_quando_informado() {
+        let (q, s) = consulta();
+        assert_eq!(
+            codigos(&q, s, "sia_sih", "0101010010"),
+            ["0000000001", "0000000002"]
+        );
+        assert_eq!(codigos(&q, s, "sia_sih", "A:0101010010"), ["0000000001"]);
+        assert_eq!(codigos(&q, s, "sia_sih", "h:0101010010"), ["0000000002"]);
+        assert!(q.restricao(s, &lig("sia_sih", "X:1")).is_err());
+        assert!(q.restricao(s, &lig("sia_sih", " ")).is_err());
+    }
+
+    #[test]
+    fn filtro_desconhecido_diz_o_que_usar() {
+        let (q, s) = consulta();
+        let e = q.restricao(s, &lig("tb_x", "1")).unwrap_err().to_string();
+        assert!(e.contains("Use CBO"), "{e}");
     }
 }
