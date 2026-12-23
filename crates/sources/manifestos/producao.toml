@@ -40,8 +40,11 @@ dimensoes = ["PA_INDICA", "PA_CODOCO", "PA_FLQT", "PA_DOCORIG", "PA_REGCT", "PA_
 #   da APAC), PA_CBOCOD (CBO do profissional que executou) e PA_CIDPRI (CID principal) por procedimento, só da UF inteira (sem
 #   estabelecimento, sem paciente), para medir na produção real o que as críticas de idade, CBO e CID pegam. Na leitura vale o piso
 #   de privacidade (sa_query::faturamento::PISO_PRIVACIDADE): contagem abaixo dele não aparece.
-dimensoes_uf = ["PA_DOCORIG", "PA_REGCT", "PA_FLIDADE", "PA_FLER", "PA_CBOCOD", "PA_CIDPRI"]
-somas = ["PA_VL_CL", "PA_VL_CF", "PA_VL_CRD"]
+#   Destino dos demais campos do PA (23/12/2026, P86): categóricos de baixa cardinalidade, só da UF inteira e sem paciente
+#   (caráter do atendimento, complexidade, subtipo de financiamento, incrementos e desfecho da APAC). Tamanho da carga NÃO medido;
+#   leitura pela tela/CLI só depois de medir e com o piso de privacidade. PA_DIF_VAL entra em `somas`.
+dimensoes_uf = ["PA_DOCORIG", "PA_REGCT", "PA_FLIDADE", "PA_FLER", "PA_CBOCOD", "PA_CIDPRI", "PA_CATEND", "PA_NIVCPL", "PA_SUBFIN", "PA_INCOUT", "PA_INCURG", "PA_MOTSAI", "PA_OBITO", "PA_ENCERR", "PA_PERMAN", "PA_ALTA", "PA_TRANSF"]
+somas = ["PA_VL_CL", "PA_VL_CF", "PA_VL_CRD", "PA_DIF_VAL"]
 # Município do estabelecimento (escopo por região de saúde ou município). NOME AINDA NÃO CONFERIDO com arquivo real: se o
 # arquivo não o tiver, a carga com escopo menor que a UF recusa o arquivo e diz como proceder.
 municipio = "PA_UFMUN"
@@ -62,10 +65,12 @@ financiamento = "FINANC"
 dias = "DIAS_PERM"
 dias_uti = "UTI_MES_TO"
 # Opcionais (esquema 3): regra contratual por valor; composição do valor da AIH (SH/SP federal e do gestor, UTI).
-dimensoes = ["REGCT"]
-somas = ["VAL_SH_FED", "VAL_SP_FED", "VAL_SH_GES", "VAL_SP_GES", "VAL_UTI"]
+# Destino dos demais campos do RD (23/12/2026, P86): dimensões categóricas e somas medidas no Informe Técnico; carga não medida em SP.
+dimensoes = ["REGCT", "CAR_INT", "COMPLEX", "FAEC_TP", "IDENT", "COBRANCA", "ESPEC"]
+somas = ["VAL_SH_FED", "VAL_SP_FED", "VAL_SH_GES", "VAL_SP_GES", "VAL_UTI", "VAL_SH", "VAL_SP", "VAL_UCI", "UTI_INT_TO", "QT_DIARIAS", "DIAR_ACOM"]
 municipio = "MUNIC_MOV"
-pessoais = ["N_AIH", "NASC", "SEXO", "CEP", "MUNIC_RES", "CNS_PAC"]
+# Pessoais do inventário 5.1 (paciente, CPF do gestor/autorizador e texto livre): presentes, nunca lidos.
+pessoais = ["N_AIH", "NASC", "SEXO", "CEP", "MUNIC_RES", "CNS_PAC", "COD_IDADE", "IDADE", "NUM_FILHOS", "INSTRU", "CBOR", "RACA_COR", "ETNIA", "INSC_PN", "CNAER", "HOMONIMO", "GESTOR_CPF", "CPF_AUT", "GESTOR_COD", "GESTOR_TP", "GESTOR_DT", "AUD_JUST", "SIS_JUST"]
 
 [[tipo]]
 codigo = "ER"
