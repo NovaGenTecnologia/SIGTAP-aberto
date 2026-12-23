@@ -20,7 +20,8 @@ export function SelosDeAfeta({ produz, apta }: { produz: boolean; apta: boolean 
 function ValorDaParte({ v, parte }: { v: ValorAlterado; parte: ParteDoValor }) {
   const antes = valoresDoProcedimento(v.antes)[parte], depois = valoresDoProcedimento(v.depois)[parte];
   if (!parteMudou(v.antes, v.depois, parte)) return <span className="num">{reais(depois)}</span>;
-  return <span className="num">{reais(antes)} → <strong className="mud__forte">{reais(depois)}</strong></span>;
+  // Quebra só no "→": "antes →" e "depois" ficam inteiros, para a coluna caber em 1366 px sem rolagem horizontal.
+  return <span><span className="num mud__nb">{reais(antes)} →</span> <strong className="num mud__nb mud__forte">{reais(depois)}</strong></span>;
 }
 
 function Variacao({ v, parte }: { v: ValorAlterado; parte: ParteDoValor }) {
@@ -44,7 +45,7 @@ export function TabelaDeValores({ valores, soAfeta }: { valores: ValorAlterado[]
   return (
     <div className="mud__cartao">
       <div className="mud__rolagem" role="region" aria-label="Valores alterados, tabela" tabIndex={0}>
-        <table className="mud__tabela">
+        <table className="mud__tabela mud__tabela--valores">
           <thead>
             <tr>
               <th scope="col">Procedimento</th>
@@ -64,9 +65,9 @@ export function TabelaDeValores({ valores, soAfeta }: { valores: ValorAlterado[]
                   <a className="mud__codigo" href={`#/consultar/${v.procedimento}`} onClick={(e) => { e.preventDefault(); ir("consultar", v.procedimento); }}>{v.procedimento}</a>
                   {v.nome && <span className="mud__nome">{v.nome}</span>}
                 </th>
-                <td className="mud__direita"><ValorDaParte v={v} parte="ambulatorial" /></td>
+                <td className="mud__direita mud__par"><ValorDaParte v={v} parte="ambulatorial" /></td>
                 <td className="num mud__direita"><Variacao v={v} parte="ambulatorial" /></td>
-                <td className="mud__direita"><ValorDaParte v={v} parte="hospitalar" /></td>
+                <td className="mud__direita mud__par"><ValorDaParte v={v} parte="hospitalar" /></td>
                 <td className="num mud__direita"><Variacao v={v} parte="hospitalar" /></td>
                 <td className="mud__direita"><Impacto centavos={v.impacto_unidade_anual_centavos} /></td>
                 <td className="mud__direita"><Impacto centavos={v.impacto_uf_anual_centavos} /></td>
