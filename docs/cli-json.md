@@ -35,3 +35,13 @@ Privacidade: só números de linha, nome e posição de campo e regra; nunca val
 ## Diagnóstico para o suporte
 
 `sigtap-aberto-cli diagnostico [--saida ARQ.txt]` gera texto com versão, sistema, competências, tamanhos dos bancos e o fim de arquivos `.log` da pasta de dados. Antes de entregar, remove CPF, CNS, números longos (AIH/APAC), e-mails e caminhos de usuário, e recusa gerar se a limpeza não for garantida.
+
+## Alertas por rotina: `rotina`
+
+```
+sigtap-aberto-cli rotina [--remessas bpa|apac|raas|ciha:PASTA]... [--formato texto|json] [--saida ARQ] [--dados PASTA]
+```
+
+Feito para o Agendador de Tarefas (veja `scripts/windows/agendar_rotina.ps1`). Cada rodada confere todos os arquivos das pastas informadas e lê os alertas do painel da unidade ativa; compara com a rodada anterior (`dados\rotina\estado.json`) e separa **novos**, **continuam** e **resolvidos**. Grava `dados\rotina\ultima.json` (esquema `sigtap-aberto/rotina/1`) e `dados\rotina\ALERTAS.txt`. Nada é enviado para fora da máquina.
+
+Código de saída: 0 sem aviso novo, 2 com aviso novo, 1 se a rodada falhou. A primeira rodada trata tudo como novo. Só erros e advertências de remessa entram; informação não avisa. O painel entra só com SIGTAP, unidade e produção carregados; sem eles a rodada diz em `notas` o que não leu. Privacidade: só nome do arquivo, regra, campo e contagens, como no relatório de conferência. Regras não confirmadas seguem marcadas como tal no texto do painel/relatório.

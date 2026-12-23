@@ -3,6 +3,8 @@
 //! Portátil: por padrão tudo fica em `dados\` ao lado do executável (banco em
 //! `dados\sigtap.db`, ZIPs em `dados\zips\`). Use `--banco` e `--zips` para outro lugar.
 
+mod rotina;
+
 use sa_core::Competencia;
 use sa_download::cortesia::{Cortesia, Evento};
 use sa_download::sigtap as dl;
@@ -65,6 +67,11 @@ Comandos:
                                   baixada da ANS), sugere procedimentos do SIGTAP vigente para revisão
   tuss-aceitar <tuss> <sigtap> [--grau 1-5] [--mapa M]
                                   grava no mapa um par revisado por você (origem revisao-manual)
+  rotina [--remessas bpa|apac|raas|ciha:PASTA]... [--formato texto|json] [--saida ARQ] [--dados PASTA]
+                                  alertas por rotina, para o agendador: confere os arquivos das pastas e lê os
+                                  alertas do painel da unidade; só avisa o que é novo desde a rodada anterior;
+                                  grava dados\\rotina\\ultima.json e ALERTAS.txt. Sai com 2 se há aviso novo,
+                                  0 se não, 1 se falhou. Nada é enviado para fora da máquina
   diagnostico [--saida ARQ.txt]   texto para o suporte: versão, sistema, competências, tamanhos dos bancos e fim dos
                                   logs, sem CPF, CNS, nº de AIH/APAC, e-mail nem caminho de usuário (varredura antes de gravar)
   listar-ftp                      lista os ZIPs disponíveis no FTP oficial do DATASUS
@@ -191,6 +198,7 @@ struct Opcoes {
     grau: Option<u8>,
     quantos: usize,
     json: bool,
+    remessas: Vec<String>,
 }
 
 fn pasta_do_programa() -> PathBuf {
@@ -236,6 +244,7 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
         grau: None,
         quantos: 5,
         json: false,
+        remessas: Vec::new(),
     };
     let mut i = 0;
     let valor = |i: usize, nome: &str| -> Result<String, String> {
@@ -267,6 +276,10 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
                         ));
                     }
                 };
+                i += 1;
+            }
+            "--remessas" => {
+                o.remessas.push(valor(i, "--remessas")?);
                 i += 1;
             }
             "--xsd" => {
@@ -1261,6 +1274,111 @@ fn cmd_conferir(o: &Opcoes) -> Result<(), String> {
     }
 }
 
+/// Alertas por rotina (P95): confere as pastas de remessas e o painel e avisa só o que é novo.
+fn cmd_rotina(o: &Opcoes) -> Result<(), String> {
+    use sa_unidade as un;
+    let dados = pasta_de_dados(o);
+    let pasta_rotina = dados.join("rotina");
+    std::fs::create_dir_all(&pasta_rotina).map_err(|e| {
+        format!(
+            "não consegui criar {}: {e}. Confira a pasta de dados e a permissão de escrita.",
+            pasta_rotina.display()
+        )
+    })?;
+    let estado_arq = pasta_rotina.join("estado.json");
+    let anterior = rotina::Estado::ler(std::fs::read_to_string(&estado_arq).ok().as_deref());
+    let mut avisos = Vec::new();
+    let mut notas = Vec::new();
+
+    // Banco do SIGTAP e CNES, uma vez só; sem eles a conferência só olha o leiaute.
+    let banco = if o.banco.exists() {
+        o.banco.clone()
+    } else {
+        dados.join("sigtap.db")
+    };
+    let q = if banco.exists() {
+        sa_query::Consulta::abrir(&banco).ok()
+    } else {
+        None
+    };
+    if q.is_none() {
+        notas.push(format!("SIGTAP não encontrado em {}: as remessas só conferem o leiaute e o painel não foi lido. Informe --banco ou --dados.", banco.display()));
+    }
+    let pastas = un::Pastas {
+        dados: dados.clone(),
+    };
+
+    // 1) Painel da unidade ativa.
+    if let Some(q) = &q {
+        match q.mais_recente().map_err(|e| e.to_string()).and_then(|c| {
+            un::faturamento::painel_do_faturista(&pastas, q, o.competencia.unwrap_or(c))
+        }) {
+            Ok(v) if v["disponivel"] == serde_json::json!(false) => notas.push(format!(
+                "Painel não lido: {}",
+                v["mensagem"]
+                    .as_str()
+                    .unwrap_or("sem unidade ou sem produção carregada.")
+            )),
+            Ok(v) => avisos.extend(rotina::avisos_do_painel(&v)),
+            Err(e) => notas.push(format!("Painel não lido: {e}")),
+        }
+    }
+
+    // 2) Pastas de remessas.
+    let cnes = un::bancos_cnes_abertos(&pastas);
+    for pedido in &o.remessas {
+        let (tipo_txt, pasta) = rotina::separar_pedido(pedido)?;
+        let tipo = sa_query::conferencia::TipoRemessa::de_texto(&tipo_txt.to_lowercase())
+            .ok_or_else(|| {
+                format!("tipo \"{tipo_txt}\" não reconhecido: use bpa, apac, raas ou ciha")
+            })?;
+        let mut arquivos: Vec<PathBuf> = std::fs::read_dir(pasta)
+            .map_err(|e| format!("não consegui ler a pasta {pasta}: {e}. Confira o caminho."))?
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.is_file())
+            .collect();
+        arquivos.sort();
+        if arquivos.is_empty() {
+            notas.push(format!("Pasta {pasta} sem arquivos."));
+        }
+        for arq in arquivos {
+            let nome = arq
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            match std::fs::read(&arq) {
+                Ok(dados_arq) => {
+                    let rel = sa_query::conferencia::conferir_remessa_com_cnes(
+                        q.as_ref(),
+                        &cnes,
+                        tipo,
+                        &dados_arq,
+                    );
+                    avisos.extend(rotina::avisos_da_remessa(&nome, &rel));
+                }
+                Err(e) => notas.push(format!("Não li {nome}: {e}.")),
+            }
+        }
+    }
+
+    let r = rotina::comparar(&anterior, avisos, notas);
+    let escrever = |arq: PathBuf, txt: &str| {
+        std::fs::write(&arq, txt).map_err(|e| format!("não consegui gravar {}: {e}", arq.display()))
+    };
+    escrever(pasta_rotina.join("ultima.json"), &r.json())?;
+    escrever(pasta_rotina.join("ALERTAS.txt"), &r.texto())?;
+    escrever(estado_arq, &rotina::Estado::json(&r.chaves()))?;
+    let saida = if o.json { r.json() } else { r.texto() };
+    match &o.saida {
+        Some(p) => escrever(p.clone(), &saida)?,
+        None => print!("{saida}"),
+    }
+    if !r.novos.is_empty() {
+        std::process::exit(2);
+    }
+    Ok(())
+}
+
 fn cmd_diagnostico(o: &Opcoes) -> Result<(), String> {
     let competencias: Vec<String> = if o.banco.exists() {
         sa_query::Consulta::abrir(&o.banco)
@@ -1838,6 +1956,7 @@ fn main() -> ExitCode {
         "tuss-candidatos" => cmd_tuss_candidatos(&o),
         "tuss-aceitar" => cmd_tuss_aceitar(&o),
         "diagnostico" => cmd_diagnostico(&o),
+        "rotina" => cmd_rotina(&o),
         "listar-ftp" => cmd_listar_ftp(),
         "baixar" => cmd_baixar(&o),
         "importar" => cmd_importar(&o),
