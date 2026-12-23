@@ -69,18 +69,26 @@ pub fn producao_por_procedimento(
     (soma, ignoradas)
 }
 
+/// O que a APAC permite saber sobre procedimentos secundários: `por_codigo` é
+/// `código → principal → quantidade` (só onde o principal da mesma APAC é conhecido). Os dois
+/// contadores dizem em quantas APAC a relação principal × secundário NÃO pôde ser verificada:
+/// corpo 14 sem procedimento principal válido (em branco ou fora do formato) e número de APAC
+/// com linhas 13 mas sem corpo 14. O principal nunca é deduzido das linhas 13.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct SecundariosDaApac {
+    pub por_codigo: std::collections::BTreeMap<String, std::collections::BTreeMap<String, u64>>,
+    pub apac_sem_principal: usize,
+    pub apac_sem_corpo: usize,
+}
+
 /// Quantidade de cada procedimento lançado como NÃO principal numa APAC, agrupada pelo
-/// procedimento principal da mesma APAC: `código → principal → quantidade`. Usa o corpo 14
-/// (número da APAC e procedimento principal) e as linhas 13 (número da APAC, procedimento e
-/// quantidade); procedimento igual ao principal da própria APAC não conta. Só códigos e
-/// quantidades: nada de paciente. Vale só para o leiaute da APAC (campos `apa-num`,
-/// `apa-codprinc`, `pap-num`, `pap-codproc`, `pap-qtdprod`); em outro leiaute devolve vazio.
-pub fn secundarios_por_principal(
-    leiaute: &Leiaute,
-    dados: &[u8],
-) -> std::collections::BTreeMap<String, std::collections::BTreeMap<String, u64>> {
-    let mut saida: std::collections::BTreeMap<String, std::collections::BTreeMap<String, u64>> =
-        std::collections::BTreeMap::new();
+/// procedimento principal da mesma APAC. Usa o corpo 14 (número da APAC e procedimento
+/// principal) e as linhas 13 (número da APAC, procedimento e quantidade); procedimento igual ao
+/// principal da própria APAC não conta. Só códigos, quantidades e contagens: nada de paciente.
+/// Vale só para o leiaute da APAC (campos `apa-num`, `apa-codprinc`, `pap-num`, `pap-codproc`,
+/// `pap-qtdprod`); em outro leiaute devolve vazio.
+pub fn secundarios_por_principal(leiaute: &Leiaute, dados: &[u8]) -> SecundariosDaApac {
+    let mut saida = SecundariosDaApac::default();
     let acha = |id: &str| leiaute.registros.iter().find(|r| r.id == id);
     let (Some(r14), Some(r13)) = (acha("14"), acha("13")) else {
         return saida;
@@ -100,18 +108,30 @@ pub fn secundarios_por_principal(
         .map(|l| l.strip_suffix(b"\r").unwrap_or(l))
         .collect();
     let mut principal: HashMap<Vec<u8>, String> = HashMap::new();
+    let mut com_corpo: std::collections::HashSet<Vec<u8>> = std::collections::HashSet::new();
     for l in &linhas {
-        if l.get(..2) == Some(b"14")
-            && let Some(cod) = codigo(valor(l, &a_prin))
-        {
-            principal.insert(aparar(valor(l, &a_num)).to_vec(), cod);
+        if l.get(..2) != Some(b"14") {
+            continue;
+        }
+        com_corpo.insert(aparar(valor(l, &a_num)).to_vec());
+        match codigo(valor(l, &a_prin)) {
+            Some(cod) => {
+                principal.insert(aparar(valor(l, &a_num)).to_vec(), cod);
+            }
+            None => saida.apac_sem_principal += 1,
         }
     }
+    let mut sem_corpo: std::collections::HashSet<Vec<u8>> = std::collections::HashSet::new();
     for l in &linhas {
         if l.get(..2) != Some(b"13") {
             continue;
         }
-        let Some(prin) = principal.get(aparar(valor(l, &p_num))) else {
+        let num = aparar(valor(l, &p_num));
+        if !com_corpo.contains(num) {
+            sem_corpo.insert(num.to_vec());
+            continue;
+        }
+        let Some(prin) = principal.get(num) else {
             continue;
         };
         if let (Some(cod), Some(n)) = (codigo(valor(l, &p_cod)), numero(valor(l, &p_qtd)))
@@ -119,6 +139,7 @@ pub fn secundarios_por_principal(
             && n > 0
         {
             let e = saida
+                .por_codigo
                 .entry(cod)
                 .or_default()
                 .entry(prin.clone())
@@ -126,6 +147,7 @@ pub fn secundarios_por_principal(
             *e = e.saturating_add(n);
         }
     }
+    saida.apac_sem_corpo = sem_corpo.len();
     saida
 }
 

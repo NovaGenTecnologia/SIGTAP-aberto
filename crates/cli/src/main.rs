@@ -1714,6 +1714,7 @@ fn cmd_rotina(o: &Opcoes) -> Result<(), String> {
                         )
                         && let Ok(v) = q.valorizar_remessa(tipo, &dados_arq)
                     {
+                        let nao_verificadas = v.apac_nao_verificadas();
                         valores.push(rotina::ValorArquivo {
                             arquivo: nome.clone(),
                             tipo: v.tipo,
@@ -1721,6 +1722,7 @@ fn cmd_rotina(o: &Opcoes) -> Result<(), String> {
                             total_ambulatorial: v.simulacao.total_ambulatorial,
                             total_hospitalar: v.simulacao.total_hospitalar,
                             linhas_ignoradas: v.linhas_ignoradas,
+                            apac_nao_verificadas: nao_verificadas,
                         });
                     }
                 }

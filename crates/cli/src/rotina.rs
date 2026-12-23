@@ -100,6 +100,9 @@ pub struct ValorArquivo {
     pub total_ambulatorial: i64,
     pub total_hospitalar: i64,
     pub linhas_ignoradas: usize,
+    /// APAC sem principal informado ou sem corpo 14: a regra dos secundários (0009) não pôde ser
+    /// verificada nelas e o total pode estar acima do que a tabela paga.
+    pub apac_nao_verificadas: usize,
 }
 
 #[derive(Debug)]
@@ -163,6 +166,12 @@ impl Resultado {
                     sa_query::simulador::reais(v.total_ambulatorial),
                     sa_query::simulador::reais(v.total_hospitalar)
                 );
+                if v.apac_nao_verificadas > 0 {
+                    s += &format!(
+                        "  ATENÇÃO: {} APAC sem principal informado ou sem corpo; a regra dos secundários (0009) não foi verificada nelas.\n",
+                        v.apac_nao_verificadas
+                    );
+                }
             }
         }
         if !self.notas.is_empty() {
@@ -291,10 +300,13 @@ mod testes {
             total_ambulatorial: 123_456,
             total_hospitalar: 0,
             linhas_ignoradas: 1,
+            apac_nao_verificadas: 2,
         });
         assert!(r.novos.is_empty());
         let j: serde_json::Value = serde_json::from_str(&r.json()).unwrap();
         assert_eq!(j["valores_das_remessas"][0]["total_ambulatorial"], 123_456);
+        assert_eq!(j["valores_das_remessas"][0]["apac_nao_verificadas"], 2);
+        assert!(r.texto().contains("2 APAC sem principal informado"));
         assert!(
             r.texto().contains("ambulatorial R$ 1234,56"),
             "{}",

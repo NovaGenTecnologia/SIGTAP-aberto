@@ -7,6 +7,8 @@ export function ValorDaProducao({ valor }: { valor: ValorDaRemessa }) {
   const s = valor.simulacao;
   const fora = (s.itens ?? []).filter((i) => i.fora_do_total);
   const parciais = (s.itens ?? []).filter((i) => !i.fora_do_total && (i.quantidade_sem_valor_regra_0009 ?? 0) > 0);
+  const semPrincipal = valor.apac_sem_principal ?? 0;
+  const semCorpo = valor.apac_sem_corpo ?? 0;
   const financiamentos = Object.entries(s.por_financiamento);
   return (
     <section className="conf__valor" aria-label="Quanto a tabela SIGTAP paga por este arquivo">
@@ -26,6 +28,9 @@ export function ValorDaProducao({ valor }: { valor: ValorDaRemessa }) {
           <p>{`${inteiro(parciais.length)} procedimento(s) tiveram parte das unidades fora do total (secundárias de APAC cujo principal tem a regra condicionada 0009, com valor zero):`}</p>
           <ul>{parciais.map((i) => <li key={i.codigo}>{`${i.codigo}: ${inteiro(i.quantidade_sem_valor_regra_0009 ?? 0)} de ${inteiro(i.quantidade ?? 0)} unidade(s) sem valor.`}</li>)}</ul>
         </div>
+      )}
+      {semPrincipal + semCorpo > 0 && (
+        <p className="conf__valor-nota" role="alert">{`Atenção: ${inteiro(semPrincipal)} APAC sem procedimento principal informado e ${inteiro(semCorpo)} APAC com linhas de procedimento mas sem o corpo (linha 14). Nelas a regra dos procedimentos secundários (0009) não pôde ser verificada, então este total pode estar acima do que a tabela paga. Confira o procedimento principal dessas APAC.`}</p>
       )}
       {financiamentos.length > 0 && (
         <p className="conf__valor-nota">{`Por financiamento: ${financiamentos.map(([c, v]) => `${c} ${reais(v)}`).join(" · ")}.`}</p>
