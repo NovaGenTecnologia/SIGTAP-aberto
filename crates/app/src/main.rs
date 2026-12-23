@@ -1619,6 +1619,8 @@ async fn comparar_remessas(
             "depois": r.depois,
             "comparacao": r.comparacao,
             "valor": r.valor,
+            // Mesmo conteúdo nos dois arquivos (não só o mesmo nome): a comparação não tem o que mostrar.
+            "conteudo_igual": da == dd,
             "texto": texto,
         }))
     })

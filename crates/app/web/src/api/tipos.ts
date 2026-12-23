@@ -522,6 +522,8 @@ export interface ResultadoDaComparacao {
   comparacao: { resolvidos: DiferencaDeRegra[]; novos: DiferencaDeRegra[]; persistem: DiferencaDeRegra[] };
   /** Só BPA e APAC com as competências dos dois arquivos carregadas. */
   valor: DiferencaDeValor | null;
+  /** Os dois arquivos têm exatamente o mesmo conteúdo. */
+  conteudo_igual?: boolean;
   texto: string;
 }
 
