@@ -62,7 +62,6 @@ function Resultado({ s }: { s: Simulacao }) {
       <div className="sim__totais">
         <div><span className="sim__rotulo">Ambulatorial (SA)</span><span className="sim__numero">{reais(s.total_ambulatorial)}</span></div>
         <div><span className="sim__rotulo">Hospitalar (SH + SP)</span><span className="sim__numero">{reais(s.total_hospitalar)}</span></div>
-        <div><span className="sim__rotulo">Total</span><span className="sim__numero">{reais(s.total_ambulatorial + s.total_hospitalar)}</span></div>
       </div>
       {s.nao_encontrados.length > 0 && (
         <p className="sim__atencao" role="status">{`Fora dos totais, sem vigência nesta competência: ${s.nao_encontrados.join(", ")}. Confira o código ou escolha outra competência.`}</p>

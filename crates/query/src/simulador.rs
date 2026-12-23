@@ -37,7 +37,20 @@ pub struct ItemSimulado {
     /// SH + SP (o que a tabela paga no hospitalar).
     pub hospitalar: i64,
     pub financiamento: String,
+    /// Valor que este item soma no total ambulatorial (SA × quantidade, ou 0 se ficou fora).
+    pub no_total_ambulatorial: i64,
+    /// Motivo de o item não somar no total da remessa (só no modo ambulatorial); `None` = soma.
+    pub fora_do_total: Option<String>,
     pub avisos: Vec<String>,
+}
+
+/// Como a conta trata SA e SH+SP. `Livre`: dois totais separados, sem soma única.
+/// `Remessa`: BPA/APAC, que são ambulatoriais; só o SA entra e só para procedimento que o
+/// SIGTAP admite no instrumento (registros). Regra ainda não confirmada com valor aprovado real.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum Modo {
+    Livre,
+    Remessa(&'static [&'static str]),
 }
 
 /// Par de procedimentos que o SIGTAP marca como incompatíveis entre si.
@@ -54,11 +67,13 @@ pub struct Simulacao {
     /// Códigos que não existem ou não vigoram na competência (ficam fora dos totais).
     pub nao_encontrados: Vec<String>,
     pub incompativeis: Vec<ParIncompativel>,
+    /// `livre` (SA e SH+SP em totais separados) ou `ambulatorial` (remessa BPA/APAC: só SA).
+    pub modo: String,
     /// Soma do SA (ambulatorial), em centavos.
     pub total_ambulatorial: i64,
-    /// Soma de SH + SP (hospitalar), em centavos.
+    /// Soma de SH + SP (hospitalar), em centavos. Sempre 0 no modo `ambulatorial`.
     pub total_hospitalar: i64,
-    /// Totais por código de financiamento (SA + SH + SP do procedimento).
+    /// Totais por código de financiamento (no modo livre SA + SH + SP; no ambulatorial só SA).
     pub por_financiamento: BTreeMap<String, i64>,
     pub aviso: String,
 }
@@ -91,6 +106,7 @@ pub(crate) fn simular(
     seq: i64,
     competencia: &str,
     entradas: &[EntradaSimulada],
+    modo: Modo,
 ) -> Result<Simulacao, ErroConsulta> {
     let entradas = agrupar(entradas);
     let codigos: BTreeSet<String> = entradas.iter().map(|e| e.codigo.clone()).collect();
@@ -135,13 +151,45 @@ pub(crate) fn simular(
             sh.saturating_mul(q),
             sp.saturating_mul(q),
         );
-        tot_a = tot_a.saturating_add(isa);
-        tot_h = tot_h.saturating_add(ish).saturating_add(isp);
+        let mut fora = None;
+        if let Modo::Remessa(admitidos) = modo {
+            let regs = ref_.procedimentos.get(&e.codigo).map(|p| &p.registros);
+            if let Some(regs) = regs.filter(|r| !r.is_empty()) {
+                if !admitidos.iter().any(|a| regs.contains(*a)) {
+                    fora = Some(
+                        "O SIGTAP não admite este procedimento em BPA/APAC (SIG-002): não entra no total."
+                            .to_string(),
+                    );
+                }
+            } else {
+                avisos.push(
+                    "Registro (instrumento) do procedimento não conferido: tabela de registros ausente ou vazia."
+                        .to_string(),
+                );
+            }
+            if fora.is_none() && *sa == 0 {
+                fora = Some(if *sh != 0 || *sp != 0 {
+                    "Sem valor ambulatorial (SA = 0); só tem valor hospitalar (SH+SP), que não entra em remessa ambulatorial."
+                        .to_string()
+                } else {
+                    "A tabela não traz valor ambulatorial para este procedimento.".to_string()
+                });
+            }
+            if fora.is_none() && (*sh != 0 || *sp != 0) {
+                avisos.push(
+                    "Tem também valor hospitalar (SH+SP), que não entra na remessa ambulatorial; só o SA soma. Regra não confirmada com valor aprovado real."
+                        .to_string(),
+                );
+            }
+        }
+        let (conta_a, conta_h) = match modo {
+            Modo::Livre => (isa, ish.saturating_add(isp)),
+            Modo::Remessa(_) => (if fora.is_some() { 0 } else { isa }, 0),
+        };
+        tot_a = tot_a.saturating_add(conta_a);
+        tot_h = tot_h.saturating_add(conta_h);
         let e_fin = por_fin.entry(fin.clone()).or_insert(0);
-        *e_fin = e_fin
-            .saturating_add(isa)
-            .saturating_add(ish)
-            .saturating_add(isp);
+        *e_fin = e_fin.saturating_add(conta_a).saturating_add(conta_h);
         if *sa == 0 && *sh == 0 && *sp == 0 {
             avisos.push("A tabela não traz valor para este procedimento (0).".to_string());
         }
@@ -157,6 +205,8 @@ pub(crate) fn simular(
             sp: isp,
             hospitalar: ish.saturating_add(isp),
             financiamento: fin.clone(),
+            no_total_ambulatorial: conta_a,
+            fora_do_total: fora,
             avisos,
         });
     }
@@ -182,6 +232,11 @@ pub(crate) fn simular(
         itens,
         nao_encontrados,
         incompativeis,
+        modo: match modo {
+            Modo::Livre => "livre",
+            Modo::Remessa(_) => "ambulatorial",
+        }
+        .into(),
         total_ambulatorial: tot_a,
         total_hospitalar: tot_h,
         por_financiamento: por_fin,
@@ -202,7 +257,24 @@ impl Consulta {
             ));
         }
         let seq = self.exigir(comp)?;
-        simular(self.conn(), seq, &comp.to_string(), entradas)
+        simular(self.conn(), seq, &comp.to_string(), entradas, Modo::Livre)
+    }
+
+    /// Como [`Self::simular_producao`], para remessa BPA/APAC: só SA, só procedimento admitido.
+    pub(crate) fn simular_remessa(
+        &self,
+        comp: Competencia,
+        entradas: &[EntradaSimulada],
+        registros: &'static [&'static str],
+    ) -> Result<Simulacao, ErroConsulta> {
+        let seq = self.exigir(comp)?;
+        simular(
+            self.conn(),
+            seq,
+            &comp.to_string(),
+            entradas,
+            Modo::Remessa(registros),
+        )
     }
 }
 
@@ -233,6 +305,16 @@ pub fn reais(centavos: i64) -> String {
     )
 }
 
+/// Códigos de registro do SIGTAP (rl_procedimento_registro) que cada remessa usa; vêm dos
+/// manifestos `bpa.toml` (01, 02) e `apac.toml` (06, 07).
+pub(crate) fn registros_do_instrumento(nome: &str) -> &'static [&'static str] {
+    if nome == "apac" {
+        &["06", "07"]
+    } else {
+        &["01", "02"]
+    }
+}
+
 /// Valor SIGTAP de uma remessa (BPA ou APAC) já escrita: a produção do arquivo, procedimento
 /// por procedimento, com os valores da competência do cabeçalho. Não leva nada de paciente.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -255,13 +337,28 @@ impl ValorDaRemessa {
             self.tipo.to_uppercase(),
             s.competencia
         );
-        let _ = writeln!(t, "  Ambulatorial (SA): R$ {}", reais(s.total_ambulatorial));
-        let _ = writeln!(t, "  Hospitalar (SH+SP): R$ {}", reais(s.total_hospitalar));
         let _ = writeln!(
             t,
-            "  Total: R$ {}",
-            reais(s.total_ambulatorial + s.total_hospitalar)
+            "  Total ambulatorial (SA dos procedimentos admitidos em {}): R$ {}",
+            self.tipo.to_uppercase(),
+            reais(s.total_ambulatorial)
         );
+        let fora: Vec<&ItemSimulado> = s
+            .itens
+            .iter()
+            .filter(|i| i.fora_do_total.is_some())
+            .collect();
+        if !fora.is_empty() {
+            let _ = writeln!(t, "Fora do total ({} procedimento(s)):", fora.len());
+            for i in fora {
+                let _ = writeln!(
+                    t,
+                    "  {}: {}",
+                    i.codigo,
+                    i.fora_do_total.as_deref().unwrap_or("")
+                );
+            }
+        }
         if !s.por_financiamento.is_empty() {
             let _ = writeln!(t, "Por financiamento:");
             for (f, v) in &s.por_financiamento {
@@ -305,7 +402,7 @@ pub struct DiferencaDeValor {
 
 impl ValorDaRemessa {
     fn total(&self) -> i64 {
-        self.simulacao.total_ambulatorial + self.simulacao.total_hospitalar
+        self.simulacao.total_ambulatorial
     }
 
     /// Compara o valor desta remessa (antes) com o da corrigida (depois).
@@ -403,7 +500,7 @@ impl Consulta {
         let (nome, comp, entradas, linhas_ignoradas) = Self::producao_da_remessa(tipo, dados)?;
         Ok(ValorDaRemessa {
             tipo: nome.into(),
-            simulacao: self.simular_producao(comp, &entradas)?,
+            simulacao: self.simular_remessa(comp, &entradas, registros_do_instrumento(nome))?,
             linhas_ignoradas,
         })
     }
@@ -418,7 +515,7 @@ mod testes {
         let c = banco();
         let mk = |q: u64, comp: &str| ValorDaRemessa {
             tipo: "bpa".into(),
-            simulacao: simular(&c, 5, comp, &[e("0000000001", q)]).unwrap(),
+            simulacao: simular(&c, 5, comp, &[e("0000000001", q)], Modo::Livre).unwrap(),
             linhas_ignoradas: 0,
         };
         let d = mk(3, "202608").diferenca(&mk(2, "202608"));
@@ -480,6 +577,7 @@ mod testes {
                 e("0000000004", 1),
                 e("0000000099", 1),
             ],
+            Modo::Livre,
         )
         .unwrap();
         assert_eq!(s.itens.len(), 2, "o 0004 não vigora; o 0099 não existe");
@@ -503,6 +601,7 @@ mod testes {
             5,
             "202608",
             &[e("0000000001", 2), e("0000000003", 3), e("0000000099", 1)],
+            Modo::Remessa(&["01", "02"]),
         )
         .unwrap();
         let v = ValorDaRemessa {
@@ -515,9 +614,16 @@ mod testes {
             t.contains("Valor da remessa BPA (tabela SIGTAP 202608)"),
             "{t}"
         );
-        assert!(t.contains("Ambulatorial (SA): R$ 20,00"), "{t}");
-        assert!(t.contains("Hospitalar (SH+SP): R$ 451,50"), "{t}");
-        assert!(t.contains("Total: R$ 471,50"), "{t}");
+        assert!(
+            t.contains("Total ambulatorial (SA dos procedimentos admitidos em BPA): R$ 20,00"),
+            "{t}"
+        );
+        assert!(!t.contains("Hospitalar") && !t.contains("Total:"), "{t}");
+        assert!(
+            t.contains("Fora do total (1 procedimento(s))")
+                && t.contains("0000000003: Sem valor ambulatorial"),
+            "{t}"
+        );
         assert!(t.contains("01: R$ 20,00"), "{t}");
         assert!(t.contains("0000000099"), "{t}");
         assert!(t.contains("Linhas ignoradas"), "{t}");
@@ -530,7 +636,14 @@ mod testes {
     #[test]
     fn avisa_quantidade_acima_da_maxima_e_incompatibilidade() {
         let c = banco();
-        let s = simular(&c, 5, "202608", &[e("0000000001", 3), e("0000000002", 1)]).unwrap();
+        let s = simular(
+            &c,
+            5,
+            "202608",
+            &[e("0000000001", 3), e("0000000002", 1)],
+            Modo::Livre,
+        )
+        .unwrap();
         assert!(s.itens[0].avisos[0].contains("acima da máxima"));
         assert!(s.itens[1].avisos.is_empty());
         assert_eq!(
@@ -540,7 +653,7 @@ mod testes {
                 b: "0000000002".into()
             }]
         );
-        let so_um = simular(&c, 5, "202608", &[e("0000000001", 1)]).unwrap();
+        let so_um = simular(&c, 5, "202608", &[e("0000000001", 1)], Modo::Livre).unwrap();
         assert!(so_um.incompativeis.is_empty() && so_um.itens[0].avisos.is_empty());
     }
 
@@ -552,5 +665,47 @@ mod testes {
         assert!(ler_entrada("0301010072:x").is_err());
         assert_eq!(reais(1234), "12,34");
         assert_eq!(reais(5), "0,05");
+    }
+
+    #[test]
+    fn remessa_soma_so_o_sa_e_deixa_de_fora_o_que_o_sigtap_nao_admite() {
+        let c = banco();
+        c.execute_batch(
+            "CREATE TABLE rl_procedimento_registro(sa_id INTEGER, co_procedimento TEXT, co_registro TEXT);
+             CREATE TABLE rl_procedimento_registro__vig(sa_id INTEGER, vig_ini INTEGER, vig_fim INTEGER);
+             INSERT INTO sa_tabela VALUES (5,'rl_procedimento_registro');
+             INSERT INTO tb_procedimento VALUES (5,'0000000005','AMBULATORIAL E HOSPITALAR','I',9999,9999,9999,8569,6815,1754,'04');
+             INSERT INTO tb_procedimento__vig VALUES (5,3,9);
+             INSERT INTO rl_procedimento_registro VALUES
+               (1,'0000000001','01'),(2,'0000000003','04'),(3,'0000000005','06');
+             INSERT INTO rl_procedimento_registro__vig VALUES (1,3,9),(2,3,9),(3,3,9);",
+        )
+        .unwrap();
+        let ent = [e("0000000001", 2), e("0000000003", 1), e("0000000005", 1)];
+        let apac = simular(&c, 5, "202608", &ent, Modo::Remessa(&["06", "07"])).unwrap();
+        assert_eq!(apac.modo, "ambulatorial");
+        // 0005 soma só o SA (85,69); 0001 não é APAC; 0003 é só AIH e fica fora.
+        assert_eq!((apac.total_ambulatorial, apac.total_hospitalar), (8569, 0));
+        let fora: Vec<_> = apac
+            .itens
+            .iter()
+            .filter(|i| i.fora_do_total.is_some())
+            .map(|i| i.codigo.as_str())
+            .collect();
+        assert_eq!(fora, ["0000000001", "0000000003"]);
+        assert!(
+            apac.itens[2]
+                .avisos
+                .iter()
+                .any(|a| a.contains("valor hospitalar"))
+        );
+        assert_eq!(apac.por_financiamento.get("04"), Some(&8569));
+        let bpa = simular(&c, 5, "202608", &ent, Modo::Remessa(&["01", "02"])).unwrap();
+        assert_eq!(bpa.total_ambulatorial, 2000);
+        // Modo livre: dois totais, e o item 0005 aparece nos dois (nenhuma soma única).
+        let livre = simular(&c, 5, "202608", &ent, Modo::Livre).unwrap();
+        assert_eq!(livre.modo, "livre");
+        assert_eq!(livre.total_ambulatorial, 2000 + 8569);
+        assert_eq!(livre.total_hospitalar, 15050 + 6815 + 1754);
     }
 }

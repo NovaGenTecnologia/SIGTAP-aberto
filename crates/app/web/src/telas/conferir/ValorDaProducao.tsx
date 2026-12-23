@@ -5,15 +5,21 @@ import { rotuloDaCompetencia } from "./modelo";
 /** "Quanto a tabela paga": produção do arquivo vezes o valor SIGTAP da competência. Só a conta da tabela. */
 export function ValorDaProducao({ valor }: { valor: ValorDaRemessa }) {
   const s = valor.simulacao;
+  const fora = (s.itens ?? []).filter((i) => i.fora_do_total);
   const financiamentos = Object.entries(s.por_financiamento);
   return (
     <section className="conf__valor" aria-label="Quanto a tabela SIGTAP paga por este arquivo">
       <h3 className="conf__valor-titulo">{`Quanto a tabela SIGTAP paga por este arquivo (${rotuloDaCompetencia(s.competencia)})`}</h3>
       <dl className="conf__valor-lista">
-        <div><dt>Ambulatorial (SA)</dt><dd>{reais(s.total_ambulatorial)}</dd></div>
-        <div><dt>Hospitalar (SH + SP)</dt><dd>{reais(s.total_hospitalar)}</dd></div>
-        <div><dt>Total</dt><dd>{reais(s.total_ambulatorial + s.total_hospitalar)}</dd></div>
+        <div><dt>Total ambulatorial (SA)</dt><dd>{reais(s.total_ambulatorial)}</dd></div>
       </dl>
+      <p className="conf__valor-nota">Remessa de BPA ou APAC é ambulatorial: só o SA dos procedimentos que o SIGTAP admite no instrumento entra. SH + SP (hospitalar) não é somado. Regra ainda não confirmada com valor aprovado real.</p>
+      {fora.length > 0 && (
+        <div className="conf__valor-nota" role="status">
+          <p>{`${inteiro(fora.length)} procedimento(s) ficaram fora do total:`}</p>
+          <ul>{fora.map((i) => <li key={i.codigo}>{`${i.codigo}: ${i.fora_do_total}`}</li>)}</ul>
+        </div>
+      )}
       {financiamentos.length > 0 && (
         <p className="conf__valor-nota">{`Por financiamento: ${financiamentos.map(([c, v]) => `${c} ${reais(v)}`).join(" · ")}.`}</p>
       )}

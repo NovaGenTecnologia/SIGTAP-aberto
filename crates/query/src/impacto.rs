@@ -154,12 +154,11 @@ impl ImpactoDaRemessa {
 }
 
 fn valor_mudado(a: &ItemSimulado, b: &ItemSimulado) -> Option<ValorMudado> {
-    if (a.sa_unitario, a.sh_unitario, a.sp_unitario)
-        == (b.sa_unitario, b.sh_unitario, b.sp_unitario)
-    {
+    // Remessa ambulatorial: só o SA conta; mudar SH/SP sozinho não muda o valor da remessa.
+    if a.sa_unitario == b.sa_unitario && a.fora_do_total.is_some() == b.fora_do_total.is_some() {
         return None;
     }
-    let total = |i: &ItemSimulado| i.sa.saturating_add(i.sh).saturating_add(i.sp);
+    let total = |i: &ItemSimulado| i.no_total_ambulatorial;
     Some(ValorMudado {
         sa_antes: a.sa_unitario,
         sa_depois: b.sa_unitario,
@@ -196,8 +195,9 @@ impl Consulta {
         para: Competencia,
         entradas: &[EntradaSimulada],
     ) -> Result<ImpactoDaRemessa, ErroConsulta> {
-        let sim_a = self.simular_producao(de, entradas)?;
-        let sim_b = self.simular_producao(para, entradas)?;
+        let regs = crate::simulador::registros_do_instrumento(nome);
+        let sim_a = self.simular_remessa(de, entradas, regs)?;
+        let sim_b = self.simular_remessa(para, entradas, regs)?;
         let codigos = self.codigos_com_mudanca_de_regra(de, para, &sim_a)?;
 
         let por_codigo = |s: &Simulacao| -> HashMap<String, ItemSimulado> {

@@ -158,12 +158,14 @@ test("mostra quanto a tabela SIGTAP paga, com o aviso, quando o arquivo é BPA o
   m.escolherArquivoRemessa.mockResolvedValue("D:/hospital/BPA.TXT");
   m.conferirArquivo.mockResolvedValue(resultado({ valor: {
     tipo: "bpa", linhas_ignoradas: 2,
-    simulacao: { competencia: "202608", total_ambulatorial: 123456, total_hospitalar: 0, por_financiamento: { "01": 123456 }, nao_encontrados: ["0000000000"], aviso: "Conta feita só com os valores da tabela SIGTAP." },
+    simulacao: { competencia: "202608", total_ambulatorial: 123456, total_hospitalar: 0, por_financiamento: { "01": 123456 }, nao_encontrados: ["0000000000"], aviso: "Conta feita só com os valores da tabela SIGTAP.", itens: [{ codigo: "0305010034", fora_do_total: "O SIGTAP não admite este procedimento em BPA/APAC (SIG-002): não entra no total." }] },
   } }));
   abrir();
   await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
   const bloco = await screen.findByRole("region", { name: /Quanto a tabela SIGTAP paga/ });
-  expect(within(bloco).getAllByText(/1\.234,56/)).toHaveLength(3); // SA, total e financiamento
+  expect(within(bloco).getAllByText(/1\.234,56/)).toHaveLength(2); // SA e financiamento; sem total somado
+  expect(within(bloco).getByText(/0305010034: O SIGTAP não admite/)).toBeInTheDocument();
+  expect(within(bloco).queryByText(/Hospitalar/)).toBeNull();
   expect(within(bloco).getByText(/sem vigência nesta competência/)).toBeInTheDocument();
   expect(within(bloco).getByText(/2 linha\(s\) sem procedimento/)).toBeInTheDocument();
   expect(within(bloco).getByText(/Conta feita só com os valores/)).toBeInTheDocument();
