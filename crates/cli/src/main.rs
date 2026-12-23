@@ -54,9 +54,12 @@ Comandos:
   vigilancia-totais [--sistema sim|sinasc] [--dados PASTA]
                                   registros guardados por competência
   conferir-tiss <arquivo.xml> [--xsd tissV4_03_00.xsd] [--saida RELATORIO.txt] [--formato texto|json]
+                                  [--mapa M] [--banco sigtap.db] [--saida-ligacoes L.csv]
                                   confere um XML TISS: bem formado, hash do epílogo (MD5, ISO-8859-1)
                                   e, com o XSD oficial da ANS informado, a estrutura; o relatório
-                                  não traz valor do XML
+                                  não traz valor do XML. No formato texto acrescenta, por procedimento TUSS
+                                  do arquivo, os procedimentos SIGTAP ligados (mapa, origem; por semelhança =
+                                  NÃO CONFIRMADO); é informação, não erro. --saida-ligacoes grava em CSV
   tuss-mapa [--mapa catalogo/tuss_sigtap.csv]
                                   confere o mapa de correlação TUSS x SIGTAP e mostra o resumo
   tuss-termos <TUSS 22 ... .xlsx> [--mapa M] [--saida termos.csv]
@@ -201,6 +204,8 @@ struct Opcoes {
     pagina: usize,
     filtros: Option<String>,
     mapa: PathBuf,
+    mapa_dado: bool,
+    saida_ligacoes: Option<PathBuf>,
     grau: Option<u8>,
     quantos: usize,
     json: bool,
@@ -249,6 +254,8 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
         pagina: 1,
         filtros: None,
         mapa: PathBuf::from("catalogo/tuss_sigtap.csv"),
+        mapa_dado: false,
+        saida_ligacoes: None,
         grau: None,
         quantos: 5,
         json: false,
@@ -379,6 +386,11 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
             }
             "--mapa" => {
                 o.mapa = PathBuf::from(valor(i, "--mapa")?);
+                o.mapa_dado = true;
+                i += 1;
+            }
+            "--saida-ligacoes" => {
+                o.saida_ligacoes = Some(PathBuf::from(valor(i, "--saida-ligacoes")?));
                 i += 1;
             }
             "--grau" => {
@@ -1137,6 +1149,34 @@ fn cmd_tuss_aceitar(o: &Opcoes) -> Result<(), String> {
     Ok(())
 }
 
+/// Ligações TUSS × SIGTAP dos procedimentos citados no XML. Mapa: o de `--mapa` ou o embutido;
+/// nomes do SIGTAP: do banco, se já carregado (sem ele, só os códigos).
+fn ligacoes_tuss(o: &Opcoes, dados: &[u8]) -> Result<Vec<sa_tuss::ligacoes::Ligacao>, String> {
+    let mapa = if o.mapa_dado {
+        sa_tuss::ler_mapa(&ler_texto(&o.mapa, "o mapa")?)?
+    } else {
+        sa_tuss::ler_mapa(sa_tuss::ligacoes::MAPA_EMBUTIDO)?
+    };
+    let codigos: Vec<(String, usize)> = sa_tiss::codigos_tuss(dados)
+        .into_iter()
+        .map(|c| (c.codigo, c.citacoes))
+        .collect();
+    let nomes: std::collections::HashMap<String, String> = if o.banco.exists()
+        && sa_tuss::tem_procedimentos(&o.banco).unwrap_or(false)
+    {
+        sa_tuss::procedimentos_vigentes(&o.banco)?
+            .into_iter()
+            .collect()
+    } else {
+        eprintln!(
+            "Aviso: SIGTAP não carregado em {}; as ligações saem só com os códigos. Carregue o SIGTAP (comando carregar) para ver os nomes.",
+            o.banco.display()
+        );
+        Default::default()
+    };
+    Ok(sa_tuss::ligacoes::ligar(&codigos, &mapa, &[], &nomes))
+}
+
 fn cmd_conferir_tiss(o: &Opcoes) -> Result<(), String> {
     let arquivo = match o.livres.as_slice() {
         [a] => a.clone(),
@@ -1153,7 +1193,18 @@ fn cmd_conferir_tiss(o: &Opcoes) -> Result<(), String> {
         None => None,
     };
     let rel = sa_tiss::conferir_xml(&dados, esquemas.as_ref());
-    let texto = if o.json { rel.json() } else { rel.texto() };
+    let mut texto = if o.json { rel.json() } else { rel.texto() };
+    if !o.json || o.saida_ligacoes.is_some() {
+        let ligacoes = ligacoes_tuss(o, &dados)?;
+        if !o.json {
+            texto.push('\n');
+            texto.push_str(&sa_tuss::ligacoes::texto(&ligacoes));
+        }
+        if let Some(p) = &o.saida_ligacoes {
+            std::fs::write(p, sa_tuss::ligacoes::csv(&ligacoes))
+                .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?;
+        }
+    }
     match &o.saida {
         Some(p) => std::fs::write(p, &texto)
             .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
