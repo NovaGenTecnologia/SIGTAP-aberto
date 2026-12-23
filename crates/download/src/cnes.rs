@@ -6,13 +6,15 @@
 //! pastas `Dados/<TIPO>/<TIPO><UF><AAMM>.dbc` e `Auxiliar/TAB_CNES.zip`.
 
 use crate::cortesia::{Cortesia, ErroDownload, Evento, Pedido, baixar_lista};
-use crate::ftp::{ErroFtp, Ftp};
+use crate::ftp::{ErroFtp, Ftp, Interruptor};
 use sa_core::Competencia;
 use sa_sources::zip_parcial::{self, Entrada};
 use sa_sources::{dbc, dbf};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 pub const SERVIDOR: &str = "ftp.datasus.gov.br";
 pub const PASTA_DADOS: &str = "/dissemin/publicos/CNES/200508_/Dados";
@@ -201,15 +203,42 @@ impl<'a> Sessao<'a> {
             if cancelar.load(Ordering::Relaxed) {
                 return Err(ErroDownload::Cancelado);
             }
-            let r = match self.ftp.take() {
-                Some(f) => Ok(f),
-                None => Ftp::conectar(&self.fonte.servidor, c.porta, c.tempo_limite),
-            }
-            .and_then(|mut f| {
-                let r = op(&mut f, &mut *progresso);
-                if r.is_ok() && f.reaproveitavel() {
-                    self.ftp = Some(f);
+            // Um vigia derruba as conexões assim que o pedido de cancelar chega, para não esperar
+            // o servidor responder (o índice do TAB_CNES levou ~19 s numa prova no Windows).
+            let interruptor = Arc::new(Interruptor::default());
+            let fim_da_tentativa = AtomicBool::new(false);
+            let ftp_guardado = self.ftp.take();
+            let ftp_ref = &mut self.ftp;
+            let r = std::thread::scope(|escopo| {
+                escopo.spawn(|| {
+                    while !fim_da_tentativa.load(Ordering::SeqCst) {
+                        if cancelar.load(Ordering::Relaxed) {
+                            interruptor.parar();
+                            return;
+                        }
+                        std::thread::sleep(Duration::from_millis(50));
+                    }
+                });
+                let r = match ftp_guardado {
+                    Some(mut f) => {
+                        f.ligar(interruptor.clone());
+                        Ok(f)
+                    }
+                    None => Ftp::conectar_com(
+                        &self.fonte.servidor,
+                        c.porta,
+                        c.tempo_limite,
+                        Some(interruptor.clone()),
+                    ),
                 }
+                .and_then(|mut f| {
+                    let r = op(&mut f, &mut *progresso);
+                    if r.is_ok() && f.reaproveitavel() {
+                        *ftp_ref = Some(f);
+                    }
+                    r
+                });
+                fim_da_tentativa.store(true, Ordering::SeqCst);
                 r
             });
             match r {

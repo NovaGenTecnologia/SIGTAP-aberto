@@ -190,6 +190,16 @@ test("imprimir: botão chama a impressão e a ficha traz a fonte e a competênci
   vi.unstubAllGlobals();
 });
 
+test("imprimir: o título da página no papel é o do procedimento, só durante a impressão", async () => {
+  document.title = "Consultar";
+  montar();
+  await screen.findByRole("button", { name: "Imprimir" });
+  window.dispatchEvent(new Event("beforeprint"));
+  expect(document.title).toMatch(/^0301010072|^03\.01\.01\.007-2/);
+  window.dispatchEvent(new Event("afterprint"));
+  expect(document.title).toBe("Consultar");
+});
+
 const ETIQUETAS_AXE = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 async function violacoesAxe(raiz: HTMLElement): Promise<string[]> {
   const r = await axe.run(raiz, { runOnly: { type: "tag", values: ETIQUETAS_AXE }, rules: { "color-contrast": { enabled: false } } });

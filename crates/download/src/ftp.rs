@@ -5,10 +5,14 @@
 
 use std::collections::HashSet;
 use std::fmt;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader, ErrorKind, Read, Write};
 use std::net::{Shutdown, TcpStream, ToSocketAddrs};
-use std::sync::{Condvar, Mutex, OnceLock};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::time::{Duration, Instant};
+
+/// Fatia de espera das leituras que podem ser canceladas.
+const FATIA_CANCELAR: Duration = Duration::from_millis(200);
 
 /// Erro de FTP, com orientação.
 #[derive(Debug)]
@@ -83,6 +87,100 @@ impl Drop for Vaga {
     }
 }
 
+/// Deixa outra thread interromper uma operação FTP que está bloqueada esperando o servidor
+/// (conexão, resposta de comando ou leitura de dados): `parar` derruba os sockets registrados e
+/// as esperas voltam na hora, em vez de só valer na próxima volta do laço de leitura.
+#[derive(Default)]
+pub struct Interruptor {
+    parado: AtomicBool,
+    tomadas: Mutex<Vec<TcpStream>>,
+}
+
+impl Interruptor {
+    pub fn parou(&self) -> bool {
+        self.parado.load(Ordering::SeqCst)
+    }
+
+    fn registrar(&self, s: &TcpStream) {
+        if let Ok(c) = s.try_clone() {
+            self.tomadas
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push(c);
+        }
+        if self.parou() {
+            let _ = s.shutdown(Shutdown::Both);
+        }
+    }
+
+    pub fn parar(&self) {
+        self.parado.store(true, Ordering::SeqCst);
+        for t in self
+            .tomadas
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+        {
+            let _ = t.shutdown(Shutdown::Both);
+        }
+    }
+}
+
+/// Lê do canal de dados em fatias curtas quando há `Interruptor` (ver `Ftp::ler_linha`).
+fn ler_fatiado(
+    dados: &mut TcpStream,
+    buf: &mut [u8],
+    interruptor: Option<&Interruptor>,
+    limite: Duration,
+) -> std::io::Result<usize> {
+    let Some(i) = interruptor else {
+        return dados.read(buf);
+    };
+    let inicio = Instant::now();
+    dados.set_read_timeout(Some(FATIA_CANCELAR)).ok();
+    let r = loop {
+        match dados.read(buf) {
+            Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
+                if i.parou() {
+                    break Err(std::io::Error::other("cancelado"));
+                }
+                if inicio.elapsed() >= limite {
+                    break Err(e);
+                }
+            }
+            outro => break outro,
+        }
+    };
+    dados.set_read_timeout(Some(limite)).ok();
+    r
+}
+
+/// Conecta em fatias curtas para a espera ser interrompível (`TcpStream::connect_timeout`
+/// não pode ser desfeito de fora).
+fn conectar_fatiado(
+    endereco: &std::net::SocketAddr,
+    limite: Duration,
+    interruptor: Option<&Interruptor>,
+) -> std::io::Result<TcpStream> {
+    let Some(i) = interruptor else {
+        return TcpStream::connect_timeout(endereco, limite);
+    };
+    let fim = Instant::now() + limite;
+    loop {
+        if i.parou() {
+            return Err(std::io::Error::other("cancelado"));
+        }
+        let resta = fim.saturating_duration_since(Instant::now());
+        if resta.is_zero() {
+            return Err(std::io::ErrorKind::TimedOut.into());
+        }
+        match TcpStream::connect_timeout(endereco, resta.min(Duration::from_millis(300))) {
+            Err(e) if e.kind() == std::io::ErrorKind::TimedOut => {}
+            r => return r,
+        }
+    }
+}
+
 /// Conexão FTP aberta.
 pub struct Ftp {
     _vaga: Vaga,
@@ -90,11 +188,22 @@ pub struct Ftp {
     controle: BufReader<TcpStream>,
     tempo_limite: Duration,
     reaproveitavel: bool,
+    interruptor: Option<Arc<Interruptor>>,
 }
 
 impl Ftp {
     /// Conecta e entra como anônimo.
     pub fn conectar(host: &str, porta: u16, tempo_limite: Duration) -> Result<Self, ErroFtp> {
+        Self::conectar_com(host, porta, tempo_limite, None)
+    }
+
+    /// Como `conectar`, com um `Interruptor` que cancela qualquer espera desta sessão.
+    pub fn conectar_com(
+        host: &str,
+        porta: u16,
+        tempo_limite: Duration,
+        interruptor: Option<Arc<Interruptor>>,
+    ) -> Result<Self, ErroFtp> {
         let vaga = Vaga::pegar(format!("{host}:{porta}"), ESPERA_VAGA).ok_or_else(|| {
             ErroFtp::Conexao(
                 host.into(),
@@ -106,8 +215,11 @@ impl Ftp {
             .map_err(|e| ErroFtp::Conexao(host.into(), e.to_string()))?
             .next()
             .ok_or_else(|| ErroFtp::Conexao(host.into(), "nome não encontrado".into()))?;
-        let s = TcpStream::connect_timeout(&endereco, tempo_limite)
+        let s = conectar_fatiado(&endereco, tempo_limite, interruptor.as_deref())
             .map_err(|e| ErroFtp::Conexao(host.into(), e.to_string()))?;
+        if let Some(i) = &interruptor {
+            i.registrar(&s);
+        }
         s.set_read_timeout(Some(tempo_limite)).ok();
         s.set_write_timeout(Some(tempo_limite)).ok();
         let mut ftp = Self {
@@ -116,6 +228,7 @@ impl Ftp {
             controle: BufReader::new(s),
             tempo_limite,
             reaproveitavel: false,
+            interruptor,
         };
         ftp.esperar(&[220], "conexão")?;
         let (c, _) = ftp.comando("USER anonymous")?;
@@ -128,10 +241,51 @@ impl Ftp {
         Ok(ftp)
     }
 
+    /// Passa a obedecer a outro `Interruptor` (sessão reaproveitada numa nova tentativa).
+    pub fn ligar(&mut self, i: Arc<Interruptor>) {
+        i.registrar(self.controle.get_ref());
+        self.interruptor = Some(i);
+    }
+
+    fn interrompido(&self) -> bool {
+        self.interruptor.as_ref().is_some_and(|i| i.parou())
+    }
+
+    /// Lê uma linha da conexão de controle. Com `Interruptor`, espera em fatias curtas e confere
+    /// o cancelamento a cada fatia: não depende de `shutdown` acordar a leitura (no Windows
+    /// isso não valeu numa prova: o cancelar do índice do TAB_CNES levou ~19 s).
+    fn ler_linha(&mut self, linha: &mut String) -> std::io::Result<usize> {
+        let Some(i) = self.interruptor.clone() else {
+            return self.controle.read_line(linha);
+        };
+        let inicio = Instant::now();
+        self.controle
+            .get_ref()
+            .set_read_timeout(Some(FATIA_CANCELAR))
+            .ok();
+        let r = loop {
+            match self.controle.read_line(linha) {
+                Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {
+                    if i.parou() {
+                        break Err(std::io::Error::other("cancelado"));
+                    }
+                    if inicio.elapsed() >= self.tempo_limite {
+                        break Err(e);
+                    }
+                }
+                outro => break outro,
+            }
+        };
+        self.controle
+            .get_ref()
+            .set_read_timeout(Some(self.tempo_limite))
+            .ok();
+        r
+    }
+
     fn ler_resposta(&mut self) -> Result<(u32, String), ErroFtp> {
         let mut linha = String::new();
-        self.controle
-            .read_line(&mut linha)
+        self.ler_linha(&mut linha)
             .map_err(|e| ErroFtp::Conexao(self.host.clone(), e.to_string()))?;
         if linha.len() < 4 {
             return Err(ErroFtp::Protocolo(format!("linha curta: {linha:?}")));
@@ -146,8 +300,7 @@ impl Ftp {
             loop {
                 let mut l = String::new();
                 let n = self
-                    .controle
-                    .read_line(&mut l)
+                    .ler_linha(&mut l)
                     .map_err(|e| ErroFtp::Conexao(self.host.clone(), e.to_string()))?;
                 if n == 0 {
                     return Err(ErroFtp::Protocolo(
@@ -217,12 +370,24 @@ impl Ftp {
                 .map_err(|e| ErroFtp::Conexao(self.host.clone(), e.to_string()))?
                 .next()
                 .ok_or_else(|| ErroFtp::Conexao(self.host.clone(), "endereço de dados".into()))?;
-            match TcpStream::connect_timeout(&endereco, self.tempo_limite.min(TEMPO_CANAL_DADOS)) {
+            match conectar_fatiado(
+                &endereco,
+                self.tempo_limite.min(TEMPO_CANAL_DADOS),
+                self.interruptor.as_deref(),
+            ) {
                 Ok(s) => {
+                    if let Some(i) = &self.interruptor {
+                        i.registrar(&s);
+                    }
                     s.set_read_timeout(Some(self.tempo_limite)).ok();
                     return Ok(s);
                 }
-                Err(e) => ultimo = e.to_string(),
+                Err(e) => {
+                    if self.interrompido() {
+                        return Err(ErroFtp::Protocolo("cancelado".into()));
+                    }
+                    ultimo = e.to_string();
+                }
             }
         }
         Err(ErroFtp::Conexao(
@@ -273,10 +438,17 @@ impl Ftp {
         let mut buf = [0u8; 64 * 1024];
         let mut total = 0u64;
         loop {
-            let n = dados
-                .read(&mut buf)
-                .map_err(|e| ErroFtp::Conexao(self.host.clone(), e.to_string()))?;
+            let n = ler_fatiado(
+                &mut dados,
+                &mut buf,
+                self.interruptor.as_deref(),
+                self.tempo_limite,
+            )
+            .map_err(|e| ErroFtp::Conexao(self.host.clone(), e.to_string()))?;
             if n == 0 {
+                if self.interrompido() {
+                    return Err(ErroFtp::Protocolo("cancelado".into()));
+                }
                 break;
             }
             total += n as u64;
@@ -324,10 +496,17 @@ impl Ftp {
                 return Err(ErroFtp::Protocolo("cancelado".into()));
             }
             let falta = (alvo - saida.len()).min(buf.len());
-            let n = dados
-                .read(&mut buf[..falta])
-                .map_err(|e| ErroFtp::Conexao(self.host.clone(), e.to_string()))?;
+            let n = ler_fatiado(
+                &mut dados,
+                &mut buf[..falta],
+                self.interruptor.as_deref(),
+                self.tempo_limite,
+            )
+            .map_err(|e| ErroFtp::Conexao(self.host.clone(), e.to_string()))?;
             if n == 0 {
+                if self.interrompido() {
+                    return Err(ErroFtp::Protocolo("cancelado".into()));
+                }
                 break; // fim do arquivo antes do fim do trecho: quem chama confere o tamanho
             }
             saida.extend_from_slice(&buf[..n]);

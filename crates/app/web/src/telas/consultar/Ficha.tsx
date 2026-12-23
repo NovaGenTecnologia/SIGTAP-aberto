@@ -58,6 +58,18 @@ export function Ficha() {
     return () => clearTimeout(t);
   }, [pedidos, buscando, carregada]);
 
+  // O papel leva o título da página no cabeçalho; sem isto sai "Consultar". Só durante a impressão.
+  const nomeParaPapel = q.data ? `${q.data.codigo_mascarado} · ${montarResumo(q.data).nome}` : "";
+  useEffect(() => {
+    if (!nomeParaPapel) return;
+    let antes = "";
+    const trocar = () => { antes = document.title; document.title = nomeParaPapel; };
+    const voltar = () => { document.title = antes || document.title; };
+    window.addEventListener("beforeprint", trocar);
+    window.addEventListener("afterprint", voltar);
+    return () => { window.removeEventListener("beforeprint", trocar); window.removeEventListener("afterprint", voltar); };
+  }, [nomeParaPapel]);
+
   // Guarda a ficha aberta nas recentes (só código e nome, neste computador).
   const nomeAberto = q.data ? montarResumo(q.data).nome : "";
   useEffect(() => {
