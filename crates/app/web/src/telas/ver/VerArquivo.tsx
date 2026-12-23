@@ -69,6 +69,12 @@ export function VerArquivo() {
             <details className="ver__avisos"><summary>{resumo.avisos.length} aviso(s) sobre o DEF e as tabelas</summary>
               <ul>{resumo.avisos.map((a) => <li key={a}>{a}</li>)}</ul></details>
           )}
+          {resumo.colunas.some((c) => c.descricao) && (
+            <details className="ver__dicionario"><summary>Dicionário dos campos ({resumo.colunas.filter((c) => c.descricao).length} de {resumo.colunas.length} com descrição oficial)</summary>
+              <ul>{resumo.colunas.filter((c) => c.descricao).map((c) => (
+                <li key={c.nome}><strong>{c.nome}</strong>: {c.descricao} <span className="ver__fonte">(fonte: {c.fonte})</span></li>))}</ul>
+              <p className="ver__nota">Campos sem fonte oficial lida não têm descrição aqui; o programa não inventa significado.</p></details>
+          )}
           {resumo.cobertura.length > 0 && (
             <details className="ver__cobertura"><summary>Cobertura da tradução por campo</summary>
               <ul>{resumo.cobertura.map((c) => (

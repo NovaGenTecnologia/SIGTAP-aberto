@@ -88,3 +88,22 @@ test("confere os códigos e diz o que não pôde conferir", async () => {
   expect(screen.getByText(/vigentes no SIGTAP 202607 \(lida do próprio arquivo\)/)).toBeInTheDocument();
   expect(screen.getByText(/nenhum CNES está carregado/)).toBeInTheDocument();
 });
+
+test("dicionário: lista só os campos com descrição e a fonte; sem descrição, não aparece", async () => {
+  const u = userEvent.setup();
+  m.verEscolher.mockResolvedValue("D:/PAMS2609.dbc");
+  m.verAbrir.mockResolvedValue({
+    ...resumo,
+    colunas: [
+      { nome: "PA_INDICA", tipo: "C", tamanho: 1, decimais: 0, traduzida: false, descricao: "Situação da produção.", fonte: "INDICA.cnv" },
+      { nome: "PA_FLER", tipo: "C", tamanho: 1, decimais: 0, traduzida: false, descricao: null, fonte: null },
+    ],
+    primeira: { deslocamento: 0, linhas: [[{ valor: "5", traducao: null }, { valor: "0", traducao: null }]] },
+  });
+  tela();
+  await u.click(screen.getByRole("button", { name: "Escolher arquivo de dados" }));
+  expect(await screen.findByText(/1 de 2 com descrição oficial/)).toBeInTheDocument();
+  expect(screen.getByText(/Situação da produção\./)).toBeInTheDocument();
+  expect(screen.getByText(/fonte: INDICA\.cnv/)).toBeInTheDocument();
+  expect(screen.queryByText(/PA_FLER:/)).not.toBeInTheDocument();
+});

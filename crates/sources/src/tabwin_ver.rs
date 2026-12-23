@@ -309,6 +309,9 @@ pub struct ColunaVer {
     pub tamanho: usize,
     pub decimais: u8,
     pub traduzida: bool,
+    /// Descrição oficial curta do campo (dicionário de campos), quando há fonte; preenchida pelo chamador.
+    pub descricao: Option<String>,
+    pub fonte: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -438,6 +441,8 @@ impl ArquivoVer {
                     .tradutor
                     .por_campo
                     .contains_key(&c.nome.to_ascii_uppercase()),
+                descricao: None,
+                fonte: None,
             })
             .collect()
     }

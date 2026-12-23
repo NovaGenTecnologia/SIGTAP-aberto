@@ -29,6 +29,19 @@ pub struct ResumoVer {
     pub primeira: Pagina,
 }
 
+/// Junta a descrição oficial (manifesto `dicionario_campos.toml`) às colunas que a têm; as demais ficam sem texto.
+fn com_dicionario(mut colunas: Vec<ColunaVer>) -> Vec<ColunaVer> {
+    if let Ok(d) = sa_sources::dicionario::Dicionario::embutido() {
+        for c in &mut colunas {
+            if let Some(e) = d.descricao(&c.nome) {
+                c.descricao = Some(e.descricao.clone());
+                c.fonte = Some(e.fonte.clone());
+            }
+        }
+    }
+    colunas
+}
+
 fn formato_de(caminho: &Path) -> Result<Formato, String> {
     match caminho
         .extension()
@@ -95,7 +108,7 @@ impl Ver {
             nome,
             formato,
             total: arq.total,
-            colunas: arq.colunas(),
+            colunas: com_dicionario(arq.colunas()),
             cobertura: arq.cobertura.clone(),
             crc: arq.crc,
             avisos: arq.avisos().to_vec(),
@@ -153,5 +166,33 @@ mod testes {
     #[test]
     fn sem_arquivo_aberto_orienta() {
         assert!(Ver::default().pagina(0).unwrap_err().contains("Escolha"));
+    }
+}
+
+#[cfg(test)]
+mod testes_dicionario {
+    use super::*;
+
+    fn coluna(nome: &str) -> ColunaVer {
+        ColunaVer {
+            nome: nome.into(),
+            tipo: "C".into(),
+            tamanho: 1,
+            decimais: 0,
+            traduzida: false,
+            descricao: None,
+            fonte: None,
+        }
+    }
+
+    #[test]
+    fn so_campo_com_fonte_oficial_ganha_descricao() {
+        let c = com_dicionario(vec![
+            coluna("PA_INDICA"),
+            coluna("PA_FLER"),
+            coluna("QUALQUER"),
+        ]);
+        assert!(c[0].descricao.is_some() && c[0].fonte.is_some());
+        assert!(c[1].descricao.is_none() && c[2].descricao.is_none());
     }
 }

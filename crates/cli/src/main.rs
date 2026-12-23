@@ -3,6 +3,8 @@
 //! Portátil: por padrão tudo fica em `dados\` ao lado do executável (banco em
 //! `dados\sigtap.db`, ZIPs em `dados\zips\`). Use `--banco` e `--zips` para outro lugar.
 
+mod rotina;
+
 use sa_core::Competencia;
 use sa_download::cortesia::{Cortesia, Evento};
 use sa_download::sigtap as dl;
@@ -25,8 +27,9 @@ Comandos:
   remover --competencia AAAAMM    tira uma competência do banco
   reconstruir --competencia AAAAMM --saida PASTA
                                   grava os .txt e _layout.txt da competência, como no ZIP oficial
-  conferir <pasta de zips>        reconstrói cada competência e compara com os ZIPs, byte a byte
+  conferir <pasta de zips> [--formato texto|json]  reconstrói cada competência e compara com os ZIPs, byte a byte
   conferir-remessa bpa|apac|raas|ciha <arquivo> [--saida RELATORIO.txt] [--formato texto|json]
+  valorizar-remessa bpa|apac <arquivo> [--saida VALOR.json]   quanto a tabela SIGTAP da competência do arquivo paga pela produção (JSON, sem dado de paciente)
                                   confere um arquivo BPA, APAC ou RAAS antes do envio (leiaute, controle,
                                   contagens e, com o SIGTAP da competência carregado, procedimento,
                                   instrumento, CBO, CID, sexo e idade; com o CNES das UFs importadas
@@ -65,6 +68,11 @@ Comandos:
                                   baixada da ANS), sugere procedimentos do SIGTAP vigente para revisão
   tuss-aceitar <tuss> <sigtap> [--grau 1-5] [--mapa M]
                                   grava no mapa um par revisado por você (origem revisao-manual)
+  rotina [--remessas bpa|apac|raas|ciha:PASTA]... [--formato texto|json] [--saida ARQ] [--dados PASTA]
+                                  alertas por rotina, para o agendador: confere os arquivos das pastas e lê os
+                                  alertas do painel da unidade; só avisa o que é novo desde a rodada anterior;
+                                  grava dados\\rotina\\ultima.json e ALERTAS.txt. Sai com 2 se há aviso novo,
+                                  0 se não, 1 se falhou. Nada é enviado para fora da máquina
   diagnostico [--saida ARQ.txt]   texto para o suporte: versão, sistema, competências, tamanhos dos bancos e fim dos
                                   logs, sem CPF, CNS, nº de AIH/APAC, e-mail nem caminho de usuário (varredura antes de gravar)
   listar-ftp                      lista os ZIPs disponíveis no FTP oficial do DATASUS
@@ -75,6 +83,9 @@ Comandos:
                                   saúde do Ministério da Saúde e grava dados\\territorio.db
   ficha <código> [--competencia AAAAMM]
                                   ficha completa do procedimento, em JSON
+  simular <CÓDIGO:QTD>... [--competencia AAAAMM]
+                                  quanto vale a produção na tabela SIGTAP da competência (SA, SH+SP
+                                  e por financiamento), em JSON; só valor oficial, sem estimativa
   buscar <texto> [--competencia AAAAMM]
                                   busca por código, nome, CID, CBO, habilitação..., em JSON
   buscar-todos <texto> [--competencia AAAAMM]
@@ -191,6 +202,7 @@ struct Opcoes {
     grau: Option<u8>,
     quantos: usize,
     json: bool,
+    remessas: Vec<String>,
 }
 
 fn pasta_do_programa() -> PathBuf {
@@ -236,6 +248,7 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
         grau: None,
         quantos: 5,
         json: false,
+        remessas: Vec::new(),
     };
     let mut i = 0;
     let valor = |i: usize, nome: &str| -> Result<String, String> {
@@ -267,6 +280,10 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
                         ));
                     }
                 };
+                i += 1;
+            }
+            "--remessas" => {
+                o.remessas.push(valor(i, "--remessas")?);
                 i += 1;
             }
             "--xsd" => {
@@ -549,6 +566,19 @@ fn cmd_consulta(cmd: &str, o: &Opcoes) -> Result<(), String> {
                 }
             }
         }
+        "simular" => {
+            exigir("os procedimentos no formato CÓDIGO:QUANTIDADE (ex.: 0301010072:10)")?;
+            let entradas = o
+                .livres
+                .iter()
+                .map(|p| sa_query::simulador::ler_entrada(&p.to_string_lossy()))
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|e| e.to_string())?;
+            serde_json::to_string_pretty(
+                &q.simular_producao(comp, &entradas)
+                    .map_err(|e| e.to_string())?,
+            )
+        }
         "buscar" => {
             exigir("o texto da busca")?;
             serde_json::to_string_pretty(&q.buscar(comp, &livre).map_err(|e| e.to_string())?)
@@ -783,6 +813,43 @@ fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
             rel.contar(sa_validate::Severidade::Erro)
         ))
     }
+}
+
+fn cmd_valorizar_remessa(o: &Opcoes) -> Result<(), String> {
+    let (tipo, arquivo) = match o.livres.as_slice() {
+        [t, a] => (t.to_string_lossy().to_lowercase(), a.clone()),
+        _ => return Err("use: valorizar-remessa bpa|apac <arquivo>".into()),
+    };
+    let tipo = sa_query::conferencia::TipoRemessa::de_texto(&tipo)
+        .ok_or_else(|| format!("tipo \"{tipo}\" não reconhecido: use bpa ou apac"))?;
+    let dados = std::fs::read(&arquivo).map_err(|e| {
+        format!(
+            "não consegui ler {}: {e}. Confira o caminho do arquivo.",
+            arquivo.display()
+        )
+    })?;
+    let banco = if o.banco.exists() {
+        o.banco.clone()
+    } else {
+        pasta_de_dados(o).join("sigtap.db")
+    };
+    if !banco.exists() {
+        return Err(format!(
+            "banco do SIGTAP não encontrado em {}. Informe --banco <sigtap.db> ou --dados <pasta com sigtap.db> e carregue a competência do arquivo.",
+            o.banco.display()
+        ));
+    }
+    let q = sa_query::Consulta::abrir(&banco).map_err(|e| e.to_string())?;
+    let v = q
+        .valorizar_remessa(tipo, &dados)
+        .map_err(|e| e.to_string())?;
+    let texto = serde_json::to_string_pretty(&v).map_err(|e| e.to_string())?;
+    match &o.saida {
+        Some(p) => std::fs::write(p, &texto)
+            .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
+        None => println!("{texto}"),
+    }
+    Ok(())
 }
 
 fn ler_texto(p: &Path, o_que: &str) -> Result<String, String> {
@@ -1223,10 +1290,38 @@ fn cmd_vigilancia_totais(o: &Opcoes) -> Result<(), String> {
     Ok(())
 }
 
+/// JSON do comando `conferir` (esquema `sigtap-aberto/reconstrucao/1`): só contagens e nomes de
+/// tabela do SIGTAP com a competência; nenhum dado de paciente.
+fn json_reconstrucao(
+    identicos: usize,
+    bytes: usize,
+    zips: usize,
+    segundos: f64,
+    diferentes: &[(String, String)],
+) -> String {
+    let v = serde_json::json!({
+        "esquema": "sigtap-aberto/reconstrucao/1",
+        "zips": zips,
+        "identicos": identicos,
+        "bytes_identicos": bytes,
+        "diferentes": diferentes.len(),
+        "sem_diferencas": diferentes.is_empty(),
+        "segundos": (segundos * 10.0).round() / 10.0,
+        "tabelas_diferentes": diferentes
+            .iter()
+            .map(|(t, c)| serde_json::json!({"tabela": t, "competencia": c}))
+            .collect::<Vec<_>>(),
+    });
+    let mut t = serde_json::to_string_pretty(&v).unwrap_or_default();
+    t.push('\n');
+    t
+}
+
 fn cmd_conferir(o: &Opcoes) -> Result<(), String> {
     let zips = zips_em(&o.livres)?;
     let b = abrir_banco(o)?;
     let (mut ok, mut dif, mut bytes) = (0usize, 0usize, 0usize);
+    let mut diferentes: Vec<(String, String)> = Vec::new();
     let t0 = Instant::now();
     for z in &zips {
         let mut zip = ZipSigtap::abrir(z).map_err(|e| e.to_string())?;
@@ -1244,21 +1339,164 @@ fn cmd_conferir(o: &Opcoes) -> Result<(), String> {
                 bytes += original.dados.len();
             } else {
                 dif += 1;
-                println!("DIFERENTE: {t} em {c}");
+                if !o.json {
+                    println!("DIFERENTE: {t} em {c}");
+                }
+                diferentes.push((t.to_string(), c.to_string()));
             }
         }
     }
-    println!(
-        "Conferência: {ok} arquivos idênticos byte a byte ({:.1} MB), {dif} diferentes, {} ZIPs, {:.1} s",
-        bytes as f64 / 1e6,
-        zips.len(),
-        t0.elapsed().as_secs_f64()
-    );
+    if o.json {
+        let texto = json_reconstrucao(
+            ok,
+            bytes,
+            zips.len(),
+            t0.elapsed().as_secs_f64(),
+            &diferentes,
+        );
+        match &o.saida {
+            Some(p) => std::fs::write(p, &texto)
+                .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
+            None => print!("{texto}"),
+        }
+    } else {
+        println!(
+            "Conferência: {ok} arquivos idênticos byte a byte ({:.1} MB), {dif} diferentes, {} ZIPs, {:.1} s",
+            bytes as f64 / 1e6,
+            zips.len(),
+            t0.elapsed().as_secs_f64()
+        );
+    }
     if dif > 0 {
         Err(format!("{dif} arquivos diferentes"))
     } else {
         Ok(())
     }
+}
+
+/// Alertas por rotina (P95): confere as pastas de remessas e o painel e avisa só o que é novo.
+fn cmd_rotina(o: &Opcoes) -> Result<(), String> {
+    use sa_unidade as un;
+    let dados = pasta_de_dados(o);
+    let pasta_rotina = dados.join("rotina");
+    std::fs::create_dir_all(&pasta_rotina).map_err(|e| {
+        format!(
+            "não consegui criar {}: {e}. Confira a pasta de dados e a permissão de escrita.",
+            pasta_rotina.display()
+        )
+    })?;
+    let estado_arq = pasta_rotina.join("estado.json");
+    let anterior = rotina::Estado::ler(std::fs::read_to_string(&estado_arq).ok().as_deref());
+    let mut avisos = Vec::new();
+    let mut valores: Vec<rotina::ValorArquivo> = Vec::new();
+    let mut notas = Vec::new();
+
+    // Banco do SIGTAP e CNES, uma vez só; sem eles a conferência só olha o leiaute.
+    let banco = if o.banco.exists() {
+        o.banco.clone()
+    } else {
+        dados.join("sigtap.db")
+    };
+    let q = if banco.exists() {
+        sa_query::Consulta::abrir(&banco).ok()
+    } else {
+        None
+    };
+    if q.is_none() {
+        notas.push(format!("SIGTAP não encontrado em {}: as remessas só conferem o leiaute e o painel não foi lido. Informe --banco ou --dados.", banco.display()));
+    }
+    let pastas = un::Pastas {
+        dados: dados.clone(),
+    };
+
+    // 1) Painel da unidade ativa.
+    if let Some(q) = &q {
+        match q.mais_recente().map_err(|e| e.to_string()).and_then(|c| {
+            un::faturamento::painel_do_faturista(&pastas, q, o.competencia.unwrap_or(c))
+        }) {
+            Ok(v) if v["disponivel"] == serde_json::json!(false) => notas.push(format!(
+                "Painel não lido: {}",
+                v["mensagem"]
+                    .as_str()
+                    .unwrap_or("sem unidade ou sem produção carregada.")
+            )),
+            Ok(v) => avisos.extend(rotina::avisos_do_painel(&v)),
+            Err(e) => notas.push(format!("Painel não lido: {e}")),
+        }
+    }
+
+    // 2) Pastas de remessas.
+    let cnes = un::bancos_cnes_abertos(&pastas);
+    for pedido in &o.remessas {
+        let (tipo_txt, pasta) = rotina::separar_pedido(pedido)?;
+        let tipo = sa_query::conferencia::TipoRemessa::de_texto(&tipo_txt.to_lowercase())
+            .ok_or_else(|| {
+                format!("tipo \"{tipo_txt}\" não reconhecido: use bpa, apac, raas ou ciha")
+            })?;
+        let mut arquivos: Vec<PathBuf> = std::fs::read_dir(pasta)
+            .map_err(|e| format!("não consegui ler a pasta {pasta}: {e}. Confira o caminho."))?
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .filter(|p| p.is_file())
+            .collect();
+        arquivos.sort();
+        if arquivos.is_empty() {
+            notas.push(format!("Pasta {pasta} sem arquivos."));
+        }
+        for arq in arquivos {
+            let nome = arq
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            match std::fs::read(&arq) {
+                Ok(dados_arq) => {
+                    let rel = sa_query::conferencia::conferir_remessa_com_cnes(
+                        q.as_ref(),
+                        &cnes,
+                        tipo,
+                        &dados_arq,
+                    );
+                    avisos.extend(rotina::avisos_da_remessa(&nome, &rel));
+                    // P103: valor SIGTAP da produção (só BPA e APAC, com a competência carregada).
+                    if let Some(q) = q.as_ref()
+                        && matches!(
+                            tipo,
+                            sa_query::conferencia::TipoRemessa::Bpa
+                                | sa_query::conferencia::TipoRemessa::Apac
+                        )
+                        && let Ok(v) = q.valorizar_remessa(tipo, &dados_arq)
+                    {
+                        valores.push(rotina::ValorArquivo {
+                            arquivo: nome.clone(),
+                            tipo: v.tipo,
+                            competencia: v.simulacao.competencia,
+                            total_ambulatorial: v.simulacao.total_ambulatorial,
+                            total_hospitalar: v.simulacao.total_hospitalar,
+                            linhas_ignoradas: v.linhas_ignoradas,
+                        });
+                    }
+                }
+                Err(e) => notas.push(format!("Não li {nome}: {e}.")),
+            }
+        }
+    }
+
+    let mut r = rotina::comparar(&anterior, avisos, notas);
+    r.valores = valores;
+    let escrever = |arq: PathBuf, txt: &str| {
+        std::fs::write(&arq, txt).map_err(|e| format!("não consegui gravar {}: {e}", arq.display()))
+    };
+    escrever(pasta_rotina.join("ultima.json"), &r.json())?;
+    escrever(pasta_rotina.join("ALERTAS.txt"), &r.texto())?;
+    escrever(estado_arq, &rotina::Estado::json(&r.chaves()))?;
+    let saida = if o.json { r.json() } else { r.texto() };
+    match &o.saida {
+        Some(p) => escrever(p.clone(), &saida)?,
+        None => print!("{saida}"),
+    }
+    if !r.novos.is_empty() {
+        std::process::exit(2);
+    }
+    Ok(())
 }
 
 fn cmd_diagnostico(o: &Opcoes) -> Result<(), String> {
@@ -1826,6 +2064,7 @@ fn main() -> ExitCode {
         "reconstruir" => cmd_reconstruir(&o),
         "conferir" => cmd_conferir(&o),
         "conferir-remessa" => cmd_conferir_remessa(&o),
+        "valorizar-remessa" => cmd_valorizar_remessa(&o),
         "conferir-tiss" => cmd_conferir_tiss(&o),
         "vigilancia-resumir" => cmd_vigilancia_resumir(&o),
         "vigilancia-importar" => cmd_vigilancia_importar(&o),
@@ -1838,13 +2077,16 @@ fn main() -> ExitCode {
         "tuss-candidatos" => cmd_tuss_candidatos(&o),
         "tuss-aceitar" => cmd_tuss_aceitar(&o),
         "diagnostico" => cmd_diagnostico(&o),
+        "rotina" => cmd_rotina(&o),
         "listar-ftp" => cmd_listar_ftp(),
         "baixar" => cmd_baixar(&o),
         "importar" => cmd_importar(&o),
         "territorio" => cmd_territorio(&o),
         "mudou" if o.unidade => cmd_unidade("mudou", &o),
-        "ficha" | "buscar" | "buscar-todos" | "buscar-pagina" | "buscar-exportar" | "arvore"
-        | "arvore-cid" | "ligados" | "historico" | "mudou" => cmd_consulta(cmd.as_str(), &o),
+        "simular" | "ficha" | "buscar" | "buscar-todos" | "buscar-pagina" | "buscar-exportar"
+        | "arvore" | "arvore-cid" | "ligados" | "historico" | "mudou" => {
+            cmd_consulta(cmd.as_str(), &o)
+        }
         "cnes-competencias"
         | "cnes-baixar"
         | "cnes-importar"
@@ -1905,6 +2147,26 @@ fn main() -> ExitCode {
 
 #[cfg(test)]
 mod testes {
+    #[test]
+    fn json_da_reconstrucao_tem_esquema_e_contagens() {
+        let v: serde_json::Value = serde_json::from_str(&super::json_reconstrucao(
+            8,
+            1000,
+            2,
+            1.234,
+            &[("TB_X.TXT".into(), "202609".into())],
+        ))
+        .unwrap();
+        assert_eq!(v["esquema"], "sigtap-aberto/reconstrucao/1");
+        assert_eq!(v["identicos"], 8);
+        assert_eq!(v["diferentes"], 1);
+        assert_eq!(v["sem_diferencas"], false);
+        assert_eq!(v["tabelas_diferentes"][0]["competencia"], "202609");
+        let limpo: serde_json::Value =
+            serde_json::from_str(&super::json_reconstrucao(1, 1, 1, 0.0, &[])).unwrap();
+        assert_eq!(limpo["sem_diferencas"], true);
+    }
+
     use super::*;
 
     #[test]

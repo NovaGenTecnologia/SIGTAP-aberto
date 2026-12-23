@@ -5,6 +5,7 @@ import { useAvisos } from "../../componentes/base/Avisos";
 import { Botao } from "../../componentes/base/Botao";
 import { Selecao } from "../../componentes/base/Selecao";
 import { RelatorioDeAchados } from "./RelatorioDeAchados";
+import { ValorDaProducao } from "./ValorDaProducao";
 import { AvisoDeLimite } from "../../componentes/dominio/AvisoDeLimite";
 import { Carregando, EstadoVazio } from "../../componentes/dominio/Estados";
 import { SeloDeConfianca } from "../../componentes/dominio/SeloDeConfianca";
@@ -158,6 +159,7 @@ export function ConferirRemessa() {
 
       {res && !lendo && (
         <RelatorioDeAchados relatorio={res.relatorio} avisos={<>
+          {res.valor && <ValorDaProducao valor={res.valor} />}
           {res.tipo === "ciha" && (
             <AvisoDeLimite>A CIHA é conferida só pela estrutura do arquivo (leiaute, datas, obrigatórios e coerência entre campos). O cruzamento com o SIGTAP e com o CNES ainda não existe para este tipo.</AvisoDeLimite>
           )}

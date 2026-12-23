@@ -234,6 +234,7 @@ ini = 40
 fim = 45
 tipo = "num"
 obrigatorio = "nao"
+papel = "quantidade_consolidada"
 descricao = "Quantidade de procedimentos produzidos"
 
 [[registro.campo]]

@@ -382,7 +382,7 @@ export interface ProcedimentosDaUnidade {
 }
 
 // ---- Ver arquivo (DBF/DBC com tradução pelo CNV do TabWin) ----
-export interface ColunaVer { nome: string; tipo: string; tamanho: number; decimais: number; traduzida: boolean }
+export interface ColunaVer { nome: string; tipo: string; tamanho: number; decimais: number; traduzida: boolean; descricao?: string | null; fonte?: string | null }
 export interface CelulaVer { valor: string; traducao: string | null }
 export interface PaginaVer { deslocamento: number; linhas: CelulaVer[][] }
 export interface CoberturaVer {
@@ -457,7 +457,22 @@ export interface ResultadoDaConferenciaTiss {
   texto: string;
   relatorio: RelatorioDaConferencia;
 }
+/** Valor da produção do arquivo na tabela SIGTAP da competência (centavos). Sem dado de paciente. */
+export interface ValorDaRemessa {
+  tipo: "bpa" | "apac";
+  linhas_ignoradas: number;
+  simulacao: {
+    competencia: string;
+    total_ambulatorial: number;
+    total_hospitalar: number;
+    por_financiamento: Record<string, number>;
+    nao_encontrados: string[];
+    aviso: string;
+  };
+}
 export interface ResultadoDaConferencia {
+  /** Só BPA e APAC com a competência do arquivo carregada. */
+  valor?: ValorDaRemessa | null;
   arquivo: string;
   tipo: "bpa" | "apac" | "raas" | "ciha";
   tamanho_bytes: number;
@@ -489,3 +504,18 @@ export interface LinhaTuss {
 }
 export interface FilaTuss { total: number; pagina: number; linhas: LinhaTuss[] }
 export interface CandidatoTuss { sigtap: string; nome: string; pontuacao: number }
+
+// ---- Simulador de produção (forma conferida contra crates/query/src/simulador.rs) ----
+export interface EntradaDeSimulacao { codigo: string; quantidade: number }
+export interface ItemSimulado {
+  codigo: string; nome: string; quantidade: number;
+  sa_unitario: number; sh_unitario: number; sp_unitario: number;
+  sa: number; sh: number; sp: number; hospitalar: number;
+  financiamento: string; avisos: string[];
+}
+export interface Simulacao {
+  competencia: string; itens: ItemSimulado[]; nao_encontrados: string[];
+  incompativeis: { a: string; b: string }[];
+  total_ambulatorial: number; total_hospitalar: number;
+  por_financiamento: Record<string, number>; aviso: string;
+}

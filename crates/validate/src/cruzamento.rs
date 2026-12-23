@@ -30,6 +30,45 @@ pub fn codigos_de_procedimento(leiaute: &Leiaute, dados: &[u8]) -> BTreeSet<Stri
     s
 }
 
+/// Quantidade produzida por procedimento (10 dígitos), somada em todas as linhas de produção
+/// do arquivo (BPA-C, BPA-I e ações da APAC). Só código e quantidade: nada de paciente.
+/// Linha sem código válido ou com quantidade não numérica fica de fora; o número de linhas
+/// ignoradas vai no segundo valor.
+pub fn producao_por_procedimento(
+    leiaute: &Leiaute,
+    dados: &[u8],
+) -> (std::collections::BTreeMap<String, u64>, usize) {
+    let mut soma = std::collections::BTreeMap::new();
+    let mut ignoradas = 0usize;
+    for linha in dados.split(|b| *b == b'\n') {
+        let linha = linha.strip_suffix(b"\r").unwrap_or(linha);
+        let Some(reg) = registro_da_linha(leiaute, linha) else {
+            continue;
+        };
+        let proc_ = reg
+            .campos
+            .iter()
+            .find(|c| c.papel == Some(Papel::Procedimento));
+        let qtd = reg.campos.iter().find(|c| {
+            matches!(
+                c.papel,
+                Some(Papel::Quantidade | Papel::QuantidadeConsolidada)
+            )
+        });
+        let (Some(p), Some(q)) = (proc_, qtd) else {
+            continue;
+        };
+        match (codigo(valor(linha, p)), numero(valor(linha, q))) {
+            (Some(cod), Some(n)) => {
+                let e: &mut u64 = soma.entry(cod).or_insert(0);
+                *e = e.saturating_add(n);
+            }
+            _ => ignoradas += 1,
+        }
+    }
+    (soma, ignoradas)
+}
+
 fn registro_da_linha<'a>(leiaute: &'a Leiaute, linha: &[u8]) -> Option<&'a Registro> {
     let id = linha.get(..2)?;
     leiaute

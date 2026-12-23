@@ -307,3 +307,51 @@ fn arquivo_corrompido_e_recusado() {
     assert!(cnes::validar_dbc(Path::new(&d.join("STMS2608.dbc"))).is_err());
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// Cancelar com o servidor demorando para responder ao RETR do índice: a espera é derrubada
+/// na hora (antes só valia na próxima leitura) e nada é gravado no destino.
+#[test]
+fn cancelar_nao_espera_o_servidor_responder_e_nao_deixa_arquivo() {
+    let d = pasta("cancela_lento");
+    std::fs::write(d.join("TAB_CNES.zip"), tab_cnes()).unwrap();
+    let srv = sa_download::servidor_falso::iniciar_lento(
+        [("TAB_CNES.zip".to_string(), d.join("TAB_CNES.zip"))].into(),
+        Duration::from_secs(20),
+    );
+    let f = Fonte {
+        servidor: "127.0.0.1".into(),
+        pasta_dados: "/dados".into(),
+        tab_cnes: "/aux/TAB_CNES.zip".into(),
+        cortesia: Cortesia {
+            pausa_entre_arquivos: Duration::from_millis(5),
+            espera_inicial: Duration::from_millis(5),
+            porta: srv.porta,
+            ..Cortesia::default()
+        },
+    };
+    let cancelar = std::sync::Arc::new(AtomicBool::new(false));
+    let c2 = cancelar.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(500));
+        c2.store(true, std::sync::atomic::Ordering::Relaxed);
+    });
+    let destino = d.join("destino");
+    let inicio = std::time::Instant::now();
+    let r = cnes::baixar_auxiliares(
+        &f,
+        "MS",
+        &["TP_ESTAB.CNV".into()],
+        &destino,
+        &cancelar,
+        |_| {},
+    );
+    let gasto = inicio.elapsed();
+    assert!(
+        matches!(r, Err(sa_download::cortesia::ErroDownload::Cancelado)),
+        "{r:?}"
+    );
+    assert!(gasto < Duration::from_secs(5), "cancelar levou {gasto:?}");
+    assert!(!destino.join("CADGERMS.dbf").exists());
+    assert!(!destino.join("cnv").exists());
+    let _ = std::fs::remove_dir_all(&d);
+}

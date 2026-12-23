@@ -8,6 +8,7 @@ pub mod cnes;
 pub mod dbc;
 pub mod dbf;
 pub mod dcl;
+pub mod dicionario;
 pub mod latin1;
 pub mod producao;
 pub mod sigtap;

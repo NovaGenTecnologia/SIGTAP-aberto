@@ -28,6 +28,10 @@ Cada achado: `regra`, `severidade` (`erro`, `advertencia`, `informacao`), `estad
 
 Privacidade: só números de linha, nome e posição de campo e regra; nunca valor de campo nem dado de paciente.
 
+## Reconstrução dos ZIPs: `conferir --formato json`
+
+`sigtap-aberto-cli conferir <pasta de zips> --formato json [--saida ARQ.json]` imprime o esquema `sigtap-aberto/reconstrucao/1`: `zips`, `identicos`, `bytes_identicos`, `diferentes`, `sem_diferencas`, `segundos` e `tabelas_diferentes[]` (`tabela`, `competencia`). Só contagens e nomes de tabela do SIGTAP. Código de saída 1 se alguma tabela difere.
+
 ## Outros comandos que já são JSON
 
 `faturamento-painel`, `unidade`, `producao-unidade` e as consultas (`ficha`, `buscar`, `mudou`...) imprimem JSON por padrão.
@@ -35,3 +39,15 @@ Privacidade: só números de linha, nome e posição de campo e regra; nunca val
 ## Diagnóstico para o suporte
 
 `sigtap-aberto-cli diagnostico [--saida ARQ.txt]` (e o botão "Copiar diagnóstico para o suporte" em Sobre) gera texto com versão, sistema, competências, tamanhos dos bancos e o fim de arquivos `.log` da pasta de dados. Antes de entregar, remove CPF, CNS, números longos (AIH/APAC), e-mails e caminhos de usuário, e recusa gerar se a limpeza não for garantida.
+
+## Alertas por rotina: `rotina`
+
+```
+sigtap-aberto-cli rotina [--remessas bpa|apac|raas|ciha:PASTA]... [--formato texto|json] [--saida ARQ] [--dados PASTA]
+```
+
+Feito para o Agendador de Tarefas (veja `scripts/windows/agendar_rotina.ps1`). Cada rodada confere todos os arquivos das pastas informadas e lê os alertas do painel da unidade ativa; compara com a rodada anterior (`dados\rotina\estado.json`) e separa **novos**, **continuam** e **resolvidos**. Grava `dados\rotina\ultima.json` (esquema `sigtap-aberto/rotina/1`) e `dados\rotina\ALERTAS.txt`. Nada é enviado para fora da máquina.
+
+Para cada arquivo BPA ou APAC com a competência do cabeçalho carregada, o JSON traz também `valores_das_remessas` (P103): `arquivo`, `tipo`, `competencia`, `total_ambulatorial` e `total_hospitalar` em centavos e `linhas_ignoradas`. É a conta da tabela SIGTAP, sem teto, glosa nem incentivo; é informativo e não entra em "novos" nem no código de saída. Campo acrescentado ao esquema `/1` (quem lê pode ignorá-lo). Para um arquivo só, use `valorizar-remessa`.
+
+Código de saída: 0 sem aviso novo, 2 com aviso novo, 1 se a rodada falhou. A primeira rodada trata tudo como novo. Só erros e advertências de remessa entram; informação não avisa. O painel entra só com SIGTAP, unidade e produção carregados; sem eles a rodada diz em `notas` o que não leu. Privacidade: só nome do arquivo, regra, campo e contagens, como no relatório de conferência. Regras não confirmadas seguem marcadas como tal no texto do painel/relatório.

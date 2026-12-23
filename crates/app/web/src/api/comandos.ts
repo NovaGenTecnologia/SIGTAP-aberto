@@ -9,7 +9,7 @@ import type {
   ResultadoDaConferenciaTiss,
   EstadoDosXsd,
   EstadoTuss, FilaTuss, CandidatoTuss, ResumoTuss, SituacaoTuss,
-  UnidadeCompleta, AptidaoUnidade, GrupoDeAptidao, UnidadeComNome, FaturamentoUnidade, FaturamentoIndisponivel, ProcedimentosDaUnidade,
+  Simulacao, EntradaDeSimulacao, UnidadeCompleta, AptidaoUnidade, GrupoDeAptidao, UnidadeComNome, FaturamentoUnidade, FaturamentoIndisponivel, ProcedimentosDaUnidade,
 } from "./tipos";
 
 export const situacao = () => chamar<Situacao>("situacao");
@@ -28,6 +28,9 @@ export const buscarExportar = (texto: string, filtros: FiltrosDaBusca, competenc
   chamar<Busca>("buscar_exportar", { competencia: competencia ?? null, texto, filtros });
 export const ficha = (codigo: string, competencia?: string) =>
   chamar<Ficha | null>("ficha", { competencia: competencia ?? null, codigo });
+/** Simulador de produção: valores da tabela da competência vezes as quantidades. */
+export const simular = (entradas: EntradaDeSimulacao[], competencia?: string) =>
+  chamar<Simulacao>("simular", { competencia: competencia ?? null, entradas });
 export const historico = (codigo: string) => chamar<Historico>("historico", { codigo });
 export const arvore = (pai: string | null, competencia?: string) =>
   chamar<NoDeArvore[]>("arvore", { competencia: competencia ?? null, pai });
