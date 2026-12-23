@@ -87,11 +87,11 @@ fn carregar(p: &Pastas) -> Result<Revisao, String> {
     };
     let r = Revisao::novo(termos, mapa, sem);
     let banco = p.sigtap_db();
-    if banco.exists() {
-        // SIGTAP ainda sem tabela de procedimentos: a revisão abre, só sem sugestões.
-        if let Ok(procs) = sa_tuss::procedimentos_vigentes(&banco) {
-            return Ok(r.com_sigtap(&procs));
-        }
+    if banco.exists() && sa_tuss::tem_procedimentos(&banco)? {
+        // Erro de leitura do banco não é engolido: a tela mostra a causa. Só o SIGTAP ainda não
+        // carregado abre a revisão sem sugestões.
+        let procs = sa_tuss::procedimentos_vigentes(&banco)?;
+        return Ok(r.com_sigtap(&procs));
     }
     Ok(r)
 }

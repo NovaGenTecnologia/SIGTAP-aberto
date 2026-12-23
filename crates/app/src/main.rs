@@ -1686,11 +1686,12 @@ async fn tuss_baixar(
 ) -> Result<serde_json::Value, String> {
     let (p, g) = (s.pastas.clone(), g.inner().clone());
     tuss_em_fundo(move || {
-        let end = endereco
-            .filter(|e| !e.trim().is_empty())
-            .unwrap_or_else(|| sa_download::tuss::PAGINA_PADRAO.to_string());
         let parar = std::sync::atomic::AtomicBool::new(false);
-        let b = sa_download::tuss::baixar_planilha(&end, &parar, &mut |_| {})?;
+        // Sem endereço: procura o ZIP mais novo publicado pela ANS; com endereço, usa o informado.
+        let b = match endereco.filter(|e| !e.trim().is_empty()) {
+            Some(end) => sa_download::tuss::baixar_planilha(&end, &parar, &mut |_| {})?,
+            None => sa_download::tuss::baixar_planilha_mais_nova(&sa_tuss::hoje(), &parar)?,
+        };
         tuss::instalar_planilha(&p, &g, &b.bytes, &b.origem)
     })
     .await
