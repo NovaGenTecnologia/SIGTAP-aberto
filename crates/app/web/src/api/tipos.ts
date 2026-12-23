@@ -457,7 +457,22 @@ export interface ResultadoDaConferenciaTiss {
   texto: string;
   relatorio: RelatorioDaConferencia;
 }
+/** Valor da produção do arquivo na tabela SIGTAP da competência (centavos). Sem dado de paciente. */
+export interface ValorDaRemessa {
+  tipo: "bpa" | "apac";
+  linhas_ignoradas: number;
+  simulacao: {
+    competencia: string;
+    total_ambulatorial: number;
+    total_hospitalar: number;
+    por_financiamento: Record<string, number>;
+    nao_encontrados: string[];
+    aviso: string;
+  };
+}
 export interface ResultadoDaConferencia {
+  /** Só BPA e APAC com a competência do arquivo carregada. */
+  valor?: ValorDaRemessa | null;
   arquivo: string;
   tipo: "bpa" | "apac" | "raas" | "ciha";
   tamanho_bytes: number;
