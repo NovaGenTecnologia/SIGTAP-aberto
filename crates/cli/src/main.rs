@@ -175,6 +175,8 @@ Opções:
 
 struct Opcoes {
     banco: PathBuf,
+    /// `--banco` foi dado na linha de comando (então nunca se troca por outro banco em silêncio).
+    banco_informado: bool,
     zips: PathBuf,
     competencia: Option<Competencia>,
     saida: Option<PathBuf>,
@@ -225,6 +227,7 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
     let base = pasta_do_programa().join("dados");
     let mut o = Opcoes {
         banco: base.join("sigtap.db"),
+        banco_informado: false,
         zips: base.join("zips"),
         competencia: None,
         saida: None,
@@ -272,6 +275,7 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
         match args[i].as_str() {
             "--banco" => {
                 o.banco = PathBuf::from(valor(i, "--banco")?);
+                o.banco_informado = true;
                 i += 1;
             }
             "--zips" => {
@@ -785,17 +789,16 @@ fn cmd_reconstruir(o: &Opcoes) -> Result<(), String> {
 /// Conferência pré-envio de BPA, APAC, RAAS ou CIHA. Lê o arquivo só na máquina local.
 fn contexto_da_conferencia(
     o: &Opcoes,
-) -> (
-    Option<sa_query::Consulta>,
-    Vec<sa_query::cnes::ConsultaCnes>,
-) {
+) -> Result<
+    (
+        Option<sa_query::Consulta>,
+        Vec<sa_query::cnes::ConsultaCnes>,
+    ),
+    String,
+> {
     // Com o SIGTAP da competência do arquivo carregado, cruza com ele; sem, só confere o leiaute.
     // Se o banco padrão não existe mas --dados foi dado, procura dados\sigtap.db nessa pasta.
-    let banco = if o.banco.exists() {
-        o.banco.clone()
-    } else {
-        pasta_de_dados(o).join("sigtap.db")
-    };
+    let banco = banco_do_sigtap(o)?;
     let q = if banco.exists() {
         sa_query::Consulta::abrir(&banco).ok()
     } else {
@@ -811,7 +814,7 @@ fn contexto_da_conferencia(
         dados: pasta_de_dados(o),
     };
     let cnes = sa_unidade::bancos_cnes_abertos(&pastas);
-    (q, cnes)
+    Ok((q, cnes))
 }
 
 fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
@@ -827,7 +830,7 @@ fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
             arquivo.display()
         )
     })?;
-    let (q, cnes) = contexto_da_conferencia(o);
+    let (q, cnes) = contexto_da_conferencia(o)?;
     let rel = sa_query::conferencia::conferir_remessa_com_cnes(q.as_ref(), &cnes, tipo, &dados);
     let texto = if o.json { rel.json() } else { rel.texto() };
     match &o.saida {
@@ -861,7 +864,7 @@ fn cmd_comparar_remessas(o: &Opcoes) -> Result<(), String> {
         })
     };
     let (da, dd) = (ler(&antes)?, ler(&depois)?);
-    let (q, cnes) = contexto_da_conferencia(o);
+    let (q, cnes) = contexto_da_conferencia(o)?;
     let ra = sa_query::conferencia::conferir_remessa_com_cnes(q.as_ref(), &cnes, tipo, &da);
     let rd = sa_query::conferencia::conferir_remessa_com_cnes(q.as_ref(), &cnes, tipo, &dd);
     let c = ra.comparar(&rd);
@@ -916,11 +919,7 @@ fn cmd_valorizar_remessa(o: &Opcoes) -> Result<(), String> {
             arquivo.display()
         )
     })?;
-    let banco = if o.banco.exists() {
-        o.banco.clone()
-    } else {
-        pasta_de_dados(o).join("sigtap.db")
-    };
+    let banco = banco_do_sigtap(o)?;
     if !banco.exists() {
         return Err(format!(
             "banco do SIGTAP não encontrado em {}. Informe --banco <sigtap.db> ou --dados <pasta com sigtap.db> e carregue a competência do arquivo.",
@@ -1523,11 +1522,7 @@ fn cmd_rotina(o: &Opcoes) -> Result<(), String> {
     let mut notas = Vec::new();
 
     // Banco do SIGTAP e CNES, uma vez só; sem eles a conferência só olha o leiaute.
-    let banco = if o.banco.exists() {
-        o.banco.clone()
-    } else {
-        dados.join("sigtap.db")
-    };
+    let banco = banco_do_sigtap(o)?;
     let q = if banco.exists() {
         sa_query::Consulta::abrir(&banco).ok()
     } else {
@@ -1750,6 +1745,21 @@ fn cmd_importar(o: &Opcoes) -> Result<(), String> {
         recusados.len()
     );
     Ok(())
+}
+
+/// Onde procurar o banco do SIGTAP. Um `--banco` informado e inexistente é erro com orientação:
+/// nunca se usa outro banco (como `dados\\sigtap.db`) em silêncio.
+fn banco_do_sigtap(o: &Opcoes) -> Result<PathBuf, String> {
+    if o.banco.exists() {
+        return Ok(o.banco.clone());
+    }
+    if o.banco_informado {
+        return Err(format!(
+            "o banco informado em --banco não existe: {}. Confira o caminho, ou tire --banco para usar o banco padrão (dados\\sigtap.db ao lado do programa).",
+            o.banco.display()
+        ));
+    }
+    Ok(pasta_de_dados(o).join("sigtap.db"))
 }
 
 /// Pasta de dados do CNES, da unidade e dos favoritos: `--dados` ou a pasta do banco do SIGTAP.
@@ -2312,5 +2322,16 @@ mod testes {
         assert!(resumo_das_falhas(&[]).is_ok());
         let e = resumo_das_falhas(&["SP: rede".into()]).unwrap_err();
         assert!(e.contains("SP: rede") && e.contains("rode o mesmo comando"));
+    }
+
+    #[test]
+    fn banco_informado_inexistente_e_erro_e_nao_cai_em_outro_banco() {
+        let args = ["--banco".to_string(), "/nao/existe/x.db".to_string()];
+        let o = ler_opcoes(&args).unwrap();
+        let e = banco_do_sigtap(&o).unwrap_err();
+        assert!(e.contains("--banco") && e.contains("/nao/existe/x.db"));
+        // sem --banco, mantém o banco padrão (mesmo que ainda não exista)
+        let o = ler_opcoes(&[]).unwrap();
+        assert!(banco_do_sigtap(&o).unwrap().ends_with("sigtap.db"));
     }
 }
