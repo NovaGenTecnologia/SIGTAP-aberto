@@ -478,7 +478,7 @@ export interface ValorDaRemessa {
     por_financiamento: Record<string, number>;
     nao_encontrados: string[];
     aviso: string;
-    itens?: { codigo: string; fora_do_total?: string | null }[];
+    itens?: { codigo: string; quantidade?: number; quantidade_sem_valor_regra_0009?: number; fora_do_total?: string | null }[];
   };
 }
 export interface ResultadoDaConferencia {

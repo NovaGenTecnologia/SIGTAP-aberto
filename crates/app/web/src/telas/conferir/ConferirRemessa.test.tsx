@@ -171,6 +171,20 @@ test("mostra quanto a tabela SIGTAP paga, com o aviso, quando o arquivo é BPA o
   expect(within(bloco).getByText(/Conta feita só com os valores/)).toBeInTheDocument();
 });
 
+test("APAC com parte das unidades secundárias da regra 0009: mostra quantas ficaram fora do total", async () => {
+  m.escolherArquivoRemessa.mockResolvedValue("D:/hospital/APAC.TXT");
+  m.conferirArquivo.mockResolvedValue(resultado({ valor: {
+    tipo: "apac", linhas_ignoradas: 0,
+    simulacao: { competencia: "202608", total_ambulatorial: 21069, total_hospitalar: 0, por_financiamento: { "04": 21069 }, nao_encontrados: [], aviso: "Conta feita só com os valores da tabela SIGTAP.", itens: [{ codigo: "0201010160", quantidade: 3, quantidade_sem_valor_regra_0009: 1, fora_do_total: null }] },
+  } }));
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
+  const bloco = await screen.findByRole("region", { name: /Quanto a tabela SIGTAP paga/ });
+  expect(within(bloco).getByText(/parte das unidades fora do total/)).toBeInTheDocument();
+  expect(within(bloco).getByText("0201010160: 1 de 3 unidade(s) sem valor.")).toBeInTheDocument();
+  expect(within(bloco).queryByText(/ficaram fora do total:/)).toBeNull();
+});
+
 test("sem valor (RAAS, CIHA ou competência não carregada), o bloco não aparece", async () => {
   m.escolherArquivoRemessa.mockResolvedValue("D:/hospital/BPA.TXT");
   m.conferirArquivo.mockResolvedValue(resultado({ valor: null }));

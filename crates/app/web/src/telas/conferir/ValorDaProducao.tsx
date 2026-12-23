@@ -6,6 +6,7 @@ import { rotuloDaCompetencia } from "./modelo";
 export function ValorDaProducao({ valor }: { valor: ValorDaRemessa }) {
   const s = valor.simulacao;
   const fora = (s.itens ?? []).filter((i) => i.fora_do_total);
+  const parciais = (s.itens ?? []).filter((i) => !i.fora_do_total && (i.quantidade_sem_valor_regra_0009 ?? 0) > 0);
   const financiamentos = Object.entries(s.por_financiamento);
   return (
     <section className="conf__valor" aria-label="Quanto a tabela SIGTAP paga por este arquivo">
@@ -18,6 +19,12 @@ export function ValorDaProducao({ valor }: { valor: ValorDaRemessa }) {
         <div className="conf__valor-nota" role="status">
           <p>{`${inteiro(fora.length)} procedimento(s) ficaram fora do total:`}</p>
           <ul>{fora.map((i) => <li key={i.codigo}>{`${i.codigo}: ${i.fora_do_total}`}</li>)}</ul>
+        </div>
+      )}
+      {parciais.length > 0 && (
+        <div className="conf__valor-nota" role="status">
+          <p>{`${inteiro(parciais.length)} procedimento(s) tiveram parte das unidades fora do total (secundárias de APAC cujo principal tem a regra condicionada 0009, com valor zero):`}</p>
+          <ul>{parciais.map((i) => <li key={i.codigo}>{`${i.codigo}: ${inteiro(i.quantidade_sem_valor_regra_0009 ?? 0)} de ${inteiro(i.quantidade)} unidade(s) sem valor.`}</li>)}</ul>
         </div>
       )}
       {financiamentos.length > 0 && (
