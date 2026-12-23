@@ -527,7 +527,7 @@ export interface ItemSimulado {
   sa_unitario: number; sh_unitario: number; sp_unitario: number;
   sa: number; sh: number; sp: number; hospitalar: number;
   financiamento: string; avisos: string[];
-  no_total_ambulatorial?: number; fora_do_total?: string | null;
+  no_total_ambulatorial?: number; fora_do_total?: string | null; quantidade_sem_valor_oci?: number;
 }
 export interface Simulacao {
   competencia: string; itens: ItemSimulado[]; nao_encontrados: string[];

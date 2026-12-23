@@ -389,6 +389,7 @@ mod testes {
         EntradaSimulada {
             codigo: c.into(),
             quantidade: q,
+            secundaria_de: Default::default(),
         }
     }
 

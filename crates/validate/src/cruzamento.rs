@@ -69,6 +69,66 @@ pub fn producao_por_procedimento(
     (soma, ignoradas)
 }
 
+/// Quantidade de cada procedimento lançado como NÃO principal numa APAC, agrupada pelo
+/// procedimento principal da mesma APAC: `código → principal → quantidade`. Usa o corpo 14
+/// (número da APAC e procedimento principal) e as linhas 13 (número da APAC, procedimento e
+/// quantidade); procedimento igual ao principal da própria APAC não conta. Só códigos e
+/// quantidades: nada de paciente. Vale só para o leiaute da APAC (campos `apa-num`,
+/// `apa-codprinc`, `pap-num`, `pap-codproc`, `pap-qtdprod`); em outro leiaute devolve vazio.
+pub fn secundarios_por_principal(
+    leiaute: &Leiaute,
+    dados: &[u8],
+) -> std::collections::BTreeMap<String, std::collections::BTreeMap<String, u64>> {
+    let mut saida: std::collections::BTreeMap<String, std::collections::BTreeMap<String, u64>> =
+        std::collections::BTreeMap::new();
+    let acha = |id: &str| leiaute.registros.iter().find(|r| r.id == id);
+    let (Some(r14), Some(r13)) = (acha("14"), acha("13")) else {
+        return saida;
+    };
+    let campo = |r: &'_ Registro, nome: &str| r.campos.iter().find(|c| c.nome == nome).cloned();
+    let (Some(a_num), Some(a_prin), Some(p_num), Some(p_cod), Some(p_qtd)) = (
+        campo(r14, "apa-num"),
+        campo(r14, "apa-codprinc"),
+        campo(r13, "pap-num"),
+        campo(r13, "pap-codproc"),
+        campo(r13, "pap-qtdprod"),
+    ) else {
+        return saida;
+    };
+    let linhas: Vec<&[u8]> = dados
+        .split(|b| *b == b'\n')
+        .map(|l| l.strip_suffix(b"\r").unwrap_or(l))
+        .collect();
+    let mut principal: HashMap<Vec<u8>, String> = HashMap::new();
+    for l in &linhas {
+        if l.get(..2) == Some(b"14")
+            && let Some(cod) = codigo(valor(l, &a_prin))
+        {
+            principal.insert(aparar(valor(l, &a_num)).to_vec(), cod);
+        }
+    }
+    for l in &linhas {
+        if l.get(..2) != Some(b"13") {
+            continue;
+        }
+        let Some(prin) = principal.get(aparar(valor(l, &p_num))) else {
+            continue;
+        };
+        if let (Some(cod), Some(n)) = (codigo(valor(l, &p_cod)), numero(valor(l, &p_qtd)))
+            && &cod != prin
+            && n > 0
+        {
+            let e = saida
+                .entry(cod)
+                .or_default()
+                .entry(prin.clone())
+                .or_insert(0);
+            *e = e.saturating_add(n);
+        }
+    }
+    saida
+}
+
 fn registro_da_linha<'a>(leiaute: &'a Leiaute, linha: &[u8]) -> Option<&'a Registro> {
     let id = linha.get(..2)?;
     leiaute
