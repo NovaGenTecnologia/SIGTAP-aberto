@@ -5,14 +5,15 @@
 //! da competência vira "o SIGTAP não restringe" (o cruzamento correspondente não é feito).
 
 use crate::cnes::ConsultaCnes;
+use crate::producao::ConsultaProducao;
 use crate::{Consulta, ErroConsulta, util};
 use rusqlite::{Connection, types::Value};
 use sa_core::Competencia;
 use sa_validate::cnes::pares_do_arquivo;
 use sa_validate::cruzamento::codigos_de_procedimento;
 use sa_validate::{
-    Leiaute, ReferenciaCnes, ReferenciaSigtap, Relatorio, UnidadeCnes, competencia_do_cabecalho,
-    conferir_com_cnes,
+    Leiaute, ReferenciaCnes, ReferenciaProducao, ReferenciaSigtap, Relatorio, UnidadeCnes,
+    competencia_do_cabecalho, conferir_completo,
 };
 use std::collections::BTreeSet;
 
@@ -239,12 +240,13 @@ pub struct ComparacaoDeRemessas {
 pub fn comparar_remessas(
     q: Option<&Consulta>,
     cnes: &[ConsultaCnes],
+    producao: &[ConsultaProducao],
     tipo: TipoRemessa,
     antes: &[u8],
     depois: &[u8],
 ) -> ComparacaoDeRemessas {
-    let ra = conferir_remessa_com_cnes(q, cnes, tipo, antes);
-    let rd = conferir_remessa_com_cnes(q, cnes, tipo, depois);
+    let ra = conferir_remessa_completa(q, cnes, producao, tipo, antes);
+    let rd = conferir_remessa_completa(q, cnes, producao, tipo, depois);
     let comparacao = ra.comparar(&rd);
     let valor = q.and_then(|q| {
         let a = q.valorizar_remessa(tipo, antes).ok()?;
@@ -268,6 +270,20 @@ pub fn conferir_remessa_com_cnes(
     tipo: TipoRemessa,
     dados: &[u8],
 ) -> Relatorio {
+    conferir_remessa_completa(q, cnes, &[], tipo, dados)
+}
+
+/// Como [`conferir_remessa_com_cnes`], avisando também (`PRO-000` e `PRO-001`, só informação) o
+/// procedimento que a unidade não produziu nos meses de SIA carregados antes da competência do
+/// arquivo. `producao` são os bancos de produção por UF; vazio = o relatório avisa com `PRO-000`
+/// que essa checagem não foi feita.
+pub fn conferir_remessa_completa(
+    q: Option<&Consulta>,
+    cnes: &[ConsultaCnes],
+    producao: &[ConsultaProducao],
+    tipo: TipoRemessa,
+    dados: &[u8],
+) -> Relatorio {
     let Some(leiaute) = tipo.leiaute() else {
         // CIHA: só estrutura (a conferência não cruza com SIGTAP nem CNES).
         return sa_validate::conferir_ciha(dados);
@@ -287,7 +303,46 @@ pub fn conferir_remessa_com_cnes(
         }
         _ => None,
     };
-    conferir_com_cnes(&leiaute, dados, referencia.as_ref(), ref_cnes.as_ref())
+    let ref_producao = match (producao.is_empty(), comp) {
+        (false, Some(c)) => Some(referencia_producao(
+            producao,
+            &c.to_string(),
+            &leiaute,
+            dados,
+        )),
+        _ => None,
+    };
+    conferir_completo(
+        &leiaute,
+        dados,
+        referencia.as_ref(),
+        ref_cnes.as_ref(),
+        ref_producao.as_ref(),
+    )
+}
+
+/// Procura cada CNES do arquivo nos bancos de produção por UF (o primeiro com produção da
+/// unidade na janela vale).
+fn referencia_producao(
+    bancos: &[ConsultaProducao],
+    competencia: &str,
+    leiaute: &Leiaute,
+    dados: &[u8],
+) -> ReferenciaProducao {
+    let (mut faltam, _) = pares_do_arquivo(leiaute, dados);
+    let mut ref_ = ReferenciaProducao::default();
+    for b in bancos {
+        if faltam.is_empty() {
+            break;
+        }
+        if let Ok(achadas) = b.historico_das_unidades(competencia, &faltam) {
+            for (c, h) in achadas {
+                faltam.remove(&c);
+                ref_.unidades.insert(c, h);
+            }
+        }
+    }
+    ref_
 }
 
 /// Procura cada CNES do arquivo nos bancos por UF e avalia a aptidão de cada par
@@ -379,7 +434,7 @@ mod testes {
     #[test]
     fn comparar_remessas_sem_consulta_nao_valoriza_e_compara_achados() {
         let ruim = b"01#BPA#202608";
-        let r = comparar_remessas(None, &[], TipoRemessa::Bpa, ruim, ruim);
+        let r = comparar_remessas(None, &[], &[], TipoRemessa::Bpa, ruim, ruim);
         assert!(r.valor.is_none(), "sem SIGTAP não há valor");
         assert!(r.comparacao.resolvidos.is_empty() && r.comparacao.novos.is_empty());
         assert!(
@@ -387,7 +442,7 @@ mod testes {
             "o mesmo problema continua nos dois"
         );
         // Arquivo vazio depois: tudo o que havia antes é resolvido ou muda; nada some em silêncio.
-        let r2 = comparar_remessas(None, &[], TipoRemessa::Bpa, ruim, b"");
+        let r2 = comparar_remessas(None, &[], &[], TipoRemessa::Bpa, ruim, b"");
         let total = r2.comparacao.resolvidos.len()
             + r2.comparacao.novos.len()
             + r2.comparacao.persistem.len();

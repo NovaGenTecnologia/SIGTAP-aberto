@@ -75,6 +75,17 @@ pub fn pasta_producao(p: &Pastas) -> PathBuf {
 pub fn banco_producao(p: &Pastas, uf: &str) -> PathBuf {
     pasta_producao(p).join(format!("{uf}.db"))
 }
+/// Abre os bancos de produção (um por UF) já importados em `dados\\producao`; UF sem banco é
+/// ignorada. É o que a conferência de remessa consulta para avisar procedimento sem produção
+/// da unidade (`PRO-*`).
+pub fn bancos_producao_abertos(p: &Pastas) -> Vec<ConsultaProducao> {
+    sa_download::cnes::UFS
+        .iter()
+        .map(|u| banco_producao(p, u))
+        .filter(|b| b.exists())
+        .filter_map(|b| ConsultaProducao::abrir(&b).ok())
+        .collect()
+}
 /// Pasta de passagem dos arquivos oficiais: fica vazia depois da carga.
 pub fn arquivos_producao(p: &Pastas, uf: &str) -> PathBuf {
     pasta_producao(p).join("arquivos").join(uf)
