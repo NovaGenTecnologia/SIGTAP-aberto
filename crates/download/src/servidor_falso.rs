@@ -23,6 +23,23 @@ pub struct Instavel {
 }
 
 pub fn iniciar_instavel(arquivos: BTreeMap<String, PathBuf>, pasv_mortos: usize) -> Instavel {
+    iniciar_com(arquivos, pasv_mortos, std::time::Duration::ZERO)
+}
+
+/// Servidor lento: espera `atraso_retr` antes de responder a cada RETR (o DATASUS demora
+/// para abrir o fim de um ZIP grande).
+pub fn iniciar_lento(
+    arquivos: BTreeMap<String, PathBuf>,
+    atraso_retr: std::time::Duration,
+) -> Instavel {
+    iniciar_com(arquivos, 0, atraso_retr)
+}
+
+fn iniciar_com(
+    arquivos: BTreeMap<String, PathBuf>,
+    pasv_mortos: usize,
+    atraso_retr: std::time::Duration,
+) -> Instavel {
     let escuta = TcpListener::bind("127.0.0.1:0").expect("porta local");
     let porta = escuta.local_addr().expect("endereço").port();
     let arquivos = Arc::new(arquivos);
@@ -33,13 +50,18 @@ pub fn iniciar_instavel(arquivos: BTreeMap<String, PathBuf>, pasv_mortos: usize)
         for s in escuta.incoming().flatten() {
             c2.fetch_add(1, Ordering::SeqCst);
             let (a, m) = (arquivos.clone(), mortos.clone());
-            std::thread::spawn(move || atender(s, &a, &m));
+            std::thread::spawn(move || atender(s, &a, &m, atraso_retr));
         }
     });
     Instavel { porta, conexoes }
 }
 
-fn atender(s: TcpStream, arquivos: &BTreeMap<String, PathBuf>, mortos: &AtomicUsize) {
+fn atender(
+    s: TcpStream,
+    arquivos: &BTreeMap<String, PathBuf>,
+    mortos: &AtomicUsize,
+    atraso_retr: std::time::Duration,
+) {
     let Ok(mut w) = s.try_clone() else { return };
     let mut r = BufReader::new(s);
     let mut dados: Option<TcpListener> = None;
@@ -101,6 +123,7 @@ fn atender(s: TcpStream, arquivos: &BTreeMap<String, PathBuf>, mortos: &AtomicUs
                 "226 fim\r\n".into()
             }
             "RETR" => {
+                std::thread::sleep(atraso_retr);
                 let Some(conteudo) = arquivos.get(nome).and_then(|p| std::fs::read(p).ok()) else {
                     let _ = w.write_all(b"550 nao\r\n");
                     continue;

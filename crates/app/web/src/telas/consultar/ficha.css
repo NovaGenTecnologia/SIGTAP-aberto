@@ -259,5 +259,10 @@
   /* Atalhos de tela ("ver", "Texto oficial") não servem no papel. */
   .ficha .botao--discreto, .exigencias__texto, .ficha-itens details { display: none !important; }
   .ficha { color: #000; background: #fff; }
+  /* No papel a descrição oficial sai inteira (na tela ela fica em 2 linhas até "Mostrar inteira"). */
+  .ficha-resumo__recolhida { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; max-width: none; }
+  /* Grade em uma coluna: um bloco com break-inside: avoid dentro de grade pode sair vazio na impressão. */
+  .ficha-resumo__colunas { display: block; }
+  .ficha-resumo__colunas > *, .ficha-resumo__lateral > * { margin-bottom: 8px; }
   .ficha__principais, .ficha dl { break-inside: avoid; }
 }
