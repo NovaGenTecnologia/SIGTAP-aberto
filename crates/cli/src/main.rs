@@ -75,6 +75,9 @@ Comandos:
                                   saúde do Ministério da Saúde e grava dados\\territorio.db
   ficha <código> [--competencia AAAAMM]
                                   ficha completa do procedimento, em JSON
+  simular <CÓDIGO:QTD>... [--competencia AAAAMM]
+                                  quanto vale a produção na tabela SIGTAP da competência (SA, SH+SP
+                                  e por financiamento), em JSON; só valor oficial, sem estimativa
   buscar <texto> [--competencia AAAAMM]
                                   busca por código, nome, CID, CBO, habilitação..., em JSON
   buscar-todos <texto> [--competencia AAAAMM]
@@ -548,6 +551,19 @@ fn cmd_consulta(cmd: &str, o: &Opcoes) -> Result<(), String> {
                     ));
                 }
             }
+        }
+        "simular" => {
+            exigir("os procedimentos no formato CÓDIGO:QUANTIDADE (ex.: 0301010072:10)")?;
+            let entradas = o
+                .livres
+                .iter()
+                .map(|p| sa_query::simulador::ler_entrada(&p.to_string_lossy()))
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|e| e.to_string())?;
+            serde_json::to_string_pretty(
+                &q.simular_producao(comp, &entradas)
+                    .map_err(|e| e.to_string())?,
+            )
         }
         "buscar" => {
             exigir("o texto da busca")?;
@@ -1843,8 +1859,10 @@ fn main() -> ExitCode {
         "importar" => cmd_importar(&o),
         "territorio" => cmd_territorio(&o),
         "mudou" if o.unidade => cmd_unidade("mudou", &o),
-        "ficha" | "buscar" | "buscar-todos" | "buscar-pagina" | "buscar-exportar" | "arvore"
-        | "arvore-cid" | "ligados" | "historico" | "mudou" => cmd_consulta(cmd.as_str(), &o),
+        "simular" | "ficha" | "buscar" | "buscar-todos" | "buscar-pagina" | "buscar-exportar"
+        | "arvore" | "arvore-cid" | "ligados" | "historico" | "mudou" => {
+            cmd_consulta(cmd.as_str(), &o)
+        }
         "cnes-competencias"
         | "cnes-baixar"
         | "cnes-importar"
