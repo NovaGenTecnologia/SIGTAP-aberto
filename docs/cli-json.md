@@ -34,4 +34,4 @@ Privacidade: só números de linha, nome e posição de campo e regra; nunca val
 
 ## Diagnóstico para o suporte
 
-`sigtap-aberto-cli diagnostico [--saida ARQ.txt]` (e o botão "Copiar diagnóstico para o suporte" em Sobre) gera texto com versão, sistema, competências, tamanhos dos bancos e o fim de arquivos `.log` da pasta de dados. Antes de entregar, remove CPF, CNS, números longos (AIH/APAC), e-mails e caminhos de usuário, e recusa gerar se a limpeza não for garantida.
+`sigtap-aberto-cli diagnostico [--saida ARQ.txt]` gera texto com versão, sistema, competências, tamanhos dos bancos e o fim de arquivos `.log` da pasta de dados. Antes de entregar, remove CPF, CNS, números longos (AIH/APAC), e-mails e caminhos de usuário, e recusa gerar se a limpeza não for garantida.
