@@ -276,24 +276,57 @@ pub fn subgrupos_do_grupo(mapa: &[Par], tuss: &str, max: usize) -> Option<HashSe
     Some(v.into_iter().take(max).map(|x| x.0.to_string()).collect())
 }
 
-/// Procedimentos vigentes (vig_fim nulo) do banco do SIGTAP, em modo somente leitura.
+fn abrir_banco(banco: &Path) -> Result<rusqlite::Connection, String> {
+    rusqlite::Connection::open_with_flags(banco, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(|e| {
+            format!(
+                "não consegui abrir {}: {e}. Confira o caminho do banco do SIGTAP.",
+                banco.display()
+            )
+        })
+}
+
+/// O banco já tem a tabela de procedimentos e a de vigências? `false` = SIGTAP ainda não carregado.
+pub fn tem_procedimentos(banco: &Path) -> Result<bool, String> {
+    let c = abrir_banco(banco)?;
+    let n: i64 = c
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('tb_procedimento','tb_procedimento__vig')",
+            [],
+            |r| r.get(0),
+        )
+        .map_err(|e| format!("não consegui ler o esquema do banco do SIGTAP ({e})."))?;
+    Ok(n == 2)
+}
+
+/// Procedimentos vigentes (código, nome) na competência mais recente carregada do banco do SIGTAP.
+/// A vigência fica em `tb_procedimento__vig` (`vig_ini`..`vig_fim`, em sequência de competências); a
+/// mais recente é a de maior `vig_fim`. Somente leitura. Um código aparece uma vez.
 pub fn procedimentos_vigentes(banco: &Path) -> Result<Vec<(String, String)>, String> {
-    let c =
-        rusqlite::Connection::open_with_flags(banco, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
-            .map_err(|e| {
-                format!(
-                    "não consegui abrir {}: {e}. Confira o caminho do banco do SIGTAP.",
-                    banco.display()
-                )
-            })?;
+    use rusqlite::types::Value;
+    let c = abrir_banco(banco)?;
     let mut st = c
-        .prepare("SELECT co_procedimento, no_procedimento FROM tb_procedimento WHERE vig_fim IS NULL ORDER BY co_procedimento")
-        .map_err(|e| format!("o banco não tem a tabela de procedimentos ({e}). Carregue o SIGTAP primeiro."))?;
-    let v = st
-        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
-        .map_err(|e| e.to_string())?
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| e.to_string())?;
+        .prepare(
+            "SELECT c.co_procedimento, c.no_procedimento
+             FROM tb_procedimento c JOIN tb_procedimento__vig v ON v.sa_id = c.sa_id
+             WHERE v.vig_fim = (SELECT MAX(vig_fim) FROM tb_procedimento__vig)
+             ORDER BY c.co_procedimento",
+        )
+        .map_err(|e| format!("o banco do SIGTAP não tem as tabelas de procedimentos e vigências ({e}). Carregue o SIGTAP primeiro."))?;
+    let texto = |v: Value| match v {
+        Value::Text(t) => t,
+        Value::Integer(n) => n.to_string(),
+        _ => String::new(),
+    };
+    let mut r = st.query([]).map_err(|e| e.to_string())?;
+    let mut v: Vec<(String, String)> = Vec::new();
+    while let Some(l) = r.next().map_err(|e| e.to_string())? {
+        let cod = texto(l.get(0).map_err(|e| e.to_string())?);
+        let nome = texto(l.get(1).map_err(|e| e.to_string())?);
+        if cod.len() == 10 && v.last().is_none_or(|u| u.0 != cod) {
+            v.push((cod, nome));
+        }
+    }
     Ok(v)
 }
 
@@ -490,6 +523,36 @@ pub fn hoje() -> String {
 
 #[cfg(test)]
 mod testes {
+    #[test]
+    fn vigentes_vem_de_tb_procedimento_vig_na_competencia_mais_recente() {
+        let d = std::env::temp_dir().join(format!("sa_tuss_vig_{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let f = d.join("sigtap.db");
+        let _ = std::fs::remove_file(&f);
+        {
+            let c = rusqlite::Connection::open(&f).unwrap();
+            c.execute_batch(
+                "CREATE TABLE tb_procedimento(sa_id INTEGER, co_procedimento TEXT, no_procedimento TEXT);
+                 CREATE TABLE tb_procedimento__vig(sa_id INTEGER, vig_ini INTEGER, vig_fim INTEGER);
+                 INSERT INTO tb_procedimento VALUES (1,'0301010072','CONSULTA'),(2,'0301010080','ANTIGO'),(3,'0301010099','CONSULTA B');
+                 INSERT INTO tb_procedimento__vig VALUES (1,1,10),(2,1,5),(3,7,10);",
+            )
+            .unwrap();
+        }
+        assert!(super::tem_procedimentos(&f).unwrap());
+        let v = super::procedimentos_vigentes(&f).unwrap();
+        let cods: Vec<&str> = v.iter().map(|x| x.0.as_str()).collect();
+        assert_eq!(cods, ["0301010072", "0301010099"]);
+        let vazio = d.join("vazio.db");
+        let _ = std::fs::remove_file(&vazio);
+        rusqlite::Connection::open(&vazio).unwrap();
+        assert!(!super::tem_procedimentos(&vazio).unwrap());
+        assert!(super::procedimentos_vigentes(&vazio).is_err());
+        let _ = std::fs::remove_file(&f);
+        let _ = std::fs::remove_file(&vazio);
+        let _ = std::fs::remove_dir(&d);
+    }
+
     use super::*;
 
     const MAPA: &str = "co_tuss;co_sigtap;grau;origem;data\n10101012;0301010013;3;ans-2017;2017-04-01\n10101012;0301010056;;ans-2017;2017-04-01\n";

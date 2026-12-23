@@ -853,7 +853,28 @@ fn cmd_comparar_remessas(o: &Opcoes) -> Result<(), String> {
     let ra = sa_query::conferencia::conferir_remessa_com_cnes(q.as_ref(), &cnes, tipo, &da);
     let rd = sa_query::conferencia::conferir_remessa_com_cnes(q.as_ref(), &cnes, tipo, &dd);
     let c = ra.comparar(&rd);
-    let texto = if o.json { c.json() } else { c.texto() };
+    // BPA e APAC: diferença de valor SIGTAP (centavos), se o SIGTAP das competências está carregado.
+    let valor = q.as_ref().and_then(|q| {
+        let a = q.valorizar_remessa(tipo, &da).ok()?;
+        let d = q.valorizar_remessa(tipo, &dd).ok()?;
+        Some(a.diferenca(&d))
+    });
+    let texto = if o.json {
+        let mut v: serde_json::Value =
+            serde_json::from_str(&c.json()).map_err(|e| e.to_string())?;
+        if let (Some(d), Some(m)) = (&valor, v.as_object_mut()) {
+            m.insert(
+                "valor".into(),
+                serde_json::to_value(d).map_err(|e| e.to_string())?,
+            );
+        }
+        serde_json::to_string_pretty(&v).map_err(|e| e.to_string())?
+    } else {
+        match &valor {
+            Some(d) => format!("{}\n{}", c.texto(), d.texto()),
+            None => c.texto(),
+        }
+    };
     match &o.saida {
         Some(p) => std::fs::write(p, &texto)
             .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,

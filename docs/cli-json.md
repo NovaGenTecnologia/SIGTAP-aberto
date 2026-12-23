@@ -54,7 +54,7 @@ Código de saída: 0 sem aviso novo, 2 com aviso novo, 1 se a rodada falhou. A p
 
 ## comparar-remessas (P108)
 
-`comparar-remessas bpa|apac|raas|ciha <antes> <depois> [--formato json]` confere os dois arquivos e compara os achados por regra, registro e campo. Esquema `sigtap-aberto/comparacao/1`: `resolvidos`, `novos` e `persistem`, cada item com `regra`, `severidade`, `titulo`, `registro`, `campo`, `antes` e `depois` (contagem de ocorrências). Nunca traz valor do arquivo. Saída 1 se a correção criou erro novo; senão 0.
+`comparar-remessas bpa|apac|raas|ciha <antes> <depois> [--formato json]` confere os dois arquivos e compara os achados por regra, registro e campo. Esquema `sigtap-aberto/comparacao/1`: `resolvidos`, `novos` e `persistem`, cada item com `regra`, `severidade`, `titulo`, `registro`, `campo`, `antes` e `depois` (contagem de ocorrências). Nunca traz valor do arquivo. Em BPA e APAC, com o SIGTAP das duas competências carregado, traz também `valor` (`competencia_antes`, `competencia_depois`, `total_antes`, `total_depois`, `diferenca` em centavos, linhas ignoradas e `competencias_diferentes`): a conta da tabela SIGTAP, sem teto, glosa nem incentivo; campo acrescentado ao esquema `/1`. Saída 1 se a correção criou erro novo; senão 0.
 
 ## valorizar-remessa em texto (P107)
 

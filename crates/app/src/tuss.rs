@@ -70,7 +70,13 @@ pub fn instalar_planilha(
 
 fn carregar(p: &Pastas) -> Result<Revisao, String> {
     let dir = pasta(p);
-    let termos = sa_tuss::ler_tuss22_xlsx(&dir.join("tuss22.xlsx"))?;
+    // Sem a planilha o mapa ainda serve às consultas (códigos, origem, grau, data); só faltam os termos.
+    let planilha = dir.join("tuss22.xlsx");
+    let termos = if planilha.exists() {
+        sa_tuss::ler_tuss22_xlsx(&planilha)?
+    } else {
+        Vec::new()
+    };
     let mapa_txt =
         std::fs::read_to_string(dir.join("mapa.csv")).unwrap_or_else(|_| MAPA_BASE.to_string());
     let mapa = sa_tuss::ler_mapa(&mapa_txt)
@@ -81,11 +87,11 @@ fn carregar(p: &Pastas) -> Result<Revisao, String> {
     };
     let r = Revisao::novo(termos, mapa, sem);
     let banco = p.sigtap_db();
-    if banco.exists() {
-        // SIGTAP ainda sem tabela de procedimentos: a revisão abre, só sem sugestões.
-        if let Ok(procs) = sa_tuss::procedimentos_vigentes(&banco) {
-            return Ok(r.com_sigtap(&procs));
-        }
+    if banco.exists() && sa_tuss::tem_procedimentos(&banco)? {
+        // Erro de leitura do banco não é engolido: a tela mostra a causa. Só o SIGTAP ainda não
+        // carregado abre a revisão sem sugestões.
+        let procs = sa_tuss::procedimentos_vigentes(&banco)?;
+        return Ok(r.com_sigtap(&procs));
     }
     Ok(r)
 }
@@ -158,6 +164,31 @@ pub fn fila(
     com_revisao(p, g, |r| {
         let (total, linhas) = r.listar(situacao, busca, deslocamento, PAGINA);
         Ok(json!({ "total": total, "pagina": PAGINA, "linhas": linhas }))
+    })
+}
+
+/// Máximo de itens TUSS devolvidos por consulta.
+const LIMITE_CONSULTA: usize = 30;
+
+/// Sentido SIGTAP → TUSS: códigos TUSS ligados a um procedimento, com origem, grau e data.
+pub fn ligacoes_do_sigtap(p: &Pastas, g: &Gestor, sigtap: &str) -> Result<Value, String> {
+    let instalada = pasta(p).join("tuss22.xlsx").exists();
+    com_revisao(p, g, |r| {
+        Ok(json!({ "planilha_instalada": instalada, "pares": r.pares_do_sigtap(sigtap) }))
+    })
+}
+
+/// Sentido TUSS → SIGTAP: consulta de itens TUSS (código por prefixo ou palavras do termo) com seus pares.
+pub fn consultar(p: &Pastas, g: &Gestor, busca: &str) -> Result<Value, String> {
+    let instalada = pasta(p).join("tuss22.xlsx").exists();
+    com_revisao(p, g, |r| {
+        let (total, linhas) = r.consultar(busca, LIMITE_CONSULTA);
+        Ok(json!({
+            "planilha_instalada": instalada,
+            "sigtap_carregado": r.tem_sigtap(),
+            "total": total,
+            "linhas": linhas,
+        }))
     })
 }
 
@@ -245,6 +276,38 @@ mod testes {
             "</sheetData></worksheet>").as_bytes()).unwrap();
         z.finish().unwrap();
         buf.into_inner()
+    }
+
+    #[test]
+    fn consulta_funciona_sem_a_tuss_baixada_nos_dois_sentidos() {
+        let d = tmp("sem_planilha");
+        let p = Pastas { dados: d.clone() };
+        let g = Gestor::default();
+        // mapa embutido: o 1º par do catálogo vale nos dois sentidos, sem termo
+        let primeiro = MAPA_BASE
+            .lines()
+            .nth(1)
+            .unwrap()
+            .split(';')
+            .collect::<Vec<_>>();
+        let (tuss, sigtap) = (primeiro[0], primeiro[1]);
+        let c = consultar(&p, &g, tuss).unwrap();
+        assert_eq!(c["planilha_instalada"], json!(false));
+        assert_eq!(c["linhas"][0]["codigo"], json!(tuss));
+        assert!(!c["linhas"][0]["pares"].as_array().unwrap().is_empty());
+        let l = ligacoes_do_sigtap(&p, &g, sigtap).unwrap();
+        assert!(
+            l["pares"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|x| x["tuss"] == json!(tuss))
+        );
+        assert!(l["pares"][0]["termo"].is_null());
+        assert!(
+            !d.join("tuss/mapa.csv").exists(),
+            "consultar não grava nada"
+        );
     }
 
     #[test]

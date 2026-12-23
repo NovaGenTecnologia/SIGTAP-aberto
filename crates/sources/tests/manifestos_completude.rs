@@ -142,10 +142,6 @@ const RD_PENDENCIAS: &[(&str, &str)] = &[
         "diagnóstico (clínico): vai para `dimensoes_uf` com o piso < 5 junto com os CID do PA, depois de medir a carga em SP",
     ),
     (
-        "MORTE",
-        "óbito na internação: dado sensível por estabelecimento; só entra por UF com o piso < 5, depois da decisão do cliente",
-    ),
-    (
         "MARCA_UTI",
         "significado e valores não medidos em arquivo real (só o Informe Técnico): medir em RD real antes de gravar",
     ),

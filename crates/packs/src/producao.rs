@@ -2051,6 +2051,52 @@ mod testes {
     }
 
     #[test]
+    fn rd_guarda_morte_so_como_contagem_da_uf_por_procedimento() {
+        let campos = [
+            ("CNES", 7),
+            ("ANO_CMPT", 4),
+            ("MES_CMPT", 2),
+            ("PROC_REA", 10),
+            ("VAL_TOT", 12),
+            ("MORTE", 1),
+            ("N_AIH", 13),
+        ];
+        let linha =
+            |m: &str, aih: &str| l(&["2000001", "2026", "07", "0407040064", "10.00", m, aih]);
+        let arq = dbf(
+            &campos,
+            &[
+                linha("0", "5026000000011"),
+                linha("1", "5026000000012"),
+                linha("1", "5026000000013"),
+            ],
+        );
+        let mut b = BancoProducao::em_memoria().unwrap();
+        b.carregar(&Manifesto::carregar(), "RD", &origem("RDMS2607.dbc"), &arq)
+            .unwrap();
+        let q = |cod: &str| -> i64 {
+            b.conexao()
+                .query_row(
+                    "SELECT sum(qtd) FROM prod_uf_dim WHERE proc = '0407040064' AND dim = 'MORTE' AND cod = ?1",
+                    [cod],
+                    |r| r.get(0),
+                )
+                .unwrap()
+        };
+        assert_eq!((q("0"), q("1")), (1, 2));
+        // Nada por estabelecimento: MORTE não vai para a tabela com CNES.
+        let n: i64 = b
+            .conexao()
+            .query_row(
+                "SELECT count(*) FROM prod_dim WHERE dim = 'MORTE'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(n, 0);
+    }
+
+    #[test]
     fn banco_da_versao_1_migra_sem_perder_nada_e_fica_com_null() {
         let dir = std::env::temp_dir().join(format!("sa_prod_mig_{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
