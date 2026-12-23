@@ -261,7 +261,7 @@ pub const CATALOGO: &[Regra] = &[
     r(
         "PRO-000",
         Info,
-        "Histórico de produção da unidade insuficiente para avisar procedimento novo",
+        "Histórico de produção da unidade ausente ou insuficiente: procedimento novo não checado",
         "O programa só avisa quando a unidade tem produção do SIA nos meses carregados. Carregue em Módulos e dados a produção (SIA) da UF dos 12 meses anteriores à competência do arquivo; para unidade nova, nada a corrigir.",
         "Produção SIA carregada (prod_amb). Informação, não confirmada; não conta como erro nem advertência",
     ),

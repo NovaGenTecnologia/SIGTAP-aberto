@@ -115,7 +115,7 @@ Estado **não confirmada** quer dizer que a regra vem do leiaute ou do manual of
 
 | Regra | Gravidade | Estado | O que significa | O que fazer | Origem |
 |---|---|---|---|---|---|
-| PRO-000 | informação | não confirmada | Histórico de produção da unidade insuficiente para avisar procedimento novo | O programa só avisa quando a unidade tem produção do SIA nos meses carregados. Carregue em Módulos e dados a produção (SIA) da UF dos 12 meses anteriores à competência do arquivo; para unidade nova, nada a corrigir. | Produção SIA carregada (prod_amb). Informação, não confirmada; não conta como erro nem advertência |
+| PRO-000 | informação | não confirmada | Histórico de produção da unidade ausente ou insuficiente: procedimento novo não checado | O programa só avisa quando a unidade tem produção do SIA nos meses carregados. Carregue em Módulos e dados a produção (SIA) da UF dos 12 meses anteriores à competência do arquivo; para unidade nova, nada a corrigir. | Produção SIA carregada (prod_amb). Informação, não confirmada; não conta como erro nem advertência |
 | PRO-001 | informação | não confirmada | Procedimento sem produção da unidade nos meses consultados | A unidade não aparece produzindo este procedimento no SIA carregado, nos meses indicados antes da competência do arquivo. Pode ser procedimento novo para a unidade (nada a corrigir) ou código digitado errado que existe no SIGTAP; confira. O texto diz quantos meses foram consultados. | Produção SIA carregada (prod_amb, só o que o SIA aprovou). Informação, não confirmada; não conta como erro nem advertência; não muda o código de saída |
 
 ## CIHA (CIH)

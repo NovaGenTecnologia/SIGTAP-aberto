@@ -239,7 +239,8 @@ pub fn conferir_remessa_com_cnes(
 
 /// Como [`conferir_remessa_com_cnes`], avisando também (`PRO-000` e `PRO-001`, só informação) o
 /// procedimento que a unidade não produziu nos meses de SIA carregados antes da competência do
-/// arquivo. `producao` são os bancos de produção por UF; vazio = sem esse aviso.
+/// arquivo. `producao` são os bancos de produção por UF; vazio = o relatório avisa com `PRO-000`
+/// que essa checagem não foi feita.
 pub fn conferir_remessa_completa(
     q: Option<&Consulta>,
     cnes: &[ConsultaCnes],

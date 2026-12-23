@@ -174,7 +174,7 @@ pub fn conferir_com_cnes(
 
 /// Como [`conferir_com_cnes`], e avisa (`PRO-000`, `PRO-001`; só informação) o procedimento que a
 /// unidade não produziu nos meses de SIA carregados antes da competência do arquivo.
-/// `producao = None` = produção não consultada: nenhum aviso desse tipo.
+/// `producao = None` = produção da unidade não carregada: o relatório avisa com `PRO-000`.
 pub fn conferir_completo(
     leiaute: &Leiaute,
     dados: &[u8],
@@ -182,7 +182,7 @@ pub fn conferir_completo(
     cnes: Option<&ReferenciaCnes>,
     producao: Option<&ReferenciaProducao>,
 ) -> Relatorio {
-    conferir_interno(leiaute, dados, Some(sigtap), Some(cnes), producao)
+    conferir_interno(leiaute, dados, Some(sigtap), Some(cnes), Some(producao))
 }
 
 fn conferir_interno(
@@ -190,7 +190,7 @@ fn conferir_interno(
     dados: &[u8],
     cruzar_sigtap: Option<Option<&ReferenciaSigtap>>,
     cruzar_cnes: Option<Option<&ReferenciaCnes>>,
-    ref_producao: Option<&ReferenciaProducao>,
+    ref_producao: Option<Option<&ReferenciaProducao>>,
 ) -> Relatorio {
     let mut ac = Acum::default();
     let mut partes: Vec<&[u8]> = dados.split(|b| *b == b'\n').collect();
@@ -337,7 +337,7 @@ fn conferir_interno(
         if let Some(c) = ref_cnes {
             cnes::cruzar(reg, linha, n, c, &mut ac);
         }
-        if ref_producao.is_some() {
+        if matches!(ref_producao, Some(Some(_))) {
             producao::coletar(reg, linha, n, &mut pares_producao);
         }
 
@@ -432,8 +432,18 @@ fn conferir_interno(
         cruzamento::conferir_quantidade_compativel(&por_apac, s, &mut ac);
     }
 
-    if let Some(r) = ref_producao {
-        producao::avisar(&pares_producao, r, sigtap, &mut ac);
+    match ref_producao {
+        Some(Some(r)) => producao::avisar(&pares_producao, r, sigtap, &mut ac),
+        Some(None) if competencia.is_some() => ac.marcar(
+            "PRO-000",
+            None,
+            None,
+            None,
+            Some(
+                "a produção (SIA) da UF não está carregada: carregue em Módulos e dados, em Produção, os 12 meses anteriores à competência do arquivo".to_string(),
+            ),
+        ),
+        _ => {}
     }
 
     // Controle.
@@ -1971,10 +1981,23 @@ mod testes {
     }
 
     #[test]
-    fn sem_producao_consultada_nao_ha_aviso_e_procedimento_que_nao_existe_fica_com_sig_001() {
+    fn sem_producao_carregada_avisa_que_nao_checou_e_procedimento_que_nao_existe_fica_com_sig_001()
+    {
         let (l, b) = bpa_ok();
         let rel = conferir_completo(&l, &b, Some(&referencia()), None, None);
-        assert!(ids(&rel).iter().all(|i| !i.starts_with("PRO-")));
+        let a = rel
+            .achados
+            .iter()
+            .find(|a| a.regra == "PRO-000")
+            .expect("avisa");
+        assert!(a.detalhe.as_ref().unwrap().contains("não está carregada"));
+        assert_eq!(a.severidade, Severidade::Informacao);
+        // As outras entradas não falam de produção.
+        assert!(
+            ids(&conferir_com_sigtap(&l, &b, Some(&referencia())))
+                .iter()
+                .all(|i| !i.starts_with("PRO-"))
+        );
         let mut r = referencia();
         r.procedimentos.remove("0301010030");
         let rp = ref_producao(&l, &b, historico(12, 12, &["0301010072"]));
