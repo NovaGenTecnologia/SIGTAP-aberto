@@ -558,16 +558,30 @@ pub fn catalogo_em_markdown() -> String {
          comparada com um arquivo realmente rejeitado e o retorno oficial. Use como alerta, não como sentença.\n\n",
     );
     for (prefixo, nome) in [
-        ("CAB", "Cabeçalho"), ("LEI", "Leiaute"), ("CTL", "Controle"), ("CNT", "Contagem"),
-        ("CMP", "Competência"), ("FOL", "Folhas"), ("PAC", "Paciente"), ("DVR", "Dígito verificador"),
-        ("APA", "APAC"), ("RAA", "RAAS"), ("SIG", "Cruzamento com o SIGTAP"),
-        ("CNE", "Cruzamento com o CNES"), ("CIH", "CIHA"),
+        ("CAB", "Cabeçalho"),
+        ("LEI", "Leiaute"),
+        ("CTL", "Controle"),
+        ("CNT", "Contagem"),
+        ("CMP", "Competência"),
+        ("FOL", "Folhas"),
+        ("PAC", "Paciente"),
+        ("DVR", "Dígito verificador"),
+        ("APA", "APAC"),
+        ("RAA", "RAAS"),
+        ("SIG", "Cruzamento com o SIGTAP"),
+        ("CNE", "Cruzamento com o CNES"),
+        ("CIH", "CIHA"),
     ] {
-        let regras: Vec<&Regra> = CATALOGO.iter().filter(|r| r.id.starts_with(prefixo)).collect();
+        let regras: Vec<&Regra> = CATALOGO
+            .iter()
+            .filter(|r| r.id.starts_with(prefixo))
+            .collect();
         if regras.is_empty() {
             continue;
         }
-        t += &format!("## {nome} ({prefixo})\n\n| Regra | Gravidade | Estado | O que significa | O que fazer | Origem |\n|---|---|---|---|---|---|\n");
+        t += &format!(
+            "## {nome} ({prefixo})\n\n| Regra | Gravidade | Estado | O que significa | O que fazer | Origem |\n|---|---|---|---|---|---|\n"
+        );
         for r in regras {
             let estado = match r.estado {
                 Estado::NaoConfirmada => "não confirmada",
@@ -576,7 +590,12 @@ pub fn catalogo_em_markdown() -> String {
             let c = |x: &str| x.replace('|', "\\|");
             t += &format!(
                 "| {} | {} | {} | {} | {} | {} |\n",
-                r.id, r.severidade.rotulo(), estado, c(r.titulo), c(r.orientacao), c(r.origem)
+                r.id,
+                r.severidade.rotulo(),
+                estado,
+                c(r.titulo),
+                c(r.orientacao),
+                c(r.origem)
             );
         }
         t += "\n";
@@ -614,7 +633,11 @@ mod testes {
     fn pagina_de_ajuda_das_regras_esta_em_dia_e_cobre_todas() {
         let md = catalogo_em_markdown();
         for r in CATALOGO {
-            assert!(md.contains(&format!("| {} |", r.id)), "{} fora da página", r.id);
+            assert!(
+                md.contains(&format!("| {} |", r.id)),
+                "{} fora da página",
+                r.id
+            );
         }
         let caminho = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../docs/ajuda/08-regras-de-conferencia.md");
