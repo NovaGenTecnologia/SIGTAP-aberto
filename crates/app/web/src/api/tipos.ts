@@ -494,6 +494,37 @@ export interface ResultadoDaConferencia {
   relatorio: RelatorioDaConferencia;
 }
 
+/** Uma regra com a contagem de ocorrências antes e depois (só estrutura, nunca valor de campo). */
+export interface DiferencaDeRegra {
+  regra: string;
+  severidade: SeveridadeDaRegra;
+  titulo: string;
+  registro: string | null;
+  campo: string | null;
+  antes: number;
+  depois: number;
+}
+/** Diferença de valor SIGTAP entre as duas remessas (centavos). */
+export interface DiferencaDeValor {
+  competencia_antes: string;
+  competencia_depois: string;
+  total_antes: number;
+  total_depois: number;
+  diferenca: number;
+  linhas_ignoradas_antes: number;
+  linhas_ignoradas_depois: number;
+  competencias_diferentes: boolean;
+}
+export interface ResultadoDaComparacao {
+  tipo: "bpa" | "apac" | "raas" | "ciha";
+  antes: RelatorioDaConferencia;
+  depois: RelatorioDaConferencia;
+  comparacao: { resolvidos: DiferencaDeRegra[]; novos: DiferencaDeRegra[]; persistem: DiferencaDeRegra[] };
+  /** Só BPA e APAC com as competências dos dois arquivos carregadas. */
+  valor: DiferencaDeValor | null;
+  texto: string;
+}
+
 /** Revisão do mapa TUSS × SIGTAP. */
 export type SituacaoTuss = "pendente" | "mapeado" | "sem-equivalente";
 export interface ResumoTuss { vigentes: number; mapeados: number; sem_equivalente: number; pendentes: number; pares: number }
