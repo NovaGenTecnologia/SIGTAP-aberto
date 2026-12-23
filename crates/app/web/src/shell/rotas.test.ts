@@ -1,7 +1,7 @@
 import { DESTINOS, FILTROS_NA_ROTA_VAZIOS, caminhoConsultar, caminhoUnidade, lerConsultar, lerRota, lerUnidade, substituir } from "./rotas";
 
 test("os cinco destinos, na ordem da spec", () => {
-  expect(DESTINOS.map((d) => d.rotulo)).toEqual(["Painel", "Consultar", "Mudanças", "Conferir arquivo", "Dados"]);
+  expect(DESTINOS.map((d) => d.rotulo)).toEqual(["Painel", "Consultar", "Mudanças", "Simulador", "Conferir arquivo", "Dados"]);
 });
 test("lerRota entende hash vazio, destino, resto e galeria", () => {
   expect(lerRota("")).toEqual({ destino: "painel", resto: [] });

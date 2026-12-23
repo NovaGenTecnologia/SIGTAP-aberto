@@ -1,0 +1,40 @@
+/* Simulador de produção: conta com os valores da tabela SIGTAP; sem movimento próprio. */
+.sim { display: flex; flex-direction: column; gap: var(--esp-4); max-width: var(--largura-pagina); }
+.sim__cabeca { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--esp-3); }
+.sim__acoes { display: flex; flex-direction: column; align-items: flex-end; gap: var(--esp-1); }
+.sim__entrada { display: flex; flex-direction: column; gap: var(--esp-2); background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); padding: var(--esp-4); }
+.sim__texto { width: 100%; font-family: ui-monospace, Consolas, monospace; resize: vertical; }
+.sim__ajuda, .sim__fonte { font-size: var(--texto-12); color: var(--cor-texto-2); }
+.sim__erros { margin: 0; padding-left: var(--esp-4); color: var(--cor-rejeicao-texto); font-size: var(--texto-14); }
+.sim__atencao { color: var(--cor-atencao-texto); font-size: var(--texto-14); }
+.sim__resultado { display: flex; flex-direction: column; gap: var(--esp-3); }
+.sim__totais { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); }
+.sim__totais > div { display: flex; flex-direction: column; gap: 2px; padding: var(--esp-3) var(--esp-4); }
+.sim__totais > div + div { border-left: 1px solid var(--cor-linha); }
+.sim__rotulo { font-size: var(--texto-12); font-weight: 600; color: var(--cor-texto-2); }
+.sim__numero { font-size: var(--texto-22); font-weight: 700; color: var(--cor-casco); }
+.sim__rolagem { overflow-x: auto; background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); }
+.sim__rolagem:focus-visible { outline: var(--anel-foco) solid var(--cor-foco); outline-offset: -3px; }
+.sim__tabela { width: 100%; border-collapse: collapse; font-size: var(--texto-14); }
+.sim__tabela th, .sim__tabela td { padding: var(--esp-2) var(--esp-3); border-bottom: 1px solid var(--cor-linha); text-align: left; vertical-align: top; font-weight: 400; }
+.sim__tabela thead th { font-size: var(--texto-12); font-weight: 600; color: var(--cor-texto-2); white-space: nowrap; }
+.sim__tabela tbody tr:last-child > * { border-bottom: 0; }
+.sim__tabela .sim__dir { text-align: right; white-space: nowrap; }
+.sim__codigo { font-weight: 600; color: var(--cor-acao); }
+.sim__fin { display: block; font-size: var(--texto-12); color: var(--cor-texto-2); }
+.sim__forte { font-weight: 700; }
+.sim__bloco { display: flex; flex-direction: column; gap: var(--esp-2); }
+.sim__bloco h2 { font-size: var(--texto-16); font-weight: 700; display: flex; align-items: center; gap: var(--esp-2); flex-wrap: wrap; }
+.sim__lista, .sim__avisos { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--esp-1); font-size: var(--texto-14); }
+.sim__lista li { display: flex; justify-content: space-between; max-width: 28rem; }
+
+@media print {
+  .topo, .trilho, .rodape, .sim__entrada, .sim__acoes, [role="tablist"] { display: none !important; }
+  .shell { display: block !important; height: auto !important; }
+  .shell__conteudo { overflow: visible !important; height: auto !important; }
+  .sim { color: #000; background: #fff; }
+  .sim__rolagem { overflow: visible; border: 0; }
+  .sim__tabela { font-size: 11px; }
+  .sim__tabela thead { display: table-header-group; }
+  .sim__tabela tr { break-inside: avoid; }
+}

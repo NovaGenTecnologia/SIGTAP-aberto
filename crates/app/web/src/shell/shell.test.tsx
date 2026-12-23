@@ -38,11 +38,11 @@ beforeEach(() => {
     procedimentos: [{ na_descricao: false, codigo: "0301010072", codigo_mascarado: "03.01.01.007-2", nome: "CONSULTA MEDICA EM ATENCAO ESPECIALIZADA", tp_complexidade: "2", complexidade: "Média", valor_total_centavos: 1000, instrumentos: [], forma: "030101", forma_nome: null }] });
 });
 
-test("moldura: navegação principal com os cinco destinos e o atual marcado", async () => {
+test("moldura: navegação principal com os seis destinos e o atual marcado", async () => {
   montar();
   const nav = await screen.findByRole("navigation", { name: "Principal" });
   const links = nav.querySelectorAll("a");
-  expect([...links].map((a) => a.textContent)).toEqual(["Painel", "Consultar", "Mudanças", "Conferir arquivo", "Dados"]);
+  expect([...links].map((a) => a.textContent)).toEqual(["Painel", "Consultar", "Mudanças", "Simulador", "Conferir arquivo", "Dados"]);
   expect(screen.getByRole("link", { name: "Painel" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByRole("main")).toHaveTextContent("conteúdo");
 });
