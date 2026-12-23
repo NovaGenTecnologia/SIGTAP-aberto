@@ -32,6 +32,12 @@
 .mud__tabela thead th { font-size: var(--texto-12); font-weight: 600; color: var(--cor-texto-2); white-space: nowrap; }
 .mud__tabela tbody tr:last-child > * { border-bottom: 0; }
 .mud__tabela .mud__direita { text-align: right; white-space: nowrap; }
+/* 1366x768: oito colunas não cabiam e "Impacto na UF" ficava cortada. Cabeçalhos e pares antes → depois podem quebrar em duas linhas; valores, variações e impactos seguem inteiros. */
+.mud__tabela--valores th, .mud__tabela--valores td { padding-inline: 6px; }
+.mud__tabela--valores thead th { white-space: normal; vertical-align: bottom; }
+.mud__tabela--valores td.mud__par { white-space: normal; }
+.mud__tabela--valores .mud__nb { white-space: nowrap; }
+.mud__tabela--valores .mud__proc { min-width: 9rem; }
 .mud__proc { min-width: 16rem; }
 .mud__codigo { display: block; color: var(--cor-acao); font-weight: 600; text-underline-offset: 2px; }
 .mud__nome { display: block; color: var(--cor-texto); }

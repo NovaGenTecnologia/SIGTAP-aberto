@@ -64,3 +64,12 @@ test("Mudanças em 1024 px: sem rolagem horizontal da página", async ({ page })
   await page.screenshot({ path: "test-results/mudancas-1024.png", fullPage: true });
   await semViolacoes(page);
 });
+
+test("Mudanças em 1366x768: a tabela Valores alterados cabe sem rolagem horizontal", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await abrirMudancas(page);
+  const regiao = page.getByRole("region", { name: "Valores alterados, tabela" });
+  await expect(regiao).toBeVisible();
+  const [largura, visivel] = await regiao.evaluate((e) => [e.scrollWidth, e.clientWidth]);
+  expect(largura, `a tabela tem ${largura}px para ${visivel}px visíveis`).toBeLessThanOrEqual(visivel);
+});
