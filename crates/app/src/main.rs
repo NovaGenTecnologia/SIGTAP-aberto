@@ -141,7 +141,10 @@ async fn simular(
             .iter()
             .map(|e| {
                 if e.quantidade == 0 {
-                    return Err(format!("a quantidade de {} precisa ser 1 ou mais.", e.codigo));
+                    return Err(format!(
+                        "a quantidade de {} precisa ser 1 ou mais.",
+                        e.codigo
+                    ));
                 }
                 Ok(sa_query::simulador::EntradaSimulada {
                     codigo: sa_query::ficha::normalizar_codigo(&e.codigo)
@@ -150,7 +153,10 @@ async fn simular(
                 })
             })
             .collect::<Result<Vec<_>, String>>()?;
-        json(q.simular_producao(c, &entradas).map_err(|e| e.to_string())?)
+        json(
+            q.simular_producao(c, &entradas)
+                .map_err(|e| e.to_string())?,
+        )
     })
 }
 
