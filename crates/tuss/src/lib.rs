@@ -601,13 +601,13 @@ mod testes {
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalogo/tuss_sigtap.csv");
         let m = ler_mapa(&std::fs::read_to_string(caminho).unwrap()).unwrap();
         let (pares, tuss, _, _) = resumo(&m);
-        assert_eq!((pares, tuss), (4617, 3517));
+        assert_eq!((pares, tuss), (4664, 3564));
         // Pares por semelhança não são oficiais: sem grau, origem própria e data do dia da busca.
         let sim: Vec<_> = m
             .iter()
             .filter(|p| p.origem.starts_with("similaridade-"))
             .collect();
-        assert_eq!(sim.len(), 347);
+        assert_eq!(sim.len(), 394);
         assert!(
             sim.iter()
                 .all(|p| p.grau.is_none() && p.data == "2026-12-23")
