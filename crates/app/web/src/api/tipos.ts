@@ -382,7 +382,7 @@ export interface ProcedimentosDaUnidade {
 }
 
 // ---- Ver arquivo (DBF/DBC com tradução pelo CNV do TabWin) ----
-export interface ColunaVer { nome: string; tipo: string; tamanho: number; decimais: number; traduzida: boolean }
+export interface ColunaVer { nome: string; tipo: string; tamanho: number; decimais: number; traduzida: boolean; descricao?: string | null; fonte?: string | null }
 export interface CelulaVer { valor: string; traducao: string | null }
 export interface PaginaVer { deslocamento: number; linhas: CelulaVer[][] }
 export interface CoberturaVer {
