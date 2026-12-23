@@ -18,7 +18,7 @@ import { Exportar } from "./Exportar";
 import { ImprimirLista } from "./ListaParaImpressao";
 import { MarcasDaLinha, useMapaDeMarcas, type MarcasDoItem } from "./MarcasDaLinha";
 import { codigoDeApoio, idDeApoio, rotuloDaTabela } from "./modelo/apoio";
-import { paraFiltrosDaBusca } from "./modelo/filtros";
+import { paraFiltrosDaBusca, textoDosLigados } from "./modelo/filtros";
 import { planilhaDeProcedimentos } from "./modelo/planilha";
 import { complexidadeCurta, instrumentosCurtos } from "./modelo/procedimento";
 import { Paginacao } from "./Paginacao";
@@ -231,7 +231,7 @@ export function Resultados({ texto, filtros, pagina, aoMudarFiltros, aoIrParaPag
         <GrupoOpcoes rotulo="Visão" orientation="horizontal" value={visao} onChange={setVisao}
           opcoes={[{ valor: "lista", rotulo: "Lista" }, { valor: "forma", rotulo: "Por forma" }, { valor: "grupo", rotulo: "Por grupo" }]} />
       </div>
-      <ImprimirLista descricao={`Busca “${dados.consulta}”`} competencia={dados.competencia} total={dados.total_filtrado}
+      <ImprimirLista descricao={`Busca “${dados.consulta}”${textoDosLigados(filtros.ligado)}`} competencia={dados.competencia} total={dados.total_filtrado}
         carregar={async () => (dados.paginas > 1 ? (await buscarExportar(dados.consulta, doBackend, dados.competencia)).procedimentos : dados.procedimentos)} />
       <Exportar nome={`Procedimentos ${dados.consulta}`}
         montar={async () => {

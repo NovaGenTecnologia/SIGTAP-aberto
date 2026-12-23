@@ -25,6 +25,12 @@ export function lerLigado(item: string): { tipo: (typeof TIPOS_LIGADOS)[number];
   return tipo && i > 0 ? { tipo, codigo: item.slice(i + 1) } : null;
 }
 
+/** Texto do filtro "Ligado a" para o cabeçalho impresso (vazio sem filtro): ` · ligados a CBO 225125, CID A00`. */
+export function textoDosLigados(ligados: string[]): string {
+  const partes = ligados.map((i) => { const l = lerLigado(i); return l ? `${l.tipo.rotulo} ${l.codigo}` : i; });
+  return partes.length ? ` (ligados a ${partes.join(", ")})` : "";
+}
+
 /** Confere o código antes de virar filtro: o servidor recusa o serviço/classificação que não tem 6 dígitos e a busca inteira falha. `null` = pode adicionar. */
 export function validarLigado(tipoId: string, codigo: string): string | null {
   if (tipoId === "serv" && codigo.replace(/\D/g, "").length !== 6) {

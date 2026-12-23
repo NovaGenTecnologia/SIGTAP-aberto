@@ -1,5 +1,5 @@
 import { FILTROS_NA_ROTA_VAZIOS } from "../../../shell/rotas";
-import { paraFiltrosDaBusca } from "./filtros";
+import { paraFiltrosDaBusca, textoDosLigados } from "./filtros";
 
 test("sem Só favoritos não restringe por código", () => {
   expect(paraFiltrosDaBusca({ ...FILTROS_NA_ROTA_VAZIOS, complexidade: ["2"] }, ["0301010072"])).toEqual({
@@ -27,4 +27,9 @@ test("as relações novas da consulta reversa vão ao servidor com o nome certo,
     "incremento", "exige_habilitacao", "origem", "origem_de", "sia_sih",
   ]);
   expect(f.ligados?.[8]).toEqual({ tabela: "sia_sih", codigo: "A:0101010010" });
+});
+
+test("textoDosLigados diz qual filtro Ligado a vale no cabeçalho impresso", () => {
+  expect(textoDosLigados([])).toBe("");
+  expect(textoDosLigados(["cbo:225125"])).toBe(" (ligados a CBO 225125)");
 });
