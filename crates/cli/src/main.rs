@@ -67,11 +67,14 @@ Comandos:
                                   baixada da ANS), sugere procedimentos do SIGTAP vigente para revisão
   tuss-aceitar <tuss> <sigtap> [--grau 1-5] [--mapa M]
                                   grava no mapa um par revisado por você (origem revisao-manual)
+<<<<<<< HEAD
   rotina [--remessas bpa|apac|raas|ciha:PASTA]... [--formato texto|json] [--saida ARQ] [--dados PASTA]
                                   alertas por rotina, para o agendador: confere os arquivos das pastas e lê os
                                   alertas do painel da unidade; só avisa o que é novo desde a rodada anterior;
                                   grava dados\\rotina\\ultima.json e ALERTAS.txt. Sai com 2 se há aviso novo,
                                   0 se não, 1 se falhou. Nada é enviado para fora da máquina
+=======
+>>>>>>> origin/main
   diagnostico [--saida ARQ.txt]   texto para o suporte: versão, sistema, competências, tamanhos dos bancos e fim dos
                                   logs, sem CPF, CNS, nº de AIH/APAC, e-mail nem caminho de usuário (varredura antes de gravar)
   listar-ftp                      lista os ZIPs disponíveis no FTP oficial do DATASUS
@@ -198,7 +201,10 @@ struct Opcoes {
     grau: Option<u8>,
     quantos: usize,
     json: bool,
+<<<<<<< HEAD
     remessas: Vec<String>,
+=======
+>>>>>>> origin/main
 }
 
 fn pasta_do_programa() -> PathBuf {
@@ -244,7 +250,10 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
         grau: None,
         quantos: 5,
         json: false,
+<<<<<<< HEAD
         remessas: Vec::new(),
+=======
+>>>>>>> origin/main
     };
     let mut i = 0;
     let valor = |i: usize, nome: &str| -> Result<String, String> {
@@ -278,10 +287,13 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
                 };
                 i += 1;
             }
+<<<<<<< HEAD
             "--remessas" => {
                 o.remessas.push(valor(i, "--remessas")?);
                 i += 1;
             }
+=======
+>>>>>>> origin/main
             "--xsd" => {
                 o.xsd = Some(PathBuf::from(valor(i, "--xsd")?));
                 i += 1;
@@ -1274,6 +1286,7 @@ fn cmd_conferir(o: &Opcoes) -> Result<(), String> {
     }
 }
 
+<<<<<<< HEAD
 /// Alertas por rotina (P95): confere as pastas de remessas e o painel e avisa só o que é novo.
 fn cmd_rotina(o: &Opcoes) -> Result<(), String> {
     use sa_unidade as un;
@@ -1379,6 +1392,8 @@ fn cmd_rotina(o: &Opcoes) -> Result<(), String> {
     Ok(())
 }
 
+=======
+>>>>>>> origin/main
 fn cmd_diagnostico(o: &Opcoes) -> Result<(), String> {
     let competencias: Vec<String> = if o.banco.exists() {
         sa_query::Consulta::abrir(&o.banco)
@@ -1956,7 +1971,10 @@ fn main() -> ExitCode {
         "tuss-candidatos" => cmd_tuss_candidatos(&o),
         "tuss-aceitar" => cmd_tuss_aceitar(&o),
         "diagnostico" => cmd_diagnostico(&o),
+<<<<<<< HEAD
         "rotina" => cmd_rotina(&o),
+=======
+>>>>>>> origin/main
         "listar-ftp" => cmd_listar_ftp(),
         "baixar" => cmd_baixar(&o),
         "importar" => cmd_importar(&o),
