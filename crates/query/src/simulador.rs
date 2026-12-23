@@ -1,0 +1,324 @@
+//! Simulador de produção: "quanto vale esta produção" na tabela SIGTAP da competência.
+//!
+//! Só usa o que o SIGTAP oficial da competência diz: valor unitário de serviço ambulatorial
+//! (SA), hospitalar (SH) e profissional (SP) vezes a quantidade. Não estima, não projeta e
+//! não sabe o que o gestor paga de fato (teto, glosa, incentivo): é a conta da tabela.
+//! Avisos de quantidade máxima e de incompatibilidade vêm das mesmas regras da conferência
+//! pré-envio e, como elas, **não estão confirmadas** contra rejeição real.
+
+use crate::conferencia::referencia;
+use crate::{Consulta, ErroConsulta};
+use rusqlite::Connection;
+use sa_core::Competencia;
+use serde::Serialize;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// Um procedimento e a quantidade a simular.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EntradaSimulada {
+    pub codigo: String,
+    pub quantidade: u64,
+}
+
+/// Resultado de um procedimento, valores em centavos.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct ItemSimulado {
+    pub codigo: String,
+    pub nome: String,
+    pub quantidade: u64,
+    /// Valores unitários da tabela.
+    pub sa_unitario: i64,
+    pub sh_unitario: i64,
+    pub sp_unitario: i64,
+    /// Unitário × quantidade.
+    pub sa: i64,
+    pub sh: i64,
+    pub sp: i64,
+    /// SH + SP (o que a tabela paga no hospitalar).
+    pub hospitalar: i64,
+    pub financiamento: String,
+    pub avisos: Vec<String>,
+}
+
+/// Par de procedimentos que o SIGTAP marca como incompatíveis entre si.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct ParIncompativel {
+    pub a: String,
+    pub b: String,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct Simulacao {
+    pub competencia: String,
+    pub itens: Vec<ItemSimulado>,
+    /// Códigos que não existem ou não vigoram na competência (ficam fora dos totais).
+    pub nao_encontrados: Vec<String>,
+    pub incompativeis: Vec<ParIncompativel>,
+    /// Soma do SA (ambulatorial), em centavos.
+    pub total_ambulatorial: i64,
+    /// Soma de SH + SP (hospitalar), em centavos.
+    pub total_hospitalar: i64,
+    /// Totais por código de financiamento (SA + SH + SP do procedimento).
+    pub por_financiamento: BTreeMap<String, i64>,
+    pub aviso: String,
+}
+
+const AVISO: &str = "Conta feita só com os valores da tabela SIGTAP desta competência. \
+Não considera teto, glosa, incentivos nem o que o gestor local paga. Os avisos de quantidade \
+e incompatibilidade usam regras ainda não confirmadas com rejeição real.";
+
+/// Junta entradas repetidas do mesmo código (soma as quantidades), na ordem da primeira.
+fn agrupar(entradas: &[EntradaSimulada]) -> Vec<EntradaSimulada> {
+    let mut ordem: Vec<String> = Vec::new();
+    let mut soma: BTreeMap<String, u64> = BTreeMap::new();
+    for e in entradas {
+        if !soma.contains_key(&e.codigo) {
+            ordem.push(e.codigo.clone());
+        }
+        *soma.entry(e.codigo.clone()).or_insert(0) += e.quantidade;
+    }
+    ordem
+        .into_iter()
+        .map(|c| EntradaSimulada {
+            quantidade: soma[&c],
+            codigo: c,
+        })
+        .collect()
+}
+
+pub(crate) fn simular(
+    conn: &Connection,
+    seq: i64,
+    competencia: &str,
+    entradas: &[EntradaSimulada],
+) -> Result<Simulacao, ErroConsulta> {
+    let entradas = agrupar(entradas);
+    let codigos: BTreeSet<String> = entradas.iter().map(|e| e.codigo.clone()).collect();
+    let mut valores: BTreeMap<String, (String, i64, i64, i64, String)> = BTreeMap::new();
+    let mut st = conn.prepare(
+        "SELECT t.co_procedimento, coalesce(t.no_procedimento, ''), t.vl_sa, t.vl_sh, t.vl_sp,
+                coalesce(t.co_financiamento, '')
+         FROM tb_procedimento t JOIN tb_procedimento__vig v ON v.sa_id = t.sa_id
+         WHERE v.vig_ini <= ?1 AND v.vig_fim >= ?1",
+    )?;
+    let mut r = st.query([seq])?;
+    while let Some(x) = r.next()? {
+        let cod: String = x.get(0)?;
+        if codigos.contains(&cod) {
+            valores
+                .entry(cod)
+                .or_insert((x.get(1)?, x.get(2)?, x.get(3)?, x.get(4)?, x.get(5)?));
+        }
+    }
+    let ref_ = referencia(conn, seq, competencia, &codigos)?;
+    let mut itens = Vec::new();
+    let mut nao_encontrados = Vec::new();
+    let (mut tot_a, mut tot_h) = (0i64, 0i64);
+    let mut por_fin: BTreeMap<String, i64> = BTreeMap::new();
+    for e in &entradas {
+        let Some((nome, sa, sh, sp, fin)) = valores.get(&e.codigo) else {
+            nao_encontrados.push(e.codigo.clone());
+            continue;
+        };
+        let q = i64::try_from(e.quantidade).unwrap_or(i64::MAX);
+        let mut avisos = Vec::new();
+        if let Some(max) = ref_.procedimentos.get(&e.codigo).and_then(|p| p.qt_maxima)
+            && e.quantidade > u64::from(max)
+        {
+            avisos.push(format!(
+                "Quantidade {} acima da máxima por execução do SIGTAP ({max}). Regra não confirmada.",
+                e.quantidade
+            ));
+        }
+        let (isa, ish, isp) = (
+            sa.saturating_mul(q),
+            sh.saturating_mul(q),
+            sp.saturating_mul(q),
+        );
+        tot_a = tot_a.saturating_add(isa);
+        tot_h = tot_h.saturating_add(ish).saturating_add(isp);
+        let e_fin = por_fin.entry(fin.clone()).or_insert(0);
+        *e_fin = e_fin
+            .saturating_add(isa)
+            .saturating_add(ish)
+            .saturating_add(isp);
+        if *sa == 0 && *sh == 0 && *sp == 0 {
+            avisos.push("A tabela não traz valor para este procedimento (0).".to_string());
+        }
+        itens.push(ItemSimulado {
+            codigo: e.codigo.clone(),
+            nome: nome.trim().to_string(),
+            quantidade: e.quantidade,
+            sa_unitario: *sa,
+            sh_unitario: *sh,
+            sp_unitario: *sp,
+            sa: isa,
+            sh: ish,
+            sp: isp,
+            hospitalar: ish.saturating_add(isp),
+            financiamento: fin.clone(),
+            avisos,
+        });
+    }
+    // Incompatibilidade: par com tp_compatibilidade = 2 em algum instrumento e sem exceção
+    // registrada. Só entre os procedimentos informados e achados.
+    let achados: BTreeSet<&String> = itens.iter().map(|i| &i.codigo).collect();
+    let mut pares: BTreeSet<(String, String)> = BTreeSet::new();
+    for k in &ref_.incompativeis {
+        if k.0 < k.2
+            && achados.contains(&k.0)
+            && achados.contains(&k.2)
+            && !ref_.excecoes.contains(k)
+        {
+            pares.insert((k.0.clone(), k.2.clone()));
+        }
+    }
+    let incompativeis: Vec<ParIncompativel> = pares
+        .into_iter()
+        .map(|(a, b)| ParIncompativel { a, b })
+        .collect();
+    Ok(Simulacao {
+        competencia: competencia.to_string(),
+        itens,
+        nao_encontrados,
+        incompativeis,
+        total_ambulatorial: tot_a,
+        total_hospitalar: tot_h,
+        por_financiamento: por_fin,
+        aviso: AVISO.to_string(),
+    })
+}
+
+impl Consulta {
+    /// Simula o valor de `entradas` na tabela da competência (precisa estar carregada).
+    pub fn simular_producao(
+        &self,
+        comp: Competencia,
+        entradas: &[EntradaSimulada],
+    ) -> Result<Simulacao, ErroConsulta> {
+        if entradas.is_empty() {
+            return Err(ErroConsulta::Entrada(
+                "informe ao menos um procedimento com a quantidade (ex.: 0301010072:10).".into(),
+            ));
+        }
+        let seq = self.exigir(comp)?;
+        simular(self.conn(), seq, &comp.to_string(), entradas)
+    }
+}
+
+/// Lê `CODIGO:QTD` (10 dígitos, quantidade inteira ≥ 1).
+pub fn ler_entrada(texto: &str) -> Result<EntradaSimulada, ErroConsulta> {
+    let ruim = || {
+        ErroConsulta::Entrada(format!(
+            "'{texto}' não está no formato CÓDIGO:QUANTIDADE (ex.: 0301010072:10)."
+        ))
+    };
+    let (c, q) = texto.split_once(':').ok_or_else(ruim)?;
+    let codigo = crate::ficha::normalizar_codigo(c)?;
+    let quantidade: u64 = q.trim().parse().map_err(|_| ruim())?;
+    if quantidade == 0 {
+        return Err(ruim());
+    }
+    Ok(EntradaSimulada { codigo, quantidade })
+}
+
+/// Centavos em reais, `1234` → `12,34`.
+pub fn reais(centavos: i64) -> String {
+    let s = centavos.unsigned_abs();
+    format!(
+        "{}{},{:02}",
+        if centavos < 0 { "-" } else { "" },
+        s / 100,
+        s % 100
+    )
+}
+
+#[cfg(test)]
+mod testes {
+    use super::*;
+
+    fn banco() -> Connection {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(
+            "CREATE TABLE sa_tabela(seq INTEGER, tabela TEXT);
+             CREATE TABLE tb_procedimento(sa_id INTEGER, co_procedimento TEXT, no_procedimento TEXT, tp_sexo TEXT, vl_idade_minima INTEGER, vl_idade_maxima INTEGER, qt_maxima_execucao INTEGER, vl_sa INTEGER, vl_sh INTEGER, vl_sp INTEGER, co_financiamento TEXT);
+             CREATE TABLE tb_procedimento__vig(sa_id INTEGER, vig_ini INTEGER, vig_fim INTEGER);
+             CREATE TABLE rl_procedimento_compativel(sa_id INTEGER, co_procedimento_principal TEXT, co_registro_principal TEXT, co_procedimento_compativel TEXT, co_registro_compativel TEXT, tp_compatibilidade TEXT, qt_permitida INTEGER);
+             CREATE TABLE rl_procedimento_compativel__vig(sa_id INTEGER, vig_ini INTEGER, vig_fim INTEGER);
+             INSERT INTO sa_tabela VALUES (5,'tb_procedimento'),(5,'rl_procedimento_compativel');
+             INSERT INTO tb_procedimento VALUES
+               (1,'0000000001','CONSULTA A','I',9999,9999,2,1000,0,0,'01'),
+               (2,'0000000002','EXAME B','I',9999,9999,9999,250,0,0,'01'),
+               (3,'0000000003','CIRURGIA C','I',9999,9999,9999,0,10000,5050,'04'),
+               (4,'0000000004','ANTIGO D','I',9999,9999,9999,99,0,0,'01');
+             INSERT INTO tb_procedimento__vig VALUES (1,3,9),(2,3,9),(3,3,9),(4,1,4);
+             INSERT INTO rl_procedimento_compativel VALUES (1,'0000000001','02','0000000002','02','2',0);
+             INSERT INTO rl_procedimento_compativel__vig VALUES (1,3,9);",
+        )
+        .unwrap();
+        c
+    }
+
+    fn e(c: &str, q: u64) -> EntradaSimulada {
+        EntradaSimulada {
+            codigo: c.into(),
+            quantidade: q,
+        }
+    }
+
+    #[test]
+    fn soma_valores_da_tabela_e_separa_ambulatorial_de_hospitalar() {
+        let c = banco();
+        let s = simular(
+            &c,
+            5,
+            "202608",
+            &[
+                e("0000000001", 2),
+                e("0000000003", 3),
+                e("0000000001", 0),
+                e("0000000004", 1),
+                e("0000000099", 1),
+            ],
+        )
+        .unwrap();
+        assert_eq!(s.itens.len(), 2, "o 0004 não vigora; o 0099 não existe");
+        assert_eq!(s.nao_encontrados, ["0000000004", "0000000099"]);
+        assert_eq!(s.total_ambulatorial, 2000);
+        assert_eq!(s.total_hospitalar, 3 * (10000 + 5050));
+        let p3 = &s.itens[1];
+        assert_eq!(
+            (p3.sa, p3.sh, p3.sp, p3.hospitalar),
+            (0, 30000, 15150, 45150)
+        );
+        assert_eq!(s.por_financiamento["01"], 2000);
+        assert_eq!(s.por_financiamento["04"], 45150);
+    }
+
+    #[test]
+    fn avisa_quantidade_acima_da_maxima_e_incompatibilidade() {
+        let c = banco();
+        let s = simular(&c, 5, "202608", &[e("0000000001", 3), e("0000000002", 1)]).unwrap();
+        assert!(s.itens[0].avisos[0].contains("acima da máxima"));
+        assert!(s.itens[1].avisos.is_empty());
+        assert_eq!(
+            s.incompativeis,
+            [ParIncompativel {
+                a: "0000000001".into(),
+                b: "0000000002".into()
+            }]
+        );
+        let so_um = simular(&c, 5, "202608", &[e("0000000001", 1)]).unwrap();
+        assert!(so_um.incompativeis.is_empty() && so_um.itens[0].avisos.is_empty());
+    }
+
+    #[test]
+    fn entrada_e_reais() {
+        assert_eq!(ler_entrada("0301010072:10").unwrap(), e("0301010072", 10));
+        assert!(ler_entrada("0301010072").is_err());
+        assert!(ler_entrada("0301010072:0").is_err());
+        assert!(ler_entrada("0301010072:x").is_err());
+        assert_eq!(reais(1234), "12,34");
+        assert_eq!(reais(5), "0,05");
+    }
+}

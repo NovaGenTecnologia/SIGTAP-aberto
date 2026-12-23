@@ -24,6 +24,7 @@ pub mod mudancas;
 mod pagina;
 pub mod preparo;
 pub mod producao;
+pub mod simulador;
 mod util;
 pub mod ver_referencia;
 
