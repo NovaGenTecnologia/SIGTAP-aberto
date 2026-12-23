@@ -28,5 +28,5 @@ pub use criticas::CriticaOficial;
 pub use cruzamento::producao_por_procedimento;
 pub use manifesto::{Leiaute, ManifestoInvalido};
 pub use regras::{Estado, Regra, Severidade};
-pub use relatorio::{Achado, Relatorio};
+pub use relatorio::{Achado, Comparacao, Diferenca, Relatorio};
 pub use sigtap::{ProcedimentoSigtap, ReferenciaSigtap};

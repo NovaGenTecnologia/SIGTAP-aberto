@@ -51,3 +51,11 @@ Feito para o Agendador de Tarefas (veja `scripts/windows/agendar_rotina.ps1`). C
 Para cada arquivo BPA ou APAC com a competência do cabeçalho carregada, o JSON traz também `valores_das_remessas` (P103): `arquivo`, `tipo`, `competencia`, `total_ambulatorial` e `total_hospitalar` em centavos e `linhas_ignoradas`. É a conta da tabela SIGTAP, sem teto, glosa nem incentivo; é informativo e não entra em "novos" nem no código de saída. Campo acrescentado ao esquema `/1` (quem lê pode ignorá-lo). Para um arquivo só, use `valorizar-remessa`.
 
 Código de saída: 0 sem aviso novo, 2 com aviso novo, 1 se a rodada falhou. A primeira rodada trata tudo como novo. Só erros e advertências de remessa entram; informação não avisa. O painel entra só com SIGTAP, unidade e produção carregados; sem eles a rodada diz em `notas` o que não leu. Privacidade: só nome do arquivo, regra, campo e contagens, como no relatório de conferência. Regras não confirmadas seguem marcadas como tal no texto do painel/relatório.
+
+## comparar-remessas (P108)
+
+`comparar-remessas bpa|apac|raas|ciha <antes> <depois> [--formato json]` confere os dois arquivos e compara os achados por regra, registro e campo. Esquema `sigtap-aberto/comparacao/1`: `resolvidos`, `novos` e `persistem`, cada item com `regra`, `severidade`, `titulo`, `registro`, `campo`, `antes` e `depois` (contagem de ocorrências). Nunca traz valor do arquivo. Saída 1 se a correção criou erro novo; senão 0.
+
+## valorizar-remessa em texto (P107)
+
+`valorizar-remessa bpa|apac <arquivo> --formato texto` mostra os totais SA, SH+SP e por financiamento em reais. Sem `--formato texto` a saída segue JSON, como antes.

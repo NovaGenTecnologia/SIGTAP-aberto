@@ -1421,6 +1421,35 @@ mod testes {
         assert_eq!(soma.get("0301010072"), Some(&14));
     }
 
+    /// P109: remessa grande (centenas de milhares de linhas, dado sintético) confere e valoriza
+    /// em tempo e memória limitados. Mede o tempo e falha se passar de um teto folgado para
+    /// build de teste (sem otimização), para pegar um gargalo quadrático.
+    #[test]
+    fn remessa_grande_confere_em_tempo_limitado() {
+        let (l, b) = bpa_ok();
+        let copias = 100_000;
+        let mut grande = Vec::with_capacity(b.len() * copias);
+        for _ in 0..copias {
+            grande.extend_from_slice(&b);
+        }
+        let linhas = grande.iter().filter(|&&c| c == b'\n').count();
+        assert!(linhas >= 300_000, "{linhas} linhas");
+        let t0 = std::time::Instant::now();
+        let rel = conferir(&l, &grande);
+        let t_conferir = t0.elapsed();
+        let t1 = std::time::Instant::now();
+        let (soma, _) = crate::cruzamento::producao_por_procedimento(&l, &grande);
+        let t_soma = t1.elapsed();
+        eprintln!("P109: {linhas} linhas; conferir {t_conferir:?}; somar {t_soma:?}");
+        assert_eq!(rel.linhas, linhas);
+        assert_eq!(soma.get("0301010072"), Some(&(7 * copias as u64)));
+        // Achados agrupam por regra: não podem crescer com o número de linhas.
+        assert!(rel.achados.len() < 100, "{} achados", rel.achados.len());
+        assert!(rel.achados.iter().all(|a| a.exemplos.len() <= 5));
+        assert!(t_conferir.as_secs() < 60, "conferir levou {t_conferir:?}");
+        assert!(t_soma.as_secs() < 30, "somar levou {t_soma:?}");
+    }
+
     #[test]
     fn cbo_cid_sexo_e_idade_do_bpa_i() {
         let (l, b) = bpa_ok();

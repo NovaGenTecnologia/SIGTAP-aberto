@@ -29,7 +29,9 @@ Comandos:
                                   grava os .txt e _layout.txt da competência, como no ZIP oficial
   conferir <pasta de zips> [--formato texto|json]  reconstrói cada competência e compara com os ZIPs, byte a byte
   conferir-remessa bpa|apac|raas|ciha <arquivo> [--saida RELATORIO.txt] [--formato texto|json]
-  valorizar-remessa bpa|apac <arquivo> [--saida VALOR.json]   quanto a tabela SIGTAP da competência do arquivo paga pela produção (JSON, sem dado de paciente)
+  comparar-remessas bpa|apac|raas|ciha <antes> <depois> [--saida ARQ] [--formato texto|json]
+                                  compara a conferência da remessa antes e depois da correção: resolvidos, novos e que continuam
+  valorizar-remessa bpa|apac <arquivo> [--saida ARQ] [--formato texto|json]   quanto a tabela SIGTAP da competência do arquivo paga pela produção (JSON por padrão, sem dado de paciente)
                                   confere um arquivo BPA, APAC ou RAAS antes do envio (leiaute, controle,
                                   contagens e, com o SIGTAP da competência carregado, procedimento,
                                   instrumento, CBO, CID, sexo e idade; com o CNES das UFs importadas
@@ -202,6 +204,8 @@ struct Opcoes {
     grau: Option<u8>,
     quantos: usize,
     json: bool,
+    /// `--formato texto` dado de propósito (os comandos que antes só saíam em JSON seguem em JSON sem ele).
+    texto_pedido: bool,
     remessas: Vec<String>,
 }
 
@@ -248,6 +252,7 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
         grau: None,
         quantos: 5,
         json: false,
+        texto_pedido: false,
         remessas: Vec::new(),
     };
     let mut i = 0;
@@ -273,7 +278,10 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
             "--formato" => {
                 o.json = match valor(i, "--formato")?.to_lowercase().as_str() {
                     "json" => true,
-                    "texto" => false,
+                    "texto" => {
+                        o.texto_pedido = true;
+                        false
+                    }
                     outro => {
                         return Err(format!(
                             "--formato \"{outro}\" não existe: use texto ou json."
@@ -763,19 +771,12 @@ fn cmd_reconstruir(o: &Opcoes) -> Result<(), String> {
 }
 
 /// Conferência pré-envio de BPA, APAC, RAAS ou CIHA. Lê o arquivo só na máquina local.
-fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
-    let (tipo, arquivo) = match o.livres.as_slice() {
-        [t, a] => (t.to_string_lossy().to_lowercase(), a.clone()),
-        _ => return Err("use: conferir-remessa bpa|apac|raas|ciha <arquivo>".into()),
-    };
-    let tipo = sa_query::conferencia::TipoRemessa::de_texto(&tipo)
-        .ok_or_else(|| format!("tipo \"{tipo}\" não reconhecido: use bpa, apac, raas ou ciha"))?;
-    let dados = std::fs::read(&arquivo).map_err(|e| {
-        format!(
-            "não consegui ler {}: {e}. Confira o caminho do arquivo.",
-            arquivo.display()
-        )
-    })?;
+fn contexto_da_conferencia(
+    o: &Opcoes,
+) -> (
+    Option<sa_query::Consulta>,
+    Vec<sa_query::cnes::ConsultaCnes>,
+) {
     // Com o SIGTAP da competência do arquivo carregado, cruza com ele; sem, só confere o leiaute.
     // Se o banco padrão não existe mas --dados foi dado, procura dados\sigtap.db nessa pasta.
     let banco = if o.banco.exists() {
@@ -798,6 +799,23 @@ fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
         dados: pasta_de_dados(o),
     };
     let cnes = sa_unidade::bancos_cnes_abertos(&pastas);
+    (q, cnes)
+}
+
+fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
+    let (tipo, arquivo) = match o.livres.as_slice() {
+        [t, a] => (t.to_string_lossy().to_lowercase(), a.clone()),
+        _ => return Err("use: conferir-remessa bpa|apac|raas|ciha <arquivo>".into()),
+    };
+    let tipo = sa_query::conferencia::TipoRemessa::de_texto(&tipo)
+        .ok_or_else(|| format!("tipo \"{tipo}\" não reconhecido: use bpa, apac, raas ou ciha"))?;
+    let dados = std::fs::read(&arquivo).map_err(|e| {
+        format!(
+            "não consegui ler {}: {e}. Confira o caminho do arquivo.",
+            arquivo.display()
+        )
+    })?;
+    let (q, cnes) = contexto_da_conferencia(o);
     let rel = sa_query::conferencia::conferir_remessa_com_cnes(q.as_ref(), &cnes, tipo, &dados);
     let texto = if o.json { rel.json() } else { rel.texto() };
     match &o.saida {
@@ -812,6 +830,43 @@ fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
             "{} erro(s) encontrado(s); veja o relatório.",
             rel.contar(sa_validate::Severidade::Erro)
         ))
+    }
+}
+
+fn cmd_comparar_remessas(o: &Opcoes) -> Result<(), String> {
+    let (tipo, antes, depois) = match o.livres.as_slice() {
+        [t, a, d] => (t.to_string_lossy().to_lowercase(), a.clone(), d.clone()),
+        _ => return Err("use: comparar-remessas bpa|apac|raas|ciha <antes> <depois>".into()),
+    };
+    let tipo = sa_query::conferencia::TipoRemessa::de_texto(&tipo)
+        .ok_or_else(|| format!("tipo \"{tipo}\" não reconhecido: use bpa, apac, raas ou ciha"))?;
+    let ler = |p: &Path| {
+        std::fs::read(p).map_err(|e| {
+            format!(
+                "não consegui ler {}: {e}. Confira o caminho do arquivo.",
+                p.display()
+            )
+        })
+    };
+    let (da, dd) = (ler(&antes)?, ler(&depois)?);
+    let (q, cnes) = contexto_da_conferencia(o);
+    let ra = sa_query::conferencia::conferir_remessa_com_cnes(q.as_ref(), &cnes, tipo, &da);
+    let rd = sa_query::conferencia::conferir_remessa_com_cnes(q.as_ref(), &cnes, tipo, &dd);
+    let c = ra.comparar(&rd);
+    let texto = if o.json { c.json() } else { c.texto() };
+    match &o.saida {
+        Some(p) => std::fs::write(p, &texto)
+            .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
+        None => print!("{texto}"),
+    }
+    // Saída 0: sem erro novo e nenhum erro a mais; senão, aviso para a rotina.
+    if c.novos
+        .iter()
+        .any(|d| d.severidade == sa_validate::Severidade::Erro)
+    {
+        Err("a correção criou erro novo; veja a comparação.".into())
+    } else {
+        Ok(())
     }
 }
 
@@ -843,11 +898,15 @@ fn cmd_valorizar_remessa(o: &Opcoes) -> Result<(), String> {
     let v = q
         .valorizar_remessa(tipo, &dados)
         .map_err(|e| e.to_string())?;
-    let texto = serde_json::to_string_pretty(&v).map_err(|e| e.to_string())?;
+    let texto = if o.texto_pedido {
+        v.texto()
+    } else {
+        serde_json::to_string_pretty(&v).map_err(|e| e.to_string())?
+    };
     match &o.saida {
         Some(p) => std::fs::write(p, &texto)
             .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
-        None => println!("{texto}"),
+        None => println!("{}", texto.trim_end()),
     }
     Ok(())
 }
@@ -2065,6 +2124,7 @@ fn main() -> ExitCode {
         "conferir" => cmd_conferir(&o),
         "conferir-remessa" => cmd_conferir_remessa(&o),
         "valorizar-remessa" => cmd_valorizar_remessa(&o),
+        "comparar-remessas" => cmd_comparar_remessas(&o),
         "conferir-tiss" => cmd_conferir_tiss(&o),
         "vigilancia-resumir" => cmd_vigilancia_resumir(&o),
         "vigilancia-importar" => cmd_vigilancia_importar(&o),
