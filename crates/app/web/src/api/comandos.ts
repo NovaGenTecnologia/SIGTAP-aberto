@@ -44,6 +44,8 @@ export const marcados = (tipo: TipoMarcado, competencia?: string) => chamar<Item
 export const exportar = (planilha: Planilha, nome: string, aba?: number) =>
   chamar<string | null>("exportar", { planilha, nome, aba: aba ?? null });
 export const infoPrograma = () => chamar<InfoPrograma>("info_programa");
+/** Texto para o suporte, sem dado de paciente nem caminho de usuário. */
+export const diagnosticoSuporte = () => chamar<string>("diagnostico_suporte");
 export const abrirSite = (url: string) => chamar<void>("abrir_site", { url });
 export const consultarAtualizacao = () => chamar<AtualizacaoDoPrograma>("consultar_atualizacao");
 

@@ -103,3 +103,15 @@ test("as telas não repetem o aviso de ferramenta não oficial", async () => {
   await screen.findByRole("heading", { level: 1 });
   expect(screen.queryByText(/não oficial/i)).not.toBeInTheDocument();
 });
+
+test("Sobre copia o diagnóstico para o suporte e chama o comando do programa", async () => {
+  const u = userEvent.setup();
+  const escrever = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", { value: { writeText: escrever }, configurable: true });
+  m.infoPrograma.mockResolvedValue({ versao: "0.3.0", repositorio: "x/y" });
+  m.diagnosticoSuporte.mockResolvedValue("Diagnóstico do SIGTAP Aberto");
+  com("#/painel", <Sobre aberto aoFechar={() => {}} />);
+  await u.click(await screen.findByRole("button", { name: "Copiar diagnóstico para o suporte" }));
+  expect(escrever).toHaveBeenCalledWith("Diagnóstico do SIGTAP Aberto");
+  expect(m.diagnosticoSuporte).toHaveBeenCalledTimes(1);
+});

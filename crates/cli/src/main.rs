@@ -26,7 +26,7 @@ Comandos:
   reconstruir --competencia AAAAMM --saida PASTA
                                   grava os .txt e _layout.txt da competência, como no ZIP oficial
   conferir <pasta de zips>        reconstrói cada competência e compara com os ZIPs, byte a byte
-  conferir-remessa bpa|apac|raas|ciha <arquivo> [--saida RELATORIO.txt]
+  conferir-remessa bpa|apac|raas|ciha <arquivo> [--saida RELATORIO.txt] [--formato texto|json]
                                   confere um arquivo BPA, APAC ou RAAS antes do envio (leiaute, controle,
                                   contagens e, com o SIGTAP da competência carregado, procedimento,
                                   instrumento, CBO, CID, sexo e idade; com o CNES das UFs importadas
@@ -48,7 +48,7 @@ Comandos:
                                   procedimentos do SIGTAP vigente em --competencia citam a categoria (0 = nenhum);
   vigilancia-totais [--sistema sim|sinasc] [--dados PASTA]
                                   registros guardados por competência
-  conferir-tiss <arquivo.xml> [--xsd tissV4_03_00.xsd] [--saida RELATORIO.txt]
+  conferir-tiss <arquivo.xml> [--xsd tissV4_03_00.xsd] [--saida RELATORIO.txt] [--formato texto|json]
                                   confere um XML TISS: bem formado, hash do epílogo (MD5, ISO-8859-1)
                                   e, com o XSD oficial da ANS informado, a estrutura; o relatório
                                   não traz valor do XML
@@ -65,6 +65,8 @@ Comandos:
                                   baixada da ANS), sugere procedimentos do SIGTAP vigente para revisão
   tuss-aceitar <tuss> <sigtap> [--grau 1-5] [--mapa M]
                                   grava no mapa um par revisado por você (origem revisao-manual)
+  diagnostico [--saida ARQ.txt]   texto para o suporte: versão, sistema, competências, tamanhos dos bancos e fim dos
+                                  logs, sem CPF, CNS, nº de AIH/APAC, e-mail nem caminho de usuário (varredura antes de gravar)
   listar-ftp                      lista os ZIPs disponíveis no FTP oficial do DATASUS
   baixar [--ultima | --competencia AAAAMM | --todas]
                                   baixa do FTP oficial para a pasta de ZIPs, com cortesia
@@ -188,6 +190,7 @@ struct Opcoes {
     mapa: PathBuf,
     grau: Option<u8>,
     quantos: usize,
+    json: bool,
 }
 
 fn pasta_do_programa() -> PathBuf {
@@ -232,6 +235,7 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
         mapa: PathBuf::from("catalogo/tuss_sigtap.csv"),
         grau: None,
         quantos: 5,
+        json: false,
     };
     let mut i = 0;
     let valor = |i: usize, nome: &str| -> Result<String, String> {
@@ -251,6 +255,18 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
             }
             "--saida" => {
                 o.saida = Some(PathBuf::from(valor(i, "--saida")?));
+                i += 1;
+            }
+            "--formato" => {
+                o.json = match valor(i, "--formato")?.to_lowercase().as_str() {
+                    "json" => true,
+                    "texto" => false,
+                    outro => {
+                        return Err(format!(
+                            "--formato \"{outro}\" não existe: use texto ou json."
+                        ));
+                    }
+                };
                 i += 1;
             }
             "--xsd" => {
@@ -753,7 +769,7 @@ fn cmd_conferir_remessa(o: &Opcoes) -> Result<(), String> {
     };
     let cnes = sa_unidade::bancos_cnes_abertos(&pastas);
     let rel = sa_query::conferencia::conferir_remessa_com_cnes(q.as_ref(), &cnes, tipo, &dados);
-    let texto = rel.texto();
+    let texto = if o.json { rel.json() } else { rel.texto() };
     match &o.saida {
         Some(p) => std::fs::write(p, &texto)
             .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
@@ -990,7 +1006,7 @@ fn cmd_conferir_tiss(o: &Opcoes) -> Result<(), String> {
         None => None,
     };
     let rel = sa_tiss::conferir_xml(&dados, esquemas.as_ref());
-    let texto = rel.texto();
+    let texto = if o.json { rel.json() } else { rel.texto() };
     match &o.saida {
         Some(p) => std::fs::write(p, &texto)
             .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
@@ -1242,6 +1258,33 @@ fn cmd_conferir(o: &Opcoes) -> Result<(), String> {
         Err(format!("{dif} arquivos diferentes"))
     } else {
         Ok(())
+    }
+}
+
+fn cmd_diagnostico(o: &Opcoes) -> Result<(), String> {
+    let competencias: Vec<String> = if o.banco.exists() {
+        sa_query::Consulta::abrir(&o.banco)
+            .and_then(|q| q.competencias())
+            .map(|v| v.into_iter().map(|c| c.competencia).collect())
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+    let pasta = pasta_de_dados(o);
+    let texto = sa_unidade::diagnostico::gerar(&sa_unidade::diagnostico::Entrada {
+        versao: sa_core::VERSAO,
+        so: std::env::consts::OS,
+        arquitetura: std::env::consts::ARCH,
+        competencias: &competencias,
+        pasta_dados: &pasta,
+    })?;
+    match &o.saida {
+        Some(p) => std::fs::write(p, &texto)
+            .map_err(|e| format!("não consegui gravar {}: {e}. Confira a pasta.", p.display())),
+        None => {
+            print!("{texto}");
+            Ok(())
+        }
     }
 }
 
@@ -1794,6 +1837,7 @@ fn main() -> ExitCode {
         "tuss-revisar" => cmd_tuss_revisar(&o),
         "tuss-candidatos" => cmd_tuss_candidatos(&o),
         "tuss-aceitar" => cmd_tuss_aceitar(&o),
+        "diagnostico" => cmd_diagnostico(&o),
         "listar-ftp" => cmd_listar_ftp(),
         "baixar" => cmd_baixar(&o),
         "importar" => cmd_importar(&o),
