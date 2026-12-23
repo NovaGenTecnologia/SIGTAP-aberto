@@ -90,10 +90,9 @@ const AVISO: &str = "Conta feita só com os valores da tabela SIGTAP desta compe
 Não considera teto, glosa, incentivos nem o que o gestor local paga. Os avisos de quantidade \
 e incompatibilidade usam regras ainda não confirmadas com rejeição real.";
 
-/// Regra condicionada da SIGTAP "condiciona aos secundários a terem valor zerado": nos
-/// procedimentos principais de OCI (Oferta de Cuidados Integrados), o pacote é pago pelo
-/// principal e os secundários da APAC têm valor zerado. Fonte: Anexo II da Portaria SAES/MS
-/// 2.331/2024 e Manual das OCIs (p. 5 e 11).
+/// Regra condicionada da SIGTAP que marca os principais de OCI (Oferta de Cuidados
+/// Integrados): os secundários da mesma APAC têm valor zerado. Fonte a confirmar no original
+/// (Portaria SAES/MS 2.331/2024, Anexo II) depois da prova no Windows.
 pub(crate) const REGRA_OCI: &str = "0009";
 
 /// Dos principais citados em `secundaria_de`, os que têm a regra [`REGRA_OCI`] na competência.
@@ -250,7 +249,7 @@ pub(crate) fn simular(
         if sem_valor_oci > 0 && fora.is_none() && *sa != 0 {
             if sem_valor_oci == e.quantidade {
                 fora = Some(format!(
-                    "Procedimento secundário de OCI: o principal da mesma APAC tem a regra condicionada {REGRA_OCI} (\"condiciona aos secundários a terem valor zerado\"), então o valor é só o do principal e este não soma."
+                    "Procedimento secundário de OCI: o principal da mesma APAC tem a regra condicionada {REGRA_OCI}, então o valor é só o do principal e este não soma."
                 ));
             } else {
                 avisos.push(format!(
@@ -892,6 +891,18 @@ mod testes {
             motivo.contains("secundário de OCI") && motivo.contains("0009"),
             "{motivo}"
         );
+        // 3 unidades, 1 delas em APAC de OCI: só as 2 fora da OCI somam.
+        let tres = [
+            e("0000000010", 1),
+            e("0000000012", 1),
+            EntradaSimulada {
+                secundaria_de: sec(&[("0000000010", 1)]),
+                ..e("0000000011", 3)
+            },
+        ];
+        let s = simular(&c, 5, "202608", &tres, Modo::Remessa(&["06", "07"])).unwrap();
+        assert_eq!(s.itens[2].no_total_ambulatorial, 2 * 8569);
+        assert_eq!(s.total_ambulatorial, 12500 + 3000 + 2 * 8569);
         // Competência anterior à regra (vigência começa em 5): o secundário soma normalmente.
         let antes = simular(&c, 4, "202607", &so_oci, Modo::Remessa(&["06", "07"])).unwrap();
         assert_eq!(antes.total_ambulatorial, 12500 + 2 * 8569);
