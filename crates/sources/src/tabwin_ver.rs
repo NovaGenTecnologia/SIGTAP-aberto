@@ -196,7 +196,13 @@ impl Tradutor {
     /// campo no registro, então um código mais largo que o campo continua nos campos seguintes
     /// (ANO_CMPT + MES_CMPT em ANOMES.CNV, PA_CODOCO + PA_FLQT em CODOCO.CNV; medido em arquivo
     /// real em 18/12/2026, ver docs/fontes/tabwin.md).
-    fn traduzir_no_registro(&self, c: &Campo, registro: &[u8]) -> Option<&str> {
+    ///
+    /// Exceção (decisão de 23/12/2026): os campos `APnnCVkk` do ST são lidos **pelo nome**, não
+    /// pela posição (ver `traduzir_ap_pelo_nome`).
+    fn traduzir_no_registro(&self, c: &Campo, campos: &[Campo], registro: &[u8]) -> Option<&str> {
+        if let Some(r) = self.traduzir_ap_pelo_nome(c, campos, registro) {
+            return r;
+        }
         let valor = latin1::decodificar(&registro[c.inicio..c.inicio + c.tamanho]);
         let t = self.por_campo.get(&c.nome.to_ascii_uppercase())?;
         if t.por_dbf.is_none() && t.modo != ModoCnv::Faixas && t.posicao - 1 + t.tamanho > c.tamanho
@@ -206,6 +212,43 @@ impl Tradutor {
             return self.traduzir(&c.nome, &ampliado);
         }
         self.traduzir(&c.nome, &valor)
+    }
+
+    /// ST, `AP01CV01` a `AP07CV07`: `AtPres0n.cnv` (4 caracteres) combina SUS, particular, plano
+    /// público e plano privado, e `AtPresnX.cnv` (2 caracteres) combina seguro próprio e terceiro.
+    /// O TabWin lê caracteres seguidos do registro; como a ordem dos campos mudou entre 2001 e
+    /// 2401, isso troca os rótulos nos arquivos novos. Aqui a chave é montada pelo nome:
+    /// `CV01`+`CV02`+`CV05`+`CV06` (4 caracteres) ou `CV03`+`CV04` (2 caracteres) do mesmo grupo.
+    /// `None` = não se aplica (segue a leitura normal); `Some(r)` = resultado.
+    fn traduzir_ap_pelo_nome(
+        &self,
+        c: &Campo,
+        campos: &[Campo],
+        registro: &[u8],
+    ) -> Option<Option<&str>> {
+        let nome = c.nome.to_ascii_uppercase();
+        if !eh_campo_ap_cv(&nome) {
+            return None;
+        }
+        let t = self.por_campo.get(&nome)?;
+        if t.por_dbf.is_some() || t.modo == ModoCnv::Faixas {
+            return None;
+        }
+        let sufixos: &[&str] = match t.tamanho {
+            4 => &["CV01", "CV02", "CV05", "CV06"],
+            2 => &["CV03", "CV04"],
+            _ => return None,
+        };
+        let grupo = &nome[..4];
+        let mut chave = String::new();
+        for suf in sufixos {
+            let alvo = format!("{grupo}{suf}");
+            let f = campos.iter().find(|f| f.nome.eq_ignore_ascii_case(&alvo))?;
+            let b = registro.get(f.inicio..f.inicio + f.tamanho)?;
+            chave.push(latin1::decodificar(b).chars().next().unwrap_or(' '));
+        }
+        let cat = t.mapa.get(&chave)?;
+        Some(t.descricoes.get(cat).map(String::as_str))
     }
 
     fn traduzir(&self, campo: &str, valor: &str) -> Option<&str> {
@@ -222,6 +265,21 @@ impl Tradutor {
         };
         t.descricoes.get(&cat).map(String::as_str)
     }
+}
+
+const AVISO_AP_CV: &str = "Campos AP..CV.. do CNES ST (atendimento prestado): lidos pelo nome do campo \
+(CV01 SUS, CV02 particular, CV05 plano público, CV06 plano privado, CV03 seguro próprio, CV04 seguro \
+terceiro). O TabWin lê pela posição e, nos arquivos novos, troca os rótulos de plano público e \
+privado: o resultado aqui difere do TabWin de propósito. Não comparado com tabulação do TabWin.";
+
+/// `AP01CV01`..`AP07CV07` (nome já em maiúsculas).
+fn eh_campo_ap_cv(nome: &str) -> bool {
+    let b = nome.as_bytes();
+    b.len() == 8
+        && b.starts_with(b"AP")
+        && &b[4..6] == b"CV"
+        && b[2..4].iter().all(u8::is_ascii_digit)
+        && b[6..8].iter().all(u8::is_ascii_digit)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -280,7 +338,7 @@ pub struct ArquivoVer {
 
 impl ArquivoVer {
     /// `bytes` = conteúdo do arquivo; `formato` = DBF ou DBC (pela extensão).
-    pub fn abrir(bytes: Vec<u8>, formato: Formato, tradutor: Tradutor) -> Result<Self, String> {
+    pub fn abrir(bytes: Vec<u8>, formato: Formato, mut tradutor: Tradutor) -> Result<Self, String> {
         let (dbf, crc) = match formato {
             Formato::Dbf => (bytes, None),
             Formato::Dbc => {
@@ -293,6 +351,12 @@ impl ArquivoVer {
         let aberto = Dbf::abrir(&dbf)
             .map_err(|e| format!("Arquivo de dados inválido: {e}. Baixe o arquivo de novo."))?;
         let cabecalho = aberto.cabecalho.clone();
+        if cabecalho.campos.iter().any(|c| {
+            let n = c.nome.to_ascii_uppercase();
+            eh_campo_ap_cv(&n) && tradutor.por_campo.contains_key(&n)
+        }) {
+            tradutor.aviso_unico(AVISO_AP_CV.to_string());
+        }
         let nomes: Vec<Option<usize>> = cabecalho
             .campos
             .iter()
@@ -316,7 +380,10 @@ impl ArquivoVer {
                 let bruto = latin1::decodificar(&r.bytes()[c.inicio..c.inicio + c.tamanho]);
                 if bruto.trim().is_empty() {
                     acum[i].1 += 1;
-                } else if tradutor.traduzir_no_registro(c, r.bytes()).is_some() {
+                } else if tradutor
+                    .traduzir_no_registro(c, &cabecalho.campos, r.bytes())
+                    .is_some()
+                {
                     acum[i].0 += 1;
                 } else {
                     *acum[i].2.entry(bruto.trim().to_string()).or_default() += 1;
@@ -396,7 +463,7 @@ impl ArquivoVer {
                             None
                         } else {
                             self.tradutor
-                                .traduzir_no_registro(c, r.bytes())
+                                .traduzir_no_registro(c, &self.cabecalho.campos, r.bytes())
                                 .map(str::to_string)
                         };
                         Celula {
@@ -556,6 +623,41 @@ mod testes {
         assert_eq!(p.linhas[1][2].traducao, None);
         let c = a.cobertura.iter().find(|c| c.campo == "ANO").unwrap();
         assert_eq!((c.traduzidos, c.sem_traducao), (1, 1));
+    }
+
+    #[test]
+    fn campos_ap_cv_do_st_sao_lidos_pelo_nome() {
+        // Ordem nova do ST (CV01..CV06 em sequência): pela posição, o TabWin leria "1100".
+        let nomes = [
+            "AP02CV01", "AP02CV02", "AP02CV03", "AP02CV04", "AP02CV05", "AP02CV06",
+        ];
+        let campos: Vec<(&str, char, u8)> = nomes.iter().map(|n| (*n, 'C', 1)).collect();
+        let dbf = montar(&campos, &[&["1", "1", "0", "0", "1", "0"]], 0x0D);
+        let cnv4 = format!(
+            "2 4\n{}\n{}\n",
+            l(1, "SUS/Particular", "1100"),
+            l(2, "SUS/Particular/Plano Público", "1110")
+        );
+        let cnv2 = format!("1 2\n{}\n", l(1, "Sem seguro", "00"));
+        let d = crate::tabwin_def::ler(
+            "; t\nLAt, AP02CV01, 1, ATPRES02.CNV\nLSeg, AP02CV03, 1, ATPRES2X.CNV\n",
+        )
+        .unwrap();
+        let t = Tradutor::de_def(&d, |n| {
+            Some(if n.eq_ignore_ascii_case("ATPRES02.CNV") {
+                cnv4.clone()
+            } else {
+                cnv2.clone()
+            })
+        });
+        let a = ArquivoVer::abrir(dbf, Formato::Dbf, t).unwrap();
+        let p = a.pagina(0, 1);
+        assert_eq!(
+            p.linhas[0][0].traducao.as_deref(),
+            Some("SUS/Particular/Plano Público")
+        );
+        assert_eq!(p.linhas[0][2].traducao.as_deref(), Some("Sem seguro"));
+        assert!(a.avisos().iter().any(|m| m.contains("lidos pelo nome")));
     }
 
     #[test]
