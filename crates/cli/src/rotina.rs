@@ -90,8 +90,21 @@ impl Estado {
     }
 }
 
+/// Quanto a tabela SIGTAP paga pela produção de uma remessa (P103), em centavos. Informativo:
+/// não entra no que é "novo" nem muda o código de saída.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ValorArquivo {
+    pub arquivo: String,
+    pub tipo: String,
+    pub competencia: String,
+    pub total_ambulatorial: i64,
+    pub total_hospitalar: i64,
+    pub linhas_ignoradas: usize,
+}
+
 #[derive(Debug)]
 pub struct Resultado {
+    pub valores: Vec<ValorArquivo>,
     pub novos: Vec<Aviso>,
     pub continuam: Vec<Aviso>,
     pub resolvidos: usize,
@@ -113,6 +126,7 @@ impl Resultado {
             "novos": self.novos,
             "continuam": self.continuam,
             "resolvidos": self.resolvidos,
+            "valores_das_remessas": self.valores,
             "notas": self.notas,
         }))
         .unwrap_or_default()
@@ -135,6 +149,19 @@ impl Resultado {
                 s += &format!(
                     "- [{}] {}: {}\n  O que fazer: {}\n",
                     a.gravidade, a.origem, a.titulo, a.orientacao
+                );
+            }
+        }
+        if !self.valores.is_empty() {
+            s += "\nVALOR DAS REMESSAS NA TABELA SIGTAP (sem teto, glosa nem incentivo)\n";
+            for v in &self.valores {
+                s += &format!(
+                    "- {} ({}, {}): ambulatorial R$ {}, hospitalar R$ {}\n",
+                    v.arquivo,
+                    v.tipo,
+                    v.competencia,
+                    sa_query::simulador::reais(v.total_ambulatorial),
+                    sa_query::simulador::reais(v.total_hospitalar)
                 );
             }
         }
@@ -165,6 +192,7 @@ pub fn comparar(anterior: &Estado, avisos: Vec<Aviso>, notas: Vec<String>) -> Re
     }
     let resolvidos = anterior.chaves.difference(&vistos).count();
     Resultado {
+        valores: Vec::new(),
         novos,
         continuam,
         resolvidos,
@@ -251,5 +279,26 @@ mod testes {
         let v: Value = serde_json::from_str(&r.json()).unwrap();
         assert_eq!(v["esquema"], ESQUEMA);
         assert_eq!(v["novos"][0]["chave"], "a");
+    }
+
+    #[test]
+    fn valores_das_remessas_aparecem_no_json_e_no_texto_sem_virar_aviso() {
+        let mut r = comparar(&Estado::default(), vec![], vec![]);
+        r.valores.push(ValorArquivo {
+            arquivo: "REM.TXT".into(),
+            tipo: "bpa".into(),
+            competencia: "202608".into(),
+            total_ambulatorial: 123_456,
+            total_hospitalar: 0,
+            linhas_ignoradas: 1,
+        });
+        assert!(r.novos.is_empty());
+        let j: serde_json::Value = serde_json::from_str(&r.json()).unwrap();
+        assert_eq!(j["valores_das_remessas"][0]["total_ambulatorial"], 123_456);
+        assert!(
+            r.texto().contains("ambulatorial R$ 1234,56"),
+            "{}",
+            r.texto()
+        );
     }
 }
