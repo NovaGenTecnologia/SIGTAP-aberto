@@ -178,6 +178,45 @@ pub fn ligacoes_do_sigtap(p: &Pastas, g: &Gestor, sigtap: &str) -> Result<Value,
     })
 }
 
+/// Ligações TUSS × SIGTAP dos procedimentos citados em um XML TISS: (texto para o relatório, JSON para a tela).
+/// Informação, não crítica; nunca falha a conferência (erro vira texto de aviso).
+pub fn ligacoes_do_tiss(p: &Pastas, g: &Gestor, dados: &[u8]) -> Value {
+    use sa_tuss::ligacoes::{Confianca, Situacao};
+    let codigos: Vec<(String, usize)> = sa_tiss::codigos_tuss(dados)
+        .into_iter()
+        .map(|c| (c.codigo, c.citacoes))
+        .collect();
+    let sigtap = p.sigtap_db().exists();
+    match com_revisao(p, g, |r| Ok(r.ligar_codigos(&codigos))) {
+        Err(e) => json!({ "erro": e, "itens": [], "texto": "" }),
+        Ok(l) => {
+            let itens: Vec<Value> = l
+                .iter()
+                .map(|x| {
+                    let (situacao, pares) = match &x.situacao {
+                        Situacao::Ligado(v) => (
+                            "ligado",
+                            v.iter()
+                                .map(|q| {
+                                    json!({
+                                        "sigtap": q.sigtap, "nome": q.nome, "grau": q.grau,
+                                        "origem": q.origem,
+                                        "nao_confirmado": q.confianca == Confianca::NaoConfirmado,
+                                    })
+                                })
+                                .collect::<Vec<_>>(),
+                        ),
+                        Situacao::SemEquivalente => ("sem_equivalente", Vec::new()),
+                        Situacao::SemPar => ("sem_par", Vec::new()),
+                    };
+                    json!({ "tuss": x.tuss, "citacoes": x.citacoes, "situacao": situacao, "pares": pares })
+                })
+                .collect();
+            json!({ "erro": null, "sigtap_carregado": sigtap, "itens": itens, "texto": sa_tuss::ligacoes::texto(&l) })
+        }
+    }
+}
+
 /// Sentido TUSS → SIGTAP: consulta de itens TUSS (código por prefixo ou palavras do termo) com seus pares.
 pub fn consultar(p: &Pastas, g: &Gestor, busca: &str) -> Result<Value, String> {
     let instalada = pasta(p).join("tuss22.xlsx").exists();

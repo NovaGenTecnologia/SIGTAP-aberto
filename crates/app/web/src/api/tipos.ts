@@ -456,6 +456,16 @@ export interface ResultadoDaConferenciaTiss {
   aviso_xsd: string | null;
   texto: string;
   relatorio: RelatorioDaConferencia;
+  /** Ligações TUSS × SIGTAP dos procedimentos do arquivo (informação, não crítica). */
+  ligacoes_tuss?: LigacoesTussDoTiss;
+}
+export interface LigacoesTussDoTiss {
+  erro: string | null;
+  sigtap_carregado?: boolean;
+  itens: { tuss: string; citacoes: number; situacao: "ligado" | "sem_equivalente" | "sem_par";
+    pares: { sigtap: string; nome: string | null; grau: number | null; origem: string; nao_confirmado: boolean }[] }[];
+  /** Mesmo conteúdo em texto, para o relatório salvo. */
+  texto: string;
 }
 /** Valor da produção do arquivo na tabela SIGTAP da competência (centavos). Sem dado de paciente. */
 export interface ValorDaRemessa {
