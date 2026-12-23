@@ -59,6 +59,7 @@ const casos: [string, () => Promise<unknown>, string, Record<string, unknown>?][
   ["rede do procedimento", () => c.rede("0301010072", "regiao", "202609"), "rede", { competencia: "202609", codigo: "0301010072", escopo: "regiao" }],
   ["rede sem competência", () => c.rede("0301010072", "municipio"), "rede", { competencia: null, codigo: "0301010072", escopo: "municipio" }],
   ["ficha sem competência", () => c.ficha("0301010072"), "ficha", { competencia: null, codigo: "0301010072" }],
+  ["simular", () => c.simular([{ codigo: "0301010072", quantidade: 10 }], "202609"), "simular", { competencia: "202609", entradas: [{ codigo: "0301010072", quantidade: 10 }] }],
   ["histórico", () => c.historico("0301010072"), "historico", { codigo: "0301010072" }],
   ["árvore sem pai", () => c.arvore(null, "202609"), "arvore", { competencia: "202609", pai: null }],
   ["árvore com pai", () => c.arvore("0301", "202609"), "arvore", { competencia: "202609", pai: "0301" }],

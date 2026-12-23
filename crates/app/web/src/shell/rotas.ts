@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 
-export type Destino = "painel" | "consultar" | "mudancas" | "conferir" | "dados";
+export type Destino = "painel" | "consultar" | "mudancas" | "simular" | "conferir" | "dados";
 export const DESTINOS: { id: Destino; rotulo: string }[] = [
   { id: "painel", rotulo: "Painel" },
   { id: "consultar", rotulo: "Consultar" },
   { id: "mudancas", rotulo: "Mudanças" },
+  { id: "simular", rotulo: "Simulador" },
   { id: "conferir", rotulo: "Conferir arquivo" },
   { id: "dados", rotulo: "Dados" },
 ];

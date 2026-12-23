@@ -121,6 +121,39 @@ async fn ficha(
     })
 }
 
+/// Uma linha da tela do simulador: código (com ou sem máscara) e quantidade.
+#[derive(serde::Deserialize)]
+struct EntradaDaTela {
+    codigo: String,
+    quantidade: u64,
+}
+
+/// Simulador de produção: valores da tabela SIGTAP da competência vezes as quantidades.
+#[tauri::command]
+async fn simular(
+    s: Estado<'_>,
+    competencia: Option<String>,
+    entradas: Vec<EntradaDaTela>,
+) -> Result<serde_json::Value, String> {
+    s.com_consulta(|q| {
+        let c = s.competencia(q, competencia.as_deref())?;
+        let entradas = entradas
+            .iter()
+            .map(|e| {
+                if e.quantidade == 0 {
+                    return Err(format!("a quantidade de {} precisa ser 1 ou mais.", e.codigo));
+                }
+                Ok(sa_query::simulador::EntradaSimulada {
+                    codigo: sa_query::ficha::normalizar_codigo(&e.codigo)
+                        .map_err(|e| e.to_string())?,
+                    quantidade: e.quantidade,
+                })
+            })
+            .collect::<Result<Vec<_>, String>>()?;
+        json(q.simular_producao(c, &entradas).map_err(|e| e.to_string())?)
+    })
+}
+
 #[tauri::command]
 async fn historico(s: Estado<'_>, codigo: String) -> Result<serde_json::Value, String> {
     s.com_consulta(|q| json(q.historico(&codigo).map_err(|e| e.to_string())?))
@@ -1981,6 +2014,7 @@ fn main() {
         .manage(Arc::new(tuss::Gestor::default()))
         .invoke_handler(tauri::generate_handler![
             situacao,
+            simular,
             escolher_arquivo_remessa,
             escolher_arquivos_remessa,
             conferir_arquivo,

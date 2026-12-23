@@ -489,3 +489,18 @@ export interface LinhaTuss {
 }
 export interface FilaTuss { total: number; pagina: number; linhas: LinhaTuss[] }
 export interface CandidatoTuss { sigtap: string; nome: string; pontuacao: number }
+
+// ---- Simulador de produção (forma conferida contra crates/query/src/simulador.rs) ----
+export interface EntradaDeSimulacao { codigo: string; quantidade: number }
+export interface ItemSimulado {
+  codigo: string; nome: string; quantidade: number;
+  sa_unitario: number; sh_unitario: number; sp_unitario: number;
+  sa: number; sh: number; sp: number; hospitalar: number;
+  financiamento: string; avisos: string[];
+}
+export interface Simulacao {
+  competencia: string; itens: ItemSimulado[]; nao_encontrados: string[];
+  incompativeis: { a: string; b: string }[];
+  total_ambulatorial: number; total_hospitalar: number;
+  por_financiamento: Record<string, number>; aviso: string;
+}
