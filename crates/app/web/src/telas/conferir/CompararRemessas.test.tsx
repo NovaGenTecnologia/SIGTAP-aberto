@@ -98,3 +98,21 @@ test("a planilha traz estrutura e valores em reais, sem nome de arquivo", () => 
   expect(pl.abas[1]!.linhas).toHaveLength(2);
   expect(JSON.stringify(pl)).not.toMatch(/ANTES|DEPOIS|\.TXT/);
 });
+
+test("arquivos de conteúdo igual: avisa e orienta escolher o corrigido", async () => {
+  m.compararRemessas.mockResolvedValue(resultado({ conteudo_igual: true }));
+  abrir();
+  await escolherDois();
+  await userEvent.click(screen.getByRole("button", { name: "Comparar" }));
+  expect(await screen.findByText(/exatamente o mesmo conteúdo/)).toBeInTheDocument();
+  expect(screen.getByText(/Escolha, em "depois da correção", o arquivo já corrigido/)).toBeInTheDocument();
+});
+
+test("a planilha tem a aba Regras com novas, resolvidas e que continuam, antes e depois", () => {
+  const pl = planilhaDaComparacao(resultado());
+  expect(pl.abas[1]!.nome).toBe("Regras");
+  expect(pl.abas[1]!.linhas).toEqual([
+    ["Resolvida", "Erro", "SIG-002", "Procedimento não admitido", "linha tipo 03 · campo prd-pa", 12, 0],
+    ["Continua", "Advertência", "SIG-003", "CBO não habilitado", "linha tipo 02 · campo prd-cbo", 3, 1],
+  ]);
+});

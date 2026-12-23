@@ -120,6 +120,9 @@ export function CompararRemessas() {
       {res && ca && cd && !lendo && (
         <>
           <p className="conf__fonte-impressa">{`Comparação de remessas ${res.tipo.toUpperCase()}. Relatório do SIGTAP Aberto (programa não oficial, gerado neste computador). As regras marcadas como não confirmadas ainda não foram provadas com arquivo rejeitado e retorno oficial. Não traz dado de paciente.`}</p>
+          {res.conteudo_igual && (
+            <AvisoDeLimite>Os dois arquivos têm exatamente o mesmo conteúdo, por isso nada mudou. Escolha, em "depois da correção", o arquivo já corrigido (o gerado depois de ajustar o sistema de origem) e compare de novo.</AvisoDeLimite>
+          )}
           <section className="conf__resumo" aria-label="Resumo da comparação">
             <div className="conf__coluna"><span className="conf__rotulo">Arquivos</span><span className="conf__valor conf__valor--texto">{res.tipo.toUpperCase()}</span>
               <span className="conf__nota">{`${rotuloDaCompetencia(res.antes.competencia)} → ${rotuloDaCompetencia(res.depois.competencia)} · ${res.antes.linhas.toLocaleString("pt-BR")} → ${res.depois.linhas.toLocaleString("pt-BR")} linhas`}</span></div>
