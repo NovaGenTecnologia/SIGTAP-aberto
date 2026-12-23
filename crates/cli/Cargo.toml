@@ -21,6 +21,7 @@ sa-unidade = { path = "../unidade" }
 sa-validate = { path = "../validate" }
 sa-tiss = { path = "../tiss" }
 sa-tuss = { path = "../tuss" }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
 
