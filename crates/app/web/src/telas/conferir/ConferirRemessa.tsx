@@ -105,16 +105,16 @@ export function ConferirRemessa() {
       {lendo && <Carregando rotulo={andamento ?? "Conferindo o arquivo"} />}
       {lote.length > 1 && (
         <section aria-label="Resumo dos arquivos conferidos" className="conf__rolagem">
-          <table className="conf__tabela">
-            <thead><tr><th>Arquivo</th><th>Tipo</th><th>Competência</th><th>Erros</th><th>Advertências</th><th>Valor SIGTAP (SA)</th><th></th></tr></thead>
+          <table className="conf__tabela conf__tabela--lote">
+            <thead><tr><th className="conf__col-arquivo">Arquivo</th><th>Tipo</th><th>Competência</th><th>Erros</th><th>Advertências</th><th className="conf__col-valor">Valor SIGTAP (SA)</th><th></th></tr></thead>
             <tbody>
               {lote.map((it, i) => {
                 const c = it.res ? contar(it.res.relatorio) : null;
                 return (
                   <tr key={`${it.nome}|${i}`}>
-                    <td>{it.nome}</td>
+                    <td className="conf__col-arquivo">{it.nome}</td>
                     {it.res && c
-                      ? <><td>{it.res.tipo.toUpperCase()}</td><td>{rotuloDaCompetencia(it.res.relatorio.competencia)}</td><td>{c.erro.toLocaleString("pt-BR")}</td><td>{c.advertencia.toLocaleString("pt-BR")}</td><td>{it.res.valor ? reais(it.res.valor.simulacao.total_ambulatorial) : "—"}{Number(apacNaoVerificadas(it.res)) > 0 && <span role="alert">{` · atenção: ${apacNaoVerificadas(it.res)} APAC sem principal ou sem corpo (regra dos secundários não verificada)`}</span>}</td>
+                      ? <><td>{it.res.tipo.toUpperCase()}</td><td>{rotuloDaCompetencia(it.res.relatorio.competencia)}</td><td>{c.erro.toLocaleString("pt-BR")}</td><td>{c.advertencia.toLocaleString("pt-BR")}</td><td className="conf__col-valor">{it.res.valor ? reais(it.res.valor.simulacao.total_ambulatorial) : "—"}{Number(apacNaoVerificadas(it.res)) > 0 && <span role="alert" className="conf__aviso-apac">{` · atenção: ${apacNaoVerificadas(it.res)} APAC sem principal ou sem corpo (regra dos secundários não verificada)`}</span>}</td>
                           <td><Botao onPress={() => setRes(it.res!)}>{`Ver relatório de ${it.nome}`}</Botao></td></>
                       : <td colSpan={6}>{it.erro}</td>}
                   </tr>
