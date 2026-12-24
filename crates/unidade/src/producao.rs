@@ -520,6 +520,9 @@ fn carregar_com(
         // Os totais da UF (para as telas abrirem rápido) são refeitos uma vez, no fim da carga.
         avisar("Calculando os totais da UF");
         banco.garantir_totais().map_err(|e| e.to_string())?;
+        // A lista de meses sem os campos novos também fica guardada agora: senão a primeira abertura do
+        // painel varre a produção inteira da UF (era 10 a 13 s em SP). Só atalho; erro aqui não derruba a carga.
+        let _ = banco.competencias_sem_campos_novos();
     }
     if arquivos == 0 {
         return Err(format!(

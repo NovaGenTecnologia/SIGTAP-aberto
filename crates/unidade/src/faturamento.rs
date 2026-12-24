@@ -1573,16 +1573,20 @@ pub fn procedimentos_com_producao(
     alvo: Option<(&str, &str)>,
 ) -> Result<Value, String> {
     let (uf, cnes) = alvo_da_unidade(p, alvo)?;
+    let mut etapas = Etapas::nova();
     let Ok(q) = consulta_producao(p, &uf) else {
         return Ok(indisponivel(&uf));
     };
     let c = consulta_cnes(p, &uf)?;
+    etapas.marca("procedimentos: abrir bancos");
     let estados = c
         .estados_detalhados(sig, comp, &cnes)
         .map_err(|e| e.to_string())?
         .ok_or_else(|| format!("o CNES {cnes} não está no cadastro de {uf} carregado"))?;
+    etapas.marca("procedimentos: estados do CNES");
     let (j, mut saida) = janelas(&q)?;
     let e = |x: sa_query::ErroConsulta| x.to_string();
+    etapas.marca("procedimentos: janelas");
     let ProducaoBruta {
         sia,
         sih,
@@ -1590,6 +1594,7 @@ pub fn procedimentos_com_producao(
         uf_sih,
         vigentes,
     } = producao_bruta(&q, sig, comp, &cnes, &j)?;
+    etapas.marca("procedimentos: produção bruta");
     // classe -> (linhas, valor produzido pela unidade, quantidade)
     let mut linhas: HashMap<&'static str, Vec<(i64, Value)>> = HashMap::new();
     let mut resumo: HashMap<&'static str, (usize, i64)> = HashMap::new();
@@ -1632,6 +1637,7 @@ pub fn procedimentos_com_producao(
             classes[classe]["com_producao_na_uf"] = json!(oportunidades_com_producao);
         }
     }
+    etapas.marca("procedimentos: itens de aptidão");
     saida["disponivel"] = json!(true);
     saida["uf"] = json!(uf);
     saida["cnes"] = json!(cnes);
@@ -2627,7 +2633,9 @@ pub fn painel_do_faturista_com(
         }));
     };
     let alvo = Some((uf.as_str(), cnes.as_str()));
+    let mut etapas = Etapas::nova();
     let f = fechamento(alvo)?;
+    etapas.marca("painel: fechamento (ou cache)");
     if f["disponivel"] != json!(true) {
         return Ok(f);
     }
@@ -2798,6 +2806,7 @@ pub fn painel_do_faturista_com(
     // Procedimentos: oportunidades e produção sem aptidão.
     let mut oportunidades = Value::Null;
     let mut procedimentos_json: Option<Value> = None;
+    etapas.marca("painel: alertas do fechamento");
     if let Ok(pr) = procedimentos_com_producao(p, sig, comp, alvo)
         && pr["disponivel"] == json!(true)
     {
