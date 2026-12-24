@@ -29,6 +29,13 @@ fn json<T: serde::Serialize>(v: T) -> Result<serde_json::Value, String> {
     serde_json::to_value(v).map_err(|e| format!("falha ao montar a resposta ({e})"))
 }
 
+/// O que a abertura dos bancos está fazendo, para a tela "Abrindo o programa". Não espera a abertura.
+#[tauri::command]
+async fn estado_da_abertura(s: Estado<'_>) -> Result<serde_json::Value, String> {
+    let (pronta, mensagem) = s.estado_da_abertura();
+    Ok(serde_json::json!({ "pronta": pronta, "mensagem": mensagem }))
+}
+
 #[tauri::command]
 async fn situacao(s: Estado<'_>) -> Result<serde_json::Value, String> {
     let s = s.inner().clone();
@@ -2152,9 +2159,12 @@ fn main() {
     }
     perfil(&inicio, "pasta do programa e restos da atualização");
     let dados_webview = pasta.join("dados_webview");
-    let servico = Arc::new(Servico::new_ou_sair(Pastas {
+    let servico = Arc::new(Servico::novo(Pastas {
         dados: pasta.join("dados"),
     }));
+    // A janela abre já, com "Abrindo o programa"; a conferência e a abertura dos bancos rodam em segundo
+    // plano e quem precisa dos bancos espera o fim (ver `Servico::iniciar_em_segundo_plano`).
+    servico.iniciar_em_segundo_plano();
     perfil(
         &inicio,
         "serviço iniciado (versão do esquema, integridade, abrir SIGTAP)",
@@ -2168,6 +2178,7 @@ fn main() {
         .manage(Arc::new(ver::Ver::default()))
         .manage(Arc::new(tuss::Gestor::default()))
         .invoke_handler(tauri::generate_handler![
+            estado_da_abertura,
             situacao,
             simular,
             escolher_arquivo_remessa,
@@ -2327,16 +2338,6 @@ fn main() {
              (https://developer.microsoft.com/microsoft-edge/webview2/) e tente de novo."
         );
         std::process::exit(1);
-    }
-}
-
-impl Servico {
-    /// Cria o serviço e abre o banco, se houver. Um banco ilegível não impede a janela: a
-    /// interface mostra o erro em Módulos e dados.
-    fn new_ou_sair(pastas: Pastas) -> Self {
-        let s = Servico::novo(pastas);
-        s.iniciar();
-        s
     }
 }
 

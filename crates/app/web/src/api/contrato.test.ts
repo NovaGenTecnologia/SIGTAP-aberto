@@ -16,6 +16,7 @@ const casos: [string, () => Promise<unknown>, string, Record<string, unknown>?][
   ["ver arquivo: conferir", () => c.verConferir(), "ver_conferir", { competencia: null }],
   ["ver arquivo: página", () => c.verPagina(100), "ver_pagina", { deslocamento: 100 }],
 
+  ["estado da abertura dos bancos", () => c.estadoDaAbertura(), "estado_da_abertura", undefined],
   ["ofertas sem forçar", () => c.ofertas(), "ofertas", { deNovo: false }],
   ["ofertas de novo", () => c.ofertas(true), "ofertas", { deNovo: true }],
   ["baixar envia o pedido", () => c.baixar({ sigtap: "vigente", territorio: true }), "baixar",
