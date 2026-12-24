@@ -72,7 +72,11 @@ fn arquivo_da_marca(caminho: &Path) -> PathBuf {
 /// Tamanho e data de gravação do banco, em texto estável.
 fn assinatura(caminho: &Path) -> Option<String> {
     let m = std::fs::metadata(caminho).ok()?;
-    let t = m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?;
+    let t = m
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?;
     Some(format!("{};{}", m.len(), t.as_nanos()))
 }
 
@@ -328,7 +332,10 @@ mod testes {
         let velha = agora_em_segundos() - 8 * 86_400;
         std::fs::write(arquivo_da_marca(&d), format!("{a};{velha}")).unwrap();
         assert!(verificacao_vencida(&d, 7));
-        assert!(verificado_e_sem_mudanca(&d), "vencida não impede pular na abertura");
+        assert!(
+            verificado_e_sem_mudanca(&d),
+            "vencida não impede pular na abertura"
+        );
         // Abertura que pulou não renova; verificação de verdade renova.
         marcar_verificado(&d, false);
         assert!(verificacao_vencida(&d, 7));
