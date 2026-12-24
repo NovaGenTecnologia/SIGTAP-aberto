@@ -2161,7 +2161,6 @@ fn main() {
     );
 
     let para_eventos = servico.clone();
-    let para_aquecer = servico.clone();
     let resultado = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(servico)
@@ -2305,16 +2304,6 @@ fn main() {
             perfil(&inicio, "antes de criar a janela");
             janela.build()?;
             perfil(&inicio, "janela criada");
-            // Fora da tela: a lista de meses sem campos novos de bancos de produção antigos fica pronta
-            // antes de o painel pedir. Não mexe em nada se há tarefa longa ou dados de versão mais nova.
-            let s = para_aquecer.clone();
-            let _ = std::thread::Builder::new()
-                .name("aquecer-campos-novos".into())
-                .spawn(move || {
-                    if s.exigir_sem_bloqueio().is_ok() && !s.ocupado() {
-                        unidade::producao::aquecer_campos_novos(&unidade::local(&s.pastas));
-                    }
-                });
             Ok(())
         })
         .run(tauri::generate_context!());

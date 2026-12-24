@@ -62,6 +62,42 @@ pub fn verificar(caminho: &Path, completo: bool) -> Verificacao {
     }
 }
 
+/// Arquivo ao lado do banco que guarda tamanho e data de gravação de quando ele passou na verificação.
+fn arquivo_da_marca(caminho: &Path) -> PathBuf {
+    let mut n = caminho.as_os_str().to_owned();
+    n.push(".verificado");
+    PathBuf::from(n)
+}
+
+/// Tamanho e data de gravação do banco, em texto estável.
+fn assinatura(caminho: &Path) -> Option<String> {
+    let m = std::fs::metadata(caminho).ok()?;
+    let t = m
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?;
+    Some(format!("{};{}", m.len(), t.as_nanos()))
+}
+
+/// O banco passou na verificação e não mudou (tamanho e data de gravação iguais) desde então? A verificação
+/// rápida lê o banco inteiro (39 s em disco frio na abertura do programa); sem mudança no arquivo, repeti-la
+/// a cada abertura só custa tempo. Qualquer gravação no arquivo invalida a marca. Corrupção silenciosa do
+/// disco, sem mudar tamanho nem data, é coberta pelo botão "Verificar o banco" em Módulos e dados.
+pub fn verificado_e_sem_mudanca(caminho: &Path) -> bool {
+    let Some(atual) = assinatura(caminho) else {
+        return false;
+    };
+    std::fs::read_to_string(arquivo_da_marca(caminho)).is_ok_and(|g| g.trim() == atual)
+}
+
+/// Guarda que o banco, como está agora, passou na verificação. Falha ao gravar só faz a próxima abertura verificar.
+pub fn marcar_verificado(caminho: &Path) {
+    if let Some(a) = assinatura(caminho) {
+        let _ = std::fs::write(arquivo_da_marca(caminho), a);
+    }
+}
+
 fn falha(e: &rusqlite::Error, etapa: &str) -> Verificacao {
     let danificado = erro_de_corrupcao(e);
     Verificacao {
@@ -189,6 +225,53 @@ pub fn guardar_em_pasta(
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    fn banco_de_teste(nome: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("sa_saude_{nome}_{}", std::process::id()));
+        let _ = std::fs::remove_file(&d);
+        let c = Connection::open(&d).unwrap();
+        c.execute_batch("CREATE TABLE t(a); INSERT INTO t VALUES(1);")
+            .unwrap();
+        d
+    }
+
+    #[test]
+    fn marca_de_verificado_vale_so_para_o_arquivo_como_estava() {
+        let d = banco_de_teste("marca");
+        assert!(!verificado_e_sem_mudanca(&d), "sem marca: verifica");
+        assert!(verificar(&d, false).ok);
+        marcar_verificado(&d);
+        assert!(verificado_e_sem_mudanca(&d), "sem mudança: pula");
+        // Qualquer gravação invalida a marca.
+        Connection::open(&d)
+            .unwrap()
+            .execute("INSERT INTO t VALUES(2)", [])
+            .unwrap();
+        assert!(
+            !verificado_e_sem_mudanca(&d),
+            "arquivo mudou: verifica de novo"
+        );
+        let _ = std::fs::remove_file(&d);
+        let _ = std::fs::remove_file(arquivo_da_marca(&d));
+    }
+
+    #[test]
+    fn banco_danificado_depois_da_marca_e_pego_na_proxima_verificacao() {
+        let d = banco_de_teste("corrompido");
+        marcar_verificado(&d);
+        assert!(verificado_e_sem_mudanca(&d));
+        // Estraga o conteúdo (muda o tamanho e a data): a marca não vale mais e a verificação acusa.
+        let mut b = std::fs::read(&d).unwrap();
+        b.extend(std::iter::repeat_n(0xFFu8, 5000));
+        for x in b.iter_mut().take(200).skip(100) {
+            *x = 0xAB;
+        }
+        std::fs::write(&d, b).unwrap();
+        assert!(!verificado_e_sem_mudanca(&d));
+        assert!(verificar(&d, false).danificado);
+        let _ = std::fs::remove_file(&d);
+        let _ = std::fs::remove_file(arquivo_da_marca(&d));
+    }
 
     #[test]
     fn compara_versoes_do_esquema() {

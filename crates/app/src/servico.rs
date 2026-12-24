@@ -294,13 +294,23 @@ impl Servico {
             ("tabela de procedimentos", self.pastas.sigtap_db()),
             ("território", self.pastas.territorio_db()),
         ] {
-            if caminho.exists() {
+            // Banco que passou na verificação e não mudou desde então não é lido de novo na abertura
+            // (era 39 s em disco frio); "Verificar o banco" em Módulos e dados segue disponível.
+            if caminho.exists() && !saude::verificado_e_sem_mudanca(&caminho) {
                 self.conferir_ou_guardar(nome, &caminho, false, &mut achados, &mut pastas_q);
             }
         }
         perfil("integridade (quick_check dos bancos)");
         let reaberto = self.reabrir();
         perfil("abrir o SIGTAP");
+        // Marca como verificado o que ficou no lugar, intacto, DEPOIS de abrir (abrir pode gravar no arquivo).
+        if reaberto.is_ok() && achados.is_empty() {
+            for caminho in [self.pastas.sigtap_db(), self.pastas.territorio_db()] {
+                if caminho.exists() {
+                    saude::marcar_verificado(&caminho);
+                }
+            }
+        }
         if let Err(e) = reaberto {
             eprintln!("Aviso: {e}");
             // A abertura falhou: confere a fundo antes de decidir.

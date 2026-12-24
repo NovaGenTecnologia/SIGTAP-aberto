@@ -436,31 +436,20 @@ impl BancoProducao {
     /// próxima carga, remoção ou migração (as mesmas que invalidam os totais).
     pub fn competencias_sem_campos_novos(&self) -> Result<Vec<String>, ErroProducao> {
         self.garantir_totais()?;
-        let guardado = || -> Result<Option<Vec<String>>, ErroProducao> {
-            let v: Option<String> = self
-                .conn
-                .query_row(
-                    "SELECT valor FROM sa_info WHERE chave = 'sem_campos_novos'",
-                    [],
-                    |r| r.get(0),
-                )
-                .optional()?;
-            Ok(v.map(|v| {
-                v.split(',')
-                    .filter(|c| !c.is_empty())
-                    .map(str::to_string)
-                    .collect()
-            }))
-        };
-        if let Some(c) = guardado()? {
-            return Ok(c);
-        }
-        // Uma varredura por vez no programa: o aquecimento da abertura e a tela do painel não varrem o
-        // mesmo banco em paralelo (em disco frio a varredura é a leitura inteira da produção da UF).
-        static UMA_VARREDURA: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        let _vez = UMA_VARREDURA.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(c) = guardado()? {
-            return Ok(c);
+        let guardado: Option<String> = self
+            .conn
+            .query_row(
+                "SELECT valor FROM sa_info WHERE chave = 'sem_campos_novos'",
+                [],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if let Some(v) = guardado {
+            return Ok(v
+                .split(',')
+                .filter(|c| !c.is_empty())
+                .map(str::to_string)
+                .collect());
         }
         let mut st = self.conn.prepare(
             "SELECT DISTINCT comp FROM prod_amb WHERE qtd_pro IS NULL
