@@ -1882,9 +1882,8 @@ mod testes {
         let p = pastas("abertura_bg");
         std::fs::create_dir_all(&p.dados).unwrap();
         let sv = Arc::new(Servico::novo(p.clone()));
-        assert_eq!(
+        assert!(
             sv.estado_da_abertura().0,
-            true,
             "sem abertura em curso nasce pronta"
         );
         // Simula a abertura em curso (o que `iniciar_em_segundo_plano` faz antes de soltar a thread).
