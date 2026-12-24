@@ -147,7 +147,9 @@ pub struct Servico {
     /// Banco danificado ou de versão anterior achado na abertura (já guardado à parte), à espera de refazer.
     recuperacao: Mutex<Option<serde_json::Value>>,
     /// Achado da verificação periódica em segundo plano (banco que passou na abertura e falhou depois).
-    aviso_integridade: Mutex<Option<String>>,
+    aviso_integridade: Mutex<std::collections::BTreeMap<String, String>>,
+    /// Bancos que já foram para a quarentena nesta sessão: um aviso periódico atrasado sobre eles é descartado.
+    quarentenados: Mutex<std::collections::BTreeSet<String>>,
     /// Dados gravados por uma versão mais nova do programa: nada é aberto nem alterado.
     bloqueio: Mutex<Option<String>>,
     /// Última `situacao` calculada (com a geração em que foi calculada) e o cadeado que faz as
@@ -183,7 +185,8 @@ impl Servico {
             agenda,
             ligacao,
             recuperacao: Mutex::new(None),
-            aviso_integridade: Mutex::new(None),
+            aviso_integridade: Mutex::new(Default::default()),
+            quarentenados: Mutex::new(Default::default()),
             bloqueio: Mutex::new(None),
             cache_situacao: Mutex::new(None),
             calculo_situacao: Mutex::new(()),
@@ -357,11 +360,37 @@ impl Servico {
         }
     }
 
+    /// Banco foi para a quarentena: o aviso periódico dele (já registrado ou ainda por vir, se a verificação
+    /// terminar depois) vira a recuperação, um só aviso por banco. A ordem dos travamentos (aviso, depois
+    /// quarentenados) é a mesma em `registrar_aviso`.
+    fn marcar_quarentenado(&self, nome: &str) {
+        let Ok(mut avisos) = self.aviso_integridade.lock() else {
+            return;
+        };
+        if let Ok(mut q) = self.quarentenados.lock() {
+            q.insert(nome.to_string());
+        }
+        avisos.remove(nome);
+    }
+
+    /// Guarda o aviso da verificação periódica, salvo se o banco já foi para a quarentena nesta sessão.
+    fn registrar_aviso(&self, nome: &str, texto: String) {
+        let Ok(mut avisos) = self.aviso_integridade.lock() else {
+            return;
+        };
+        let ja_foi = self.quarentenados.lock().is_ok_and(|q| q.contains(nome));
+        if !ja_foi {
+            avisos.insert(nome.to_string(), texto);
+            self.invalidar_situacao();
+        }
+    }
+
     /// Uma leitura do banco falhou: confere o arquivo de verdade (descartando a marca de "verificado", que pode
     /// estar velha) e, se estiver danificado, guarda em quarentena e registra a recuperação. Devolve `true` se
     /// moveu o banco. Erro passageiro (arquivo em uso) não é dano: devolve `false` e nada é movido.
     fn recuperar_se_danificado(&self, nome: &str, caminho: &Path) -> bool {
-        saude::apagar_marca(caminho);
+        // A marca só cai com dano confirmado (abaixo) ou se o arquivo mudou (aí ela já não vale por si):
+        // erro passageiro, como arquivo em uso, não custa uma verificação completa na abertura seguinte.
         let v = saude::verificar(caminho, false);
         if !v.danificado {
             return false;
@@ -376,6 +405,8 @@ impl Servico {
         let Ok(q) = saude::por_em_quarentena(caminho, &self.pastas.dados, &motivo) else {
             return false;
         };
+        saude::apagar_marca(caminho);
+        self.marcar_quarentenado(nome);
         if let Ok(mut g) = self.recuperacao.lock() {
             let mut r = g.take().unwrap_or_else(|| {
                 serde_json::json!({
@@ -432,9 +463,7 @@ impl Servico {
             let texto = format!(
                 "A verificação periódica achou problema no banco \"{nome}\". Abra Dados, use \"Verificar o banco\" e, se o problema se confirmar, refaça o banco a partir dos arquivos oficiais."
             );
-            if let Ok(mut g) = self.aviso_integridade.lock() {
-                *g = Some(texto);
-            }
+            self.registrar_aviso(nome, texto);
             self.geracao
                 .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             achou = true;
@@ -465,6 +494,7 @@ impl Servico {
         match saude::por_em_quarentena(caminho, &self.pastas.dados, &motivo) {
             Ok(q) => {
                 saude::apagar_marca(caminho);
+                self.marcar_quarentenado(nome);
                 achados.push(nome.to_string());
                 pastas_q.push(q.display().to_string());
             }
@@ -881,7 +911,9 @@ impl Servico {
             "ocupado": self.ocupado(),
             "tarefas": self.agenda.lista(),
             "recuperacao": self.recuperacao.lock().ok().and_then(|g| g.clone()),
-            "aviso_integridade": self.aviso_integridade.lock().ok().and_then(|g| g.clone()),
+            "aviso_integridade": self.aviso_integridade.lock().ok().and_then(|g| {
+                (!g.is_empty()).then(|| g.values().cloned().collect::<Vec<_>>().join(" "))
+            }),
         }))
     }
 
@@ -1714,9 +1746,12 @@ mod testes {
         );
         let sv = Servico::novo(p.clone());
         sv.iniciar();
+        // A verificação periódica já tinha avisado do mesmo banco: depois da quarentena sobra um aviso só.
+        sv.registrar_aviso("território", "aviso periódico".into());
         let s = sv
             .situacao()
             .expect("não pode ficar preso no erro de leitura");
+        assert!(s["aviso_integridade"].is_null(), "{s}");
         assert_eq!(s["recuperacao"]["bancos"][0], "território", "{s}");
         assert_eq!(s["recuperacao"]["motivos"][0], "danificado", "{s}");
         assert!(s["territorio"].is_null());
@@ -1727,6 +1762,33 @@ mod testes {
         );
         // Tentar de novo (nova leitura) segue funcionando.
         assert!(sv.situacao().is_ok());
+        // Outra ordem: a verificação periódica termina DEPOIS da quarentena e tenta registrar o aviso.
+        sv.registrar_aviso("território", "aviso periódico atrasado".into());
+        let s = sv.situacao().unwrap();
+        assert!(s["aviso_integridade"].is_null(), "{s}");
+        // Outro banco não é afetado.
+        sv.registrar_aviso("tabela de procedimentos", "aviso do outro banco".into());
+        let s = sv.situacao().unwrap();
+        assert_eq!(s["aviso_integridade"], "aviso do outro banco", "{s}");
+        let _ = std::fs::remove_dir_all(&p.dados);
+    }
+
+    /// Erro passageiro (a verificação não acusa dano) não derruba a marca: a próxima abertura continua pulando.
+    #[test]
+    fn leitura_que_falha_sem_dano_confirmado_mantem_a_marca() {
+        let p = pastas("marca_mantida");
+        std::fs::create_dir_all(&p.dados).unwrap();
+        let db = p.territorio_db();
+        std::fs::create_dir_all(db.parent().unwrap()).unwrap();
+        drop(BancoTerritorio::abrir(&db).unwrap());
+        saude::marcar_verificado(&db, true);
+        let sv = Servico::novo(p.clone());
+        assert!(!sv.recuperar_se_danificado("território", &db));
+        assert!(db.exists());
+        assert!(
+            saude::verificado_e_sem_mudanca(&db),
+            "a marca continua valendo"
+        );
         let _ = std::fs::remove_dir_all(&p.dados);
     }
 
