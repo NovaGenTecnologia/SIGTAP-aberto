@@ -147,7 +147,7 @@ pub struct Servico {
     /// Banco danificado ou de versão anterior achado na abertura (já guardado à parte), à espera de refazer.
     recuperacao: Mutex<Option<serde_json::Value>>,
     /// Achado da verificação periódica em segundo plano (banco que passou na abertura e falhou depois).
-    aviso_integridade: Mutex<Option<String>>,
+    aviso_integridade: Mutex<std::collections::BTreeMap<String, String>>,
     /// Dados gravados por uma versão mais nova do programa: nada é aberto nem alterado.
     bloqueio: Mutex<Option<String>>,
     /// Última `situacao` calculada (com a geração em que foi calculada) e o cadeado que faz as
@@ -183,7 +183,7 @@ impl Servico {
             agenda,
             ligacao,
             recuperacao: Mutex::new(None),
-            aviso_integridade: Mutex::new(None),
+            aviso_integridade: Mutex::new(Default::default()),
             bloqueio: Mutex::new(None),
             cache_situacao: Mutex::new(None),
             calculo_situacao: Mutex::new(()),
@@ -361,7 +361,8 @@ impl Servico {
     /// estar velha) e, se estiver danificado, guarda em quarentena e registra a recuperação. Devolve `true` se
     /// moveu o banco. Erro passageiro (arquivo em uso) não é dano: devolve `false` e nada é movido.
     fn recuperar_se_danificado(&self, nome: &str, caminho: &Path) -> bool {
-        saude::apagar_marca(caminho);
+        // A marca só cai com dano confirmado (abaixo) ou se o arquivo mudou (aí ela já não vale por si):
+        // erro passageiro, como arquivo em uso, não custa uma verificação completa na abertura seguinte.
         let v = saude::verificar(caminho, false);
         if !v.danificado {
             return false;
@@ -376,6 +377,11 @@ impl Servico {
         let Ok(q) = saude::por_em_quarentena(caminho, &self.pastas.dados, &motivo) else {
             return false;
         };
+        saude::apagar_marca(caminho);
+        // O aviso da verificação periódica sobre este banco vira a recuperação: um só aviso por banco.
+        if let Ok(mut g) = self.aviso_integridade.lock() {
+            g.remove(nome);
+        }
         if let Ok(mut g) = self.recuperacao.lock() {
             let mut r = g.take().unwrap_or_else(|| {
                 serde_json::json!({
@@ -433,7 +439,7 @@ impl Servico {
                 "A verificação periódica achou problema no banco \"{nome}\". Abra Dados, use \"Verificar o banco\" e, se o problema se confirmar, refaça o banco a partir dos arquivos oficiais."
             );
             if let Ok(mut g) = self.aviso_integridade.lock() {
-                *g = Some(texto);
+                g.insert(nome.to_string(), texto);
             }
             self.geracao
                 .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
@@ -881,7 +887,9 @@ impl Servico {
             "ocupado": self.ocupado(),
             "tarefas": self.agenda.lista(),
             "recuperacao": self.recuperacao.lock().ok().and_then(|g| g.clone()),
-            "aviso_integridade": self.aviso_integridade.lock().ok().and_then(|g| g.clone()),
+            "aviso_integridade": self.aviso_integridade.lock().ok().and_then(|g| {
+                (!g.is_empty()).then(|| g.values().cloned().collect::<Vec<_>>().join(" "))
+            }),
         }))
     }
 
@@ -1727,6 +1735,25 @@ mod testes {
         );
         // Tentar de novo (nova leitura) segue funcionando.
         assert!(sv.situacao().is_ok());
+        let _ = std::fs::remove_dir_all(&p.dados);
+    }
+
+    /// Erro passageiro (a verificação não acusa dano) não derruba a marca: a próxima abertura continua pulando.
+    #[test]
+    fn leitura_que_falha_sem_dano_confirmado_mantem_a_marca() {
+        let p = pastas("marca_mantida");
+        std::fs::create_dir_all(&p.dados).unwrap();
+        let db = p.territorio_db();
+        std::fs::create_dir_all(db.parent().unwrap()).unwrap();
+        drop(BancoTerritorio::abrir(&db).unwrap());
+        saude::marcar_verificado(&db, true);
+        let sv = Servico::novo(p.clone());
+        assert!(!sv.recuperar_se_danificado("território", &db));
+        assert!(db.exists());
+        assert!(
+            saude::verificado_e_sem_mudanca(&db),
+            "a marca continua valendo"
+        );
         let _ = std::fs::remove_dir_all(&p.dados);
     }
 
