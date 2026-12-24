@@ -360,9 +360,10 @@ impl Servico {
     /// Verificação periódica, depois que a janela abriu: bancos cuja última verificação de verdade passou de
     /// `PRAZO_VERIFICACAO_DIAS` voltam a ser lidos por inteiro, em segundo plano. Se falhar, nada é movido
     /// (o banco está em uso): o aviso vai para a tela e "Verificar o banco" em Módulos e dados dá o detalhe.
-    pub fn verificar_vencidos(&self) {
+    pub fn verificar_vencidos(&self) -> bool {
+        let mut achou = false;
         if self.ocupado() || self.exigir_sem_bloqueio().is_err() {
-            return;
+            return false;
         }
         for (nome, caminho) in [
             ("tabela de procedimentos", self.pastas.sigtap_db()),
@@ -380,16 +381,22 @@ impl Servico {
             if !v.danificado {
                 continue;
             }
+            // O detalhe técnico (saída do SQLite, em inglês) fica no log e em "Verificar o banco".
+            eprintln!(
+                "Aviso: verificação periódica de {nome}: {}",
+                v.mensagens.join(" | ")
+            );
             let texto = format!(
-                "A verificação periódica achou problema em {nome}: {}. Abra Módulos e dados, use Verificar o banco e, se confirmar, refaça o banco a partir dos arquivos oficiais.",
-                v.mensagens.first().cloned().unwrap_or_default()
+                "A verificação periódica achou problema no banco \"{nome}\". Abra Dados, use \"Verificar o banco\" e, se o problema se confirmar, refaça o banco a partir dos arquivos oficiais."
             );
             if let Ok(mut g) = self.aviso_integridade.lock() {
                 *g = Some(texto);
             }
             self.geracao
                 .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            achou = true;
         }
+        achou
     }
 
     fn conferir_ou_guardar(
@@ -414,6 +421,7 @@ impl Servico {
         );
         match saude::por_em_quarentena(caminho, &self.pastas.dados, &motivo) {
             Ok(q) => {
+                saude::apagar_marca(caminho);
                 achados.push(nome.to_string());
                 pastas_q.push(q.display().to_string());
             }

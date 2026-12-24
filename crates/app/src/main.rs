@@ -2307,9 +2307,15 @@ fn main() {
             perfil(&inicio, "janela criada");
             // Depois da janela: verificação periódica dos bancos que a abertura deixou de ler.
             let sv = para_verificar.clone();
+            let h = app.handle().clone();
             let _ = std::thread::Builder::new()
                 .name("verificar-bancos".into())
-                .spawn(move || sv.verificar_vencidos());
+                .spawn(move || {
+                    // A tela se atualiza sozinha quando a verificação acha problema.
+                    if sv.verificar_vencidos() {
+                        let _ = h.emit("integridade_aviso", ());
+                    }
+                });
             Ok(())
         })
         .run(tauri::generate_context!());

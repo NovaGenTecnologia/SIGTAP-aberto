@@ -133,6 +133,11 @@ pub fn marcar_verificado(caminho: &Path, de_verdade: bool) {
     let _ = std::fs::write(arquivo_da_marca(caminho), format!("{a};{quando}"));
 }
 
+/// Apaga a marca de um banco que saiu do lugar (quarentena): ela não vale para um arquivo novo no mesmo caminho.
+pub fn apagar_marca(caminho: &Path) {
+    let _ = std::fs::remove_file(arquivo_da_marca(caminho));
+}
+
 /// A última verificação de verdade é mais velha que `dias` (ou não há registro)?
 pub fn verificacao_vencida(caminho: &Path, dias: u64) -> bool {
     match ler_marca(caminho) {
@@ -341,6 +346,11 @@ mod testes {
         assert!(verificacao_vencida(&d, 7));
         marcar_verificado(&d, true);
         assert!(!verificacao_vencida(&d, 7));
+        apagar_marca(&d);
+        assert!(
+            !verificado_e_sem_mudanca(&d),
+            "marca apagada (banco foi para a quarentena)"
+        );
         let _ = std::fs::remove_file(&d);
         let _ = std::fs::remove_file(arquivo_da_marca(&d));
     }

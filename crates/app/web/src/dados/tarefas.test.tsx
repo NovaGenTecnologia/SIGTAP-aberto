@@ -14,6 +14,7 @@ const ev = vi.mocked(eventos);
 const SITUACAO = { primeira_execucao: false, bloqueio: null, competencias: [], territorio: null, pasta_dados: "", ocupado: false, recuperacao: null, tarefas: [] };
 let aoProgresso: (p: any) => void;
 let aoFim: (f: any) => void;
+let aoAvisoDeIntegridade: () => void;
 let cliente: QueryClient;
 
 const prog = (fonte: string, extra: object = {}) => ({ fonte, tarefa: 1, rotulo: fonte, fase: "baixando", resumo: "Baixando 1 de 2", mensagem: "", fracao: 0.5, indeterminado: false, ...extra });
@@ -33,6 +34,7 @@ beforeEach(() => {
   m.cancelar.mockResolvedValue(undefined);
   ev.ouvirProgresso.mockImplementation(async (cb) => { aoProgresso = cb; return () => {}; });
   ev.ouvirFimTarefa.mockImplementation(async (cb) => { aoFim = cb; return () => {}; });
+  ev.ouvirAvisoDeIntegridade.mockImplementation(async (cb) => { aoAvisoDeIntegridade = cb; return () => {}; });
 });
 
 async function pronto() {
@@ -169,4 +171,14 @@ test("ao fim de uma tarefa, o fechamento da unidade e a lista de procedimentos d
   act(() => aoFim(fim("producao")));
   const chaves = invalidar.mock.calls.map((c) => (c[0] as { queryKey: string[] }).queryKey[0]);
   expect(chaves).toEqual(expect.arrayContaining(["faturamento-unidade", "producao-procedimentos"]));
+});
+
+test("aviso da verificação periódica dos bancos faz a situação ser lida de novo, sem o usuário fazer nada", async () => {
+  montar();
+  await pronto();
+  await waitFor(() => expect(ev.ouvirAvisoDeIntegridade).toHaveBeenCalled());
+  await waitFor(() => expect(m.situacao).toHaveBeenCalledTimes(1));
+  m.situacao.mockResolvedValue({ ...SITUACAO, aviso_integridade: "A verificação periódica achou problema" });
+  act(() => aoAvisoDeIntegridade());
+  await waitFor(() => expect(m.situacao).toHaveBeenCalledTimes(2));
 });
