@@ -202,7 +202,17 @@ impl Servico {
         let mut achados: Vec<String> = Vec::new();
         let mut pastas_q: Vec<String> = Vec::new();
         let mut motivos: Vec<&str> = Vec::new();
+        let t0 = std::time::Instant::now();
+        let perfil = |etapa: &str| {
+            if std::env::var_os("SA_PERFIL").is_some() {
+                eprintln!(
+                    "PERFIL iniciar {etapa}: {:.1} ms desde o começo de iniciar()",
+                    t0.elapsed().as_secs_f64() * 1000.0
+                );
+            }
+        };
         let antes = carregadas(&self.pastas).ok();
+        perfil("competências carregadas");
         // 1. Versão do esquema: dados de versão anterior são guardados à parte e refeitos dos
         //    arquivos oficiais guardados; dados de versão mais nova bloqueiam (nada é alterado).
         let mut bloqueios: Vec<String> = Vec::new();
@@ -277,6 +287,7 @@ impl Servico {
             }
             return;
         }
+        perfil("versão do esquema");
         // 2. Integridade.
         let antes_integridade = achados.len();
         for (nome, caminho) in [
@@ -287,7 +298,10 @@ impl Servico {
                 self.conferir_ou_guardar(nome, &caminho, false, &mut achados, &mut pastas_q);
             }
         }
-        if let Err(e) = self.reabrir() {
+        perfil("integridade (quick_check dos bancos)");
+        let reaberto = self.reabrir();
+        perfil("abrir o SIGTAP");
+        if let Err(e) = reaberto {
             eprintln!("Aviso: {e}");
             // A abertura falhou: confere a fundo antes de decidir.
             let p = self.pastas.sigtap_db();

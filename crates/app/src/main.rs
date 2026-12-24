@@ -2127,7 +2127,18 @@ fn avisar_e_sair(msg: &str) -> ! {
     std::process::exit(1);
 }
 
+/// Tempo desde o início do programa, só com `SA_PERFIL` definido (diagnóstico da abertura; nada vai ao usuário).
+fn perfil(inicio: &std::time::Instant, etapa: &str) {
+    if std::env::var_os("SA_PERFIL").is_some() {
+        eprintln!(
+            "PERFIL abertura {etapa}: {:.1} ms desde o início do programa",
+            inicio.elapsed().as_secs_f64() * 1000.0
+        );
+    }
+}
+
 fn main() {
+    let inicio = std::time::Instant::now();
     let pasta = match pasta_do_programa() {
         Ok(p) => p,
         Err(msg) => avisar_e_sair(&msg),
@@ -2139,12 +2150,18 @@ fn main() {
     if let Ok(exe) = std::env::current_exe() {
         atualizador::limpar_restos(&exe, &pasta.join("dados"));
     }
+    perfil(&inicio, "pasta do programa e restos da atualização");
     let dados_webview = pasta.join("dados_webview");
     let servico = Arc::new(Servico::new_ou_sair(Pastas {
         dados: pasta.join("dados"),
     }));
+    perfil(
+        &inicio,
+        "serviço iniciado (versão do esquema, integridade, abrir SIGTAP)",
+    );
 
     let para_eventos = servico.clone();
+    let para_aquecer = servico.clone();
     let resultado = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(servico)
@@ -2285,7 +2302,19 @@ fn main() {
                 )),
                 None => janela,
             };
+            perfil(&inicio, "antes de criar a janela");
             janela.build()?;
+            perfil(&inicio, "janela criada");
+            // Fora da tela: a lista de meses sem campos novos de bancos de produção antigos fica pronta
+            // antes de o painel pedir. Não mexe em nada se há tarefa longa ou dados de versão mais nova.
+            let s = para_aquecer.clone();
+            let _ = std::thread::Builder::new()
+                .name("aquecer-campos-novos".into())
+                .spawn(move || {
+                    if s.exigir_sem_bloqueio().is_ok() && !s.ocupado() {
+                        unidade::producao::aquecer_campos_novos(&unidade::local(&s.pastas));
+                    }
+                });
             Ok(())
         })
         .run(tauri::generate_context!());

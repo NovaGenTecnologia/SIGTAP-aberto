@@ -843,6 +843,19 @@ pub fn faturamento_da_unidade(
     comp: Competencia,
     alvo: Option<(&str, &str)>,
 ) -> Result<Value, String> {
+    let mut etapas = Etapas::nova();
+    // Inclui o que as etapas de dentro não medem: o que vem antes da 1ª marca e soltar as variáveis ao sair.
+    let r = faturamento_da_unidade_medido(p, sig, comp, alvo);
+    etapas.marca("fechamento da unidade, função inteira (inclui soltar as variáveis)");
+    r
+}
+
+fn faturamento_da_unidade_medido(
+    p: &Pastas,
+    sig: &Consulta,
+    comp: Competencia,
+    alvo: Option<(&str, &str)>,
+) -> Result<Value, String> {
     let (uf, cnes) = alvo_da_unidade(p, alvo)?;
     let mut etapas = Etapas::nova();
     let Ok(q) = consulta_producao(p, &uf) else {

@@ -820,6 +820,27 @@ pub fn importar_producao(
     Ok(msg)
 }
 
+/// Deixa guardada, de cada banco de produção, a lista de meses sem os campos novos. Bancos carregados antes
+/// dessa lista existir pagam uma varredura única (a leitura inteira do banco: 18 s em SP com disco frio);
+/// feita aqui, na abertura do programa e fora da tela, o painel já a encontra pronta. Mesma função e mesmo
+/// resultado da abertura do painel; só muda quando é paga. Erro não derruba nada.
+pub fn aquecer_campos_novos(p: &Pastas) {
+    let perfil = std::env::var_os("SA_PERFIL").is_some();
+    for uf in ufs_com_producao(p) {
+        let t = std::time::Instant::now();
+        let Ok(q) = consulta_producao(p, &uf) else {
+            continue;
+        };
+        let _ = q.sem_campos_novos();
+        if perfil {
+            eprintln!(
+                "PERFIL aquecer campos novos {uf}: {:.1} ms",
+                t.elapsed().as_secs_f64() * 1000.0
+            );
+        }
+    }
+}
+
 /// UFs com banco de produção.
 pub fn ufs_com_producao(p: &Pastas) -> Vec<String> {
     sa_download::cnes::UFS
