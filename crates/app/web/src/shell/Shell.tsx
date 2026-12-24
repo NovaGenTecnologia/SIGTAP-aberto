@@ -80,6 +80,12 @@ function Moldura({ situacao, entrando, assistente, children }: { situacao: Retur
                   <Botao onPress={() => ir("dados")}>Abrir Dados</Botao>
                 </div>
               )}
+              {s.aviso_integridade && (
+                <div className="shell__aviso" role="alert">
+                  <p>{s.aviso_integridade}</p>
+                  <Botao onPress={() => ir("dados")}>Abrir Dados</Botao>
+                </div>
+              )}
               {children}
             </>}
       </main>

@@ -776,7 +776,9 @@ impl CacheDoFaturamento {
                 competencia: comp,
             }
         };
+        let mut etapas = Etapas::nova();
         let chave = chave_agora(&uf, &cnes);
+        etapas.marca("cache: chave (datas dos bancos)");
         if let Some(v) = self
             .entradas
             .lock()
@@ -786,6 +788,7 @@ impl CacheDoFaturamento {
             return Ok(v);
         }
         let v = calcular()?;
+        etapas.marca("cache: cálculo completo (inclui as etapas acima)");
         // O cálculo pode gravar no banco de produção (ex.: `sem_campos_novos` em `sa_info` na 1ª abertura após
         // a carga) e mudar a data do arquivo: a entrada vale para a data de DEPOIS, senão a abertura seguinte
         // não a acharia e calcularia tudo de novo.
@@ -796,6 +799,7 @@ impl CacheDoFaturamento {
             }
             e.insert(chave, v.clone());
         }
+        etapas.marca("cache: chave final e cópia do resultado");
         Ok(v)
     }
 
@@ -834,6 +838,19 @@ impl Etapas {
 /// A unidade mês a mês e o que se tira disso: taxa de rejeição, tendência, curva ABC, apresentado ×
 /// aprovado, financiamento, leitos e comparação com pares.
 pub fn faturamento_da_unidade(
+    p: &Pastas,
+    sig: &Consulta,
+    comp: Competencia,
+    alvo: Option<(&str, &str)>,
+) -> Result<Value, String> {
+    let mut etapas = Etapas::nova();
+    // Inclui o que as etapas de dentro não medem: o que vem antes da 1ª marca e soltar as variáveis ao sair.
+    let r = faturamento_da_unidade_medido(p, sig, comp, alvo);
+    etapas.marca("fechamento da unidade, função inteira (inclui soltar as variáveis)");
+    r
+}
+
+fn faturamento_da_unidade_medido(
     p: &Pastas,
     sig: &Consulta,
     comp: Competencia,
@@ -1112,6 +1129,9 @@ pub fn faturamento_da_unidade(
         saida["pares"] = pares_json(&q, &c, &cnes, &j);
     }
     etapas.marca("leitos e pares");
+    // Soltar o banco aqui (e não ao sair da função) só para medir o fechamento da conexão.
+    drop(q);
+    etapas.marca("fechar banco de produção");
     Ok(saida)
 }
 

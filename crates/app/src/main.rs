@@ -2127,7 +2127,18 @@ fn avisar_e_sair(msg: &str) -> ! {
     std::process::exit(1);
 }
 
+/// Tempo desde o início do programa, só com `SA_PERFIL` definido (diagnóstico da abertura; nada vai ao usuário).
+fn perfil(inicio: &std::time::Instant, etapa: &str) {
+    if std::env::var_os("SA_PERFIL").is_some() {
+        eprintln!(
+            "PERFIL abertura {etapa}: {:.1} ms desde o início do programa",
+            inicio.elapsed().as_secs_f64() * 1000.0
+        );
+    }
+}
+
 fn main() {
+    let inicio = std::time::Instant::now();
     let pasta = match pasta_do_programa() {
         Ok(p) => p,
         Err(msg) => avisar_e_sair(&msg),
@@ -2139,12 +2150,18 @@ fn main() {
     if let Ok(exe) = std::env::current_exe() {
         atualizador::limpar_restos(&exe, &pasta.join("dados"));
     }
+    perfil(&inicio, "pasta do programa e restos da atualização");
     let dados_webview = pasta.join("dados_webview");
     let servico = Arc::new(Servico::new_ou_sair(Pastas {
         dados: pasta.join("dados"),
     }));
+    perfil(
+        &inicio,
+        "serviço iniciado (versão do esquema, integridade, abrir SIGTAP)",
+    );
 
     let para_eventos = servico.clone();
+    let para_verificar = servico.clone();
     let resultado = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(servico)
@@ -2285,7 +2302,20 @@ fn main() {
                 )),
                 None => janela,
             };
+            perfil(&inicio, "antes de criar a janela");
             janela.build()?;
+            perfil(&inicio, "janela criada");
+            // Depois da janela: verificação periódica dos bancos que a abertura deixou de ler.
+            let sv = para_verificar.clone();
+            let h = app.handle().clone();
+            let _ = std::thread::Builder::new()
+                .name("verificar-bancos".into())
+                .spawn(move || {
+                    // A tela se atualiza sozinha quando a verificação acha problema.
+                    if sv.verificar_vencidos() {
+                        let _ = h.emit("integridade_aviso", ());
+                    }
+                });
             Ok(())
         })
         .run(tauri::generate_context!());

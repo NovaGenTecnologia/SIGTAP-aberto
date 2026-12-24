@@ -146,6 +146,8 @@ pub struct Servico {
     ligacao: Ligacao,
     /// Banco danificado ou de versão anterior achado na abertura (já guardado à parte), à espera de refazer.
     recuperacao: Mutex<Option<serde_json::Value>>,
+    /// Achado da verificação periódica em segundo plano (banco que passou na abertura e falhou depois).
+    aviso_integridade: Mutex<Option<String>>,
     /// Dados gravados por uma versão mais nova do programa: nada é aberto nem alterado.
     bloqueio: Mutex<Option<String>>,
     /// Última `situacao` calculada (com a geração em que foi calculada) e o cadeado que faz as
@@ -160,6 +162,9 @@ pub struct Servico {
 
 /// Quanto tempo uma `situacao` guardada vale (mudança feita por fora do programa aparece em até isso).
 const VALIDADE_SITUACAO: std::time::Duration = std::time::Duration::from_millis(300);
+
+/// Prazo da verificação periódica dos bancos que a abertura deixa de ler (ver `saude::verificado_e_sem_mudanca`).
+const PRAZO_VERIFICACAO_DIAS: u64 = 7;
 
 impl Servico {
     pub fn novo(pastas: Pastas) -> Self {
@@ -178,6 +183,7 @@ impl Servico {
             agenda,
             ligacao,
             recuperacao: Mutex::new(None),
+            aviso_integridade: Mutex::new(None),
             bloqueio: Mutex::new(None),
             cache_situacao: Mutex::new(None),
             calculo_situacao: Mutex::new(()),
@@ -202,7 +208,17 @@ impl Servico {
         let mut achados: Vec<String> = Vec::new();
         let mut pastas_q: Vec<String> = Vec::new();
         let mut motivos: Vec<&str> = Vec::new();
+        let t0 = std::time::Instant::now();
+        let perfil = |etapa: &str| {
+            if std::env::var_os("SA_PERFIL").is_some() {
+                eprintln!(
+                    "PERFIL iniciar {etapa}: {:.1} ms desde o começo de iniciar()",
+                    t0.elapsed().as_secs_f64() * 1000.0
+                );
+            }
+        };
         let antes = carregadas(&self.pastas).ok();
+        perfil("competências carregadas");
         // 1. Versão do esquema: dados de versão anterior são guardados à parte e refeitos dos
         //    arquivos oficiais guardados; dados de versão mais nova bloqueiam (nada é alterado).
         let mut bloqueios: Vec<String> = Vec::new();
@@ -277,17 +293,37 @@ impl Servico {
             }
             return;
         }
+        perfil("versão do esquema");
         // 2. Integridade.
+        let mut verificados_agora: Vec<PathBuf> = Vec::new();
         let antes_integridade = achados.len();
         for (nome, caminho) in [
             ("tabela de procedimentos", self.pastas.sigtap_db()),
             ("território", self.pastas.territorio_db()),
         ] {
+            // Banco que passou na verificação e não mudou desde então não é lido de novo na abertura
+            // (era 39 s em disco frio); "Verificar o banco" em Módulos e dados segue disponível.
             if caminho.exists() {
+                if saude::verificado_e_sem_mudanca(&caminho) {
+                    continue;
+                }
+                verificados_agora.push(caminho.clone());
                 self.conferir_ou_guardar(nome, &caminho, false, &mut achados, &mut pastas_q);
             }
         }
-        if let Err(e) = self.reabrir() {
+        perfil("integridade (quick_check dos bancos)");
+        let reaberto = self.reabrir();
+        perfil("abrir o SIGTAP");
+        // Marca como verificado o que ficou no lugar, intacto, DEPOIS de abrir (abrir pode gravar no arquivo).
+        if reaberto.is_ok() && achados.is_empty() {
+            for caminho in [self.pastas.sigtap_db(), self.pastas.territorio_db()] {
+                if caminho.exists() {
+                    let de_verdade = verificados_agora.contains(&caminho);
+                    saude::marcar_verificado(&caminho, de_verdade);
+                }
+            }
+        }
+        if let Err(e) = reaberto {
             eprintln!("Aviso: {e}");
             // A abertura falhou: confere a fundo antes de decidir.
             let p = self.pastas.sigtap_db();
@@ -321,6 +357,91 @@ impl Servico {
         }
     }
 
+    /// Uma leitura do banco falhou: confere o arquivo de verdade (descartando a marca de "verificado", que pode
+    /// estar velha) e, se estiver danificado, guarda em quarentena e registra a recuperação. Devolve `true` se
+    /// moveu o banco. Erro passageiro (arquivo em uso) não é dano: devolve `false` e nada é movido.
+    fn recuperar_se_danificado(&self, nome: &str, caminho: &Path) -> bool {
+        saude::apagar_marca(caminho);
+        let v = saude::verificar(caminho, false);
+        if !v.danificado {
+            return false;
+        }
+        if let Ok(mut g) = self.consulta.lock() {
+            *g = None;
+        }
+        let motivo = format!(
+            "{nome}: {}",
+            v.mensagens.first().cloned().unwrap_or_default()
+        );
+        let Ok(q) = saude::por_em_quarentena(caminho, &self.pastas.dados, &motivo) else {
+            return false;
+        };
+        if let Ok(mut g) = self.recuperacao.lock() {
+            let mut r = g.take().unwrap_or_else(|| {
+                serde_json::json!({
+                    "bancos": [], "motivos": [], "pastas": [],
+                    "zips": dl::locais(&self.pastas.zips()).len(),
+                    "territorio_local": self.pastas.territorio().join(ter::ARQ_IBGE).exists(),
+                    "competencias_antes": null,
+                })
+            });
+            for (campo, valor) in [
+                ("bancos", nome.to_string()),
+                ("motivos", "danificado".to_string()),
+                ("pastas", q.display().to_string()),
+            ] {
+                if let Some(a) = r[campo].as_array_mut() {
+                    a.push(serde_json::json!(valor));
+                }
+            }
+            *g = Some(r);
+        }
+        self.invalidar_situacao();
+        true
+    }
+
+    /// Verificação periódica, depois que a janela abriu: bancos cuja última verificação de verdade passou de
+    /// `PRAZO_VERIFICACAO_DIAS` voltam a ser lidos por inteiro, em segundo plano. Se falhar, nada é movido
+    /// (o banco está em uso): o aviso vai para a tela e "Verificar o banco" em Módulos e dados dá o detalhe.
+    pub fn verificar_vencidos(&self) -> bool {
+        let mut achou = false;
+        if self.ocupado() || self.exigir_sem_bloqueio().is_err() {
+            return false;
+        }
+        for (nome, caminho) in [
+            ("tabela de procedimentos", self.pastas.sigtap_db()),
+            ("território", self.pastas.territorio_db()),
+        ] {
+            if !caminho.exists() || !saude::verificacao_vencida(&caminho, PRAZO_VERIFICACAO_DIAS) {
+                continue;
+            }
+            let v = saude::verificar(&caminho, false);
+            if v.ok {
+                saude::marcar_verificado(&caminho, true);
+                continue;
+            }
+            // Não pôde rodar (arquivo em uso) não é banco danificado: tenta de novo na próxima abertura.
+            if !v.danificado {
+                continue;
+            }
+            // O detalhe técnico (saída do SQLite, em inglês) fica no log e em "Verificar o banco".
+            eprintln!(
+                "Aviso: verificação periódica de {nome}: {}",
+                v.mensagens.join(" | ")
+            );
+            let texto = format!(
+                "A verificação periódica achou problema no banco \"{nome}\". Abra Dados, use \"Verificar o banco\" e, se o problema se confirmar, refaça o banco a partir dos arquivos oficiais."
+            );
+            if let Ok(mut g) = self.aviso_integridade.lock() {
+                *g = Some(texto);
+            }
+            self.geracao
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            achou = true;
+        }
+        achou
+    }
+
     fn conferir_ou_guardar(
         &self,
         nome: &str,
@@ -343,6 +464,7 @@ impl Servico {
         );
         match saude::por_em_quarentena(caminho, &self.pastas.dados, &motivo) {
             Ok(q) => {
+                saude::apagar_marca(caminho);
                 achados.push(nome.to_string());
                 pastas_q.push(q.display().to_string());
             }
@@ -698,24 +820,53 @@ impl Servico {
                 "recuperacao": null,
             }));
         }
-        let competencias = self
-            .com_consulta(|q| q.competencias().map_err(|e| e.to_string()))
-            .unwrap_or_default();
+        let competencias = match self.com_consulta(|q| q.competencias().map_err(|e| e.to_string()))
+        {
+            Ok(c) => c,
+            Err(_) => {
+                // Leitura falhou (não é só "nada carregado"): se o arquivo estiver danificado, segue o
+                // caminho da quarentena, mesmo com a marca de verificado.
+                if self.pastas.sigtap_db().exists()
+                    && self.recuperar_se_danificado(
+                        "tabela de procedimentos",
+                        &self.pastas.sigtap_db(),
+                    )
+                {
+                    let _ = self.reabrir();
+                }
+                Vec::new()
+            }
+        };
         let territorio = if self.pastas.territorio_db().exists() {
-            let b = BancoTerritorio::abrir(&self.pastas.territorio_db());
-            let r = b.as_ref().ok().and_then(|b| b.resumo().ok());
-            let (Some(b), Some(r)) = (b.ok(), r) else {
-                return Err(format!(
-                    "não foi possível ler {}. Use Verificar o banco em Módulos e dados",
-                    self.pastas.territorio_db().display()
-                ));
+            let ler = || {
+                let b = BancoTerritorio::abrir(&self.pastas.territorio_db());
+                let r = b.as_ref().ok().and_then(|b| b.resumo().ok());
+                match (b.ok(), r) {
+                    (Some(b), Some(r)) => Some((b, r)),
+                    _ => None,
+                }
             };
-            if r.municipios_ibge > 0 {
-                Some(
+            let lido = match ler() {
+                Some(x) => Some(x),
+                // Leitura falhou: arquivo danificado vai para a quarentena (o assistente refaz); erro
+                // passageiro (em uso) segue como antes, com "Tentar de novo" voltando a este mesmo caminho.
+                None if self
+                    .recuperar_se_danificado("território", &self.pastas.territorio_db()) =>
+                {
+                    None
+                }
+                None => {
+                    return Err(format!(
+                        "não foi possível ler {}. Use Verificar o banco em Módulos e dados",
+                        self.pastas.territorio_db().display()
+                    ));
+                }
+            };
+            match lido {
+                Some((b, r)) if r.municipios_ibge > 0 => Some(
                     serde_json::json!({ "resumo": r, "fontes": b.fontes().map_err(|e| e.to_string())? }),
-                )
-            } else {
-                None
+                ),
+                _ => None,
             }
         } else {
             None
@@ -730,6 +881,7 @@ impl Servico {
             "ocupado": self.ocupado(),
             "tarefas": self.agenda.lista(),
             "recuperacao": self.recuperacao.lock().ok().and_then(|g| g.clone()),
+            "aviso_integridade": self.aviso_integridade.lock().ok().and_then(|g| g.clone()),
         }))
     }
 
@@ -1530,6 +1682,52 @@ mod testes {
         let d = std::env::temp_dir().join(format!("sa-app-{nome}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         Pastas { dados: d }
+    }
+
+    /// Banco com a marca de verificado e o cabeçalho estragado SEM mudar tamanho nem data: a abertura
+    /// pula a verificação, a leitura falha e a situação tem de seguir o caminho da quarentena (antes
+    /// ficava presa em "não foi possível ler ...").
+    #[test]
+    fn banco_danificado_com_marca_valida_vai_para_quarentena_na_leitura() {
+        let p = pastas("marca_danificado");
+        std::fs::create_dir_all(&p.dados).unwrap();
+        let db = p.territorio_db();
+        std::fs::create_dir_all(db.parent().unwrap()).unwrap();
+        drop(BancoTerritorio::abrir(&db).unwrap());
+        saude::marcar_verificado(&db, true);
+        assert!(saude::verificado_e_sem_mudanca(&db));
+        // Estraga o cabeçalho e devolve a data de gravação: tamanho e data iguais.
+        let antes = std::fs::metadata(&db).unwrap();
+        let mut b = std::fs::read(&db).unwrap();
+        b[..16].copy_from_slice(b"NAO E UM BANCO!!");
+        std::fs::write(&db, &b).unwrap();
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open(&db)
+            .unwrap()
+            .set_modified(antes.modified().unwrap())
+            .unwrap();
+        assert_eq!(std::fs::metadata(&db).unwrap().len(), antes.len());
+        assert!(
+            saude::verificado_e_sem_mudanca(&db),
+            "a marca ainda diz que está tudo certo"
+        );
+        let sv = Servico::novo(p.clone());
+        sv.iniciar();
+        let s = sv
+            .situacao()
+            .expect("não pode ficar preso no erro de leitura");
+        assert_eq!(s["recuperacao"]["bancos"][0], "território", "{s}");
+        assert_eq!(s["recuperacao"]["motivos"][0], "danificado", "{s}");
+        assert!(s["territorio"].is_null());
+        assert!(!db.exists(), "o banco danificado saiu do lugar");
+        assert!(
+            !saude::verificado_e_sem_mudanca(&db),
+            "a marca foi descartada"
+        );
+        // Tentar de novo (nova leitura) segue funcionando.
+        assert!(sv.situacao().is_ok());
+        let _ = std::fs::remove_dir_all(&p.dados);
     }
 
     type Registro = Arc<Mutex<Vec<Progresso>>>;

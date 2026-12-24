@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useReducer, useRef, type ReactNode } from "react";
 import { cancelar as cancelarNoBackend } from "../api/comandos";
-import { ouvirFimTarefa, ouvirProgresso } from "../api/eventos";
+import { ouvirAvisoDeIntegridade, ouvirFimTarefa, ouvirProgresso } from "../api/eventos";
 import type { FimDeTarefa, Fonte, ProgressoDeTarefa } from "../api/tipos";
 import { useSituacao } from "./consultas";
 import { ContextoDeTarefas, FONTES, mensagemOcupado, type TarefaDeFonte, type ValorDasTarefas } from "./tarefas";
@@ -46,7 +46,10 @@ export function TarefasProvider({ children }: { children: ReactNode }) {
   ativaNoBackend.current = noBackend.ativa;
 
   useEffect(() => {
-    let parar1: (() => void) | undefined, parar2: (() => void) | undefined, vivo = true;
+    let parar1: (() => void) | undefined, parar2: (() => void) | undefined, parar3: (() => void) | undefined, vivo = true;
+    // A verificação periódica dos bancos termina sozinha, em segundo plano: a situação (com o aviso) é lida de novo.
+    void Promise.resolve(ouvirAvisoDeIntegridade(() => void cliente.invalidateQueries({ queryKey: ["situacao"] })))
+      .then((f) => { if (typeof f !== "function") return; if (vivo) parar3 = f; else f(); }).catch(() => {});
     void ouvirProgresso((p) => { trava.current.add(p.fonte); despachar({ tipo: "progresso", p }); })
       .then((f) => { if (vivo) parar1 = f; else f(); }).catch(() => {});
     void ouvirFimTarefa((f) => {
@@ -54,7 +57,7 @@ export function TarefasProvider({ children }: { children: ReactNode }) {
       despachar({ tipo: "fim", f });
       for (const k of CHAVES_A_ATUALIZAR) void cliente.invalidateQueries({ queryKey: [k] });
     }).then((f) => { if (vivo) parar2 = f; else f(); }).catch(() => {});
-    return () => { vivo = false; parar1?.(); parar2?.(); };
+    return () => { vivo = false; parar1?.(); parar2?.(); parar3?.(); };
   }, [cliente]);
 
   const iniciar = useCallback(async (fonte: Fonte, executar: () => Promise<unknown>) => {
