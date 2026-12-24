@@ -3,7 +3,7 @@ import type {
   EscopoDaRede, RedeDoProcedimento,
   ConferenciaVer,
   AtualizacaoDoPrograma, Busca, BuscaPaginada, FiltrosDaBusca, ItemMarcado, Marcado, Planilha, Ficha, Historico, ItemProcedimento, NoDeArvore, NoDeCid, Estabelecimento, Fonte, InfoPrograma, Ofertas, Quando, PedidoDownload, PedidoProducao, PlanoProducao,
-  Situacao, SituacaoCnesCompleta, SituacaoProducao, OpcoesDeEscopo, Painel, Impacto, Mudancas,
+  EstadoDaAbertura, Situacao, SituacaoCnesCompleta, SituacaoProducao, OpcoesDeEscopo, Painel, Impacto, Mudancas,
   ResumoVer, PaginaVer, VolumeNaBusca,
   ResultadoDaComparacao, ResultadoDaConferencia,
   ResultadoDaConferenciaTiss,
@@ -13,6 +13,8 @@ import type {
 } from "./tipos";
 
 export const situacao = () => chamar<Situacao>("situacao");
+/** O que a abertura dos bancos está fazendo; não espera a abertura terminar. */
+export const estadoDaAbertura = () => chamar<EstadoDaAbertura>("estado_da_abertura");
 export const cnesSituacao = () => chamar<SituacaoCnesCompleta>("cnes_situacao");
 export const unidadeDefinir = (uf: string, cnes: string) => chamar<unknown>("unidade_definir", { uf, cnes });
 export const buscar = (texto: string, competencia?: string) =>

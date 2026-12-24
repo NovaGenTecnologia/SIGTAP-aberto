@@ -132,6 +132,26 @@ fn texto_comp(c: Competencia) -> String {
     c.to_string()
 }
 
+/// Andamento da abertura dos bancos (ver [`Servico::iniciar_em_segundo_plano`]).
+pub struct EstadoDaAbertura {
+    pub pronta: bool,
+    /// O que está sendo feito, em português, para a tela de abertura.
+    pub mensagem: String,
+}
+
+/// Solta quem espera a abertura mesmo se ela terminar em pânico.
+struct FimDaAbertura(Arc<(Mutex<EstadoDaAbertura>, std::sync::Condvar)>);
+
+impl Drop for FimDaAbertura {
+    fn drop(&mut self) {
+        let (m, c) = &*self.0;
+        let mut g = m.lock().unwrap_or_else(|e| e.into_inner());
+        g.pronta = true;
+        g.mensagem.clear();
+        c.notify_all();
+    }
+}
+
 /// Estado do aplicativo.
 pub struct Servico {
     pub pastas: Pastas,
@@ -152,6 +172,9 @@ pub struct Servico {
     quarentenados: Mutex<std::collections::BTreeSet<String>>,
     /// Dados gravados por uma versão mais nova do programa: nada é aberto nem alterado.
     bloqueio: Mutex<Option<String>>,
+    /// A abertura (versão do esquema, integridade, abrir o SIGTAP) roda em segundo plano, depois da janela:
+    /// quem precisa dos bancos espera aqui. Fora do programa (testes, CLI) nasce pronta.
+    abertura: Arc<(Mutex<EstadoDaAbertura>, std::sync::Condvar)>,
     /// Última `situacao` calculada (com a geração em que foi calculada) e o cadeado que faz as
     /// chamadas simultâneas esperarem um só cálculo em vez de repeti-lo.
     cache_situacao: Mutex<Option<(std::time::Instant, u64, serde_json::Value)>>,
@@ -188,10 +211,63 @@ impl Servico {
             aviso_integridade: Mutex::new(Default::default()),
             quarentenados: Mutex::new(Default::default()),
             bloqueio: Mutex::new(None),
+            abertura: Arc::new((
+                Mutex::new(EstadoDaAbertura {
+                    pronta: true,
+                    mensagem: String::new(),
+                }),
+                std::sync::Condvar::new(),
+            )),
             cache_situacao: Mutex::new(None),
             calculo_situacao: Mutex::new(()),
             geracao: std::sync::atomic::AtomicU64::new(0),
             cache_faturamento: Default::default(),
+        }
+    }
+
+    /// Faz a abertura dos bancos depois que a janela existe, em outra thread: a tela de "Abrindo o programa"
+    /// aparece na hora e `situacao`, `com_consulta` e a verificação periódica esperam o fim. Ao terminar
+    /// (ou falhar) todos são soltos.
+    pub fn iniciar_em_segundo_plano(self: &Arc<Self>) {
+        {
+            let mut g = self.abertura.0.lock().unwrap_or_else(|e| e.into_inner());
+            g.pronta = false;
+            g.mensagem = "Abrindo o programa".into();
+        }
+        let s = self.clone();
+        let fim = FimDaAbertura(self.abertura.clone());
+        let r = std::thread::Builder::new()
+            .name("abertura".into())
+            .spawn(move || {
+                let _fim = fim;
+                s.iniciar();
+            });
+        if r.is_err() {
+            // Sem thread: abre aqui mesmo, como antes.
+            self.iniciar();
+            drop(FimDaAbertura(self.abertura.clone()));
+        }
+    }
+
+    /// Texto do que a abertura está fazendo (vazio quando já terminou).
+    pub fn estado_da_abertura(&self) -> (bool, String) {
+        let g = self.abertura.0.lock().unwrap_or_else(|e| e.into_inner());
+        (g.pronta, g.mensagem.clone())
+    }
+
+    fn dizer_na_abertura(&self, texto: &str) {
+        let mut g = self.abertura.0.lock().unwrap_or_else(|e| e.into_inner());
+        if !g.pronta {
+            g.mensagem = texto.to_string();
+        }
+    }
+
+    /// Espera a abertura dos bancos terminar (volta na hora quando já terminou).
+    pub fn aguardar_abertura(&self) {
+        let (m, c) = &*self.abertura;
+        let mut g = m.lock().unwrap_or_else(|e| e.into_inner());
+        while !g.pronta {
+            g = c.wait(g).unwrap_or_else(|e| e.into_inner());
         }
     }
 
@@ -311,10 +387,14 @@ impl Servico {
                     continue;
                 }
                 verificados_agora.push(caminho.clone());
+                self.dizer_na_abertura(
+                    "Conferindo o banco de dados. Na primeira vez pode levar cerca de um minuto.",
+                );
                 self.conferir_ou_guardar(nome, &caminho, false, &mut achados, &mut pastas_q);
             }
         }
         perfil("integridade (quick_check dos bancos)");
+        self.dizer_na_abertura("Abrindo a tabela de procedimentos");
         let reaberto = self.reabrir();
         perfil("abrir o SIGTAP");
         // Marca como verificado o que ficou no lugar, intacto, DEPOIS de abrir (abrir pode gravar no arquivo).
@@ -435,6 +515,7 @@ impl Servico {
     /// `PRAZO_VERIFICACAO_DIAS` voltam a ser lidos por inteiro, em segundo plano. Se falhar, nada é movido
     /// (o banco está em uso): o aviso vai para a tela e "Verificar o banco" em Módulos e dados dá o detalhe.
     pub fn verificar_vencidos(&self) -> bool {
+        self.aguardar_abertura();
         let mut achou = false;
         if self.ocupado() || self.exigir_sem_bloqueio().is_err() {
             return false;
@@ -762,6 +843,7 @@ impl Servico {
         &self,
         f: impl FnOnce(&Consulta) -> Result<T, String>,
     ) -> Result<T, String> {
+        self.aguardar_abertura();
         if self.banco_mudou_por_fora() {
             let _ = self.reabrir();
         }
@@ -804,6 +886,7 @@ impl Servico {
     /// tarefas e o "ocupado" são sempre lidos na hora.
     pub fn situacao(&self) -> Result<serde_json::Value, String> {
         use std::sync::atomic::Ordering::SeqCst;
+        self.aguardar_abertura();
         let guardada = || {
             let c = self.cache_situacao.lock().ok()?;
             let (t, g, v) = c.as_ref()?;
@@ -1789,6 +1872,50 @@ mod testes {
             saude::verificado_e_sem_mudanca(&db),
             "a marca continua valendo"
         );
+        let _ = std::fs::remove_dir_all(&p.dados);
+    }
+
+    /// A abertura roda em segundo plano: a tela pede o estado sem esperar, e `situacao` e `com_consulta`
+    /// só voltam depois do fim; a quarentena e os avisos seguem iguais.
+    #[test]
+    fn abertura_em_segundo_plano_segura_quem_precisa_dos_bancos() {
+        let p = pastas("abertura_bg");
+        std::fs::create_dir_all(&p.dados).unwrap();
+        let sv = Arc::new(Servico::novo(p.clone()));
+        assert!(
+            sv.estado_da_abertura().0,
+            "sem abertura em curso nasce pronta"
+        );
+        // Simula a abertura em curso (o que `iniciar_em_segundo_plano` faz antes de soltar a thread).
+        {
+            let mut g = sv.abertura.0.lock().unwrap();
+            g.pronta = false;
+            g.mensagem = "Abrindo o programa".into();
+        }
+        let (pronta, msg) = sv.estado_da_abertura();
+        assert!(!pronta && msg == "Abrindo o programa");
+        let (tx, rx) = std::sync::mpsc::channel();
+        let s2 = sv.clone();
+        let h = std::thread::spawn(move || {
+            let r = s2.situacao();
+            tx.send(()).unwrap();
+            r
+        });
+        assert!(
+            rx.recv_timeout(std::time::Duration::from_millis(300))
+                .is_err(),
+            "situacao não pode voltar antes do fim da abertura"
+        );
+        drop(FimDaAbertura(sv.abertura.clone()));
+        rx.recv_timeout(std::time::Duration::from_secs(5))
+            .expect("solta no fim");
+        assert!(h.join().unwrap().is_ok());
+        assert!(sv.estado_da_abertura().0);
+        // Em segundo plano de verdade: termina e solta, com o banco ausente.
+        let sv2 = Arc::new(Servico::novo(pastas("abertura_bg2")));
+        sv2.iniciar_em_segundo_plano();
+        sv2.aguardar_abertura();
+        assert!(sv2.estado_da_abertura().0);
         let _ = std::fs::remove_dir_all(&p.dados);
     }
 

@@ -18,6 +18,7 @@ export interface Situacao {
   zips?: ZipsGuardados;         // ZIPs que ficam guardados na pasta de dados
   tarefas?: TarefaNaSituacao[]; // tarefas em andamento ou na fila, por fonte
 }
+export interface EstadoDaAbertura { pronta: boolean; mensagem: string }
 export interface UnidadeRef { uf: string; cnes: string; nome: string }
 export interface SituacaoCnes {
   minha: UnidadeRef | null;

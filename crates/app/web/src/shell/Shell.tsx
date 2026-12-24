@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Botao } from "../componentes/base/Botao";
 import { Marca } from "../componentes/dominio/Marca";
 import { EstadoErro, CarregandoComEspera } from "../componentes/dominio/Estados";
-import { useSituacao } from "../dados/consultas";
+import { useEstadoDaAbertura, useSituacao } from "../dados/consultas";
 import { ir } from "./rotas";
 import { ConfirmarSaida } from "./ConfirmarSaida";
 import { Rodape } from "./Rodape";
@@ -19,12 +19,15 @@ function movimentoReduzido(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function Abertura({ saindo, esperando }: { saindo: boolean; esperando: boolean }) {
+function Abertura({ saindo, esperando, andamento }: { saindo: boolean; esperando: boolean; andamento?: string }) {
   return (
     <div className={saindo ? "abertura abertura--saindo" : "abertura"}>
       <Marca variante="vertical" animacao={esperando ? "sutil" : "inicial"} altura={168} />
       {esperando
-        ? <CarregandoComEspera rotulo="Abrindo o programa" semIndicador />
+        ? <>
+            <CarregandoComEspera rotulo="Abrindo o programa" semIndicador />
+            {andamento && andamento !== "Abrindo o programa" && <p className="carregando__aviso" role="status">{andamento}</p>}
+          </>
         : <span className="so-leitor" role="status">Abrindo o programa</span>}
     </div>
   );
@@ -42,6 +45,7 @@ export function Shell({ children, assistente }: { children: ReactNode; assistent
   }, [reduzido]);
 
   const pronto = !situacao.isPending;
+  const andamentoDaAbertura = useEstadoDaAbertura(!pronto);
   // Erro aparece na hora; os dados esperam a animação terminar.
   const liberado = situacao.isError || (pronto && movimentoCumprido);
   useEffect(() => {
@@ -53,7 +57,7 @@ export function Shell({ children, assistente }: { children: ReactNode; assistent
   return (
     <>
       {liberado && <Moldura situacao={situacao} entrando={!reduzido} assistente={assistente}>{children}</Moldura>}
-      {abertura && <Abertura saindo={liberado} esperando={movimentoCumprido && !pronto} />}
+      {abertura && <Abertura saindo={liberado} esperando={movimentoCumprido && !pronto} andamento={andamentoDaAbertura.data?.mensagem} />}
     </>
   );
 }

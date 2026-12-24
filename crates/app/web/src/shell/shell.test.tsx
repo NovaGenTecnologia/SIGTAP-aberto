@@ -155,3 +155,12 @@ test("a lista de unidades termina com o atalho para adicionar outra, que abre Da
   await u.click(itens.at(-1)!);
   expect(window.location.hash).toBe("#/dados");
 });
+
+test("enquanto o programa abre os bancos, a tela de abertura diz o que está sendo feito", async () => {
+  let soltar: (v: typeof situacaoOk) => void = () => {};
+  m.situacao.mockReturnValue(new Promise((r) => { soltar = r as never; }));
+  m.estadoDaAbertura.mockResolvedValue({ pronta: false, mensagem: "Conferindo o banco de dados. Na primeira vez pode levar cerca de um minuto." });
+  montar();
+  expect(await screen.findByText(/Conferindo o banco de dados/, {}, { timeout: 4000 })).toBeInTheDocument();
+  soltar(situacaoOk);
+});
