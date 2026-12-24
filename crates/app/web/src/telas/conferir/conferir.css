@@ -58,6 +58,14 @@
   .conf__tabela { table-layout: fixed; width: 100%; }
   .conf__tabela th, .conf__tabela td { overflow-wrap: anywhere; word-break: break-word; }
   .conf__tabela thead { display: table-header-group; }
+  /* Resumo do lote: o nome do arquivo ganha a coluna larga e quebra só em _ . - (nunca no meio da palavra, salvo palavra maior que a coluna); o aviso de APAC vai em linha própria, na largura da coluna do valor. */
+  .conf__tabela--lote { font-size: 11px; }
+  .conf__tabela--lote .conf__col-arquivo { width: 30%; overflow-wrap: break-word; word-break: normal; }
+  .conf__tabela--lote th:nth-child(2), .conf__tabela--lote th:nth-child(4) { width: 8%; }
+  .conf__tabela--lote th:nth-child(3), .conf__tabela--lote th:nth-child(5) { width: 13%; }
+  .conf__tabela--lote th:nth-child(7) { width: 4%; }
+  .conf__tabela--lote .conf__col-valor { width: 24%; }
+  .conf__tabela--lote .conf__aviso-apac { display: block; margin-top: 2px; font-size: 10px; line-height: 1.3; overflow-wrap: break-word; word-break: normal; }
   .conf__tabela tr { break-inside: auto; }
 }
 
