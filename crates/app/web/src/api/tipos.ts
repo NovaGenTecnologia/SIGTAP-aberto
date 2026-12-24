@@ -14,6 +14,7 @@ export interface Situacao {
   pasta_dados: string;
   ocupado: boolean;
   recuperacao: unknown | null;
+  aviso_integridade?: string | null; // achado da verificação periódica em segundo plano
   zips?: ZipsGuardados;         // ZIPs que ficam guardados na pasta de dados
   tarefas?: TarefaNaSituacao[]; // tarefas em andamento ou na fila, por fonte
 }

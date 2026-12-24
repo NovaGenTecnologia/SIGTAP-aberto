@@ -69,3 +69,10 @@ test("banco em recuperação mostra o aviso no programa, não o assistente", asy
   expect(screen.queryByRole("list", { name: "Etapas" })).toBeNull();
   await waitFor(() => expect(screen.getByRole("navigation", { name: "Principal" })).toBeInTheDocument());
 });
+
+test("achado da verificação periódica dos bancos aparece como aviso com o texto vindo do programa", async () => {
+  m.situacao.mockResolvedValue({ ...BASE, aviso_integridade: "A verificação periódica achou problema em tabela de procedimentos: página 3 danificada." });
+  render(<App />);
+  expect(await screen.findByRole("alert")).toHaveTextContent(/verificação periódica achou problema/);
+  await waitFor(() => expect(screen.getByRole("navigation", { name: "Principal" })).toBeInTheDocument());
+});

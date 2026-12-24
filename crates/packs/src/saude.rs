@@ -72,29 +72,68 @@ fn arquivo_da_marca(caminho: &Path) -> PathBuf {
 /// Tamanho e data de gravação do banco, em texto estável.
 fn assinatura(caminho: &Path) -> Option<String> {
     let m = std::fs::metadata(caminho).ok()?;
-    let t = m
-        .modified()
-        .ok()?
-        .duration_since(std::time::UNIX_EPOCH)
-        .ok()?;
+    let t = m.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?;
     Some(format!("{};{}", m.len(), t.as_nanos()))
 }
 
-/// O banco passou na verificação e não mudou (tamanho e data de gravação iguais) desde então? A verificação
-/// rápida lê o banco inteiro (39 s em disco frio na abertura do programa); sem mudança no arquivo, repeti-la
-/// a cada abertura só custa tempo. Qualquer gravação no arquivo invalida a marca. Corrupção silenciosa do
-/// disco, sem mudar tamanho nem data, é coberta pelo botão "Verificar o banco" em Módulos e dados.
+fn agora_em_segundos() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+/// Lê a marca: (assinatura do arquivo, quando foi a última verificação de verdade, em segundos).
+fn ler_marca(caminho: &Path) -> Option<(String, u64)> {
+    let t = std::fs::read_to_string(arquivo_da_marca(caminho)).ok()?;
+    let mut p = t.trim().rsplitn(2, ';');
+    let quando = p.next()?.parse().ok()?;
+    Some((p.next()?.to_string(), quando))
+}
+
+/// Há diário de gravação pendente (`-journal`) ou arquivo `-wal`? Então uma gravação pode estar fora do `.db`
+/// (ou foi interrompida no meio) e tamanho e data não bastam para dizer que nada mudou.
+fn tem_gravacao_pendente(caminho: &Path) -> bool {
+    ["-journal", "-wal"].iter().any(|sufixo| {
+        let mut n = caminho.as_os_str().to_owned();
+        n.push(sufixo);
+        PathBuf::from(n).exists()
+    })
+}
+
+/// O banco passou na verificação e não mudou (tamanho e data de gravação iguais, sem diário nem WAL
+/// pendentes) desde então? A verificação rápida lê o banco inteiro (39 s em disco frio na abertura do
+/// programa); sem mudança no arquivo, repeti-la a cada abertura só custa tempo. Qualquer gravação no
+/// arquivo invalida a marca. Os bancos do programa usam o diário padrão (sem WAL), e um programa
+/// encerrado no meio de uma gravação deixa o `-journal`, que também invalida a marca. Corrupção silenciosa
+/// do disco, sem mudar tamanho nem data, é pega pela verificação periódica ([`verificacao_vencida`]).
 pub fn verificado_e_sem_mudanca(caminho: &Path) -> bool {
     let Some(atual) = assinatura(caminho) else {
         return false;
     };
-    std::fs::read_to_string(arquivo_da_marca(caminho)).is_ok_and(|g| g.trim() == atual)
+    !tem_gravacao_pendente(caminho) && ler_marca(caminho).is_some_and(|(a, _)| a == atual)
 }
 
-/// Guarda que o banco, como está agora, passou na verificação. Falha ao gravar só faz a próxima abertura verificar.
-pub fn marcar_verificado(caminho: &Path) {
-    if let Some(a) = assinatura(caminho) {
-        let _ = std::fs::write(arquivo_da_marca(caminho), a);
+/// Guarda que o banco, como está agora, passou na verificação. `de_verdade`: a verificação rodou agora (e
+/// não foi pulada); só então a data da última verificação avança. Falha ao gravar só faz a próxima abertura verificar.
+pub fn marcar_verificado(caminho: &Path, de_verdade: bool) {
+    if tem_gravacao_pendente(caminho) {
+        return;
+    }
+    let Some(a) = assinatura(caminho) else {
+        return;
+    };
+    let quando = match ler_marca(caminho) {
+        Some((_, q)) if !de_verdade => q,
+        _ => agora_em_segundos(),
+    };
+    let _ = std::fs::write(arquivo_da_marca(caminho), format!("{a};{quando}"));
+}
+
+/// A última verificação de verdade é mais velha que `dias` (ou não há registro)?
+pub fn verificacao_vencida(caminho: &Path, dias: u64) -> bool {
+    match ler_marca(caminho) {
+        Some((_, q)) => agora_em_segundos().saturating_sub(q) > dias * 86_400,
+        None => true,
     }
 }
 
@@ -240,7 +279,7 @@ mod testes {
         let d = banco_de_teste("marca");
         assert!(!verificado_e_sem_mudanca(&d), "sem marca: verifica");
         assert!(verificar(&d, false).ok);
-        marcar_verificado(&d);
+        marcar_verificado(&d, true);
         assert!(verificado_e_sem_mudanca(&d), "sem mudança: pula");
         // Qualquer gravação invalida a marca.
         Connection::open(&d)
@@ -256,9 +295,53 @@ mod testes {
     }
 
     #[test]
+    fn diario_ou_wal_pendente_invalida_a_marca_mesmo_sem_mudar_o_db() {
+        let d = banco_de_teste("diario");
+        marcar_verificado(&d, true);
+        assert!(verificado_e_sem_mudanca(&d));
+        // Programa encerrado no meio de uma gravação: sobra o -journal e o .db pode estar igual.
+        let mut j = d.as_os_str().to_owned();
+        j.push("-journal");
+        let j = PathBuf::from(j);
+        std::fs::write(&j, b"x").unwrap();
+        assert!(!verificado_e_sem_mudanca(&d), "diário pendente: verifica");
+        std::fs::remove_file(&j).unwrap();
+        assert!(verificado_e_sem_mudanca(&d));
+        let mut w = d.as_os_str().to_owned();
+        w.push("-wal");
+        let w = PathBuf::from(w);
+        std::fs::write(&w, b"x").unwrap();
+        assert!(!verificado_e_sem_mudanca(&d), "WAL pendente: verifica");
+        std::fs::remove_file(&w).unwrap();
+        let _ = std::fs::remove_file(&d);
+        let _ = std::fs::remove_file(arquivo_da_marca(&d));
+    }
+
+    #[test]
+    fn verificacao_de_verdade_vence_em_dias_e_pular_nao_a_renova() {
+        let d = banco_de_teste("vence");
+        assert!(verificacao_vencida(&d, 7), "sem marca: vencida");
+        marcar_verificado(&d, true);
+        assert!(!verificacao_vencida(&d, 7));
+        // Marca com verificação de 8 dias atrás.
+        let a = assinatura(&d).unwrap();
+        let velha = agora_em_segundos() - 8 * 86_400;
+        std::fs::write(arquivo_da_marca(&d), format!("{a};{velha}")).unwrap();
+        assert!(verificacao_vencida(&d, 7));
+        assert!(verificado_e_sem_mudanca(&d), "vencida não impede pular na abertura");
+        // Abertura que pulou não renova; verificação de verdade renova.
+        marcar_verificado(&d, false);
+        assert!(verificacao_vencida(&d, 7));
+        marcar_verificado(&d, true);
+        assert!(!verificacao_vencida(&d, 7));
+        let _ = std::fs::remove_file(&d);
+        let _ = std::fs::remove_file(arquivo_da_marca(&d));
+    }
+
+    #[test]
     fn banco_danificado_depois_da_marca_e_pego_na_proxima_verificacao() {
         let d = banco_de_teste("corrompido");
-        marcar_verificado(&d);
+        marcar_verificado(&d, true);
         assert!(verificado_e_sem_mudanca(&d));
         // Estraga o conteúdo (muda o tamanho e a data): a marca não vale mais e a verificação acusa.
         let mut b = std::fs::read(&d).unwrap();

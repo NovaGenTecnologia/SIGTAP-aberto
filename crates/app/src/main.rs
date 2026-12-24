@@ -2161,6 +2161,7 @@ fn main() {
     );
 
     let para_eventos = servico.clone();
+    let para_verificar = servico.clone();
     let resultado = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(servico)
@@ -2304,6 +2305,11 @@ fn main() {
             perfil(&inicio, "antes de criar a janela");
             janela.build()?;
             perfil(&inicio, "janela criada");
+            // Depois da janela: verificação periódica dos bancos que a abertura deixou de ler.
+            let sv = para_verificar.clone();
+            let _ = std::thread::Builder::new()
+                .name("verificar-bancos".into())
+                .spawn(move || sv.verificar_vencidos());
             Ok(())
         })
         .run(tauri::generate_context!());

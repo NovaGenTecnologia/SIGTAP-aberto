@@ -146,6 +146,8 @@ pub struct Servico {
     ligacao: Ligacao,
     /// Banco danificado ou de versão anterior achado na abertura (já guardado à parte), à espera de refazer.
     recuperacao: Mutex<Option<serde_json::Value>>,
+    /// Achado da verificação periódica em segundo plano (banco que passou na abertura e falhou depois).
+    aviso_integridade: Mutex<Option<String>>,
     /// Dados gravados por uma versão mais nova do programa: nada é aberto nem alterado.
     bloqueio: Mutex<Option<String>>,
     /// Última `situacao` calculada (com a geração em que foi calculada) e o cadeado que faz as
@@ -160,6 +162,9 @@ pub struct Servico {
 
 /// Quanto tempo uma `situacao` guardada vale (mudança feita por fora do programa aparece em até isso).
 const VALIDADE_SITUACAO: std::time::Duration = std::time::Duration::from_millis(300);
+
+/// Prazo da verificação periódica dos bancos que a abertura deixa de ler (ver `saude::verificado_e_sem_mudanca`).
+const PRAZO_VERIFICACAO_DIAS: u64 = 7;
 
 impl Servico {
     pub fn novo(pastas: Pastas) -> Self {
@@ -178,6 +183,7 @@ impl Servico {
             agenda,
             ligacao,
             recuperacao: Mutex::new(None),
+            aviso_integridade: Mutex::new(None),
             bloqueio: Mutex::new(None),
             cache_situacao: Mutex::new(None),
             calculo_situacao: Mutex::new(()),
@@ -289,6 +295,7 @@ impl Servico {
         }
         perfil("versão do esquema");
         // 2. Integridade.
+        let mut verificados_agora: Vec<PathBuf> = Vec::new();
         let antes_integridade = achados.len();
         for (nome, caminho) in [
             ("tabela de procedimentos", self.pastas.sigtap_db()),
@@ -296,7 +303,11 @@ impl Servico {
         ] {
             // Banco que passou na verificação e não mudou desde então não é lido de novo na abertura
             // (era 39 s em disco frio); "Verificar o banco" em Módulos e dados segue disponível.
-            if caminho.exists() && !saude::verificado_e_sem_mudanca(&caminho) {
+            if caminho.exists() {
+                if saude::verificado_e_sem_mudanca(&caminho) {
+                    continue;
+                }
+                verificados_agora.push(caminho.clone());
                 self.conferir_ou_guardar(nome, &caminho, false, &mut achados, &mut pastas_q);
             }
         }
@@ -307,7 +318,8 @@ impl Servico {
         if reaberto.is_ok() && achados.is_empty() {
             for caminho in [self.pastas.sigtap_db(), self.pastas.territorio_db()] {
                 if caminho.exists() {
-                    saude::marcar_verificado(&caminho);
+                    let de_verdade = verificados_agora.contains(&caminho);
+                    saude::marcar_verificado(&caminho, de_verdade);
                 }
             }
         }
@@ -342,6 +354,41 @@ impl Servico {
                     "competencias_antes": antes.map(|m| m.keys().map(|c| texto_comp(*c)).collect::<Vec<_>>()),
                 }));
             }
+        }
+    }
+
+    /// Verificação periódica, depois que a janela abriu: bancos cuja última verificação de verdade passou de
+    /// `PRAZO_VERIFICACAO_DIAS` voltam a ser lidos por inteiro, em segundo plano. Se falhar, nada é movido
+    /// (o banco está em uso): o aviso vai para a tela e "Verificar o banco" em Módulos e dados dá o detalhe.
+    pub fn verificar_vencidos(&self) {
+        if self.ocupado() || self.exigir_sem_bloqueio().is_err() {
+            return;
+        }
+        for (nome, caminho) in [
+            ("tabela de procedimentos", self.pastas.sigtap_db()),
+            ("território", self.pastas.territorio_db()),
+        ] {
+            if !caminho.exists() || !saude::verificacao_vencida(&caminho, PRAZO_VERIFICACAO_DIAS) {
+                continue;
+            }
+            let v = saude::verificar(&caminho, false);
+            if v.ok {
+                saude::marcar_verificado(&caminho, true);
+                continue;
+            }
+            // Não pôde rodar (arquivo em uso) não é banco danificado: tenta de novo na próxima abertura.
+            if !v.danificado {
+                continue;
+            }
+            let texto = format!(
+                "A verificação periódica achou problema em {nome}: {}. Abra Módulos e dados, use Verificar o banco e, se confirmar, refaça o banco a partir dos arquivos oficiais.",
+                v.mensagens.first().cloned().unwrap_or_default()
+            );
+            if let Ok(mut g) = self.aviso_integridade.lock() {
+                *g = Some(texto);
+            }
+            self.geracao
+                .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         }
     }
 
@@ -754,6 +801,7 @@ impl Servico {
             "ocupado": self.ocupado(),
             "tarefas": self.agenda.lista(),
             "recuperacao": self.recuperacao.lock().ok().and_then(|g| g.clone()),
+            "aviso_integridade": self.aviso_integridade.lock().ok().and_then(|g| g.clone()),
         }))
     }
 
