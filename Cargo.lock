@@ -3113,7 +3113,7 @@ dependencies = [
 
 [[package]]
 name = "sa-app"
-version = "0.3.6"
+version = "0.3.7"
 dependencies = [
  "rusqlite",
  "sa-core",
@@ -3134,7 +3134,7 @@ dependencies = [
 
 [[package]]
 name = "sa-cli"
-version = "0.3.6"
+version = "0.3.7"
 dependencies = [
  "sa-core",
  "sa-download",
@@ -3152,11 +3152,11 @@ dependencies = [
 
 [[package]]
 name = "sa-core"
-version = "0.3.6"
+version = "0.3.7"
 
 [[package]]
 name = "sa-download"
-version = "0.3.6"
+version = "0.3.7"
 dependencies = [
  "sa-core",
  "sa-sources",
@@ -3169,11 +3169,11 @@ dependencies = [
 
 [[package]]
 name = "sa-guarda"
-version = "0.3.6"
+version = "0.3.7"
 
 [[package]]
 name = "sa-packs"
-version = "0.3.6"
+version = "0.3.7"
 dependencies = [
  "rusqlite",
  "sa-core",
@@ -3185,7 +3185,7 @@ dependencies = [
 
 [[package]]
 name = "sa-query"
-version = "0.3.6"
+version = "0.3.7"
 dependencies = [
  "rusqlite",
  "sa-core",
@@ -3200,7 +3200,7 @@ dependencies = [
 
 [[package]]
 name = "sa-sources"
-version = "0.3.6"
+version = "0.3.7"
 dependencies = [
  "proptest",
  "sa-core",
@@ -3212,7 +3212,7 @@ dependencies = [
 
 [[package]]
 name = "sa-tiss"
-version = "0.3.6"
+version = "0.3.7"
 dependencies = [
  "md-5",
  "proptest",
@@ -3225,7 +3225,7 @@ dependencies = [
 
 [[package]]
 name = "sa-tuss"
-version = "0.3.6"
+version = "0.3.7"
 dependencies = [
  "roxmltree 0.21.3",
  "rusqlite",
@@ -3235,7 +3235,7 @@ dependencies = [
 
 [[package]]
 name = "sa-unidade"
-version = "0.3.6"
+version = "0.3.7"
 dependencies = [
  "rusqlite",
  "sa-core",
@@ -3250,7 +3250,7 @@ dependencies = [
 
 [[package]]
 name = "sa-validate"
-version = "0.3.6"
+version = "0.3.7"
 dependencies = [
  "proptest",
  "serde",
