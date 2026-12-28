@@ -1503,6 +1503,14 @@ async fn escolher_arquivos_remessa(app: AppHandle) -> Vec<String> {
 const MAX_REMESSA: u64 = 256 * 1024 * 1024;
 
 /// Lê um arquivo de remessa com os limites e as mensagens da conferência.
+/// Mensagem de quando o cabeçalho não diz o tipo; arquivo vazio ou sem cabeçalho não tem como ser reconhecido.
+fn remessa_nao_reconhecida(dados: &[u8]) -> String {
+    if dados.iter().all(u8::is_ascii_whitespace) {
+        return "O arquivo está vazio. Confira o arquivo.".into();
+    }
+    "Arquivo não reconhecido: a primeira linha deveria ter o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA. Escolha o tipo na lista ou confira o arquivo.".into()
+}
+
 fn ler_remessa(caminho: &Path) -> Result<(Vec<u8>, u64), String> {
     let meta = std::fs::metadata(caminho)
         .map_err(|e| format!("Não consegui abrir o arquivo ({e}). Escolha o arquivo de novo."))?;
@@ -1542,9 +1550,7 @@ async fn conferir_arquivo(
         let tipo = match tipo.as_deref().filter(|t| !t.is_empty() && *t != "auto") {
             Some(t) => TipoRemessa::de_texto(t)
                 .ok_or_else(|| format!("Tipo \"{t}\" não reconhecido: use BPA, APAC, RAAS ou CIHA."))?,
-            None => TipoRemessa::detectar(&dados).ok_or_else(|| {
-                "Arquivo não reconhecido: a primeira linha deveria ter o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA. Escolha o tipo na lista ou confira o arquivo.".to_string()
-            })?,
+            None => TipoRemessa::detectar(&dados).ok_or_else(|| remessa_nao_reconhecida(&dados))?,
         };
         // Sem SIGTAP carregado a conferência segue só pelo leiaute (o relatório avisa).
         // Os bancos de CNES (um por UF) importados; sem nenhum, o relatório avisa com CNE-000.
@@ -1603,9 +1609,7 @@ async fn comparar_remessas(
         let (da, _) = ler_remessa(&PathBuf::from(&antes))?;
         let (dd, _) = ler_remessa(&PathBuf::from(&depois))?;
         let reconhecer = |d: &[u8]| {
-            TipoRemessa::detectar(d).ok_or_else(|| {
-                "Arquivo não reconhecido: a primeira linha deveria ter o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA. Escolha o tipo na lista ou confira o arquivo.".to_string()
-            })
+            TipoRemessa::detectar(d).ok_or_else(|| remessa_nao_reconhecida(d))
         };
         let tipo = match tipo.as_deref().filter(|t| !t.is_empty() && *t != "auto") {
             Some(t) => TipoRemessa::de_texto(t)

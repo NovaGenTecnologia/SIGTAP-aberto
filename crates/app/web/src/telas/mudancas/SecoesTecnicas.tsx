@@ -4,7 +4,7 @@ import { mudou } from "../../api/comandos";
 import type { ItemDeMudanca, Mudancas, TabelaDeMudanca } from "../../api/tipos";
 import { inteiro } from "../../util/formatos";
 import { ir } from "../../shell/rotas";
-import { descreverItem, nomeDoProcedimento, ROTULO_DA_MUDANCA, SECOES, secaoDaTabela, type IdDeSecao } from "./modelo";
+import { descreverItem, nomeDaTabela, nomeDoProcedimento, ROTULO_DA_MUDANCA, SECOES, secaoDaTabela, type IdDeSecao } from "./modelo";
 
 const total = (t: TabelaDeMudanca) => t.incluidos + t.excluidos + t.alterados;
 /** Quantos itens o Rust já devolveu desta tabela (a próxima página começa depois deles). */
@@ -68,7 +68,7 @@ function Tabela({ t, de, para, soAfeta, comTitulo }: { t: TabelaDeMudanca; de: s
   };
   return (
     <div className="mud__tabela-bloco">
-      {comTitulo && <h4 className="mud__subtitulo">{t.tabela} <span className="mud__dica">{inteiro(total(t))} mudanças</span></h4>}
+      {comTitulo && <h4 className="mud__subtitulo">{nomeDaTabela(t.tabela)} <span className="mud__dica">{inteiro(total(t))} mudanças</span></h4>}
       {itens.length === 0 ? <p className="mud__vazio">{soAfeta ? (atual.itens_omitidos > 0 ? "Nada neste trecho afeta a sua unidade" : "Nada nesta tabela afeta a sua unidade") : "Sem mudanças"}</p> : <Linhas itens={itens} comProcedimento={itens.some((i) => i.chave.co_procedimento)} />}
       {atual.itens_omitidos > 0 && (
         <button type="button" className="mud__mais" disabled={buscando} onClick={() => void verMais()}>

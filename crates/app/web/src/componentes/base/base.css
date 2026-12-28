@@ -96,6 +96,7 @@
 .progresso__trilho { height: 8px; border-radius: 4px; background: var(--cor-linha); overflow: hidden; }
 .progresso__barra { position: relative; height: 100%; border-radius: 4px; background: var(--cor-acao); overflow: hidden; width: 100%; transform-origin: left center; transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1); }
 .progresso__barra[data-indeterminado] { width: 35%; transform-origin: center; transition: none; }
+.lista__item[data-perigo] { color: var(--cor-perigo, #b3261e); }
 .lista__item[data-separado] { margin-top: var(--esp-1); border-top: 1px solid var(--cor-linha); border-radius: 0 0 var(--raio-controle) var(--raio-controle); padding-top: calc(var(--esp-2) + var(--esp-1)); }
 @media (prefers-reduced-motion: no-preference) {
   /* Brilho que percorre a parte já preenchida: mostra que o trabalho continua mesmo quando o número demora a mudar. */

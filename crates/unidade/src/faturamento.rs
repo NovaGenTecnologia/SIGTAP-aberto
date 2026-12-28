@@ -2748,7 +2748,7 @@ pub fn painel_do_faturista_com(
         alerta(
             "baixar_de_novo",
             "info",
-            "Parte da produção foi baixada antes dos campos novos. Baixe de novo em Dados."
+            "Parte da produção não tem os campos novos (baixada antes ou arquivo sem eles). Baixe de novo em Dados."
                 .to_string(),
         );
     }

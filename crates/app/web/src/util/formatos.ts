@@ -25,6 +25,7 @@ export function tamanho(bytes: number): string {
 /** Percentual inteiro com o sinal de menos tipográfico (−22%); sem sinal para zero. */
 export const percentual = (n: number): string => {
   const r = Math.round(n);
+  if (r === 0 && n !== 0) return n > 0 ? "+<1%" : "−<1%"; // variação pequena não vira "0%"
   return `${r < 0 ? "−" : ""}${Math.abs(r)}%`;
 };
 
@@ -54,3 +55,6 @@ export function intervaloDeCompetencias(cs: string[]): string {
   if (a === b) return rotuloCompetencia(a);
   return a.slice(0, 4) === b.slice(0, 4) ? `${a.slice(4)}–${rotuloCompetencia(b)}` : `${rotuloCompetencia(a)}–${rotuloCompetencia(b)}`;
 }
+
+/** "1 regra exportada." / "3 regras exportadas." */
+export const regrasExportadas = (n: number): string => (n === 1 ? "1 regra exportada." : `${n} regras exportadas.`);

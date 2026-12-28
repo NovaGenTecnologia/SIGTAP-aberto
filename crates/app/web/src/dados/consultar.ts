@@ -25,7 +25,7 @@ export function useFicha(codigo: string) {
 
 /** O histórico não depende da competência escolhida: cobre todas as carregadas. */
 export function useHistorico(codigo: string) {
-  return useQuery({ queryKey: ["historico", codigo], queryFn: () => historico(codigo) });
+  return useQuery({ queryKey: ["historico", codigo], queryFn: () => historico(codigo), enabled: codigo !== "" });
 }
 
 export function useArvore(pai: string | null, ativo = true) {

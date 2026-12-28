@@ -58,8 +58,8 @@ test("mostra o resumo, as pendências por valor e a coluna lateral", async () =>
   abrir();
   expect(await screen.findByRole("list", { name: "Pendências" })).toBeInTheDocument();
   expect(screen.getByText(/SIA aprovado em 06\/2026/)).toBeInTheDocument();
-  expect(screen.getByText(/−12% contra a média de 3 meses/)).toBeInTheDocument();
-  expect(screen.getByText(/\+3% contra a média de 3 meses/)).toBeInTheDocument();
+  expect(screen.getByText(/−12% contra a média dos 3 meses anteriores/)).toBeInTheDocument();
+  expect(screen.getByText(/\+3% contra a média dos 3 meses anteriores/)).toBeInTheDocument();
   expect(screen.getByText("4,2")).toBeInTheDocument();
   expect(screen.getByText(/Unidades parecidas: 2,7/)).toBeInTheDocument();
 });

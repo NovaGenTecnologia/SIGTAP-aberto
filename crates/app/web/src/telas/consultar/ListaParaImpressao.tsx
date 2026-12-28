@@ -15,6 +15,16 @@ export function ImprimirLista({ descricao, competencia, carregar, total }: {
   const [ocupado, setOcupado] = useState(false);
   const [itens, setItens] = useState<ItemProcedimento[] | null>(null);
 
+  // O papel leva o título da página no cabeçalho; sem isto sai "Consultar". Só durante a impressão.
+  useEffect(() => {
+    let antes = "";
+    const trocar = () => { antes = document.title; document.title = descricao; };
+    const voltar = () => { document.title = antes || document.title; };
+    window.addEventListener("beforeprint", trocar);
+    window.addEventListener("afterprint", voltar);
+    return () => { window.removeEventListener("beforeprint", trocar); window.removeEventListener("afterprint", voltar); };
+  }, [descricao]);
+
   // A tabela de impressão precisa estar no documento antes de abrir a impressão.
   useEffect(() => {
     if (!itens) return;

@@ -6,7 +6,7 @@ import { Botao } from "../../componentes/base/Botao";
 import { GrupoOpcoes } from "../../componentes/base/GrupoOpcoes";
 import { TabelaDeDados, type Coluna } from "../../componentes/base/TabelaDeDados";
 import { Carregando, EstadoErro } from "../../componentes/dominio/Estados";
-import { useBuscaPaginada, useLigados } from "../../dados/consultar";
+import { useBuscaPaginada, useHistorico, useLigados } from "../../dados/consultar";
 import { useMarcados } from "../../dados/marcados";
 import { useVolumeNaBusca } from "../../dados/producao";
 import { useSessao } from "../../shell/sessao";
@@ -234,6 +234,18 @@ export interface ResultadosProps {
 }
 
 /** O resultado da busca: filtros à esquerda, chips, lista paginada (100 por página), apoio recolhido e paginação. */
+/** Código de procedimento que não está nesta competência: diz quando entrou e saiu da tabela, pelo histórico carregado. */
+function OutrasCompetencias({ consulta }: { consulta: string }) {
+  const codigo = consulta.replace(/\D/g, "");
+  const h = useHistorico(codigo.length === 10 && /^[\d.\-\s]+$/.test(consulta) ? codigo : "");
+  const marcos = (h.data?.eventos ?? [])
+    .filter((e) => e.tabela === "tb_procedimento" && e.tipo !== "alterado")
+    .sort((a, b) => a.competencia.localeCompare(b.competencia))
+    .map((e) => `${e.tipo === "incluido" ? "incluído" : "excluído"} em ${rotuloCompetencia(e.competencia)}`);
+  if (marcos.length === 0) return null;
+  return <p>Este código existe em outras competências: {marcos.join("; ")}. Troque a competência no topo.</p>;
+}
+
 export function Resultados({ texto, filtros, pagina, aoMudarFiltros, aoIrParaPagina, aoAbrir }: ResultadosProps) {
   const [visao, setVisao] = useState("lista");
   const [apoio, setApoio] = useState<ItemDeApoio | null>(null);
@@ -329,6 +341,7 @@ export function Resultados({ texto, filtros, pagina, aoMudarFiltros, aoIrParaPag
       <section className="consultar__vazio">
         <h2>Nada encontrado para “{dados.consulta}” em {rotuloCompetencia(dados.competencia)}.</h2>
         <p>Tente o código, parte do nome ou um CID.</p>
+        <OutrasCompetencias consulta={dados.consulta} />
       </section>
     );
   } else {

@@ -9,7 +9,7 @@ function Variacao({ v }: { v: number | null }) {
   if (v === null) return <span className="resumo__sub">—</span>;
   const r = Math.round(v);
   const tom = r < 0 ? "baixa" : r > 0 ? "alta" : "igual";
-  return <span className={`resumo__sub resumo__sub--${tom}`}>{r > 0 ? "+" : ""}{percentual(v)} contra a média de 3 meses</span>;
+  return <span className={`resumo__sub resumo__sub--${tom}`}>{r > 0 ? "+" : ""}{percentual(v)} contra a média dos 3 meses anteriores</span>;
 }
 
 function Sistema({ nome, r }: { nome: string; r: ResumoDeSistema | null }) {

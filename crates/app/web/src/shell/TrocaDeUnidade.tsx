@@ -22,8 +22,8 @@ export function TrocaDeUnidade({ desativado }: { desativado: boolean }) {
   // A unidade ativa entra sempre na lista, mesmo que a troca rápida ainda não a guarde.
   const todas = [...(ativa ? [ativa] : []), ...(data?.unidades ?? []).filter((u) => !ativa || u.uf !== ativa.uf || u.cnes !== ativa.cnes)];
   const itens = [
-    ...todas.map((u) => ({ id: `${u.uf}:${u.cnes}`, rotulo: `${nomeDe(u)} (${u.uf})`, separado: false })),
-    ...todas.map((u, i) => ({ id: `${REMOVER}${u.uf}:${u.cnes}`, rotulo: `Remover ${nomeDe(u)} (${u.uf})`, separado: i === 0 })),
+    ...todas.map((u) => ({ id: `${u.uf}:${u.cnes}`, rotulo: `${nomeDe(u)} (${u.uf})`, separado: false, perigo: false })),
+    ...todas.map((u, i) => ({ id: `${REMOVER}${u.uf}:${u.cnes}`, rotulo: `Remover ${nomeDe(u)} (${u.uf})`, separado: i === 0, perigo: true })),
     { id: ADICIONAR, rotulo: "Adicionar unidade…", separado: todas.length > 0 },
   ];
 

@@ -47,6 +47,26 @@ export const SECOES: { id: IdDeSecao; titulo: string; tabelas: string[] | null }
   { id: "cadastro", titulo: "Cadastro e tabelas auxiliares", tabelas: null },
 ];
 
+/** Nome da tabela para a tela e as abas da planilha (apresentação, não dado); nomes diferentes entre si, até 31 caracteres. */
+const NOME_DA_TABELA: Record<string, string> = {
+  tb_procedimento: "Procedimentos", tb_grupo: "Grupos", tb_sub_grupo: "Subgrupos", tb_forma_organizacao: "Formas de organização",
+  tb_cid: "CID", tb_ocupacao: "CBO", tb_habilitacao: "Habilitações", tb_grupo_habilitacao: "Grupos de habilitação",
+  tb_servico: "Serviços", tb_servico_classificacao: "Classificações de serviço", tb_regra_condicionada: "Regras condicionadas (cadastro)",
+  tb_regra_condicionada_layout: "Leiaute das regras condicionadas", tb_modalidade: "Modalidades", tb_registro: "Instrumentos de registro",
+  tb_tipo_leito: "Tipos de leito", tb_renases: "RENASES", tb_tuss: "TUSS", tb_componente_rede: "Componentes de rede",
+  tb_rede_atencao: "Redes de atenção", tb_detalhe: "Detalhes (atributos)", tb_financiamento: "Financiamentos", tb_rubrica: "Rubricas",
+  tb_sia_sih: "Códigos SIA/SIH", tb_descricao: "Descrições oficiais", tb_descricao_detalhe: "Descrições dos detalhes",
+  rl_procedimento_cid: "Procedimento × CID", rl_procedimento_comp_rede: "Procedimento × rede", rl_procedimento_compativel: "Procedimentos compatíveis",
+  rl_procedimento_detalhe: "Procedimento × detalhe", rl_procedimento_habilitacao: "Procedimento × habilitação",
+  rl_procedimento_incremento: "Procedimento × incremento", rl_procedimento_leito: "Procedimento × leito",
+  rl_procedimento_modalidade: "Procedimento × modalidade", rl_procedimento_ocupacao: "Procedimento × CBO",
+  rl_procedimento_origem: "Procedimento × origem", rl_procedimento_registro: "Procedimento × instrumento",
+  rl_procedimento_regra_cond: "Procedimento × regra condicionada", rl_procedimento_renases: "Procedimento × RENASES",
+  rl_procedimento_servico: "Procedimento × serviço", rl_procedimento_sia_sih: "Procedimento × SIA/SIH", rl_procedimento_tuss: "Procedimento × TUSS",
+  rl_excecao_compatibilidade: "Exceções de compatibilidade",
+};
+export const nomeDaTabela = (tabela: string): string => NOME_DA_TABELA[tabela] ?? tabela;
+
 export function secaoDaTabela(tabela: string): IdDeSecao {
   return SECOES.find((s) => s.tabelas?.includes(tabela))?.id ?? "cadastro";
 }

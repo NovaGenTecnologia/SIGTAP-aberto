@@ -8,7 +8,7 @@ import { AvisoDeLimite } from "../../componentes/dominio/AvisoDeLimite";
 import { Carregando, EstadoVazio } from "../../componentes/dominio/Estados";
 import { SeloDeConfianca } from "../../componentes/dominio/SeloDeConfianca";
 import { textoDoErro } from "../../util/erros";
-import { reais } from "../../util/formatos";
+import { reais, regrasExportadas } from "../../util/formatos";
 import { Exportar } from "../consultar/Exportar";
 import { contar, mudanca, planilhaDaComparacao, ROTULO_DA_SEVERIDADE, rotuloDaCompetencia } from "./modelo";
 import "../telas.css";
@@ -152,7 +152,7 @@ export function CompararRemessas() {
           )}
           <div className="conf__filtro">
             <span className="conf__imprimir"><Botao onPress={() => window.print()}>Imprimir comparação</Botao></span>
-            <Exportar nome={`comparacao-${res.tipo}`} rotulo="Exportar planilha" montar={() => planilhaDaComparacao(res)} mensagemOk={(pl) => `${pl.abas[1]!.linhas.length} regras exportadas.`} />
+            <Exportar nome={`comparacao-${res.tipo}`} rotulo="Exportar planilha" montar={() => planilhaDaComparacao(res)} mensagemOk={(pl) => regrasExportadas(pl.abas[1]!.linhas.length)} />
           </div>
           <Grupo titulo="Regras novas" vazio="Nenhuma regra nova no arquivo depois da correção." itens={res.comparacao.novos} />
           <Grupo titulo="Regras que continuam" vazio="Nenhuma regra continua nos dois arquivos." itens={res.comparacao.persistem} />

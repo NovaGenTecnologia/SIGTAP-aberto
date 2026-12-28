@@ -21,12 +21,13 @@ test.each([
   [0, "0 B"], [512, "512 B"], [1536, "1,5 KB"], [734003200, "700 MB"], [1375874564, "1,3 GB"], [135774208, "129,5 MB"],
 ])("tamanho(%i) = %s", (bytes, texto) => expect(tamanho(bytes)).toBe(texto));
 
-import { comSinal, percentual } from "./formatos";
+import { comSinal, percentual, regrasExportadas } from "./formatos";
 test("percentual usa o sinal de menos e arredonda", () => {
   expect(percentual(22.4)).toBe("22%");
   expect(percentual(-22.4)).toBe("−22%");
   expect(percentual(0)).toBe("0%");
-  expect(percentual(-0.2)).toBe("0%");
+  expect(percentual(-0.2)).toBe("−<1%");
+  expect(percentual(0.2)).toBe("+<1%");
 });
 test("comSinal mostra mais, menos e zero", () => {
   expect(comSinal(100).replace(/\u00a0/g, " ")).toBe("+R$ 1,00");
@@ -47,4 +48,9 @@ test("intervaloDeCompetencias mostra o ano uma vez quando é o mesmo", () => {
   expect(intervaloDeCompetencias(["202511", "202602"])).toBe("11/2025–02/2026");
   expect(intervaloDeCompetencias(["202604"])).toBe("04/2026");
   expect(intervaloDeCompetencias([])).toBe("");
+});
+
+test("regrasExportadas concorda no singular", () => {
+  expect(regrasExportadas(1)).toBe("1 regra exportada.");
+  expect(regrasExportadas(3)).toBe("3 regras exportadas.");
 });
