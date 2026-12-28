@@ -639,9 +639,7 @@ fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<S
     let mut tipos_carregados: Vec<String> = Vec::new();
     let mut pessoas_sem_unidade = false;
     for t in &m.tipos {
-        let Some((_, caminho)) = locais.get(&t.codigo) else {
-            continue;
-        };
+        let local = locais.get(&t.codigo);
         if so_escolhidos && !t.so_cnes_escolhidos {
             continue;
         }
@@ -650,11 +648,17 @@ fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<S
             continue;
         }
         if t.so_cnes_escolhidos && meus.is_none() {
-            // Arquivo de pessoas sem unidade escolhida: não é carregado nem guardado.
-            let _ = std::fs::remove_file(caminho);
+            // Arquivo de pessoas sem unidade escolhida: não é carregado nem guardado. O aviso vale
+            // mesmo quando o arquivo nem foi baixado (sem unidade o download o dispensa).
+            if let Some((_, caminho)) = local {
+                let _ = std::fs::remove_file(caminho);
+            }
             pessoas_sem_unidade = pessoas_pedem_unidade(minha(p).as_ref());
             continue;
         }
+        let Some((_, caminho)) = local else {
+            continue;
+        };
         avisar(&format!(
             "Carregando {} ({})",
             t.nome,
