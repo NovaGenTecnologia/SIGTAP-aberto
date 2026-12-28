@@ -120,3 +120,8 @@
   .pr__lista-viva .un__tabela th, .pr__lista-viva .un__tabela td { padding-inline: var(--esp-2); }
   .pr__lista-viva .pr__parte-barra { display: none; }
 }
+
+/* A unidade da quantidade vai para a linha de baixo do rótulo (SIA: "quantidade aprovada" deixava a coluna com 209 px). */
+@media (max-width: 1199px) {
+  .pr__lista-viva .pr__unidade { display: block; }
+}

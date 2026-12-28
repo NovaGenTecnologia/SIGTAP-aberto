@@ -106,3 +106,12 @@ a.un__faixa-item:focus-visible { outline: var(--anel-foco) solid var(--cor-foco)
 .un__ordem:hover { background: var(--cor-pagina); }
 .un__ordem:focus-visible { outline: var(--anel-foco) solid var(--cor-foco); outline-offset: 2px; }
 .un__ordem-acao { color: var(--cor-acao); white-space: nowrap; }
+
+/* Abaixo de 1200 px as tabelas do Cadastro e da Produção cabem sem rolagem lateral: menos folga, rótulos e vigências quebram em linhas. */
+@media (max-width: 1199px) {
+  .un__tabela th, .un__tabela td { padding-inline: var(--esp-2); }
+  .un__tabela thead th, .un__tabela .un__nowrap { white-space: normal; }
+  /* Habilitações media 822 px para 791: texto um pouco menor e o aviso "0 · não produz" pode quebrar. */
+  .un__tabela { font-size: 13px; }
+  .un__tabela .un__atencao { white-space: normal; }
+}
