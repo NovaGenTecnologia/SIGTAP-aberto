@@ -1220,7 +1220,9 @@ impl ConsultaCnes {
                     codigo: g.clone(),
                     nome: nomes_g.get(g).cloned(),
                 }),
-                atende: hs.iter().all(|h| vigentes.contains(h) || h.starts_with("38")),
+                atende: hs
+                    .iter()
+                    .all(|h| vigentes.contains(h) || h.starts_with("38")),
                 habilitacoes: hs
                     .iter()
                     .map(|h| ItemExigido {
