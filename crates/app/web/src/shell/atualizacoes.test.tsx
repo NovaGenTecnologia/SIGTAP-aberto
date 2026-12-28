@@ -172,3 +172,19 @@ test("programa fora do Windows: o painel leva à página do lançamento, sem tro
   expect(m.abrirSite).toHaveBeenCalledWith(programaNovo.nova.pagina);
   expect(m.atualizarPrograma).not.toHaveBeenCalled();
 });
+
+test("o contador do topo não conta o que já está baixando", async () => {
+  let progresso: (p: never) => void = () => {};
+  ev.ouvirProgresso.mockImplementation(async (cb) => { progresso = cb as never; return () => {}; });
+  m.baixar.mockResolvedValue(undefined);
+  m.cnesBaixar.mockResolvedValue(undefined);
+  const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  montar();
+  await screen.findByRole("navigation", { name: "Principal" });
+  await passar(5100);
+  await screen.findByRole("button", { name: /Atualizações: 3 disponível/ });
+  await u.click(within(popupDeDados()).getByRole("button", { name: "Atualizar" }));
+  await act(async () => { progresso({ fonte: "sigtap", tarefa: 1, rotulo: "SIGTAP", fase: "baixando", progresso: { resumo: "r", mensagem: "m", fracao: 0.1, indeterminado: false } } as never); });
+  // SIGTAP e CNES em andamento: sobra só o programa.
+  expect(await screen.findByRole("button", { name: /Atualizações: 1 disponível/ })).toBeInTheDocument();
+});

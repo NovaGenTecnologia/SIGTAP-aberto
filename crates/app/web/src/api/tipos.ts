@@ -55,6 +55,11 @@ export type CelulaDePlanilha = string | number | boolean | null;
 export interface AbaDePlanilha { nome: string; colunas: string[]; linhas: CelulaDePlanilha[][] }
 export interface Planilha { titulo: string; abas: AbaDePlanilha[] }
 export interface InfoPrograma { versao?: string; repositorio?: string; site_sigtap?: string; [chave: string]: unknown }
+/** Resposta de `aptidao`: a unidade escolhida diante de um procedimento; `terceiros` só vem quando a unidade não está apta. */
+export interface AptidaoDoProcedimento {
+  cnes: string; procedimento: string; apta: boolean; motivos: string[]; regra_confirmada: boolean; avisos: string[];
+  terceiros?: { uf: string; cnes: string; nome: string; apta: boolean; motivos: string[] }[];
+}
 export interface AtualizacaoDoPrograma { atual: string; nova: { versao: string; pagina: string; notas?: string; zip_tamanho?: number } | null; automatica: boolean }
 /** Resposta de `verificar_dados`: competências do SIGTAP novas ou republicadas no servidor (não baixa nada). */
 export interface NovidadesSigtap { novos: { competencia: string; motivo: "nova" | "republicada"; tamanho: number }[]; escopo: string | null; bytes: number }
