@@ -598,6 +598,20 @@ fn competencias_misturadas(b: &BancoCnes) -> bool {
     comps.len() > 1
 }
 
+/// Avisos que seguem a mensagem de uma carga do CNES.
+fn avisos_da_carga(pessoas_sem_unidade: bool, misturadas: bool) -> String {
+    let mut a = String::new();
+    if pessoas_sem_unidade {
+        a.push_str(" Profissionais não carregados: escolha sua unidade e baixe o CNES de novo.");
+    }
+    if misturadas {
+        a.push_str(
+            " Atenção: os arquivos são de competências diferentes; baixe o CNES de novo para alinhar.",
+        );
+    }
+    a
+}
+
 fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<String, String> {
     exigir_uf(uf)?;
     let so_escolhidos = modo == Modo::Escolhidos;
@@ -684,14 +698,7 @@ fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<S
         }
         partes.push(format!("{} {}", c.gravados, t.nome.to_lowercase()));
     }
-    let mut aviso_pessoas = String::new();
-    if pessoas_sem_unidade {
-        aviso_pessoas
-            .push_str(" Profissionais não carregados: escolha sua unidade e baixe o CNES de novo.");
-    }
-    if competencias_misturadas(&b) {
-        aviso_pessoas.push_str(" Atenção: os arquivos são de competências diferentes; baixe o CNES de novo para alinhar.");
-    }
+    let aviso_pessoas = avisos_da_carga(pessoas_sem_unidade, competencias_misturadas(&b));
     if so_escolhidos {
         return Ok(format!("{}{aviso_pessoas}", partes.join(", ")));
     }
@@ -1821,6 +1828,18 @@ pub(crate) mod testes {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         Pastas { dados: d }
+    }
+
+    #[test]
+    fn avisos_da_carga_so_quando_ha_o_que_avisar() {
+        assert_eq!(avisos_da_carga(false, false), "");
+        assert!(
+            avisos_da_carga(true, false)
+                .contains("Profissionais não carregados: escolha sua unidade")
+        );
+        assert!(avisos_da_carga(false, true).contains("competências diferentes"));
+        let os_dois = avisos_da_carga(true, true);
+        assert!(os_dois.contains("Profissionais") && os_dois.contains("competências"));
     }
 
     #[test]
