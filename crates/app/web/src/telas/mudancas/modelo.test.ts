@@ -85,3 +85,18 @@ test("agruparPorGrupo separa ambulatorial de hospitalar e ordena pelo maior impa
   expect(h[0]!.ambulatorial.mudancas).toBe(2); // o 0305010034 só mudou no hospitalar: não entra no ambulatorial
   expect(agruparPorGrupo(valores, "subgrupo", "ambulatorial").map((x) => x.codigo)).toEqual(["0401", "0301"]);
 });
+
+import { aumentou } from "./modelo";
+describe("aumentou", () => {
+  const v = (a: [number, number, number], d: [number, number, number]) => ({
+    antes: { sa: a[0], sh: a[1], sp: a[2] }, depois: { sa: d[0], sh: d[1], sp: d[2] },
+  }) as never;
+  it("separa aumento ambulatorial, hospitalar e total", () => {
+    const x = v([10, 5, 5], [12, 4, 4]);
+    expect(aumentou(x, "ambulatorial")).toBe(true);
+    expect(aumentou(x, "hospitalar")).toBe(false);
+    expect(aumentou(x, "total")).toBe(false);
+    expect(aumentou(v([10, 5, 5], [10, 6, 5]), "hospitalar")).toBe(true);
+    expect(aumentou(x, "todos")).toBe(true);
+  });
+});

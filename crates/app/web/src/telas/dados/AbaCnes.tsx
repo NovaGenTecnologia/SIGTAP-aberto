@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { cnesApagar, cnesBaixar, cnesImportar, cnesVerificar } from "../../api/comandos";
+import { cnesApagar, cnesBaixar, cnesCompetencias, cnesImportar, cnesVerificar } from "../../api/comandos";
 import type { UfCnes } from "../../api/tipos";
 import { useAvisos } from "../../componentes/base/Avisos";
 import { Botao } from "../../componentes/base/Botao";
@@ -29,6 +29,8 @@ export function AbaCnes({ tarefa }: { tarefa: Tarefa }) {
   const { erro, escolhendo, executar, daPasta, falhou } = useAcaoDeTarefa(tarefa);
   const [ufEscolhida, setUfEscolhida] = useState<string | null>(null);
   const [apagando, setApagando] = useState<string | null>(null);
+  const [oferta, setOferta] = useState<{ id: string; rotulo: string }[] | null>(null);
+  const [competencia, setCompetencia] = useState<string | null>(null);
   const ultima = useRef<() => void>(() => {});
 
   const ocupado = tarefa.ativa;
@@ -43,6 +45,20 @@ export function AbaCnes({ tarefa }: { tarefa: Tarefa }) {
       else avisar("O CNES carregado está em dia.", "ok");
     } catch (e) { avisar(e instanceof Error ? e.message : String(e), "erro"); }
   }
+
+  async function listarCompetencias() {
+    if (!uf) return;
+    try {
+      const lista = await cnesCompetencias(uf);
+      setOferta(lista.map((c) => ({ id: c.competencia, rotulo: rotuloCompetencia(c.competencia) })));
+      setCompetencia(lista[0]?.competencia ?? null);
+    } catch (e) { avisar(e instanceof Error ? e.message : String(e), "erro"); }
+  }
+  const baixarCompetencia = () => {
+    if (!uf || !competencia) return;
+    ultima.current = () => void executar(() => cnesBaixar(uf, { competencia }));
+    ultima.current();
+  };
 
   async function apagar(alvo: string) {
     setApagando(null);
@@ -80,12 +96,24 @@ export function AbaCnes({ tarefa }: { tarefa: Tarefa }) {
       {!ocupado && erro && <EstadoErro mensagem={erro} aoTentar={() => ultima.current()} />}
 
       <div className="dados__barra">
-        <div className="dados__escopo"><Selecao rotulo="Estado" itens={UFS} selectedKey={uf} placeholder="Escolha" isDisabled={ocupado} onSelectionChange={(k) => setUfEscolhida(String(k))} /></div>
+        <div className="dados__escopo"><Selecao rotulo="Estado" itens={UFS} selectedKey={uf} placeholder="Escolha" isDisabled={ocupado} onSelectionChange={(k) => { setUfEscolhida(String(k)); setOferta(null); }} /></div>
         <Botao variante="primario" isDisabled={ocupado || !uf} onPress={() => uf && baixar(uf)}>Baixar CNES</Botao>
         <Botao isDisabled={ocupado || escolhendo || !uf} onPress={() => uf && void daPasta((pasta) => cnesImportar(pasta, uf))}>Importar de pasta</Botao>
+        <Botao isDisabled={ocupado || !uf} onPress={() => void listarCompetencias()}>Outra competência</Botao>
         <Botao onPress={() => void verificar()}>Verificar atualizações</Botao>
         {ocupado && <span className="dados__ocupado">{mensagemOcupado("cnes")}</span>}
       </div>
+
+      {oferta && (
+        <div className="dados__barra">
+          {oferta.length > 0
+            ? <>
+                <div className="dados__escopo"><Selecao rotulo="Competência do CNES" itens={oferta} selectedKey={competencia} isDisabled={ocupado} onSelectionChange={(k) => setCompetencia(String(k))} /></div>
+                <Botao variante="primario" isDisabled={ocupado || !competencia} onPress={baixarCompetencia}>Baixar esta competência</Botao>
+              </>
+            : <span>O servidor não listou competências para {uf}.</span>}
+        </div>
+      )}
 
       {isError ? <EstadoErro mensagem={(error as Error).message} aoTentar={() => void refetch()} />
         : linhas.length > 0 ? <TabelaDeDados rotulo="CNES carregado por estado" colunas={colunas} linhas={linhas} altura={Math.min(alturaMaxima, 36 * (linhas.length + 1) + 2)} />

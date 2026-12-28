@@ -36,10 +36,10 @@ function Impacto({ centavos }: { centavos: number }) {
 }
 
 /** Valores alterados da tabela, na ordem do Rust (maior impacto na UF primeiro); as dez primeiras e o resto sob demanda. */
-export function TabelaDeValores({ valores, soAfeta }: { valores: ValorAlterado[]; soAfeta: boolean }) {
+export function TabelaDeValores({ valores, soAfeta, soAumento = false }: { valores: ValorAlterado[]; soAfeta: boolean; soAumento?: boolean }) {
   const [todas, setTodas] = useState(false);
   if (valores.length === 0) {
-    return <p className="mud__vazio">{soAfeta ? "Nada nesta mudança afeta a sua unidade" : "Nenhum valor mudou entre as duas competências"}</p>;
+    return <p className="mud__vazio">{soAumento ? "Nenhum valor subiu entre as duas competências" : soAfeta ? "Nada nesta mudança afeta a sua unidade" : "Nenhum valor mudou entre as duas competências"}</p>;
   }
   const visiveis = todas ? valores : valores.slice(0, PRIMEIRAS);
   return (
