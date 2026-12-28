@@ -77,7 +77,7 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
       return (
         <span className="dados__ate">
           {rotuloDoEscopo(l.dados.escopo)}
-          {diverge && <span className="selo selo--estimativa" title={`Escolhido: ${rotuloDoEscopo(l.dados.escopo_configurado)}`}><span aria-hidden="true">!</span> escolhido: {rotuloDoEscopo(l.dados.escopo_configurado)}</span>}
+          {diverge && <span className="selo selo--estimativa"><span aria-hidden="true">!</span> escolhido: {rotuloDoEscopo(l.dados.escopo_configurado)}</span>}
         </span>
       );
     } },
