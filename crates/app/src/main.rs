@@ -2071,8 +2071,11 @@ async fn salvar_relatorio(
 /// Pasta onde o programa guarda tudo o que grava: ao lado do executável (Windows), do arquivo
 /// `.AppImage` (Linux) ou do `SIGTAP Aberto.app` (macOS). Nada vai para pastas do sistema.
 fn pasta_do_programa() -> Result<PathBuf, String> {
-    let exe = std::env::current_exe()
-        .map_err(|e| format!("Não foi possível localizar o executável ({e}). Copie o programa para uma pasta sua."))?;
+    let exe = std::env::current_exe().map_err(|e| {
+        format!(
+            "Não foi possível localizar o executável ({e}). Copie o programa para uma pasta sua."
+        )
+    })?;
     // Só o Linux tem AppImage; em outro sistema a variável é ignorada.
     let appimage = if cfg!(target_os = "linux") {
         std::env::var_os("APPIMAGE")
