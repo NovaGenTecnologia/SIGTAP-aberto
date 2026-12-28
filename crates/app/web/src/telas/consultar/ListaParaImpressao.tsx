@@ -42,7 +42,7 @@ export function ImprimirLista({ descricao, competencia, carregar, total }: {
       {itens && (
         <section className="resultados__impressao" aria-label="Lista para impressão">
           <p className="resultados__fonte-impressa">
-            {`${descricao} na competência ${rotuloCompetencia(competencia)}: ${inteiro(itens.length)} procedimentos${cortou ? ` dos ${inteiro(total)} encontrados (a impressão leva no máximo ${inteiro(LIMITE_DA_IMPRESSAO)}; use Exportar para a lista inteira)` : ""}. ${soNaDescricao ? ` ${inteiro(soNaDescricao)} ${soNaDescricao === 1 ? "foi achado" : "foram achados"} só na descrição oficial e ${soNaDescricao === 1 ? "vem marcado" : "vêm marcados"} com (descrição).` : ""} Impressa pelo SIGTAP Aberto (programa não oficial, gerado neste computador).`}
+            {`${descricao} na competência ${rotuloCompetencia(competencia)}: ${inteiro(itens.length)} procedimentos${cortou ? ` dos ${inteiro(total)} encontrados (máximo na impressão: ${inteiro(LIMITE_DA_IMPRESSAO)}; use Exportar para a lista inteira)` : ""}. ${soNaDescricao ? ` ${inteiro(soNaDescricao)} ${soNaDescricao === 1 ? "foi achado" : "foram achados"} só na descrição oficial e ${soNaDescricao === 1 ? "vem marcado" : "vêm marcados"} com (descrição).` : ""} Impressa pelo SIGTAP Aberto (programa não oficial).`}
           </p>
           <table>
             <thead><tr><th>Código</th><th>Nome</th><th>Complexidade</th><th>Instrumentos</th><th>Ambulatorial (SA)</th><th>Hospitalar (SH + SP)</th></tr></thead>

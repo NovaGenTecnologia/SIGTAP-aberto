@@ -58,7 +58,7 @@ function Resultado({ s }: { s: Simulacao }) {
   const comAviso = s.itens.filter((i) => i.avisos.length > 0);
   return (
     <section className="sim__resultado" aria-label="Resultado da simulação">
-      <p className="sim__fonte">{`Competência ${rotuloCompetencia(s.competencia)}. ${s.aviso} Gerado pelo SIGTAP Aberto (programa não oficial), neste computador.`}</p>
+      <p className="sim__fonte">{`Competência ${rotuloCompetencia(s.competencia)}. ${s.aviso} Gerado pelo SIGTAP Aberto (programa não oficial).`}</p>
       <div className="sim__totais">
         <div><span className="sim__rotulo">Ambulatorial (SA)</span><span className="sim__numero">{reais(s.total_ambulatorial)}</span></div>
         <div><span className="sim__rotulo">Hospitalar (SH + SP)</span><span className="sim__numero">{reais(s.total_hospitalar)}</span></div>

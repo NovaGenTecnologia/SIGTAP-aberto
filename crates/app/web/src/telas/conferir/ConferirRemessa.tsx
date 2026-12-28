@@ -134,7 +134,7 @@ export function ConferirRemessa() {
         if (feitos.length === 0) return null;
         return (
           <section aria-label="Resumo por regra de todos os arquivos" className="conf__rolagem">
-            <p className="conf__fonte-impressa">{`Conferência de ${feitos.length} arquivos. Relatório do SIGTAP Aberto (programa não oficial, gerado neste computador). As regras marcadas como não confirmadas ainda não foram provadas com arquivo rejeitado e retorno oficial. Não traz dado de paciente.`}</p>
+            <p className="conf__fonte-impressa">{`Conferência de ${feitos.length} arquivos. Relatório do SIGTAP Aberto (programa não oficial). Regras não confirmadas ainda não foram provadas com arquivo rejeitado e retorno oficial. Sem dado de paciente.`}</p>
             <div className="conf__filtro">
               <span className="conf__contagem">{regras.length} {regras.length === 1 ? "regra" : "regras"} em {feitos.length} arquivos</span>
               <span className="conf__imprimir"><Botao onPress={() => window.print()}>Imprimir resumo do lote</Botao></span>

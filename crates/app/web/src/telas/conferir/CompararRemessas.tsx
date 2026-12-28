@@ -118,7 +118,7 @@ export function CompararRemessas() {
 
       {res && ca && cd && !lendo && (
         <>
-          <p className="conf__fonte-impressa">{`Comparação de remessas ${res.tipo.toUpperCase()}. Relatório do SIGTAP Aberto (programa não oficial, gerado neste computador). As regras marcadas como não confirmadas ainda não foram provadas com arquivo rejeitado e retorno oficial. Não traz dado de paciente.`}</p>
+          <p className="conf__fonte-impressa">{`Comparação de remessas ${res.tipo.toUpperCase()}. Relatório do SIGTAP Aberto (programa não oficial). Regras não confirmadas ainda não foram provadas com arquivo rejeitado e retorno oficial. Sem dado de paciente.`}</p>
           {res.conteudo_igual && (
             <AvisoDeLimite>Os dois arquivos são idênticos. Escolha, em "depois da correção", o arquivo já corrigido.</AvisoDeLimite>
           )}
