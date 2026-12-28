@@ -1548,15 +1548,25 @@ async fn conferir_arquivo(
         let caminho = PathBuf::from(caminho);
         let (dados, tamanho) = ler_remessa(&caminho)?;
         let tipo = match tipo.as_deref().filter(|t| !t.is_empty() && *t != "auto") {
-            Some(t) => TipoRemessa::de_texto(t)
-                .ok_or_else(|| format!("Tipo \"{t}\" não reconhecido: use BPA, APAC, RAAS ou CIHA."))?,
+            Some(t) => TipoRemessa::de_texto(t).ok_or_else(|| {
+                format!("Tipo \"{t}\" não reconhecido: use BPA, APAC, RAAS ou CIHA.")
+            })?,
             None => TipoRemessa::detectar(&dados).ok_or_else(|| remessa_nao_reconhecida(&dados))?,
         };
         // Sem SIGTAP carregado a conferência segue só pelo leiaute (o relatório avisa).
         // Os bancos de CNES (um por UF) importados; sem nenhum, o relatório avisa com CNE-000.
         let cnes = unidade::bancos_cnes_abertos(&unidade::local(&s.pastas));
         let producao = unidade::producao::bancos_producao_abertos(&unidade::local(&s.pastas));
-        let rel = s.com_consulta(|q| Ok(conferir_remessa_completa(Some(q), &cnes, &producao, tipo, &dados)))
+        let rel = s
+            .com_consulta(|q| {
+                Ok(conferir_remessa_completa(
+                    Some(q),
+                    &cnes,
+                    &producao,
+                    tipo,
+                    &dados,
+                ))
+            })
             .unwrap_or_else(|_| conferir_remessa_completa(None, &[], &[], tipo, &dados));
         let ciha = tipo == TipoRemessa::Ciha;
         let cruzou = !ciha && !rel.achados.iter().any(|a| a.regra == "SIG-000");
@@ -1608,16 +1618,19 @@ async fn comparar_remessas(
     tauri::async_runtime::spawn_blocking(move || {
         let (da, _) = ler_remessa(&PathBuf::from(&antes))?;
         let (dd, _) = ler_remessa(&PathBuf::from(&depois))?;
-        let reconhecer = |d: &[u8]| {
-            TipoRemessa::detectar(d).ok_or_else(|| remessa_nao_reconhecida(d))
-        };
+        let reconhecer =
+            |d: &[u8]| TipoRemessa::detectar(d).ok_or_else(|| remessa_nao_reconhecida(d));
         let tipo = match tipo.as_deref().filter(|t| !t.is_empty() && *t != "auto") {
-            Some(t) => TipoRemessa::de_texto(t)
-                .ok_or_else(|| format!("Tipo \"{t}\" não reconhecido: use BPA, APAC, RAAS ou CIHA."))?,
+            Some(t) => TipoRemessa::de_texto(t).ok_or_else(|| {
+                format!("Tipo \"{t}\" não reconhecido: use BPA, APAC, RAAS ou CIHA.")
+            })?,
             None => {
                 let (ta, td) = (reconhecer(&da)?, reconhecer(&dd)?);
                 if ta != td {
-                    return Err("Os dois arquivos são de tipos diferentes. Escolha dois do mesmo tipo.".into());
+                    return Err(
+                        "Os dois arquivos são de tipos diferentes. Escolha dois do mesmo tipo."
+                            .into(),
+                    );
                 }
                 ta
             }
