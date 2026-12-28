@@ -41,8 +41,9 @@ competência), Compatibilidades (por competência e procedimento), Tabelas e Rel
   competência (tipo Completo ou Filtrar; saída em tela, PDF, xls, xlsx e rtf). "Variação de Valores por Período" = filtros
   de grupo, subgrupo, forma, código e nome, competência inicial e final, e escolha entre apenas aumentos no valor ambulatorial,
   apenas aumentos no hospitalar ou aumento no total; saída em tela, PDF, xls e rtf. "Variação de Valores por Competência" = os
-  mesmos filtros de procedimento e uma competência. Equivalente aqui: a tela Mudanças e a planilha; **não conferido** se cobre
-  o filtro "só aumentos" (ambulatorial, hospitalar, total) e o intervalo inicial-final: proposta P127, sem código.
+  mesmos filtros de procedimento e uma competência. Equivalente aqui: a tela Mudanças (conferida no fonte em 28/12/2026): tem o intervalo De → Para e "Só o que me afeta",
+  com aumentos e quedas por grupo e subgrupo; **não tem** o filtro "só aumentos" (ambulatorial, hospitalar, total) nem os
+  filtros de grupo, forma, código e nome do relatório do site: proposta P160, sem código.
 - **Relatórios > Relacionamentos > Publicados** (15 relatórios): Procedimento x CBO; x Categoria de CBO; x Regras Condicionadas;
   x Renases; x Tuss; x CID; x Habilitação; x Incremento; x Serv./Classif.; x Instrumento de Registro; x Procedimento SIA/SIH;
   Procedimento SIA/SIH x Procedimento; Origem Sigtap x Procedimento; x Componente de Rede; x Leito.
@@ -54,11 +55,12 @@ competência), Compatibilidades (por competência e procedimento), Tabelas e Rel
   excludente e compatível seq., APAC principal x principal/secundário, BPA individualizado x individualizado excludente e
   RAAS) e por grupo principal e secundário (subgrupo e forma). Aqui: a ficha mostra as compatíveis e exceções do procedimento;
   **não há** relatório da relação inteira por tipo de compatibilidade. AIH está fora da conferência (decisão de 16/12), então
-  as opções AIH não entram; proposta P128 para as de APAC, BPA e RAAS.
+  as opções AIH não entram; item P161 (não prioritário) para as de APAC, BPA e RAAS.
 - **Relatórios > Tabelas** (lido em 28/12/2026): Estruturas (Grupo, Sub-Grupo, Forma de Organização); Auxiliares (Tipo de
   Financiamento, Subtipo de Financiamento, Atributos Complementares, Modalidade, Serviço, Serviço Classificação, Área
   Habilitação, Habilitação, Grupo Habilitação, Regras Condicionadas); SIA/SIH (sem subitens no menu). Aqui: listas de domínio
-  nos manifestos e filtros; **não conferido** se cada lista existe como tela própria navegável (P129).
+  nos manifestos e filtros; conferido no fonte: só Grupo, Subgrupo e Forma têm árvore (Explorar); as demais
+  aparecem como "Apoio" na busca e como seções da ficha, sem tela de lista (proposta P162).
 - **Relatórios > Relacionamentos > Procedimento x Categoria de CBO:** relatório com competência, grupo, subgrupo e forma.
   A tela não diz de onde o site tira a categoria; o banco do programa não tem a coluna (P99). Não presumir.
 - **Tabelas** (menu principal): Administrativas (Operacionais, Técnicas); Associadas; Relacionadas ao Procedimento, ao Sistema,
@@ -70,6 +72,6 @@ Renases, incremento (separado de "habilitação exigida"), origem nos dois senti
 Instrumento de registro já era o filtro de Instrumento nas facetas. **Fica de fora:** Categoria de CBO (o banco não tem
 categoria; o relatório do site existe, mas a tela não mostra a fonte; não presumir) e TUSS (mapa próprio, Fase 6).
 
-Propostas ao cliente (sem código): P127 (filtro "só aumentos" e intervalo na variação de valores), P128 (relatório de
-compatibilidades por tipo para APAC, BPA e RAAS), P129 (conferir listas de Tabelas). Ainda sem leitura: as listas folha do
+Propostas ao cliente (sem código): P160 (filtro "só aumentos" na variação de valores), P161 (relatório de
+compatibilidades por tipo, não prioritário), P162 (listas de domínio navegáveis). Ainda sem leitura: as listas folha do
 menu principal Tabelas.
