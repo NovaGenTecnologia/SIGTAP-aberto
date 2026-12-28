@@ -20,3 +20,4 @@
   .rodape-tarefas__barra { width: 48px; }
   .rodape-tarefas__lento { display: none; }
 }
+.rodape-tarefas__repetindo { color: var(--cor-aviso-texto, var(--cor-texto-2)); font-size: var(--texto-12); font-weight: 600; }
