@@ -1,66 +1,139 @@
-# SIGTAP Aberto
+<div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="marca/svg/horizontal-negativo.svg">
+  <img src="marca/svg/horizontal.svg" alt="SIGTAP Aberto" width="420">
+</picture>
+
+### A colinha do faturista do SUS
+
+Consulte a Tabela de Procedimentos (SIGTAP) com o histórico de cada competência, cruze com CNES, SIA e SIH e confira os arquivos de faturamento antes de enviar. Gratuito, de código aberto, roda no seu computador.
+
+[![Última versão](https://img.shields.io/github/v/release/novagentecnologia/sigtap-aberto?label=vers%C3%A3o&color=2ea44f)](../../releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/novagentecnologia/sigtap-aberto/total?label=downloads)](../../releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/novagentecnologia/sigtap-aberto/ci.yml?branch=main&label=testes)](../../actions/workflows/ci.yml)
 [![Licença: AGPL-3.0](https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue)](LICENSE)
+![Plataformas](https://img.shields.io/badge/Windows%20%C2%B7%20Linux%20%C2%B7%20macOS-port%C3%A1til-informational)
+![Feito com Rust e Tauri](https://img.shields.io/badge/Rust%20%2B%20Tauri%202-dea584?logo=rust&logoColor=white)
+[![Estrelas](https://img.shields.io/github/stars/novagentecnologia/sigtap-aberto?style=flat&label=estrelas)](../../stargazers)
 
-**A colinha do faturista do SUS: consulte a Tabela de Procedimentos (SIGTAP) com o histórico de cada competência, num programa gratuito, de código aberto, que roda no seu computador.**
+**[Baixar](../../releases/latest)** &nbsp;•&nbsp; **[Manual do faturista](docs/ajuda/README.md)** &nbsp;•&nbsp; **[Perguntas frequentes](#perguntas-frequentes)** &nbsp;•&nbsp; **[Contribuir](CONTRIBUTING.md)** &nbsp;•&nbsp; **[Relatar problema](../../issues/new/choose)**
 
-Você digita um código, um nome, um CID ou um CBO. O programa responde na hora: o que o procedimento aceita, onde é registrado, quanto valia na competência da realização e o que mudou desde o mês anterior. Tudo o que o SIGTAP publica, sem perder nada, e com os 16 anos de histórico navegável.
+</div>
 
-> **Ferramenta não oficial.** Sem vínculo com o Ministério da Saúde, o DATASUS ou a ANS.
-> Confira no SIGTAP oficial antes de faturar. Nenhum resultado do programa garante a aprovação da produção.
+<!-- CAPTURAS DE TELA: ainda não há imagem no repositório. Quando houver (só dados públicos ou sintéticos, nunca paciente), pôr aqui um <picture> com a versão clara e a escura, como fazem Immich e AppFlowy. -->
 
-## O que ele faz hoje
+> [!IMPORTANT]
+> **Ferramenta não oficial.** Sem vínculo com o Ministério da Saúde, o DATASUS ou a ANS. Confira no SIGTAP oficial antes de faturar. Nenhum resultado do programa garante a aprovação da produção.
 
-- **Consulta por competência.** Escolha qualquer mês carregado (a base de teste vai de 01/2010 a 09/2026, 225 competências) e veja a ficha completa do procedimento.
-- **Busca em tempo real.** Código com ou sem máscara, nome sem acento, CID, CBO, habilitação, serviço/classificação.
-- **Duas árvores.** Procedimentos (grupo → subgrupo → forma) e CIDs (letra → categoria → subcategoria), cada uma com a contagem de procedimentos ligados.
-- **Histórico.** Linha do tempo de cada campo e de cada relação, comparação entre duas competências e a tela "O que mudou" no mês.
-- **Minha unidade.** Baixe o CNES da sua UF, escolha o seu estabelecimento e veja habilitações (com portaria e vigência), serviços e classificações, leitos, equipamentos e profissionais por CBO.
-- **"Minha unidade pode cobrar?"** Em cada procedimento, o programa compara o cadastro do CNES com a habilitação, o serviço e o leito que o SIGTAP exige, diz o que falta e mostra quem mais faz na rede (município, região de saúde, UF). A regra está marcada como **não confirmada** e o arquivo público do CNES não traz serviço terceirizado: é apoio, não veredito.
-- **Produção do SUS e rejeições.** Baixe a produção do SIA e do SIH da sua UF (os meses mais recentes) e veja, em cada procedimento, quem produziu e quanto, e em Minha unidade o que a unidade produziu e o que o SIH rejeitou. Só ficam **totais por estabelecimento**: o arquivo oficial, que traz dado de paciente, é apagado depois da soma. Em Minha unidade e na ficha do procedimento, a produção vira informação de faturamento: rejeições por 100 AIH com os motivos oficiais, tendência, curva ABC, apresentado × aprovado no SIA, valor por financiamento, o que a unidade produz × o que o cadastro permite, impacto das mudanças da tabela e um painel no início. As análises usam os meses completos e dizem seus limites na tela.
-- **Favoritos, anotações e exportação.** Guarde procedimentos e notas no seu computador; exporte ficha, busca, unidade e rede para Excel ou CSV.
-- **Avisa quando há novidade.** Confere o servidor oficial de tempos em tempos e diz se saiu uma competência nova ou republicada. Não baixa nada sem você mandar.
-- **Baixa as tabelas oficiais sozinho,** com cortesia com os servidores (uma conexão, um arquivo por vez, retomada), e tem passo a passo para quem precisa baixar à mão.
-- **Cuida do próprio banco.** Confere a integridade ao abrir; se algo estiver danificado, guarda o arquivo ruim numa pasta à parte e refaz a partir dos ZIPs.
-- **Atualiza a si mesmo.** Compara a versão com a do GitHub, avisa e troca o executável depois de conferir o SHA-256.
+## Sumário
+
+[Para quem é](#para-quem-é) · [O que ele faz](#o-que-ele-faz) · [O que ele não faz](#o-que-ele-não-faz) · [Instalar](#instalar) · [Primeiros passos](#primeiros-passos) · [Princípios](#princípios) · [Linha de comando](#linha-de-comando) · [Compilar](#compilar-e-testar) · [Organização](#organização) · [Perguntas frequentes](#perguntas-frequentes) · [Contribuir](#contribuir) · [Licença](#licença)
+
+## Para quem é
+
+Faturistas, auditores e equipes de TI de hospitais, clínicas e secretarias de saúde que precisam responder rápido a perguntas como:
+
+- O que este procedimento exige (CID, CBO, habilitação, serviço, leito) e quanto valia na competência da realização?
+- O que mudou na tabela desde o mês passado e quanto isso pesa para a minha unidade?
+- A minha unidade tem cadastro no CNES para cobrar este procedimento?
+- O arquivo de BPA ou APAC que vou enviar tem problema que o SIA vai rejeitar?
+
+## O que ele faz
+
+| | |
+|---|---|
+| 🔎 **Consultar** | Código com ou sem máscara, nome sem acento, CID, CBO, habilitação, serviço. Ficha completa do procedimento, árvores de procedimentos e de CIDs, sem perder nenhum atributo que o SIGTAP publica. |
+| 🕰️ **Histórico por competência** | Navegue por qualquer mês carregado (a base de teste vai de 01/2010 a 09/2026), com linha do tempo de cada campo e de cada relação. |
+| 🔄 **O que mudou** | Compara duas competências e mostra o impacto das mudanças por grupo. |
+| 🏥 **Minha unidade** | Baixe o CNES da sua UF e veja habilitações (com portaria e vigência), serviços, leitos, equipamentos e profissionais por CBO. |
+| ✅ **Minha unidade pode cobrar?** | Compara o cadastro do CNES com o que o SIGTAP exige e diz o que falta. Regra **não confirmada**: é apoio, não veredito. |
+| 📊 **Produção e rejeições** | Totais por estabelecimento do SIA e do SIH: rejeições por 100 AIH com os motivos oficiais, curva ABC, apresentado × aprovado, valor por financiamento. |
+| 🧾 **Conferir arquivo** | Confere BPA, APAC, RAAS, CIHA e XML TISS antes do envio, contra o SIGTAP e o CNES. Relatório com o que fazer em cada achado, planilha e impressão. |
+| 💰 **Simulador e valor da remessa** | Quanto a tabela SIGTAP paga por uma lista de procedimentos; valor do SA e do SH + SP **separados**; comparar duas remessas (antes e depois da correção). |
+| 🔗 **TUSS × SIGTAP** | Ligações nos dois sentidos, com origem e data. Pares por semelhança de texto aparecem como **não confirmados**. |
+| ⭐ **Favoritos e exportação** | Guarde procedimentos e notas no seu computador; exporte para Excel ou CSV. |
+| ⬇️ **Baixa as tabelas sozinho** | Download com cortesia (uma conexão por servidor, retomada) e passo a passo para quem precisa baixar à mão. |
+| 🛟 **Cuida do próprio banco** | Confere a integridade, guarda o arquivo danificado à parte e refaz a partir dos ZIPs. |
+| 🔔 **Avisa e se atualiza** | Avisa quando há competência nova ou versão nova do programa. No Windows troca o executável depois de conferir o SHA-256. |
+
+Mais detalhes, tela por tela, no [manual do faturista](docs/ajuda/README.md). As novidades de cada versão estão em [`docs/lancamentos/`](docs/lancamentos/).
+
+<details>
+<summary><b>Quanto cada parte já foi provada</b></summary>
+
+<br>
+
+- Layouts vêm das fontes oficiais e entram como dados. Cada carga do SIGTAP tem teste de reconstrução contra o ZIP oficial, byte a byte.
+- **Nenhuma regra de conferência está confirmada.** Confirmar exige arquivo rejeitado real mais o retorno oficial; até lá a interface marca a regra como "não confirmada" e ela é alerta, não veredito.
+- AIH não é conferida (o leiaute real do arquivo do hospital ainda não é conhecido). A CIHA é conferida só pela estrutura.
+- O CNES público não traz serviço terceirizado, então a aptidão pode aparecer como "não apta" quando não é.
+- Cada nota de versão lista o que foi provado, onde (Linux ou Windows) e o que **não** foi testado.
+
+</details>
 
 ## O que ele não faz
 
 - Não é prontuário, agendamento nem substituto do sistema de gestão do hospital.
 - Não transmite nada ao DATASUS nem à ANS. Ele confere e orienta; quem envia é você.
-- **Conferência dos arquivos de faturamento (BPA, APAC, AIH) ainda não está pronta.** É o grande módulo seguinte, depois da Fase 4.5 (teto, composição da AIH, regras contratuais e desempenho em UF grande, ver [`docs/fases/fase-4-5.md`](docs/fases/fase-4-5.md)). Cada regra só deixa de ser "não confirmada" depois de provada com arquivo rejeitado real e o retorno oficial.
-- A correlação TUSS × SIGTAP está no roteiro, não no programa.
+- Não garante aprovação da produção.
 
-**Primeira vez no programa?** Leia o [manual do faturista](docs/ajuda/README.md): uma página por tarefa, com o que fazer em cada passo.
+## Instalar
 
-## Princípios
-
-- **Dados oficiais não são redistribuídos.** O repositório não contém nenhuma tabela oficial. O programa baixa tudo das fontes oficiais, na sua máquina, e mostra a fonte e a data em cada tela.
-- **Dado de paciente não sai da sua máquina.** Arquivos de faturamento são lidos só localmente: sem telemetria, sem envio, nada de paciente em log.
-- **Portátil.** Um executável, sem instalador e sem administrador. Tudo o que ele grava fica na pasta dele.
-- **Nada sem prova.** Layouts vêm das fontes oficiais e entram como dados. Cada carga tem teste de reconstrução contra o arquivo oficial, byte a byte.
-- **Mensagens em português que dizem o que fazer.** Nunca "erro genérico".
-
-## Como usar
-
-Baixe a versão mais recente na página de [lançamentos](../../releases/latest). Cada lançamento traz o programa pronto para rodar, sem instalar:
+Baixe a versão mais recente na página de [lançamentos](../../releases/latest). Nada de instalador e nada de administrador:
 
 | Sistema | Arquivo |
 |---|---|
-| Windows (Intel/AMD) | `SIGTAP-Aberto-v…-windows-x64.exe` (ou o `.zip`, com instruções) |
+| Windows (Intel/AMD) | `SIGTAP-Aberto-v…-windows-x64.exe` (ou o `.zip`) |
 | Windows ARM | `SIGTAP-Aberto-v…-windows-arm64.exe` |
 | Linux | `SIGTAP-Aberto-v…-linux-x64.AppImage` ou `-linux-arm64.AppImage` |
 | macOS (Intel e Apple) | `SIGTAP-Aberto-v…-macos-universal.zip` |
 
-1. Coloque o arquivo numa pasta sua (por exemplo, `D:\SIGTAP Aberto`). O programa grava os dados ao lado dele.
+Cada lançamento traz o `SHA256SUMS.txt` para conferir o download.
+
+> [!NOTE]
+> O programa ainda não tem assinatura digital: o Windows e o macOS mostram um aviso na primeira abertura. A página do lançamento explica como abrir em cada sistema.
+
+## Primeiros passos
+
+1. Coloque o arquivo numa pasta sua (por exemplo, `D:\SIGTAP Aberto`). O programa grava tudo ao lado dele.
 2. Abra. Na primeira vez ele baixa a Tabela Unificada vigente e o território (IBGE e regiões de saúde).
-3. Se a rede do hospital bloquear o download, a tela **Módulos e dados** tem o passo a passo para baixar os arquivos à mão e importar.
+3. Em **Dados**, escolha o escopo: histórico completo, últimos 6, 12 ou 24 meses, ou só as competências que você quiser. Baixe o CNES e a produção da sua UF para usar Minha unidade e a conferência.
+4. Se a rede do hospital bloquear o download, a tela **Dados** tem o passo a passo para baixar à mão e importar.
 
-O programa ainda não tem assinatura digital: o Windows e o macOS mostram um aviso na primeira abertura. A página do lançamento explica como abrir em cada sistema. No Windows, o programa se atualiza sozinho; no Linux e no macOS, ele avisa e abre a página para baixar.
+Primeira vez? O [manual do faturista](docs/ajuda/README.md) tem uma página por tarefa.
 
-Para outras competências, use **Módulos e dados**: histórico completo, últimos 6, 12 ou 24 meses, ou só as que você escolher.
+## Princípios
+
+- **Dados oficiais não são redistribuídos.** O repositório não contém nenhuma tabela oficial. O programa baixa tudo das fontes oficiais, na sua máquina, e mostra a fonte e a data em cada tela.
+- **Dado de paciente não sai da sua máquina.** Arquivos de faturamento são lidos só localmente: sem telemetria, sem conta, sem nuvem, nada de paciente em log. Do arquivo de produção ficam só totais por estabelecimento.
+- **Portátil.** Um executável, sem instalador e sem administrador.
+- **Nada sem prova.** Cada regra e cada carga dizem o que foi provado e o que não foi.
+- **Mensagens em português que dizem o que fazer.** Nunca "erro genérico".
+
+## Linha de comando
+
+O mesmo núcleo do aplicativo, para scripts e rotinas. Tudo sai em JSON.
+
+O mesmo núcleo do aplicativo, para scripts e conferências. Tudo sai em JSON.
+
+```sh
+sigtap-aberto-cli competencias
+sigtap-aberto-cli buscar "consulta medica"
+sigtap-aberto-cli ficha 0301010072 --competencia 202609
+sigtap-aberto-cli arvore-cid T
+sigtap-aberto-cli mudou --competencia 202609
+sigtap-aberto-cli conferir <pasta de zips>   # reconstrói cada competência e compara com o ZIP oficial
+```
+
+`sigtap-aberto-cli ajuda` lista todos os comandos.
 
 ## Compilar e testar
+
+<details>
+<summary><b>Pré-requisitos, scripts do Windows e testes</b></summary>
+
+<br>
 
 | Sistema | Precisa de |
 |---------|-----------|
@@ -95,22 +168,14 @@ cargo deny check licenses
 
 Os testes que usam dados reais precisam dos arquivos oficiais na sua máquina: `SA_ZIPS_HISTORICO=<pasta dos ZIPs>` (reconstrução e carga) e `SA_SIGTAP_BANCO_CONSULTA=<banco já carregado>` (consultas). Sem essas variáveis, esses testes terminam sem rodar e aparecem como "ok". Por isso, só vale como prova a execução com os dados reais.
 
-## Linha de comando
-
-O mesmo núcleo do aplicativo, para scripts e conferências. Tudo sai em JSON.
-
-```sh
-sigtap-aberto-cli competencias
-sigtap-aberto-cli buscar "consulta medica"
-sigtap-aberto-cli ficha 0301010072 --competencia 202609
-sigtap-aberto-cli arvore-cid T
-sigtap-aberto-cli mudou --competencia 202609
-sigtap-aberto-cli conferir <pasta de zips>   # reconstrói cada competência e compara com o ZIP oficial
-```
-
-`sigtap-aberto-cli ajuda` lista todos os comandos.
+</details>
 
 ## Organização
+
+<details>
+<summary><b>Pastas do repositório</b></summary>
+
+<br>
 
 | Pasta | Conteúdo |
 |-------|----------|
@@ -120,7 +185,7 @@ sigtap-aberto-cli conferir <pasta de zips>   # reconstrói cada competência e c
 | `crates/download` | Download com cortesia, retomada, modo manual e atualizador |
 | `crates/query` | Consultas com saída JSON |
 | `crates/unidade` | CNES por UF, minha unidade, aptidão, rede, favoritos e exportação |
-| `crates/validate` | Conferência pré-envio (ainda só a fronteira do módulo) |
+| `crates/validate` | Conferência pré-envio de BPA, APAC, RAAS, CIHA e TISS |
 | `crates/cli` | Linha de comando |
 | `crates/app` | Aplicativo desktop (Tauri 2) |
 | `crates/guarda` | Teste que impede dado oficial ou de paciente no repositório |
@@ -129,22 +194,54 @@ sigtap-aberto-cli conferir <pasta de zips>   # reconstrói cada competência e c
 
 O estado de cada fase, com o que foi provado e o que não foi, está em [`docs/fases/`](docs/fases/).
 
+O estado de cada fase, com o que foi provado e o que não foi, está em [`docs/fases/`](docs/fases/).
+
+</details>
+
 ## Perguntas frequentes
 
-**Posso usar no computador do hospital?**
+<details>
+<summary><b>Posso usar no computador do hospital?</b></summary>
+
 Pode. Não precisa de instalação nem de administrador, e nada de paciente sai da máquina. Se a rede bloquear o download, use o passo a passo manual.
+</details>
 
-**De onde vêm os dados?**
+<details>
+<summary><b>De onde vêm os dados?</b></summary>
+
 Das fontes oficiais: Tabela Unificada no FTP do DATASUS, municípios na API de Localidades do IBGE e regiões de saúde na API do DEMAS. Cada tela mostra a fonte e a data de publicação do arquivo.
+</details>
 
-**O programa mostrou algo diferente do site do SIGTAP. Qual vale?**
-O site oficial. Abra uma [issue](../../issues) com o código do procedimento e a competência; é exatamente esse tipo de achado que melhora o programa. Não cole dado de paciente.
+<details>
+<summary><b>O programa mostrou algo diferente do site do SIGTAP. Qual vale?</b></summary>
 
-**Por que AGPL?**
+O site oficial. Abra uma [issue](../../issues/new/choose) com o código do procedimento e a competência; é esse tipo de achado que melhora o programa. Não cole dado de paciente.
+</details>
+
+<details>
+<summary><b>Por que AGPL?</b></summary>
+
 Porque o que é público tem que permanecer público. Quem modificar e distribuir o programa, ou oferecê-lo como serviço pela rede, publica o código-fonte.
+</details>
 
-**Como ajudo o projeto a continuar?**
-Reportando problemas, sugerindo melhorias ou contribuindo com código (veja [CONTRIBUTING.md](CONTRIBUTING.md)). Se quiser apoiar financeiramente, o botão **Sobre**, no rodapé do programa, tem a chave Pix e o QR Code. É voluntário e não dá acesso a nada a mais.
+<details>
+<summary><b>Como ajudo o projeto a continuar?</b></summary>
+
+Reportando problemas, sugerindo melhorias ou contribuindo com código. Se quiser apoiar financeiramente, o botão **Sobre**, no rodapé do programa, tem a chave Pix e o QR Code. É voluntário e não dá acesso a nada a mais.
+</details>
+
+## Contribuir
+
+Não precisa programar para ajudar: achar um dado diferente do site oficial, uma mensagem confusa ou um passo que travou já é contribuição valiosa. Leia o [guia de contribuição](CONTRIBUTING.md), a [política de segurança](SECURITY.md) e o [CLA](CLA.md).
+
+> [!WARNING]
+> **Nunca** cole dado de paciente (CPF, CNS, nome, número de AIH/APAC, linha de arquivo real) em issue, pull request, captura de tela ou log.
+
+<a href="https://github.com/novagentecnologia/sigtap-aberto/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=novagentecnologia/sigtap-aberto" alt="Quem contribui" />
+</a>
+
+[![Histórico de estrelas](https://api.star-history.com/svg?repos=novagentecnologia/sigtap-aberto&type=Date)](https://star-history.com/#novagentecnologia/sigtap-aberto&Date)
 
 ## Licença
 
