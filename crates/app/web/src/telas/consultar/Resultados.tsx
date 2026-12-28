@@ -50,7 +50,7 @@ function colunasDe(marcas: Map<string, MarcasDoItem>, volume: Extract<VolumeNaBu
   const col = (fr: number, minimaEstreita: number, fixaLarga: number) =>
     folga ? { largura: `${fixaLarga}fr` as const, larguraMinima: fixaLarga, larguraMaxima: fixaLarga } : { largura: `${fr}fr` as const, larguraMinima: minimaEstreita, larguraMaxima: fr };
   const colunas: Coluna<LinhaProcedimento>[] = [
-    { id: "codigo", rotulo: "Código", ordenavel: true, ...col(148, 148, 148), celula: (l) => <span className="num consultar__codigo">{l.codigo_mascarado}</span> },
+    { id: "codigo", rotulo: "Código", ordenavel: true, ...col(148, 134, 148), celula: (l) => <span className="num consultar__codigo">{l.codigo_mascarado}</span> },
     {
       id: "nome", rotulo: "Nome", ordenavel: true, largura: "100fr", larguraMinima: 150,
       celula: (l) => (
@@ -61,15 +61,15 @@ function colunasDe(marcas: Map<string, MarcasDoItem>, volume: Extract<VolumeNaBu
       ),
     },
     { id: "complexidade", rotulo: "Complexidade", ordenavel: true, ...col(140, 96, 132), celula: (l) => complexidadeCurta(l.complexidade ?? l.tp_complexidade) },
-    { id: "valor_sa", numerica: true, rotulo: "Ambulatorial (SA)", ordenavel: true, ...col(150, 128, 160), celula: (l) => <span className="num consultar__valor">{reais(l.valor_ambulatorial_centavos)}</span> },
-    { id: "valor_sh", numerica: true, rotulo: "Hospitalar (SH + SP)", ordenavel: true, ...col(150, 128, 160), celula: (l) => <span className="num consultar__valor">{reais(l.valor_hospitalar_centavos)}</span> },
-    { id: "instrumento", rotulo: "Instrumento", ordenavel: true, ...col(172, 110, 160), celula: (l) => <span title={l.instrumentos.join(", ")}>{instrumentosCurtos(l.instrumentos)}</span> },
-    { id: "marcas", rotulo: "Marcas", ...col(72, 56, 72), celula: (l) => <MarcasDaLinha marcas={marcas.get(l.codigo)} /> },
+    { id: "valor_sa", numerica: true, rotulo: "Ambulatorial (SA)", ordenavel: true, ...col(128, 116, 128), celula: (l) => <span className="num consultar__valor">{reais(l.valor_ambulatorial_centavos)}</span> },
+    { id: "valor_sh", numerica: true, rotulo: "Hospitalar (SH + SP)", ordenavel: true, ...col(150, 140, 150), celula: (l) => <span className="num consultar__valor">{reais(l.valor_hospitalar_centavos)}</span> },
+    { id: "instrumento", rotulo: "Instrumento", ordenavel: true, ...col(160, 100, 160), celula: (l) => <span title={l.instrumentos.join(", ")}>{instrumentosCurtos(l.instrumentos)}</span> },
+    { id: "marcas", rotulo: "Marcas", ...col(72, 48, 72), celula: (l) => <MarcasDaLinha marcas={marcas.get(l.codigo)} /> },
   ];
   if (volume) {
     // O selo entra antes das marcas; só aparece com a produção da UF carregada.
     colunas.splice(colunas.length - 1, 0, {
-      id: "producao", rotulo: `Produzido em ${volume.uf}`, ...col(130, 88, 144),
+      id: "producao", rotulo: `Produzido em ${volume.uf}`, ...col(144, 84, 144),
       celula: (l) => <SeloDeProducao uf={volume.uf} volume={volume.itens[l.codigo]} meses={{ sia: volume.janelas.sia.meses, sih: volume.janelas.sih.meses }} />,
     });
   }
