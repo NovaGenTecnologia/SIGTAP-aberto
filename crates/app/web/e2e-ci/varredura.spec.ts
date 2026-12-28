@@ -18,7 +18,7 @@ const TELAS: [string, string][] = [
 ];
 // Defeitos já vistos que esta varredura achou e ainda não foram corrigidos (a 1024 a tabela passa da janela e rola dentro do quadro).
 // `test.fail`: o teste passa enquanto o defeito existir e reprova quando for corrigido, para tirar a linha daqui.
-const CONHECIDOS = new Set(["producao-procedimentos|1024", "mudancas|1024"]);
+const CONHECIDOS = new Set(["mudancas|1024"]);
 const PASTA = path.resolve(import.meta.dirname, "..", "capturas-ci");
 
 /** Elementos com texto que não cabem: cortados por overflow oculto, ou fora da janela à direita. */
