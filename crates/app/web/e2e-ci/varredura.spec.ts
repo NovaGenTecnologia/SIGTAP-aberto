@@ -27,8 +27,9 @@ async function problemas(page: Page): Promise<string[]> {
       if (r.width <= 2 || r.height <= 2) continue; // vazio ou só para leitor de tela
       const cs = getComputedStyle(e);
       const rotulo = `${e.tagName.toLowerCase()}.${String(e.className).split(" ")[0]} "${(e.textContent ?? "").trim().slice(0, 40)}"`;
+      if (e.closest(".ficha__trilha")) continue; // trilha de navegação: reticências por desenho (o nome inteiro está na árvore)
       const corta = (v: string) => v === "hidden" || v === "clip";
-      if (corta(cs.overflowX) && e.scrollWidth > e.clientWidth + 1 && cs.textOverflow === "clip") achados.push(`texto cortado: ${rotulo}`);
+      if (corta(cs.overflowX) && e.scrollWidth > e.clientWidth + 1) achados.push(`texto cortado (${cs.textOverflow === "ellipsis" ? "reticências" : "corte"}): ${rotulo}`);
       if (corta(cs.overflowY) && e.scrollHeight > e.clientHeight + 1 && cs.display !== "-webkit-box") achados.push(`texto cortado na altura: ${rotulo}`);
       if (r.right > larguraJanela + 1 && !e.closest("[role=grid], [data-rolagem]")) achados.push(`fora da janela: ${rotulo}`);
     }
