@@ -50,9 +50,9 @@ export function TabelaDeValores({ valores, soAfeta }: { valores: ValorAlterado[]
             <tr>
               <th scope="col">Procedimento</th>
               <th scope="col" className="mud__direita">Ambulatorial (SA), antes → depois</th>
-              <th scope="col" className="mud__direita">Variação SA</th>
+              <th scope="col" className="mud__direita mud__col-var">Variação SA</th>
               <th scope="col" className="mud__direita">Hospitalar (SH + SP), antes → depois</th>
-              <th scope="col" className="mud__direita">Variação SH + SP</th>
+              <th scope="col" className="mud__direita mud__col-var">Variação SH + SP</th>
               <th scope="col" className="mud__direita">Impacto na unidade</th>
               <th scope="col" className="mud__direita">Impacto na UF</th>
               <th scope="col">Afeta</th>
@@ -65,10 +65,10 @@ export function TabelaDeValores({ valores, soAfeta }: { valores: ValorAlterado[]
                   <a className="mud__codigo" href={`#/consultar/${v.procedimento}`} onClick={(e) => { e.preventDefault(); ir("consultar", v.procedimento); }}>{v.procedimento}</a>
                   {v.nome && <span className="mud__nome">{v.nome}</span>}
                 </th>
-                <td className="mud__direita mud__par"><ValorDaParte v={v} parte="ambulatorial" /></td>
-                <td className="num mud__direita"><Variacao v={v} parte="ambulatorial" /></td>
-                <td className="mud__direita mud__par"><ValorDaParte v={v} parte="hospitalar" /></td>
-                <td className="num mud__direita"><Variacao v={v} parte="hospitalar" /></td>
+                <td className="mud__direita mud__par"><ValorDaParte v={v} parte="ambulatorial" /><span className="mud__var-linha"><Variacao v={v} parte="ambulatorial" /></span></td>
+                <td className="num mud__direita mud__col-var"><Variacao v={v} parte="ambulatorial" /></td>
+                <td className="mud__direita mud__par"><ValorDaParte v={v} parte="hospitalar" /><span className="mud__var-linha"><Variacao v={v} parte="hospitalar" /></span></td>
+                <td className="num mud__direita mud__col-var"><Variacao v={v} parte="hospitalar" /></td>
                 <td className="mud__direita"><Impacto centavos={v.impacto_unidade_anual_centavos} /></td>
                 <td className="mud__direita"><Impacto centavos={v.impacto_uf_anual_centavos} /></td>
                 <td><SelosDeAfeta produz={v.unidade_produz} apta={v.unidade_apta} /></td>

@@ -6,7 +6,7 @@ import { valor } from "./exemplos";
 test("mostra antes e depois por parte, variação própria e impacto com sinal e texto", () => {
   render(<TabelaDeValores valores={[valor("0301010072", 1100, { impacto_unidade_anual_centavos: -250_000, unidade_produz: true, afeta: true })]} soAfeta={false} />);
   const linha = screen.getByRole("row", { name: /0301010072/ });
-  expect(within(linha).getByText("+10%")).toBeInTheDocument();
+  expect(within(linha).getAllByText("+10%").length).toBeGreaterThan(0); // coluna própria e linha sob o valor (janela estreita)
   expect(within(linha).getByText(/^−R\$\s2\.500,00$/)).toBeInTheDocument();
   expect(within(linha).getByText(/^\+R\$\s5\.000,00$/)).toBeInTheDocument();
   expect(within(linha).getByText("produz")).toBeInTheDocument();
@@ -14,7 +14,7 @@ test("mostra antes e depois por parte, variação própria e impacto com sinal e
 
 test("queda de valor mostra o sinal de menos na variação", () => {
   render(<TabelaDeValores valores={[valor("0301010072", 900)]} soAfeta={false} />);
-  expect(screen.getByText("−10%")).toBeInTheDocument();
+  expect(screen.getAllByText("−10%").length).toBeGreaterThan(0);
 });
 
 test("apta e produz aparecem juntos; quem não afeta fica sem selo", () => {
