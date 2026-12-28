@@ -355,3 +355,27 @@ fn cancelar_nao_espera_o_servidor_responder_e_nao_deixa_arquivo() {
     assert!(!destino.join("cnv").exists());
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// Arquivo opcional que o servidor não tem (550 no SIZE): segue sem nova tentativa.
+#[test]
+fn tipo_opcional_ausente_nao_repete_o_pedido() {
+    let d = pasta("opcional_ausente");
+    let f = fonte(BTreeMap::new());
+    let mut tentativas = 0;
+    let r = cnes::baixar(
+        &f,
+        "AC",
+        Competencia::nova(2023, 12).unwrap(),
+        &["GM".to_string()],
+        &d,
+        &AtomicBool::new(false),
+        |e| {
+            if matches!(e, Evento::NovaTentativa { .. }) {
+                tentativas += 1;
+            }
+        },
+    );
+    assert!(r.unwrap().is_empty());
+    assert_eq!(tentativas, 0);
+    let _ = std::fs::remove_dir_all(&d);
+}
