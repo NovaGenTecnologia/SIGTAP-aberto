@@ -589,6 +589,29 @@ fn apagar_carregados(p: &Pastas, carregados: &[PathBuf]) {
     }
 }
 
+/// Os arquivos já carregados no banco (de qualquer carga anterior) são de mais de uma competência.
+fn competencias_misturadas(b: &BancoCnes) -> bool {
+    let Ok(arquivos) = b.arquivos() else {
+        return false;
+    };
+    let comps: HashSet<&str> = arquivos.iter().map(|a| a.competencia.as_str()).collect();
+    comps.len() > 1
+}
+
+/// Avisos que seguem a mensagem de uma carga do CNES.
+fn avisos_da_carga(pessoas_sem_unidade: bool, misturadas: bool) -> String {
+    let mut a = String::new();
+    if pessoas_sem_unidade {
+        a.push_str(" Profissionais não carregados: escolha sua unidade e baixe o CNES de novo.");
+    }
+    if misturadas {
+        a.push_str(
+            " Atenção: os arquivos são de competências diferentes; baixe o CNES de novo para alinhar.",
+        );
+    }
+    a
+}
+
 fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<String, String> {
     exigir_uf(uf)?;
     let so_escolhidos = modo == Modo::Escolhidos;
@@ -606,9 +629,9 @@ fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<S
     let mut b = BancoCnes::abrir(&banco_cnes(p, uf)).map_err(|e| e.to_string())?;
     let meus: Option<HashSet<String>> = minha(p).filter(|(u, _)| u == uf).map(|(_, c)| [c].into());
     let mut partes = Vec::new();
-    let mut competencias: HashSet<String> = HashSet::new();
     let mut carregados: Vec<PathBuf> = Vec::new();
     let mut tipos_carregados: Vec<String> = Vec::new();
+    let mut pessoas_sem_unidade = false;
     for t in &m.tipos {
         let Some((_, caminho)) = locais.get(&t.codigo) else {
             continue;
@@ -623,6 +646,7 @@ fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<S
         if t.so_cnes_escolhidos && meus.is_none() {
             // Arquivo de pessoas sem unidade escolhida: não é carregado nem guardado.
             let _ = std::fs::remove_file(caminho);
+            pessoas_sem_unidade = true;
             continue;
         }
         avisar(&format!(
@@ -669,19 +693,22 @@ fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<S
                 )
             })?;
         } else {
-            competencias.insert(c.competencia.clone());
             carregados.push(caminho.clone());
             tipos_carregados.push(t.codigo.clone());
         }
         partes.push(format!("{} {}", c.gravados, t.nome.to_lowercase()));
     }
+    let aviso_pessoas = avisos_da_carga(pessoas_sem_unidade, competencias_misturadas(&b));
     if so_escolhidos {
-        return Ok(partes.join(", "));
+        return Ok(format!("{}{aviso_pessoas}", partes.join(", ")));
     }
     if modo == Modo::Restante {
         apagar_arquivos_com_cpf(&pasta, uf, &locais, &tipos_carregados);
         apagar_carregados(p, &carregados);
-        return Ok(format!("CNES de {uf}: {}.", partes.join(", ")));
+        return Ok(format!(
+            "CNES de {uf}: {}.{aviso_pessoas}",
+            partes.join(", ")
+        ));
     }
     let cad = pasta.join(format!("CADGER{uf}.dbf"));
     let tinha_cadastro = cad.exists();
@@ -717,10 +744,10 @@ fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<S
     }
     apagar_arquivos_com_cpf(&pasta, uf, &locais, &tipos_carregados);
     apagar_carregados(p, &carregados);
-    let mut msg = format!("CNES de {uf} carregado: {}.", partes.join(", "));
-    if competencias.len() > 1 {
-        msg.push_str(" Atenção: os arquivos são de competências diferentes; baixe o CNES de novo para alinhar.");
-    }
+    let mut msg = format!(
+        "CNES de {uf} carregado: {}.{aviso_pessoas}",
+        partes.join(", ")
+    );
     if !tinha_cadastro {
         msg.push_str(" Nomes dos estabelecimentos e descrições de órgão responsável indisponíveis no momento (arquivo auxiliar do DATASUS não baixado); tente \"Baixar de novo\" mais tarde.");
     }
@@ -1801,6 +1828,42 @@ pub(crate) mod testes {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         Pastas { dados: d }
+    }
+
+    #[test]
+    fn avisos_da_carga_so_quando_ha_o_que_avisar() {
+        assert_eq!(avisos_da_carga(false, false), "");
+        assert!(
+            avisos_da_carga(true, false)
+                .contains("Profissionais não carregados: escolha sua unidade")
+        );
+        assert!(avisos_da_carga(false, true).contains("competências diferentes"));
+        let os_dois = avisos_da_carga(true, true);
+        assert!(os_dois.contains("Profissionais") && os_dois.contains("competências"));
+    }
+
+    #[test]
+    fn competencias_misturadas_no_banco_avisam() {
+        let d = std::env::temp_dir().join(format!("sa-cnes-comp-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let db = d.join("MS.db");
+        let b = BancoCnes::abrir(&db).unwrap();
+        assert!(!competencias_misturadas(&b));
+        drop(b);
+        let c = rusqlite::Connection::open(&db).unwrap();
+        for (tipo, comp) in [("ST", "202611"), ("PF", "202608")] {
+            c.execute(
+                "INSERT INTO sa_arquivo VALUES(?1,'MS',?2,'x','x',1,1,1,1,'2026-12-28')",
+                [tipo, comp],
+            )
+            .unwrap();
+        }
+        drop(c);
+        let b = BancoCnes::abrir(&db).unwrap();
+        assert!(competencias_misturadas(&b));
+        drop(b);
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]
