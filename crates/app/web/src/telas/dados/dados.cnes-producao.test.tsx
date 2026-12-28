@@ -61,6 +61,14 @@ describe("aba CNES", () => {
     m.cnesApagar.mockResolvedValue("ok");
   });
 
+  test("sem dados carregados, o estado vem vazio e baixar espera a escolha", async () => {
+    const u = userEvent.setup();
+    m.cnesSituacao.mockResolvedValue({ ...CNES, minha: null, ufs: [] });
+    montar();
+    await abrirAba(u, "CNES");
+    expect(await screen.findByRole("button", { name: "Baixar CNES" })).toBeDisabled();
+  });
+
   test("uma linha por estado, com o tamanho, e a unidade ativa marcada", async () => {
     const u = userEvent.setup();
     montar();

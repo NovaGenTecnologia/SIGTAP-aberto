@@ -12,6 +12,7 @@ import { useAcaoDeTarefa, type Tarefa } from "../../dados/acaoDeTarefa";
 import { useUnidades } from "../../dados/consultas";
 import { mensagemOcupado } from "../../dados/tarefas";
 import { rotuloCompetencia, tamanho } from "../../util/formatos";
+import { estadoInicial } from "../../util/estadoInicial";
 import { UFS } from "../../util/ufs";
 import { ConfirmarApagar } from "./ConfirmarApagar";
 import { useAlturaMaxima } from "./useAlturaMaxima";
@@ -31,7 +32,7 @@ export function AbaCnes({ tarefa }: { tarefa: Tarefa }) {
   const ultima = useRef<() => void>(() => {});
 
   const ocupado = tarefa.ativa;
-  const uf = ufEscolhida ?? cnes?.minha?.uf ?? "SP";
+  const uf = ufEscolhida ?? estadoInicial((cnes?.ufs ?? []).map((u) => u.uf), cnes?.minha?.uf);
   const baixar = (alvo: string) => { ultima.current = () => void executar(() => cnesBaixar(alvo)); ultima.current(); };
 
   async function verificar() {
@@ -54,13 +55,13 @@ export function AbaCnes({ tarefa }: { tarefa: Tarefa }) {
   }));
 
   const colunas: Coluna<Linha>[] = [
-    { id: "uf", largura: "18%", larguraMinima: 180, rotulo: "Estado", celula: (l) => <span className="dados__estado"><strong>{l.uf}</strong>{l.daUnidade && <span className="selo selo--informativo"><span aria-hidden="true">▪</span> Sua unidade</span>}</span> },
-    { id: "competencia", largura: "12%", larguraMinima: 120, rotulo: "Competência", celula: (l) => (l.competencia ? rotuloCompetencia(l.competencia) : "—") },
-    { id: "tamanho", largura: "10%", larguraMinima: 100, rotulo: "Tamanho", numerica: true, celula: (l) => (l.bytes === null ? "—" : tamanho(l.bytes)) },
-    { id: "situacao", largura: "35%", larguraMinima: 200, rotulo: "Situação", celula: (l) => l.erro
+    { id: "uf", largura: "18fr", larguraMinima: 170, rotulo: "Estado", celula: (l) => <span className="dados__estado"><strong>{l.uf}</strong>{l.daUnidade && <span className="selo selo--informativo"><span aria-hidden="true">▪</span> Sua unidade</span>}</span> },
+    { id: "competencia", largura: "12fr", larguraMinima: 110, rotulo: "Competência", celula: (l) => (l.competencia ? rotuloCompetencia(l.competencia) : "—") },
+    { id: "tamanho", largura: "10fr", larguraMinima: 90, rotulo: "Tamanho", numerica: true, celula: (l) => (l.bytes === null ? "—" : tamanho(l.bytes)) },
+    { id: "situacao", largura: "35fr", larguraMinima: 150, rotulo: "Situação", celula: (l) => l.erro
       ? <span className="selo selo--estimativa" title={l.erro}><span aria-hidden="true">!</span> {l.erro}</span>
       : <span className="selo selo--confirmada"><span aria-hidden="true">✓</span> Carregada</span> },
-    { id: "acoes", largura: "25%", larguraMinima: 250, rotulo: "Ações", celula: (l) => (
+    { id: "acoes", largura: "25fr", larguraMinima: 210, rotulo: "Ações", celula: (l) => (
       <span className="dados__linha-acoes">
         {l.erro
           ? <Botao isDisabled={ocupado} aria-label={`Baixar de novo o CNES de ${l.uf}`} onPress={() => baixar(l.uf)}>Baixar de novo</Botao>
@@ -79,9 +80,9 @@ export function AbaCnes({ tarefa }: { tarefa: Tarefa }) {
       {!ocupado && erro && <EstadoErro mensagem={erro} aoTentar={() => ultima.current()} />}
 
       <div className="dados__barra">
-        <div className="dados__escopo"><Selecao rotulo="Estado" itens={UFS} selectedKey={uf} isDisabled={ocupado} onSelectionChange={(k) => setUfEscolhida(String(k))} /></div>
-        <Botao variante="primario" isDisabled={ocupado} onPress={() => baixar(uf)}>Baixar CNES</Botao>
-        <Botao isDisabled={ocupado || escolhendo} onPress={() => void daPasta((pasta) => cnesImportar(pasta, uf))}>Importar de pasta</Botao>
+        <div className="dados__escopo"><Selecao rotulo="Estado" itens={UFS} selectedKey={uf} placeholder="Escolha" isDisabled={ocupado} onSelectionChange={(k) => setUfEscolhida(String(k))} /></div>
+        <Botao variante="primario" isDisabled={ocupado || !uf} onPress={() => uf && baixar(uf)}>Baixar CNES</Botao>
+        <Botao isDisabled={ocupado || escolhendo || !uf} onPress={() => uf && void daPasta((pasta) => cnesImportar(pasta, uf))}>Importar de pasta</Botao>
         <Botao onPress={() => void verificar()}>Verificar atualizações</Botao>
         {ocupado && <span className="dados__ocupado">{mensagemOcupado("cnes")}</span>}
       </div>
