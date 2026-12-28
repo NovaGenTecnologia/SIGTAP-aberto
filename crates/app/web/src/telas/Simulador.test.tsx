@@ -55,3 +55,17 @@ test("não soma SA, SH e SP numa linha única e não mostra financiamento zerado
   expect(r).toHaveTextContent("Por financiamento: ambulatorial (SA)");
   expect(r).toHaveTextContent("Por financiamento: hospitalar (SH + SP)");
 });
+
+test("linha com erro tira o resultado anterior da tela", async () => {
+  vi.mocked(c.simular).mockResolvedValue(SIM);
+  tela();
+  const campo = screen.getByLabelText("Procedimentos e quantidades");
+  await userEvent.type(campo, "03.01.01.007-2 10");
+  await userEvent.click(screen.getByRole("button", { name: "Simular" }));
+  await screen.findByRole("region", { name: "Resultado da simulação" });
+  await userEvent.clear(campo);
+  await userEvent.type(campo, "0301010072");
+  await userEvent.click(screen.getByRole("button", { name: "Simular" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Linha 1");
+  expect(screen.queryByRole("region", { name: "Resultado da simulação" })).not.toBeInTheDocument();
+});
