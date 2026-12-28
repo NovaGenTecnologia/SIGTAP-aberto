@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { ProvedorDeAvisos } from "../componentes/base/Avisos";
@@ -84,4 +84,21 @@ test("fim com sucesso vira aviso e não deixa item no rodapé", () => {
   montar({ sigtap: { ...parada(), fim } });
   expect(screen.getByText("SIGTAP: 11 competências carregadas.")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /SIGTAP/ })).not.toBeInTheDocument();
+});
+
+test("quando o servidor derruba a conexão, a nova tentativa aparece na barra com a contagem", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    montar({ cnes: ativa("cnes", 0.69, {}, { mensagem: "TAB_CNES.zip: nova tentativa (2) em 6 s. Motivo: não foi possível conectar a ftp.datasus.gov.br" }) });
+    expect(screen.getByText("nova tentativa 2 em 6 s")).toBeInTheDocument();
+    await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
+    expect(screen.getByText("nova tentativa 2 em 3 s")).toBeInTheDocument();
+    await act(async () => { await vi.advanceTimersByTimeAsync(4000); });
+    expect(screen.getByText("tentando de novo (tentativa 2)")).toBeInTheDocument();
+  } finally { vi.useRealTimers(); }
+});
+
+test("mensagem comum não mostra contagem de nova tentativa", () => {
+  montar({ cnes: ativa("cnes", 0.3) });
+  expect(screen.queryByText(/nova tentativa/)).not.toBeInTheDocument();
 });

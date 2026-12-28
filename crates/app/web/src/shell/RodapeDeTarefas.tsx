@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Dialog, DialogTrigger, Popover } from "react-aria-components";
 import type { FimDeTarefa, Fonte } from "../api/tipos";
 import { useAvisos } from "../componentes/base/Avisos";
@@ -8,6 +8,30 @@ import { porcentagemDe } from "../componentes/dominio/PainelDeTarefa";
 import { FONTES, nomeDaFonte, useTarefas } from "../dados/tarefas";
 import "./rodape-tarefas.css";
 
+
+/** O programa avisa "… nova tentativa (N) em S s …" quando o servidor oficial derruba ou não responde; aqui vira uma contagem visível. */
+export const tentativaDe = (mensagem: string | undefined) => {
+  const m = mensagem ? /nova tentativa \((\d+)\) em (\d+) s/.exec(mensagem) : null;
+  return m ? { tentativa: Number(m[1]), espera: Number(m[2]) } : null;
+};
+
+function ContagemDeTentativa({ mensagem, curta = false }: { mensagem: string | undefined; curta?: boolean }) {
+  const t = tentativaDe(mensagem);
+  const [restante, setRestante] = useState(t?.espera ?? 0);
+  useEffect(() => {
+    if (!t) return;
+    setRestante(t.espera);
+    const id = setInterval(() => setRestante((r) => Math.max(0, r - 1)), 1000);
+    return () => clearInterval(id);
+    // Recomeça a contagem a cada mensagem nova.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mensagem]);
+  if (!t) return null;
+  const texto = restante > 0 ? `nova tentativa ${t.tentativa} em ${restante} s` : `tentando de novo (tentativa ${t.tentativa})`;
+  return curta
+    ? <span role="status" className="rodape-tarefas__repetindo">{texto}</span>
+    : <p role="status" className="rodape-tarefas__repetindo">O servidor do DATASUS não respondeu: {texto}. Isso costuma passar sozinho; a barra pode ficar parada.</p>;
+}
 
 /** Fim de tarefa que ainda pede uma decisão do usuário (falhou; cancelar não é falha). */
 const falhou = (fim: FimDeTarefa | null) => fim !== null && !fim.ok && !fim.cancelada;
@@ -51,6 +75,7 @@ export function RodapeDeTarefas() {
                   <Progresso rotulo={nomeDaFonte(f)} valor={pct} />
                 </span>
                 {pct !== undefined && <span className="rodape-tarefas__pct">{pct}%</span>}
+                <ContagemDeTentativa mensagem={p?.mensagem} curta />
               </span>
             );
           })}
@@ -70,6 +95,7 @@ export function RodapeDeTarefas() {
                   </header>
                   {p?.resumo && <p>{p.resumo}</p>}
                   <Progresso rotulo={`Detalhe de ${nomeDaFonte(f)}`} valor={porcentagemDe(p)} />
+                  <ContagemDeTentativa mensagem={p?.mensagem} />
                   {p?.mensagem && <p className="rodape-tarefas__mensagem">{p.mensagem}</p>}
                   {t.naFila > 0 && <p className="rodape-tarefas__mensagem">+{t.naFila} na fila</p>}
                 </section>

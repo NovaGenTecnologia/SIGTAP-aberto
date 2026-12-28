@@ -160,7 +160,7 @@ export function PainelDeAtualizacoes({ aberto, aoFechar }: { aberto: boolean; ao
         {confirmando && nova && (
           <div className="atualizacoes__confirma" role="group" aria-label={`Atualizar para a versão ${nova.versao}`}>
             <p>O programa vai baixar a versão {nova.versao}{nova.zip_tamanho ? ` (${tamanho(nova.zip_tamanho)})` : ""} do GitHub, conferir se o arquivo chegou inteiro (SHA-256), trocar o executável e abrir de novo sozinho.</p>
-            <p className="atualizacoes__detalhe">A pasta dados, com seus bancos e ZIPs, não é tocada. A versão atual fica guardada como sigtap-aberto.antigo.exe até a próxima abertura. O executável não tem assinatura digital: o SHA-256 prova que o arquivo chegou inteiro, não quem o publicou.</p>
+            <p className="atualizacoes__detalhe">A pasta dados, com seus bancos e ZIPs, não é tocada. A versão atual é trocada na hora e não fica guardada para voltar atrás: se precisar dela, baixe-a de novo na página dos lançamentos. O executável não tem assinatura digital: o SHA-256 prova que o arquivo chegou inteiro, não quem o publicou.</p>
             {nova.notas && <details><summary>Novidades desta versão</summary><pre className="atualizacoes__notas">{nova.notas}</pre></details>}
             <div className="atualizacoes__acoes">
               <Botao onPress={() => setConfirmando(false)}>Agora não</Botao>
