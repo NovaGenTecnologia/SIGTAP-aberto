@@ -10,6 +10,7 @@ on:
       - "crates/query/**"
       - "crates/packs/**"
       - "crates/cli/**"
+      - "crates/unidade/**"
       - "scripts/dev/ponte_ui.py"
       - "scripts/ci/**"
       - ".github/workflows/telas.yml"
@@ -42,8 +43,10 @@ jobs:
       - name: Rust (versão de rust-toolchain.toml)
         run: rustup show
       - uses: Swatinem/rust-cache@v2
-      - name: CLI (só o que a ponte chama)
-        run: cargo build --locked -p sa-cli
+      - name: CLI e gerador de CNES/produção sintéticos
+        run: |
+          cargo build --locked -p sa-cli
+          cargo build --locked -p sa-unidade --example gerar_dbc_sinteticos
       - name: Varredura
         env:
           SA_CI_CLI: ${{ github.workspace }}/target/debug/sigtap-aberto-cli
