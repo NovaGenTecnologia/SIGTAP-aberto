@@ -1,0 +1,60 @@
+# Varredura de telas com dados sintéticos (Linux): abre cada tela a 1920x1080, 1366x768 e 1024x768 e confere
+# rolagem lateral, texto cortado e erro de página; as capturas ficam como artefato.
+# Não substitui a prova com dados reais no Windows. Fica fora das regras obrigatórias de mesclagem.
+name: telas
+
+on:
+  pull_request:
+    paths:
+      - "crates/app/web/**"
+      - "crates/query/**"
+      - "crates/packs/**"
+      - "crates/cli/**"
+      - "scripts/dev/ponte_ui.py"
+      - "scripts/ci/**"
+      - ".github/workflows/telas.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  varredura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: crates/app/web/package-lock.json
+      - name: Interface e navegador
+        working-directory: crates/app/web
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Rust (versão de rust-toolchain.toml)
+        run: rustup show
+      - uses: Swatinem/rust-cache@v2
+      - name: CLI (só o que a ponte chama)
+        run: cargo build --locked -p sa-cli
+      - name: Varredura
+        env:
+          SA_CI_CLI: ${{ github.workspace }}/target/debug/sigtap-aberto-cli
+        run: bash scripts/ci/varredura_de_telas.sh
+      - name: Capturas
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: capturas-telas
+          path: |
+            crates/app/web/capturas-ci/
+            crates/app/web/test-results-ci/
+          retention-days: 14
+          if-no-files-found: ignore

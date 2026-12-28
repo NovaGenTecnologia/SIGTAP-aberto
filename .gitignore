@@ -74,3 +74,5 @@ node_modules/
 crates/app/web/dist/
 crates/app/web/test-results/
 crates/app/web/playwright-report/
+crates/app/web/test-results-ci/
+crates/app/web/capturas-ci/
