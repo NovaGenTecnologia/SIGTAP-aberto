@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { abrirSite, atualizarPrograma, baixar, cnesBaixar, producaoBaixar } from "../api/comandos";
 import type { EscopoSigtap, Quando } from "../api/tipos";
+import { useAvisos } from "../componentes/base/Avisos";
 import { Botao } from "../componentes/base/Botao";
 import { Dialogo } from "../componentes/base/Dialogo";
 import { useAtualizacoes } from "../dados/atualizacoes";
@@ -50,45 +51,51 @@ export function PopupDeAtualizacoes({ aoAbrirPainel }: { aoAbrirPainel: () => vo
   const sigtap = useTarefaAtiva("sigtap");
   const cnes = useTarefaAtiva("cnes");
   const producao = useTarefaAtiva("producao");
+  const { avisar } = useAvisos();
   const [dispensados, setDispensados] = useState<string[]>([]);
-  const [erro, setErro] = useState<string | null>(null);
 
-  const linhasDeDados = useMemo(() => {
-    const l: string[] = [];
-    if (a.novosDados) l.push(`SIGTAP: ${a.novosDados.novos.map((n) => `${rotuloCompetencia(n.competencia)} ${n.motivo === "nova" ? "nova" : "republicada"}`).join(", ")} (${MB(a.novosDados.bytes)})`);
-    for (const n of a.novasCnes) l.push(`CNES de ${n.uf}: ${rotuloCompetencia(n.nova)} (${MB(n.bytes)})`);
-    for (const n of a.novasProducao) l.push(`SIA e SIH de ${n.uf}: até ${rotuloCompetencia(n.nova)}, ${n.meses} ${n.meses === 1 ? "mês" : "meses"} (${MB(n.bytes)})`);
+  // Cada novidade tem a sua chave (fonte + o que há de novo): "Agora não" e "Atualizar" valem por item, então um
+  // download que termina não faz o aviso voltar com os itens que sobraram, e um mês novo pergunta de novo.
+  const itens = useMemo(() => {
+    const l: { chave: string; texto: string; fonte: "sigtap" | "cnes" | "producao" }[] = [];
+    if (a.novosDados) l.push({ chave: `sigtap:${a.novosDados.novos.map((n) => `${n.competencia}${n.motivo}`).join(",")}`, fonte: "sigtap",
+      texto: `SIGTAP: ${a.novosDados.novos.map((n) => `${rotuloCompetencia(n.competencia)} ${n.motivo === "nova" ? "nova" : "republicada"}`).join(", ")} (${MB(a.novosDados.bytes)})` });
+    for (const n of a.novasCnes) l.push({ chave: `cnes:${n.uf}:${n.nova}`, fonte: "cnes", texto: `CNES de ${n.uf}: ${rotuloCompetencia(n.nova)} (${MB(n.bytes)})` });
+    for (const n of a.novasProducao) l.push({ chave: `producao:${n.uf}:${n.nova}`, fonte: "producao", texto: `SIA e SIH de ${n.uf}: até ${rotuloCompetencia(n.nova)}, ${n.meses} ${n.meses === 1 ? "mês" : "meses"} (${MB(n.bytes)})` });
     return l;
   }, [a.novosDados, a.novasCnes, a.novasProducao]);
-  const assinaturaDados = linhasDeDados.join("|");
+  const emAndamento = { sigtap: sigtap.ativa, cnes: cnes.ativa, producao: producao.ativa };
+  const visiveis = itens.filter((i) => !dispensados.includes(i.chave) && !emAndamento[i.fonte]);
   const assinaturaPrograma = a.novoPrograma?.nova ? `programa:${a.novoPrograma.nova.versao}` : "";
-  const dados = linhasDeDados.length > 0 && !dispensados.includes(assinaturaDados);
   const programa = !!assinaturaPrograma && !dispensados.includes(assinaturaPrograma);
-  if (!dados && !programa) return null;
+  if (!visiveis.length && !programa) return null;
+
+  const dispensar = (...chaves: string[]) => setDispensados((d) => [...d, ...chaves]);
 
   async function atualizarDados() {
-    setErro(null);
-    const sobra = (e: unknown) => setErro(textoDoErro(e, "Não foi possível começar esta atualização agora."));
-    setDispensados((d) => [...d, assinaturaDados]);
-    const escopo = a.novosDados?.escopo;
+    const chaves = visiveis.map((i) => i.chave);
+    dispensar(...chaves);
+    const tem = (c: string) => chaves.some((k) => k.startsWith(c));
     const tarefas: Promise<unknown>[] = [];
-    if (a.novosDados && escopo) tarefas.push(enfileirar(sigtap, [(q) => baixar({ sigtap: escopo as EscopoSigtap, territorio: false }, q === "agora" ? undefined : q)]));
-    tarefas.push(enfileirar(cnes, a.novasCnes.map((n) => (q: Quando) => cnesBaixar(n.uf, { competencia: n.nova, quando: q === "agora" ? undefined : q }))));
+    const escopo = a.novosDados?.escopo;
+    if (tem("sigtap:") && escopo) tarefas.push(enfileirar(sigtap, [(q) => baixar({ sigtap: escopo as EscopoSigtap, territorio: false }, q === "agora" ? undefined : q)]));
+    tarefas.push(enfileirar(cnes, a.novasCnes.filter((n) => tem(`cnes:${n.uf}:`)).map((n) => (q: Quando) => cnesBaixar(n.uf, { competencia: n.nova, quando: q === "agora" ? undefined : q }))));
     // O clique em "Atualizar" depois de ver o tamanho no aviso é a confirmação do download grande.
-    tarefas.push(enfileirar(producao, a.novasProducao.map((n) => (q: Quando) => producaoBaixar({ uf: n.uf, meses: n.meses, confirmado: true }, q === "agora" ? undefined : q))));
-    for (const t of await Promise.allSettled(tarefas)) if (t.status === "rejected") sobra(t.reason);
+    tarefas.push(enfileirar(producao, a.novasProducao.filter((n) => tem(`producao:${n.uf}:`)).map((n) => (q: Quando) => producaoBaixar({ uf: n.uf, meses: n.meses, confirmado: true }, q === "agora" ? undefined : q))));
+    for (const t of await Promise.allSettled(tarefas)) {
+      if (t.status === "rejected") avisar(textoDoErro(t.reason, "Não foi possível começar esta atualização agora."), "erro");
+    }
   }
 
   return (
     <div className="atualizacoes__popups">
-      {dados && (
+      {visiveis.length > 0 && (
         <section className="atualizacoes__popup" role="status" aria-label="Atualizações de dados disponíveis">
           <strong>Há dados novos nos servidores oficiais</strong>
-          <ul>{linhasDeDados.map((l) => <li key={l}>{l}</li>)}</ul>
+          <ul>{visiveis.map((i) => <li key={i.chave}>{i.texto}</li>)}</ul>
           <p className="atualizacoes__detalhe">Nada é baixado sem o seu clique.</p>
-          {erro && <p role="alert">{erro}</p>}
           <div className="atualizacoes__acoes">
-            <Botao onPress={() => setDispensados((d) => [...d, assinaturaDados])}>Agora não</Botao>
+            <Botao onPress={() => dispensar(...visiveis.map((i) => i.chave))}>Agora não</Botao>
             <Botao variante="primario" onPress={() => void atualizarDados()}>Atualizar</Botao>
           </div>
         </section>
@@ -98,8 +105,8 @@ export function PopupDeAtualizacoes({ aoAbrirPainel }: { aoAbrirPainel: () => vo
           <strong>Versão {a.novoPrograma.nova.versao} do programa</strong>
           <p className="atualizacoes__detalhe">Você usa a {a.novoPrograma.atual}.</p>
           <div className="atualizacoes__acoes">
-            <Botao onPress={() => setDispensados((d) => [...d, assinaturaPrograma])}>Agora não</Botao>
-            <Botao variante="primario" onPress={() => { setDispensados((d) => [...d, assinaturaPrograma]); aoAbrirPainel(); }}>Atualizar</Botao>
+            <Botao onPress={() => dispensar(assinaturaPrograma)}>Agora não</Botao>
+            <Botao variante="primario" onPress={() => { dispensar(assinaturaPrograma); aoAbrirPainel(); }}>Atualizar</Botao>
           </div>
         </section>
       )}

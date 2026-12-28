@@ -73,8 +73,11 @@ test("sem unidade escolhida mostra o que falta e leva a Dados", async () => {
   abrir("#/painel/cadastro");
   expect(await screen.findByText("Nenhuma unidade escolhida")).toBeInTheDocument();
   expect(m.unidadeVer).not.toHaveBeenCalled();
+  const abriu = vi.fn();
+  window.addEventListener("sa:escolher-unidade", abriu);
   await u.click(screen.getByRole("button", { name: "Escolher unidade" }));
-  expect(window.location.hash).toBe("#/dados");
+  window.removeEventListener("sa:escolher-unidade", abriu);
+  expect(abriu).toHaveBeenCalledTimes(1);
 });
 
 test("sem o CNES da UF da unidade diz isso e leva a Dados", async () => {

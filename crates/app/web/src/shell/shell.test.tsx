@@ -111,10 +111,16 @@ test("unidade ativa fora da lista de troca rápida continua aparecendo no topo",
   expect(await screen.findByRole("button", { name: /Trocar unidade/ })).toHaveTextContent("Hospital Regional");
 });
 
-test("sem unidade nenhuma o topo oferece escolher em Dados", async () => {
+test("sem unidade nenhuma o topo oferece escolher a unidade, buscando por nome ou CNES", async () => {
   m.cnesSituacao.mockResolvedValue({ minha: null, unidades: [], ufs: [], ufs_disponiveis: [] });
+  m.unidadesBuscar.mockResolvedValue([{ uf: "MS", cnes: "2654504", nome: "Hospital Regional", municipio_nome: "Campo Grande", tipo_nome: "Hospital Geral" }] as never);
+  m.unidadeDefinir.mockResolvedValue({} as never);
+  const u = userEvent.setup();
   montar();
-  expect(await screen.findByRole("link", { name: "Escolher unidade" })).toHaveAttribute("href", "#/dados");
+  await u.click(await screen.findByRole("button", { name: "Escolher unidade" }));
+  await u.type(await screen.findByRole("searchbox", { name: /Buscar estabelecimento/ }), "regional");
+  await u.click(await screen.findByRole("button", { name: /Utilizar Hospital Regional/ }, { timeout: 2000 }));
+  await waitFor(() => expect(m.unidadeDefinir).toHaveBeenCalledWith("MS", "2654504"));
 });
 
 // Foco da revisão 3: falha do backend
@@ -146,14 +152,14 @@ test("trocar a unidade chama o backend e atualiza a lista", async () => {
   expect(m.unidadeDefinir).toHaveBeenCalledWith("MS", "7");
 });
 
-test("a lista de unidades termina com o atalho para adicionar outra, que abre Dados", async () => {
+test("a lista de unidades termina com o atalho para adicionar outra, que abre a busca de unidade", async () => {
   const u = userEvent.setup();
   montar();
   await u.click(await screen.findByRole("button", { name: /Trocar unidade/ }));
   const itens = await screen.findAllByRole("menuitem");
   expect(itens.at(-1)).toHaveTextContent("Adicionar unidade");
   await u.click(itens.at(-1)!);
-  expect(window.location.hash).toBe("#/dados");
+  expect(await screen.findByRole("dialog", { name: "Qual é a sua unidade?" })).toBeInTheDocument();
 });
 
 test("enquanto o programa abre os bancos, a tela de abertura diz o que está sendo feito", async () => {

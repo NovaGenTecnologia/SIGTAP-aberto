@@ -4,7 +4,7 @@ import type { UnidadeRef } from "../api/tipos";
 import { Menu } from "../componentes/base/Menu";
 import { useAvisos } from "../componentes/base/Avisos";
 import { useUnidades } from "../dados/consultas";
-import { ir } from "./rotas";
+import { pedirEscolhaDeUnidade } from "./EscolherUnidade";
 
 const ADICIONAR = "adicionar";
 
@@ -23,7 +23,7 @@ export function TrocaDeUnidade({ desativado }: { desativado: boolean }) {
   ];
 
   async function escolher(id: string) {
-    if (id === ADICIONAR) { ir("dados"); return; }
+    if (id === ADICIONAR) { pedirEscolhaDeUnidade(); return; }
     const [uf, cnes] = id.split(":");
     try {
       await unidadeDefinir(uf!, cnes!);
@@ -34,7 +34,7 @@ export function TrocaDeUnidade({ desativado }: { desativado: boolean }) {
   }
 
   if (desativado) return <span className="topo__unidade topo__unidade--vazia">Unidade</span>;
-  if (todas.length === 0) return <a className="topo__unidade topo__unidade--vazia" href="#/dados">Escolher unidade</a>;
+  if (todas.length === 0) return <button type="button" className="topo__unidade topo__unidade--vazia" onClick={pedirEscolhaDeUnidade}>Escolher unidade</button>;
   return (
     <Menu rotulo={`Trocar unidade. Atual: ${ativa ? nomeDe(ativa) : "nenhuma"}`} itens={itens} aoEscolher={escolher}>
       <span className="topo__unidade-nome">{ativa ? nomeDe(ativa) : "Escolher unidade"}</span>
