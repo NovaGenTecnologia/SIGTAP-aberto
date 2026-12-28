@@ -248,8 +248,11 @@ impl<'a> Sessao<'a> {
                     if cancelar.load(Ordering::Relaxed) {
                         return Err(ErroDownload::Cancelado);
                     }
+                    // Arquivo que não existe (550 no SIZE) não aparece com nova tentativa.
+                    let inexistente = rotulo == "tamanho do arquivo"
+                        && matches!(&e, ErroFtp::Resposta(_, t) if t.starts_with("550"));
                     tentativa += 1;
-                    if tentativa >= c.tentativas {
+                    if inexistente || tentativa >= c.tentativas {
                         return Err(e.into());
                     }
                     let espera = c.espera(tentativa);

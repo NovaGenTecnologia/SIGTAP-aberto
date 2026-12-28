@@ -94,3 +94,19 @@ export function agruparPorGrupo(valores: ValorAlterado[], nivel: "grupo" | "subg
   return [...mapa.values()].filter((g) => g[parte].mudancas > 0)
     .sort((a, b) => Math.abs(b[parte].impacto_uf_anual_centavos) - Math.abs(a[parte].impacto_uf_anual_centavos) || a.codigo.localeCompare(b.codigo));
 }
+
+export type FiltroDeAumento = "todos" | "ambulatorial" | "hospitalar" | "total";
+export const OPCOES_DE_AUMENTO: { id: FiltroDeAumento; rotulo: string }[] = [
+  { id: "todos", rotulo: "Todas as mudanças" },
+  { id: "ambulatorial", rotulo: "Só aumento ambulatorial" },
+  { id: "hospitalar", rotulo: "Só aumento hospitalar" },
+  { id: "total", rotulo: "Só aumento total" },
+];
+
+/** Verdadeiro quando o valor subiu na parte pedida (total = ambulatorial + hospitalar). */
+export function aumentou(v: ValorAlterado, filtro: FiltroDeAumento): boolean {
+  if (filtro === "todos") return true;
+  const a = valoresDoProcedimento(v.antes), d = valoresDoProcedimento(v.depois);
+  if (filtro === "total") return d.ambulatorial + d.hospitalar > a.ambulatorial + a.hospitalar;
+  return d[filtro] > a[filtro];
+}
