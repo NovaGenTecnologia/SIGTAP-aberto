@@ -28,7 +28,7 @@ beforeEach(() => { vi.resetAllMocks(); m.tissXsdEstado.mockResolvedValue(SEM_XSD
 test("sem XSD, explica a alternativa manual e não confere nada", async () => {
   abrir();
   expect(await screen.findByText(/Não instalados/)).toBeInTheDocument();
-  expect(screen.getByText(/portal da ANS \(gov.br\) pode recusar/)).toBeInTheDocument();
+  expect(screen.getByText(/portal da ANS recusar o download automático/)).toBeInTheDocument();
   expect(screen.getByText(/Nenhum XML conferido ainda/)).toBeInTheDocument();
   expect(m.conferirTiss).not.toHaveBeenCalled();
 });
@@ -37,7 +37,7 @@ test("baixar da ANS instala e mostra a versão", async () => {
   m.tissXsdBaixar.mockResolvedValue(COM_XSD);
   abrir();
   await userEvent.click(await screen.findByRole("button", { name: "Baixar da ANS" }));
-  expect(await screen.findByText(/padrão de comunicação 4.03.00/)).toBeInTheDocument();
+  expect(await screen.findByText(/padrão 4.03.00/)).toBeInTheDocument();
   expect(m.tissXsdBaixar).toHaveBeenCalledWith();
 });
 
@@ -49,7 +49,7 @@ test("portal bloqueado mostra o erro com a orientação e deixa importar o ZIP",
   await userEvent.click(await screen.findByRole("button", { name: "Baixar da ANS" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("recusou o acesso automático");
   await userEvent.click(screen.getByRole("button", { name: "Importar ZIP…" }));
-  expect(await screen.findByText(/padrão de comunicação 4.03.00/)).toBeInTheDocument();
+  expect(await screen.findByText(/padrão 4.03.00/)).toBeInTheDocument();
   expect(m.tissXsdImportar).toHaveBeenCalledWith("D:/Downloads/comunicacao.zip");
   expect(screen.queryByRole("alert")).toBeNull();
 });

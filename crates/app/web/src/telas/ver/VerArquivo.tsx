@@ -49,7 +49,7 @@ export function VerArquivo() {
 
   return (
     <section aria-label="Ver arquivo" className="ver">
-      <p>Abra um arquivo .dbc ou .dbf do DATASUS. Para ver os códigos com nome, escolha também o arquivo .def do TabWin correspondente (as tabelas .cnv devem estar na mesma pasta ou na subpasta CNV). Nada sai do computador.</p>
+      <p>Abra um arquivo .dbc ou .dbf do DATASUS. Para ver os códigos com nome, escolha também o .def do TabWin (com as tabelas .cnv na mesma pasta ou em CNV). Nada sai do computador.</p>
       <div className="ver__acoes">
         <Botao variante="primario" onPress={() => escolher(false)} carregando={abrir.isPending}>Escolher arquivo de dados</Botao>
         <Botao onPress={() => escolher(true)} isDisabled={!dados}>Escolher definição (.def)</Botao>
@@ -73,7 +73,7 @@ export function VerArquivo() {
             <details className="ver__dicionario"><summary>Dicionário dos campos ({resumo.colunas.filter((c) => c.descricao).length} de {resumo.colunas.length} com descrição oficial)</summary>
               <ul>{resumo.colunas.filter((c) => c.descricao).map((c) => (
                 <li key={c.nome}><strong>{c.nome}</strong>: {c.descricao} <span className="ver__fonte">(fonte: {c.fonte})</span></li>))}</ul>
-              <p className="ver__nota">Campos sem fonte oficial lida não têm descrição aqui; o programa não inventa significado.</p></details>
+              <p className="ver__nota">Campos sem fonte oficial não têm descrição.</p></details>
           )}
           {resumo.cobertura.length > 0 && (
             <details className="ver__cobertura"><summary>Cobertura da tradução por campo</summary>
@@ -123,7 +123,7 @@ const hex = (n: number) => n.toString(16).toUpperCase().padStart(8, "0");
 
 function IntegridadeCrc({ crc }: { crc: NonNullable<ResumoVer["crc"]> }) {
   if (crc.estado === "confere") {
-    return <p className="ver__crc" role="status">Integridade: o CRC-32 gravado no DBC confere com o conteúdo. O arquivo veio completo.</p>;
+    return <p className="ver__crc" role="status">Integridade: o CRC-32 do DBC confere.</p>;
   }
   if (crc.estado === "diverge") {
     return (
@@ -132,5 +132,5 @@ function IntegridadeCrc({ crc }: { crc: NonNullable<ResumoVer["crc"]> }) {
       </p>
     );
   }
-  return <p className="ver__crc" role="status">Integridade: o DBC não traz CRC gravado (4 bytes zerados), então não há como conferir. Isso é esperado em arquivos que não foram gerados pelo compactador do DATASUS.</p>;
+  return <p className="ver__crc" role="status">Integridade: o DBC não traz CRC gravado, então não há como conferir.</p>;
 }

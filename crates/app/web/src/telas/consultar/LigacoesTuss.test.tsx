@@ -48,7 +48,7 @@ test("o item TUSS mostra os procedimentos SIGTAP ligados e orienta quando a TUSS
   com(<ConsultarTuss busca="1010" />);
   expect(await screen.findByText("03.01.01.007-2")).toBeInTheDocument();
   expect(screen.getByText(/ainda não foi baixada/)).toBeInTheDocument();
-  expect(screen.getByText(/Sem par no mapa ainda/)).toBeInTheDocument();
+  expect(screen.getByText(/Sem par no mapa/)).toBeInTheDocument();
 });
 
 test("sem termo, o texto muda conforme a TUSS esteja baixada ou não", async () => {

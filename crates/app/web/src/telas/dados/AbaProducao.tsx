@@ -115,7 +115,7 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
 
       {isError ? <EstadoErro mensagem={(error as Error).message} aoTentar={() => void refetch()} />
         : linhas.length > 0 ? <TabelaDeDados rotulo="Produção carregada por estado" colunas={colunas} linhas={linhas} altura={Math.min(alturaMaxima, 36 * (linhas.length + 1) + 2)} />
-        : data && comErro.length === 0 ? <EstadoVazio titulo="Nenhuma produção carregada" descricao="Escolha o estado e o período, veja o que será baixado e baixe." /> : null}
+        : data && comErro.length === 0 ? <EstadoVazio titulo="Nenhuma produção carregada" descricao="Escolha o estado e o período e baixe." /> : null}
       {escopoDe && (
         <SeletorDeEscopo key={escopoDe} uf={escopoDe} rotulo={`O que guardar da produção de ${escopoDe}`} buscar={producaoEscopoOpcoes} desabilitado={ocupado}
           aoFechar={() => setEscopoDe(null)}

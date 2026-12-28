@@ -205,11 +205,10 @@ export function RevisarTuss() {
     <div className="tela conf">
       <div className="conf__cabeca">
         <SeloDeConfianca estado="nao-confirmada" />
-        <span className="conf__nota">A correlação TUSS × SIGTAP é apoio, nunca verdade: cada par guarda origem, grau e data.</span>
+        <span className="conf__nota">A correlação TUSS × SIGTAP é apoio: confirme cada par.</span>
       </div>
       <p className="conf__lead">
-        Para cada código da TUSS 22 (procedimentos), escolha o procedimento do SIGTAP que corresponde, ou marque que não há equivalente.
-        As sugestões vêm da semelhança do texto e do grupo; só a sua decisão grava o par.
+        Para cada código da TUSS 22, escolha o procedimento do SIGTAP correspondente ou marque que não há equivalente.
       </p>
 
       <section className="conf__xsd" aria-label="Tabela TUSS">
@@ -222,7 +221,7 @@ export function RevisarTuss() {
         ) : (
           <p role="status">Não instalada. Baixe da ANS ou importe a planilha "TUSS 22 - Procedimentos e eventos em saúde".</p>
         )}
-        <CampoTexto rotulo="Endereço na ANS (opcional)" descricao="Link do ZIP da ANS ou da página da TUSS; vazio procura o ZIP mais novo no portal da ANS." value={endereco} onChange={setEndereco} />
+        <CampoTexto rotulo="Endereço na ANS (opcional)" descricao="Link do ZIP ou da página da TUSS. Vazio: o mais novo." value={endereco} onChange={setEndereco} />
         <div className="conf__acoes">
           <Botao variante={instalada ? undefined : "primario"} onPress={() => void baixar()} carregando={ocupado}>
             {instalada ? "Baixar de novo da ANS" : "Baixar da ANS"}
@@ -230,9 +229,7 @@ export function RevisarTuss() {
           <Botao onPress={() => void importar()} isDisabled={ocupado}>Importar planilha…</Botao>
         </div>
         <AvisoDeLimite>
-          O programa lê só a planilha da TUSS 22 dentro do ZIP da ANS (alguns megabytes, não o pacote inteiro). Se o portal recusar o acesso automático,
-          baixe no navegador e use "Importar planilha…". A tabela TUSS fica na pasta de dados ao lado do programa e não é redistribuída;
-          as revisões ficam em arquivos próprios na mesma pasta.
+          Se o portal da ANS recusar o download automático, baixe no navegador e use "Importar planilha…".
         </AvisoDeLimite>
         {erroEstado && <div className="estado estado--erro" role="alert"><p className="estado__texto">{erroEstado}</p></div>}
       </section>

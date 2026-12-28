@@ -116,7 +116,7 @@ test("unidade sem AIH: some o bloco do SIH e uma linha diz por quê", async () =
     rejeicoes: { ...f.rejeicoes, por_100_aih: null, janela_aih: 0, janela_rejeicoes: 0, motivos: [], motivos_total: 0 }, pares: null,
   });
   abrir("#/painel/producao/rejeicoes");
-  expect(await screen.findByText("Esta unidade não tem internações (SIH): não há rejeições de AIH para mostrar.")).toBeInTheDocument();
+  expect(await screen.findByText("Unidade sem internações (SIH): sem rejeições de AIH.")).toBeInTheDocument();
   expect(screen.queryByRole("table", { name: /Motivos de rejeição/ })).toBeNull();
   expect(document.body.textContent).not.toMatch(/NaN/);
 });

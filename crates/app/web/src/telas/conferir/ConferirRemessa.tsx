@@ -95,8 +95,7 @@ export function ConferirRemessa() {
         <span className="conf__nota">Cada regra só passa a confirmada depois de provada com arquivo rejeitado e retorno oficial.</span>
       </div>
       <p className="conf__lead">
-        Confere o arquivo de faturamento (BPA, APAC, RAAS ou CIHA) antes do envio: leiaute, controle, contagens e, com o SIGTAP da competência carregado,
-        procedimento, instrumento de registro, CBO, CID, sexo e idade. O programa só confere e orienta; não envia nada.
+        Confere BPA, APAC, RAAS ou CIHA antes do envio. Só confere e orienta; não envia nada.
       </p>
       <div className="conf__acoes">
         <Selecao rotulo="Tipo do arquivo" itens={TIPOS} selectedKey={tipo} onSelectionChange={(k) => setTipo(k as "auto" | "bpa" | "apac" | "raas" | "ciha")} isDisabled={lendo} />

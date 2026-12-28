@@ -98,8 +98,7 @@ export function CompararRemessas() {
         <span className="conf__nota">Cada regra só passa a confirmada depois de provada com arquivo rejeitado e retorno oficial.</span>
       </div>
       <p className="conf__lead">
-        Compara a remessa antes e depois da correção: o que a conferência resolveu, o que apareceu de novo, o que continua (com a contagem antes e depois) e,
-        para BPA e APAC com a tabela SIGTAP carregada, quanto muda o valor. O programa só compara; não envia nada.
+        Compara a remessa antes e depois da correção. Só compara; não envia nada.
       </p>
       <div className="conf__acoes">
         <Selecao rotulo="Tipo dos arquivos" itens={TIPOS} selectedKey={tipo} onSelectionChange={(k) => { setTipo(k as Tipo); setRes(null); }} isDisabled={lendo} />

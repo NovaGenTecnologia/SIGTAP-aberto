@@ -121,7 +121,7 @@ export function Rejeicoes({ f, unidade, rota }: { f: FaturamentoUnidade; unidade
           mensagemOk={(p) => `${inteiro(p.abas[0]?.linhas.length ?? 0)} motivos exportados.`} />
       </NoCabecalho>
       {!comSih ? (
-        <p className="un__sub">Esta unidade não tem internações (SIH): não há rejeições de AIH para mostrar.</p>
+        <p className="un__sub">Unidade sem internações (SIH): sem rejeições de AIH.</p>
       ) : (
         <>
           {f.rejeicoes.por_100_aih !== null && <CartaoDaTaxa f={f} />}

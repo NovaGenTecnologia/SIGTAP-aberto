@@ -14,7 +14,7 @@ export function ImpactoPorGrupo({ valores, temUnidade }: { valores: ValorAlterad
   if (valores.length === 0) return null;
   return (
     <section aria-labelledby="mud-grupos" className="mud__bloco">
-      <h2 id="mud-grupos" className="mud__secao-grupo">Impacto por {nivel} <span className="mud__dica">somado dos valores alterados; ambulatorial e hospitalar separados</span></h2>
+      <h2 id="mud-grupos" className="mud__secao-grupo">Impacto por {nivel} <span className="mud__dica">ambulatorial e hospitalar separados</span></h2>
       <Selecao rotulo="Agrupar" itens={NIVEIS} selectedKey={nivel} onSelectionChange={(k) => setNivel(k as "grupo" | "subgrupo")} />
       {PARTES.map(([parte, titulo]) => {
         const linhas = agruparPorGrupo(valores, nivel, parte);
