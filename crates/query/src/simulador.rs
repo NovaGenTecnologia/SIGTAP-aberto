@@ -86,9 +86,9 @@ pub struct Simulacao {
     pub aviso: String,
 }
 
-const AVISO: &str = "Conta feita só com os valores da tabela SIGTAP desta competência. \
-Não considera teto, glosa, incentivos nem o que o gestor local paga. Os avisos de quantidade \
-e incompatibilidade usam regras ainda não confirmadas com rejeição real.";
+const AVISO: &str = "Conta feita só com os valores da tabela SIGTAP desta competência, sem teto, \
+glosa nem incentivos. Os avisos de quantidade e incompatibilidade usam regras ainda não \
+confirmadas com rejeição real.";
 
 /// Regra condicionada da SIGTAP que marca os principais de OCI (Oferta de Cuidados
 /// Integrados): os secundários da mesma APAC têm valor zerado. Fonte a confirmar no original
@@ -795,10 +795,7 @@ mod testes {
         assert!(t.contains("01: R$ 20,00"), "{t}");
         assert!(t.contains("0000000099"), "{t}");
         assert!(t.contains("Linhas ignoradas"), "{t}");
-        assert!(
-            t.contains("não considera teto") || t.contains("Não considera teto"),
-            "{t}"
-        );
+        assert!(t.contains("sem teto"), "{t}");
     }
 
     #[test]
