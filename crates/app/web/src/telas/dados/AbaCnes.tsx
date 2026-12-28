@@ -12,6 +12,7 @@ import { useAcaoDeTarefa, type Tarefa } from "../../dados/acaoDeTarefa";
 import { useUnidades } from "../../dados/consultas";
 import { mensagemOcupado } from "../../dados/tarefas";
 import { rotuloCompetencia, tamanho } from "../../util/formatos";
+import { estadoInicial } from "../../util/estadoInicial";
 import { UFS } from "../../util/ufs";
 import { ConfirmarApagar } from "./ConfirmarApagar";
 import { useAlturaMaxima } from "./useAlturaMaxima";
@@ -31,7 +32,7 @@ export function AbaCnes({ tarefa }: { tarefa: Tarefa }) {
   const ultima = useRef<() => void>(() => {});
 
   const ocupado = tarefa.ativa;
-  const uf = ufEscolhida ?? cnes?.minha?.uf ?? "SP";
+  const uf = ufEscolhida ?? estadoInicial((cnes?.ufs ?? []).map((u) => u.uf), cnes?.minha?.uf);
   const baixar = (alvo: string) => { ultima.current = () => void executar(() => cnesBaixar(alvo)); ultima.current(); };
 
   async function verificar() {
@@ -79,9 +80,9 @@ export function AbaCnes({ tarefa }: { tarefa: Tarefa }) {
       {!ocupado && erro && <EstadoErro mensagem={erro} aoTentar={() => ultima.current()} />}
 
       <div className="dados__barra">
-        <div className="dados__escopo"><Selecao rotulo="Estado" itens={UFS} selectedKey={uf} isDisabled={ocupado} onSelectionChange={(k) => setUfEscolhida(String(k))} /></div>
-        <Botao variante="primario" isDisabled={ocupado} onPress={() => baixar(uf)}>Baixar CNES</Botao>
-        <Botao isDisabled={ocupado || escolhendo} onPress={() => void daPasta((pasta) => cnesImportar(pasta, uf))}>Importar de pasta</Botao>
+        <div className="dados__escopo"><Selecao rotulo="Estado" itens={UFS} selectedKey={uf} placeholder="Escolha" isDisabled={ocupado} onSelectionChange={(k) => setUfEscolhida(String(k))} /></div>
+        <Botao variante="primario" isDisabled={ocupado || !uf} onPress={() => uf && baixar(uf)}>Baixar CNES</Botao>
+        <Botao isDisabled={ocupado || escolhendo || !uf} onPress={() => uf && void daPasta((pasta) => cnesImportar(pasta, uf))}>Importar de pasta</Botao>
         <Botao onPress={() => void verificar()}>Verificar atualizações</Botao>
         {ocupado && <span className="dados__ocupado">{mensagemOcupado("cnes")}</span>}
       </div>

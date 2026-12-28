@@ -11,10 +11,11 @@ import { EstadoErro, EstadoVazio } from "../../componentes/dominio/Estados";
 import { SeletorDeEscopo } from "../../componentes/dominio/SeletorDeEscopo";
 import { PainelDeTarefa } from "../../componentes/dominio/PainelDeTarefa";
 import { useAcaoDeTarefa, type Tarefa } from "../../dados/acaoDeTarefa";
-import { useProducao } from "../../dados/consultas";
+import { useProducao, useUnidades } from "../../dados/consultas";
 import { mensagemOcupado } from "../../dados/tarefas";
 import { rotuloCompetencia, tamanho } from "../../util/formatos";
 import { rotuloDoEscopo } from "../../util/escopo";
+import { estadoInicial } from "../../util/estadoInicial";
 import { UFS } from "../../util/ufs";
 import { useAlturaMaxima } from "./useAlturaMaxima";
 
@@ -35,8 +36,9 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
   const cliente = useQueryClient();
   const { avisar } = useAvisos();
   const { data, isError, error, refetch } = useProducao();
+  const { data: cnes } = useUnidades();
   const { erro, escolhendo, executar, daPasta, falhou } = useAcaoDeTarefa(tarefa);
-  const [uf, setUf] = useState("SP");
+  const [ufEscolhida, setUfEscolhida] = useState<string | null>(null);
   const [meses, setMeses] = useState(12);
   const [plano, setPlano] = useState<PlanoProducao | null>(null);
   const [calculando, setCalculando] = useState(false);
@@ -44,11 +46,13 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
   const [escopoDe, setEscopoDe] = useState<string | null>(null);
   const ultima = useRef<() => void>(() => {});
 
+  const uf = ufEscolhida ?? estadoInicial((data?.ufs ?? []).map((u) => u.uf), cnes?.minha?.uf);
   const ocupado = tarefa.ativa;
   const rodar = (fazer: () => Promise<unknown>) => { ultima.current = () => void executar(fazer); ultima.current(); };
   const falhar = (e: unknown) => avisar(e instanceof Error ? e.message : String(e), "erro");
 
   async function verPlano() {
+    if (!uf) return;
     setCalculando(true);
     try { setPlano(await producaoPlano(uf, meses)); }
     catch (e) { falhar(e); }
@@ -106,10 +110,10 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
       {!ocupado && erro && <EstadoErro mensagem={erro} aoTentar={() => ultima.current()} />}
 
       <div className="dados__barra">
-        <div className="dados__escopo dados__escopo--curto"><Selecao rotulo="Estado" itens={UFS} selectedKey={uf} isDisabled={ocupado} onSelectionChange={(k) => setUf(String(k))} /></div>
+        <div className="dados__escopo dados__escopo--curto"><Selecao rotulo="Estado" itens={UFS} selectedKey={uf} placeholder="Escolha" isDisabled={ocupado} onSelectionChange={(k) => setUfEscolhida(String(k))} /></div>
         <div className="dados__escopo"><Selecao rotulo="Período" itens={MESES} selectedKey={String(meses)} isDisabled={ocupado} onSelectionChange={(k) => setMeses(Number(k))} /></div>
-        <Botao variante="primario" isDisabled={ocupado} carregando={calculando} onPress={() => void verPlano()}>Ver o que será baixado</Botao>
-        <Botao isDisabled={ocupado || escolhendo} onPress={() => void daPasta((pasta) => producaoImportar(pasta, uf))}>Importar de pasta</Botao>
+        <Botao variante="primario" isDisabled={ocupado || !uf} carregando={calculando} onPress={() => void verPlano()}>Ver o que será baixado</Botao>
+        <Botao isDisabled={ocupado || escolhendo || !uf} onPress={() => uf && void daPasta((pasta) => producaoImportar(pasta, uf))}>Importar de pasta</Botao>
         {ocupado && <span className="dados__ocupado">{mensagemOcupado("producao")}</span>}
       </div>
 
