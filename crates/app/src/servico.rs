@@ -383,7 +383,7 @@ impl Servico {
             ("território", self.pastas.territorio_db()),
         ] {
             // Banco que passou na verificação e não mudou desde então não é lido de novo na abertura
-            // (era 39 s em disco frio); "Verificar o banco" em Módulos e dados segue disponível.
+            // (era 39 s em disco frio); "Verificar o banco" em Dados segue disponível.
             if caminho.exists() {
                 if saude::verificado_e_sem_mudanca(&caminho) {
                     continue;
@@ -515,7 +515,7 @@ impl Servico {
 
     /// Verificação periódica, depois que a janela abriu: bancos cuja última verificação de verdade passou de
     /// `PRAZO_VERIFICACAO_DIAS` voltam a ser lidos por inteiro, em segundo plano. Se falhar, nada é movido
-    /// (o banco está em uso): o aviso vai para a tela e "Verificar o banco" em Módulos e dados dá o detalhe.
+    /// (o banco está em uso): o aviso vai para a tela e "Verificar o banco" em Dados dá o detalhe.
     pub fn verificar_vencidos(&self) -> bool {
         self.aguardar_abertura();
         let mut achou = false;
@@ -585,7 +585,7 @@ impl Servico {
         }
     }
 
-    /// Verificação pedida pelo usuário em "Módulos e dados".
+    /// Verificação pedida pelo usuário em "Dados".
     pub fn verificar_bancos(&self, completo: bool) -> serde_json::Value {
         let local = crate::unidade::local(&self.pastas);
         let mut bancos = vec![
@@ -856,7 +856,7 @@ impl Servico {
         match g.as_ref() {
             Some(q) => f(q),
             None => Err(
-                "nenhuma competência do SIGTAP carregada. Baixe a tabela vigente ou importe os ZIPs em Módulos e dados."
+                "nenhuma competência do SIGTAP carregada. Baixe a tabela vigente ou importe os ZIPs em Dados."
                     .into(),
             ),
         }
@@ -883,7 +883,7 @@ impl Servico {
             .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
     }
 
-    /// Situação geral para a tela inicial e "Módulos e dados". O cálculo abre bancos e lista
+    /// Situação geral para a tela inicial e "Dados". O cálculo abre bancos e lista
     /// pastas, então fica guardado por instantes e é refeito a cada mudança conhecida; as
     /// tarefas e o "ocupado" são sempre lidos na hora.
     pub fn situacao(&self) -> Result<serde_json::Value, String> {
@@ -972,7 +972,7 @@ impl Servico {
                 }
                 None => {
                     return Err(format!(
-                        "não foi possível ler {}. Use Verificar o banco em Módulos e dados",
+                        "não foi possível ler {}. Use Verificar o banco em Dados",
                         self.pastas.territorio_db().display()
                     ));
                 }

@@ -188,7 +188,6 @@ describe("Terceiros", () => {
     abrir("#/painel/cadastro/terceiros");
     expect(await screen.findByText("CLINICA DE EXEMPLO LTDA")).toBeInTheDocument();
     expect(screen.getByText(/Declarados por você/)).toBeInTheDocument();
-    expect(screen.getByText(/Serviços que estes estabelecimentos prestam contam na Aptidão/)).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Terceiros 1" })).toBeInTheDocument();
   });
 

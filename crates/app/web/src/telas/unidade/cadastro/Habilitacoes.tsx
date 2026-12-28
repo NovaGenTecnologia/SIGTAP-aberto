@@ -66,7 +66,6 @@ export function Habilitacoes({ unidade, aptidao, carregandoProducao = false, bus
       extras={citam.size > 0 && (
         <button type="button" className="painel__filtro un__filtro-chip" aria-pressed={soCitam} onClick={() => setSoCitam((v) => !v)}>Citam e não produzem {citam.size}</button>
       )}
-      legenda={citam.size > 0 && "“0 · não produz”: a habilitação vigente cita procedimentos que não foram produzidos nos meses carregados."}
       contagem={(ls) => `${plural(ls.length, "habilitação", "habilitações")} · ${plural(ls.filter((l) => l.vigente).length, "vigente", "vigentes")}`} />
   );
 }

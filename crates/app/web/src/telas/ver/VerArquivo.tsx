@@ -49,7 +49,7 @@ export function VerArquivo() {
 
   return (
     <section aria-label="Ver arquivo" className="ver">
-      <p>Abra um arquivo .dbc ou .dbf do DATASUS. Para ver os códigos com nome, escolha também o .def do TabWin. Nada sai do computador.</p>
+      <p>Abra um arquivo .dbc ou .dbf do DATASUS. Para ver os códigos com nome, escolha também o .def do TabWin.</p>
       <div className="ver__acoes">
         <Botao variante="primario" onPress={() => escolher(false)} carregando={abrir.isPending}>Escolher arquivo de dados</Botao>
         <Botao onPress={() => escolher(true)} isDisabled={!dados}>Escolher definição (.def)</Botao>

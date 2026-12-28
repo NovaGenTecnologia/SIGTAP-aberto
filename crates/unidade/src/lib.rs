@@ -237,7 +237,8 @@ pub(crate) fn municipios_de(
         return Ok(None);
     }
     let t = territorio(p).ok_or_else(|| {
-        "o escopo por região ou município precisa do território: atualize o território em Módulos e dados".to_string()
+        "o escopo por região ou município precisa do território: atualize o território em Dados"
+            .to_string()
     })?;
     t.municipios_do_escopo(uf, e).map_err(|e| e.to_string())
 }
@@ -252,7 +253,7 @@ pub fn definir_escopo(p: &Pastas, uf: &str, texto: &str) -> Result<serde_json::V
         None
     } else {
         let t = territorio(p).ok_or_else(|| {
-            "o escopo por região ou município precisa do território: atualize o território em Módulos e dados".to_string()
+            "o escopo por região ou município precisa do território: atualize o território em Dados".to_string()
         })?;
         t.municipios_do_escopo(uf, &e)
             .map_err(|e| e.to_string())?
@@ -274,7 +275,7 @@ pub fn definir_escopo(p: &Pastas, uf: &str, texto: &str) -> Result<serde_json::V
 pub fn opcoes_de_escopo(p: &Pastas, uf: &str) -> Result<serde_json::Value, String> {
     exigir_uf(uf)?;
     let t = territorio(p).ok_or_else(|| {
-        "o território ainda não foi carregado: atualize o território em Módulos e dados".to_string()
+        "o território ainda não foi carregado: atualize o território em Dados".to_string()
     })?;
     let regioes = t.regioes_da_uf(uf).map_err(|e| e.to_string())?;
     let macrorregioes = t.macrorregioes_da_uf(uf).map_err(|e| e.to_string())?;
@@ -448,7 +449,7 @@ pub fn consulta_cnes(p: &Pastas, uf: &str) -> Result<ConsultaCnes, String> {
     let db = banco_cnes(p, uf);
     if !db.exists() {
         return Err(format!(
-            "o CNES de {uf} ainda não foi baixado. Baixe em Módulos e dados"
+            "o CNES de {uf} ainda não foi baixado. Baixe em Dados"
         ));
     }
     match saude::compatibilidade(
@@ -463,7 +464,7 @@ pub fn consulta_cnes(p: &Pastas, uf: &str) -> Result<ConsultaCnes, String> {
         saude::Compatibilidade::Anterior(v) => {
             if !dl::locais(&arquivos_cnes(p, uf), uf).contains_key("ST") {
                 return Err(format!(
-                    "o CNES de {uf} foi gravado por uma versão anterior do programa (esquema {v}) e precisa ser refeito. Baixe o CNES de {uf} de novo em Módulos e dados; nada foi alterado"
+                    "o CNES de {uf} foi gravado por uma versão anterior do programa (esquema {v}) e precisa ser refeito. Baixe o CNES de {uf} de novo em Dados; nada foi alterado"
                 ));
             }
             let leiame = format!(
@@ -810,7 +811,7 @@ pub fn baixar_cnes_de(
         let e = Escopo::de_texto(&pedido.escopo)?;
         if e != Escopo::Uf {
             let t = territorio(p).ok_or_else(|| {
-                "o escopo por região ou município precisa do território: atualize o território em Módulos e dados".to_string()
+                "o escopo por região ou município precisa do território: atualize o território em Dados".to_string()
             })?;
             t.municipios_do_escopo(uf, &e).map_err(|e| e.to_string())?;
         }
@@ -1005,7 +1006,7 @@ pub fn importar_cnes(
     Ok(fim)
 }
 
-/// Situação do módulo CNES para "Módulos e dados" e para a barra.
+/// Situação do módulo CNES para "Dados" e para a barra.
 pub fn situacao(p: &Pastas) -> serde_json::Value {
     let ufs: Vec<serde_json::Value> = ufs_carregadas(p)
         .iter()
@@ -1574,7 +1575,7 @@ pub fn apagar_uf(p: &Pastas, uf: &str) -> Result<String, String> {
         })?;
     }
     Ok(format!(
-        "CNES de {uf} apagado. Para usar de novo, baixe em Módulos e dados."
+        "CNES de {uf} apagado. Para usar de novo, baixe em Dados."
     ))
 }
 

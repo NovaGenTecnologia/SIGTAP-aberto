@@ -90,7 +90,7 @@ test("instrumento divergente começa recolhido e abre pelo teclado", async () =>
 });
 
 test.each([
-  ["sem_campo", "Sem o campo PA_SRV_C nos meses carregados. Baixe de novo para ver."],
+  ["sem_campo", "Falta um dado nos meses carregados. Baixe a produção de novo."],
   ["sem_dado", "Nada a mostrar para esta unidade no período"],
   ["sem_cadastro", "Sem o cadastro de serviços do CNES desta unidade"],
 ] as const)("serviços ausente por %s usa o aviso certo", async (motivo, frase) => {
@@ -106,7 +106,7 @@ test("sem o campo, o aviso diz os meses e leva a Dados", async () => {
   com({ instrumentos: ausente("sem_campo", "PA_DOCORIG") });
   abrir(ROTA);
   const i = await bloco("Instrumento divergente na UF");
-  expect(i.getByText("Sem o campo PA_DOCORIG nos meses carregados. Baixe de novo para ver.")).toBeInTheDocument();
+  expect(i.getByText("Falta um dado nos meses carregados. Baixe a produção de novo.")).toBeInTheDocument();
   expect(i.getByText("08/2025–06/2026")).toBeInTheDocument();
   await u.click(i.getByRole("button", { name: "Abrir em Dados" }));
   expect(window.location.hash).toBe("#/dados");
@@ -125,7 +125,7 @@ test("sem o apresentado do SIA, a quantidade atípica diz que falta o campo e us
   com({ apresentado: null, sem_campos_novos: ["202508", "202509"] });
   abrir(ROTA);
   const q = await bloco("Quantidade atípica");
-  expect(q.getByText("Sem o campo PA_QTDPRO nos meses carregados. Baixe de novo para ver.")).toBeInTheDocument();
+  expect(q.getByText("Falta um dado nos meses carregados. Baixe a produção de novo.")).toBeInTheDocument();
   expect(q.getByText("08–09/2025")).toBeInTheDocument();
 });
 

@@ -42,7 +42,7 @@ impl fmt::Display for ErroUsuario {
             ),
             ErroUsuario::Danificado => write!(
                 f,
-                "o arquivo dos favoritos e anotações (dados\\usuario.db) está danificado. Abra Módulos e dados, use Verificar o banco e, antes de apagá-lo, guarde uma cópia do arquivo"
+                "o arquivo dos favoritos e anotações (dados\\usuario.db) está danificado. Abra Dados, use Verificar o banco e, antes de apagá-lo, guarde uma cópia do arquivo"
             ),
             ErroUsuario::Entrada(m) => write!(f, "{m}"),
             ErroUsuario::Versao(v) => write!(

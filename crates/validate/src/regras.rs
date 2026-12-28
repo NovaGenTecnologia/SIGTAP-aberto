@@ -262,7 +262,7 @@ pub const CATALOGO: &[Regra] = &[
         "PRO-000",
         Info,
         "Histórico de produção da unidade ausente ou insuficiente: procedimento novo não checado",
-        "Carregue em Módulos e dados a produção (SIA) da UF dos 12 meses anteriores à competência do arquivo. Para unidade nova, nada a corrigir.",
+        "Carregue em Dados a produção (SIA) da UF dos 12 meses anteriores à competência do arquivo. Para unidade nova, nada a corrigir.",
         "Produção SIA carregada (prod_amb). Informação, não confirmada; não conta como erro nem advertência",
     ),
     r(
@@ -276,7 +276,7 @@ pub const CATALOGO: &[Regra] = &[
         "SIG-000",
         Info,
         "Cruzamento com o SIGTAP não feito",
-        "Carregue a competência do arquivo em Módulos e dados (SIGTAP) e confira de novo; sem ela, o programa só confere o leiaute.",
+        "Carregue a competência do arquivo em Dados (SIGTAP) e confira de novo; sem ela, o programa só confere o leiaute.",
         "Cobertura desta versão do programa",
     ),
     r(
@@ -388,7 +388,7 @@ pub const CATALOGO: &[Regra] = &[
         "CNE-000",
         Info,
         "Cruzamento com o CNES não feito",
-        "Importe o CNES da UF do estabelecimento em Módulos e dados (CNES) e confira de novo; sem ele, o programa não cruza unidade, habilitação e CBO.",
+        "Importe o CNES da UF do estabelecimento em Dados (CNES) e confira de novo; sem ele, o programa não cruza unidade, habilitação e CBO.",
         "Cobertura desta versão do programa",
     ),
     r(

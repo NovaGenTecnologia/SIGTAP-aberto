@@ -195,7 +195,7 @@ async fn mudou(
                     .ok_or_else(|| format!("competência {para} não carregada"))?;
                 if pos == 0 {
                     return Err(format!(
-                        "não há competência carregada antes de {para}. Baixe o histórico em Módulos e dados para comparar."
+                        "não há competência carregada antes de {para}. Baixe o histórico em Dados para comparar."
                     ));
                 }
                 Competencia::de_texto(&cs[pos - 1].competencia).map_err(|e| e.to_string())?

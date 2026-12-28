@@ -1196,7 +1196,10 @@ impl ConsultaCnes {
                 }
             }
         } else if !ex.habilitacoes.is_empty() {
-            avisos.push("As habilitações do CNES não foram carregadas: baixe o CNES desta UF em Módulos e dados.".to_string());
+            avisos.push(
+                "As habilitações do CNES não foram carregadas: baixe o CNES desta UF em Dados."
+                    .to_string(),
+            );
         }
         let nomes_h = Self::nomes_sigtap(
             sig,
@@ -1267,7 +1270,10 @@ impl ConsultaCnes {
                 })?
                 .collect::<Result<_, _>>()?;
         } else if !ex.servicos.is_empty() {
-            avisos.push("Os serviços do CNES não foram carregados: baixe o CNES desta UF em Módulos e dados.".to_string());
+            avisos.push(
+                "Os serviços do CNES não foram carregados: baixe o CNES desta UF em Dados."
+                    .to_string(),
+            );
         }
         let ns = Self::nomes_sigtap(sig, seq, "tb_servico", "co_servico", "no_servico");
         let nc = Self::classificacoes(sig, seq);
@@ -1302,7 +1308,10 @@ impl ConsultaCnes {
                 Self::nomes_sigtap(sig, seq, "tb_tipo_leito", "co_tipo_leito", "no_tipo_leito");
             let tem_lt = self.tem("cnes_lt");
             if !tem_lt {
-                avisos.push("Os leitos do CNES não foram carregados: baixe o CNES desta UF em Módulos e dados.".to_string());
+                avisos.push(
+                    "Os leitos do CNES não foram carregados: baixe o CNES desta UF em Dados."
+                        .to_string(),
+                );
             }
             for t in &ex.leitos {
                 let regra = self.manifesto.leitos.iter().find(|l| &l.sigtap == t);

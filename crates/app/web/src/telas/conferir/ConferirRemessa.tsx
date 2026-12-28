@@ -95,7 +95,7 @@ export function ConferirRemessa() {
         <span className="conf__nota">Cada regra só passa a confirmada depois de provada com arquivo rejeitado e retorno oficial.</span>
       </div>
       <p className="conf__lead">
-        Confere BPA, APAC, RAAS ou CIHA antes do envio. Só confere e orienta; não envia nada.
+        Confere BPA, APAC, RAAS ou CIHA antes do envio.
       </p>
       <div className="conf__acoes">
         <Selecao rotulo="Tipo do arquivo" itens={TIPOS} selectedKey={tipo} onSelectionChange={(k) => setTipo(k as "auto" | "bpa" | "apac" | "raas" | "ciha")} isDisabled={lendo} />
@@ -103,7 +103,6 @@ export function ConferirRemessa() {
         <Botao onPress={() => void escolherVarios()} isDisabled={lendo}>Conferir vários arquivos…</Botao>
         {res && <Botao onPress={() => void salvar()}>Salvar relatório (.txt)</Botao>}
       </div>
-      <AvisoDeLimite>O arquivo é lido só neste computador. O relatório mostra linha, campo e regra, sem dado de paciente.</AvisoDeLimite>
 
       {erro && <div className="estado estado--erro" role="alert"><p className="estado__texto">{erro}</p></div>}
       {lendo && <Carregando rotulo={andamento ?? "Conferindo o arquivo"} />}
@@ -169,10 +168,10 @@ export function ConferirRemessa() {
             <AvisoDeLimite>A CIHA é conferida só pela estrutura do arquivo, sem cruzamento com SIGTAP e CNES.</AvisoDeLimite>
           )}
           {res.tipo !== "ciha" && !res.cruzou_sigtap && (
-            <AvisoDeLimite>Sem cruzamento com o SIGTAP: falta carregar a competência do arquivo, em Módulos e dados.</AvisoDeLimite>
+            <AvisoDeLimite>Sem cruzamento com o SIGTAP: falta carregar a competência do arquivo, em Dados.</AvisoDeLimite>
           )}
           {res.tipo !== "ciha" && res.cruzou_sigtap && res.cruzou_cnes === false && (
-            <AvisoDeLimite>Sem cruzamento com o CNES: importe o CNES da UF do estabelecimento, em Módulos e dados.</AvisoDeLimite>
+            <AvisoDeLimite>Sem cruzamento com o CNES: importe o CNES da UF do estabelecimento, em Dados.</AvisoDeLimite>
           )}
         </>} />
       )}

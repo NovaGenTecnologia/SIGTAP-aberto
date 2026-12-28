@@ -63,7 +63,7 @@ function CartaoDaTaxa({ f }: { f: FaturamentoUnidade }) {
 function ApresentadoEAprovado({ a }: { a: Apresentado | null }) {
   const id = useId();
   if (!a) {
-    return <p className="un__sub">O apresentado do SIA não veio nos meses carregados. Baixe de novo para ver.</p>;
+    return <p className="un__sub">O apresentado do SIA não veio nos meses carregados. Baixe a produção de novo.</p>;
   }
   const diferenca = a.valor_apresentado_centavos - a.valor_aprovado_centavos;
   const motivos = ehAusente(a.motivos) ? [] : a.motivos;
@@ -82,7 +82,7 @@ function ApresentadoEAprovado({ a }: { a: Apresentado | null }) {
         Apresentado {valorCompacto(a.valor_apresentado_centavos, 2)} · Aprovado {valorCompacto(a.valor_aprovado_centavos, 2)} · Diferença {comSinal(diferenca)}
       </p>
       {motivos.length === 0 ? (
-        <p className="un__sub">O motivo oficial da diferença não veio nos meses carregados. Baixe de novo.</p>
+        <p className="un__sub">O motivo oficial da diferença não veio nos meses carregados. Baixe a produção de novo.</p>
       ) : (
         <ul className="pr__lista">
           <li><strong>Limite do gestor</strong> (teto ou falta de orçamento): <span className="num">{comSinal(dos((c) => LIMITE_DO_GESTOR.includes(c)))}</span></li>

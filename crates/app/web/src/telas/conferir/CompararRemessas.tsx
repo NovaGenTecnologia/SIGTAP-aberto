@@ -98,7 +98,7 @@ export function CompararRemessas() {
         <span className="conf__nota">Cada regra só passa a confirmada depois de provada com arquivo rejeitado e retorno oficial.</span>
       </div>
       <p className="conf__lead">
-        Compara a remessa antes e depois da correção. Só compara; não envia nada.
+        Compara a remessa antes e depois da correção.
       </p>
       <div className="conf__acoes">
         <Selecao rotulo="Tipo dos arquivos" itens={TIPOS} selectedKey={tipo} onSelectionChange={(k) => { setTipo(k as Tipo); setRes(null); }} isDisabled={lendo} />
@@ -108,7 +108,6 @@ export function CompararRemessas() {
         {res && <Botao onPress={() => void salvar()}>Salvar comparação (.txt)</Botao>}
       </div>
       <p className="conf__nota">{`Antes: ${nome(antes)} · Depois: ${nome(depois)}`}</p>
-      <AvisoDeLimite>Os arquivos são lidos só neste computador. A comparação mostra regra, campo e contagem, sem dado de paciente.</AvisoDeLimite>
 
       {erro && <div className="estado estado--erro" role="alert"><p className="estado__texto">{erro}</p></div>}
       {lendo && <Carregando rotulo="Comparando as remessas" />}
@@ -148,7 +147,7 @@ export function CompararRemessas() {
             </section>
           ) : (
             <AvisoDeLimite>{res.tipo === "bpa" || res.tipo === "apac"
-              ? "Diferença de valor não calculada: falta carregar a competência de um dos arquivos, em Módulos e dados."
+              ? "Diferença de valor não calculada: falta carregar a competência de um dos arquivos, em Dados."
               : "O valor SIGTAP só é calculado para BPA e APAC."}</AvisoDeLimite>
           )}
           <div className="conf__filtro">

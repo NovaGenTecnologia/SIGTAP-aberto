@@ -158,7 +158,7 @@ pub fn planejar(fonte: &Fonte, uf: &str, meses: usize) -> Result<Plano, String> 
 fn confirmacao(total: u64, confirmado: bool, limite: u64) -> Result<(), String> {
     if total > limite && !confirmado {
         return Err(format!(
-            "o download tem {} MB (acima de {} MB). Confirme em Módulos e dados ou peça menos meses",
+            "o download tem {} MB (acima de {} MB). Confirme em Dados ou peça menos meses",
             total / (1024 * 1024),
             limite / (1024 * 1024)
         ));
@@ -311,7 +311,7 @@ pub fn reconstruir_producao(p: &Pastas, uf: &str, emissor: Emissor<'_>) -> Resul
     let pasta = arquivos_producao(p, uf);
     if dl::locais(&pasta, uf).is_empty() {
         return Err(format!(
-            "não há arquivos de produção de {uf} guardados em {}. Ligue \"Guardar os arquivos baixados\" em Módulos e dados e baixe de novo: da próxima vez eles ficam",
+            "não há arquivos de produção de {uf} guardados em {}. Ligue \"Guardar os arquivos baixados\" em Dados e baixe de novo: da próxima vez eles ficam",
             pasta.display()
         ));
     }
@@ -413,7 +413,7 @@ pub fn aviso_de_escopo(p: &Pastas, uf: &str) -> Option<String> {
     };
     if banco != configurado {
         return Some(format!(
-            "A produção carregada de {uf} cobre {}, mas o escopo escolhido é {}. Refaça a produção em Módulos e dados para os números valerem para o escopo escolhido.",
+            "A produção carregada de {uf} cobre {}, mas o escopo escolhido é {}. Refaça a produção em Dados para os números valerem para o escopo escolhido.",
             nome(&banco),
             nome(&configurado)
         ));
@@ -829,7 +829,7 @@ pub fn ufs_com_producao(p: &Pastas) -> Vec<String> {
         .collect()
 }
 
-/// Situação para "Módulos e dados": por UF, os arquivos carregados.
+/// Situação para "Dados": por UF, os arquivos carregados.
 pub fn situacao_producao(p: &Pastas) -> serde_json::Value {
     let ufs: Vec<serde_json::Value> = ufs_com_producao(p)
         .iter()
@@ -900,7 +900,7 @@ pub fn apagar_producao(p: &Pastas, uf: &str) -> Result<String, String> {
         })?;
     }
     Ok(format!(
-        "Produção de {uf} apagada. Para usar de novo, baixe em Módulos e dados."
+        "Produção de {uf} apagada. Para usar de novo, baixe em Dados."
     ))
 }
 
@@ -909,7 +909,7 @@ pub fn consulta_producao(p: &Pastas, uf: &str) -> Result<ConsultaProducao, Strin
     exigir_uf(uf)?;
     if !banco_producao(p, uf).exists() {
         return Err(format!(
-            "a produção de {uf} não está carregada. Baixe em Módulos e dados"
+            "a produção de {uf} não está carregada. Baixe em Dados"
         ));
     }
     ConsultaProducao::abrir(&banco_producao(p, uf)).map_err(|e| e.to_string())
@@ -985,7 +985,7 @@ pub fn producao_do_procedimento(
         return Ok(serde_json::json!({
             "disponivel": false,
             "uf": uf,
-            "mensagem": format!("A produção de {uf} não está carregada. Baixe em Módulos e dados para ver quem produz."),
+            "mensagem": format!("A produção de {uf} não está carregada. Baixe em Dados para ver quem produz."),
         }));
     };
     let cnes_db = crate::consulta_cnes(p, &uf).ok();
@@ -1113,7 +1113,7 @@ pub fn producao_da_unidade(
         return Ok(serde_json::json!({
             "disponivel": false,
             "uf": uf,
-            "mensagem": format!("A produção de {uf} não está carregada. Baixe em Módulos e dados para ver o que a unidade produziu e o que foi rejeitado."),
+            "mensagem": format!("A produção de {uf} não está carregada. Baixe em Dados para ver o que a unidade produziu e o que foi rejeitado."),
         }));
     };
     let u = q.da_unidade(&cnes, 200).map_err(|e| e.to_string())?;

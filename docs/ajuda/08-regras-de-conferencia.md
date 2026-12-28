@@ -85,7 +85,7 @@ Estado **não confirmada** quer dizer que a regra vem do leiaute ou do manual of
 
 | Regra | Gravidade | Estado | O que significa | O que fazer | Origem |
 |---|---|---|---|---|---|
-| SIG-000 | informação | não confirmada | Cruzamento com o SIGTAP não feito | Carregue a competência do arquivo em Módulos e dados (SIGTAP) e confira de novo; sem ela, o programa só confere o leiaute. | Cobertura desta versão do programa |
+| SIG-000 | informação | não confirmada | Cruzamento com o SIGTAP não feito | Carregue a competência do arquivo em Dados (SIGTAP) e confira de novo; sem ela, o programa só confere o leiaute. | Cobertura desta versão do programa |
 | SIG-001 | erro | não confirmada | Procedimento inexistente ou não vigente no SIGTAP da competência | Confira o código do procedimento e a competência do arquivo; o procedimento não consta como vigente na Tabela de Procedimentos desse mês. | SIGTAP: tb_procedimento vigente na competência |
 | SIG-002 | erro | não confirmada | Procedimento não admitido neste instrumento de registro | O SIGTAP não lista este instrumento de registro (BPA-C, BPA-I, APAC) para o procedimento; registre-o pelo instrumento correto. | SIGTAP: rl_procedimento_registro |
 | SIG-003 | advertência | não confirmada | CBO do profissional não habilitado para o procedimento | O SIGTAP restringe o procedimento a algumas ocupações e o CBO informado não está entre elas; confira o profissional executante. | SIGTAP: rl_procedimento_ocupacao |
@@ -106,7 +106,7 @@ Estado **não confirmada** quer dizer que a regra vem do leiaute ou do manual of
 
 | Regra | Gravidade | Estado | O que significa | O que fazer | Origem |
 |---|---|---|---|---|---|
-| CNE-000 | informação | não confirmada | Cruzamento com o CNES não feito | Importe o CNES da UF do estabelecimento em Módulos e dados (CNES) e confira de novo; sem ele, o programa não cruza unidade, habilitação e CBO. | Cobertura desta versão do programa |
+| CNE-000 | informação | não confirmada | Cruzamento com o CNES não feito | Importe o CNES da UF do estabelecimento em Dados (CNES) e confira de novo; sem ele, o programa não cruza unidade, habilitação e CBO. | Cobertura desta versão do programa |
 | CNE-001 | advertência | não confirmada | CNES do arquivo não consta no CNES carregado | O estabelecimento não aparece no cadastro do CNES importado; confira o código do CNES e se o CNES da UF certa foi importado. | CNES: cnes_st (estabelecimentos) |
 | CNE-002 | advertência | não confirmada | Unidade sem a habilitação ou o serviço que o procedimento exige | O SIGTAP exige habilitação ou serviço/classificação que o CNES não mostra para a unidade na competência; confira o cadastro no CNES antes de enviar. | SIGTAP × CNES: habilitação e serviço/classificação (regra de aptidão não confirmada) |
 | CNE-003 | advertência | não confirmada | CBO sem profissional cadastrado na unidade | Nenhum profissional da unidade consta no CNES com o CBO informado; confira o CBO lançado e o cadastro dos profissionais no CNES. | CNES: cnes_pf (profissionais por unidade) |
@@ -115,7 +115,7 @@ Estado **não confirmada** quer dizer que a regra vem do leiaute ou do manual of
 
 | Regra | Gravidade | Estado | O que significa | O que fazer | Origem |
 |---|---|---|---|---|---|
-| PRO-000 | informação | não confirmada | Histórico de produção da unidade ausente ou insuficiente: procedimento novo não checado | Carregue em Módulos e dados a produção (SIA) da UF dos 12 meses anteriores à competência do arquivo. Para unidade nova, nada a corrigir. | Produção SIA carregada (prod_amb). Informação, não confirmada; não conta como erro nem advertência |
+| PRO-000 | informação | não confirmada | Histórico de produção da unidade ausente ou insuficiente: procedimento novo não checado | Carregue em Dados a produção (SIA) da UF dos 12 meses anteriores à competência do arquivo. Para unidade nova, nada a corrigir. | Produção SIA carregada (prod_amb). Informação, não confirmada; não conta como erro nem advertência |
 | PRO-001 | informação | não confirmada | Procedimento sem produção da unidade nos meses consultados | A unidade não aparece produzindo este procedimento no SIA carregado. Pode ser procedimento novo (nada a corrigir) ou código digitado errado; confira. | Produção SIA carregada (prod_amb, só o que o SIA aprovou). Informação, não confirmada; não conta como erro nem advertência; não muda o código de saída |
 
 ## CIHA (CIH)

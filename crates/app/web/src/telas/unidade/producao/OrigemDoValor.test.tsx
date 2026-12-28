@@ -124,8 +124,8 @@ test("pares com menos de 50 AIH não mostram mediana", async () => {
 });
 
 test.each([
-  ["composição", { composicao_aih: ausente("sem_campo", "SP_ATOPROF") }, "Composição das AIH", "Sem o campo SP_ATOPROF nos meses carregados. Baixe de novo para ver."],
-  ["perfil", { perfil: ausente("sem_campo", "PA_REGCT") }, "Perfil financeiro", "Sem o campo PA_REGCT nos meses carregados. Baixe de novo para ver."],
+  ["composição", { composicao_aih: ausente("sem_campo", "SP_ATOPROF") }, "Composição das AIH", "Falta um dado nos meses carregados. Baixe a produção de novo."],
+  ["perfil", { perfil: ausente("sem_campo", "PA_REGCT") }, "Perfil financeiro", "Falta um dado nos meses carregados. Baixe a produção de novo."],
   ["reapresentação", { reapresentacao: ausente("sem_dado", "PA_CMP", []) }, "Reapresentação", "Nada a mostrar para esta unidade no período"],
 ] as const)("%s ausente usa o aviso certo e some a tabela", async (_n, parte, nome, frase) => {
   com(parte as Partial<FaturamentoUnidade>);

@@ -47,7 +47,7 @@ fn indisponivel(uf: &str) -> Value {
     json!({
         "disponivel": false,
         "uf": uf,
-        "mensagem": format!("A produção de {uf} não está carregada. Baixe em Módulos e dados para ver estas análises."),
+        "mensagem": format!("A produção de {uf} não está carregada. Baixe em Dados para ver estas análises."),
     })
 }
 
@@ -1941,7 +1941,7 @@ pub fn impacto_das_mudancas(
                 .ok_or_else(|| format!("competência {para} não carregada"))?;
             if pos == 0 {
                 return Err(format!(
-                    "não há competência carregada antes de {para}. Baixe o histórico em Módulos e dados para comparar."
+                    "não há competência carregada antes de {para}. Baixe o histórico em Dados para comparar."
                 ));
             }
             Competencia::de_texto(&cs[pos - 1].competencia).map_err(|e| e.to_string())?
@@ -2129,7 +2129,7 @@ pub fn impacto_das_mudancas(
         "excluidos_com_producao": excluidos,
         "exigencias_novas_com_producao": exigencias.iter().take(100).map(|x| x.1.clone()).collect::<Vec<_>>(),
         "exigencias_realmente_novas_com_producao": exigencias.iter().filter(|x| x.1["antes_sem_exigencia"] == json!(true)).count(),
-        "aviso": "Estimativa: quantidade produzida nos meses completos × diferença de valor, levada a 12 meses. No SIH conta só o procedimento principal (SH + SP). Não considera mudança de volume nem incrementos por habilitação.",
+        "aviso": "Estimativa: quantidade dos meses completos × diferença de valor, em 12 meses. No SIH conta só o procedimento principal (SH + SP). Sem mudança de volume nem incrementos.",
     }))
 }
 
@@ -2748,7 +2748,8 @@ pub fn painel_do_faturista_com(
         alerta(
             "baixar_de_novo",
             "info",
-            "Parte da produção foi baixada antes dos campos novos. Baixe de novo em Módulos e dados.".to_string(),
+            "Parte da produção foi baixada antes dos campos novos. Baixe de novo em Dados."
+                .to_string(),
         );
     }
 

@@ -72,7 +72,7 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
               </div>
             </div>
           </div>
-          <p className="sobre__nota">Voluntário, sem recibo. O programa é completo sem isso.</p>
+          <p className="sobre__nota">Voluntário, sem recibo.</p>
         </section>
       </div>
     </Dialogo>

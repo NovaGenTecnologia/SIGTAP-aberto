@@ -57,7 +57,7 @@ impl fmt::Display for ErroTerritorio {
         match self {
             ErroTerritorio::Sql(e) => write!(
                 f,
-                "falha no banco de território ({e}). Apague dados\\territorio.db e atualize o território em Módulos e dados"
+                "falha no banco de território ({e}). Apague dados\\territorio.db e atualize o território em Dados"
             ),
             ErroTerritorio::Inconsistencia(m) => write!(f, "território: {m}"),
         }
@@ -425,7 +425,7 @@ impl BancoTerritorio {
             .collect::<Result<_, _>>()?;
         if ms.is_empty() {
             return Err(ErroTerritorio::Inconsistencia(format!(
-                "o escopo {} não existe em {uf}. Escolha de novo a região ou o município, ou atualize o território em Módulos e dados",
+                "o escopo {} não existe em {uf}. Escolha de novo a região ou o município, ou atualize o território em Dados",
                 escopo.texto()
             )));
         }
