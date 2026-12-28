@@ -2,7 +2,7 @@ import { chamar } from "./tauri";
 import type {
   EscopoDaRede, RedeDoProcedimento,
   ConferenciaVer,
-  AtualizacaoDoPrograma, Busca, BuscaPaginada, FiltrosDaBusca, ItemMarcado, Marcado, Planilha, Ficha, Historico, ItemProcedimento, NoDeArvore, NoDeCid, Estabelecimento, Fonte, InfoPrograma, Ofertas, Quando, PedidoDownload, PedidoProducao, PlanoProducao,
+  AtualizacaoDoPrograma, NovidadesCnes, NovidadesProducao, NovidadesSigtap, Busca, BuscaPaginada, FiltrosDaBusca, ItemMarcado, Marcado, Planilha, Ficha, Historico, ItemProcedimento, NoDeArvore, NoDeCid, Estabelecimento, Fonte, InfoPrograma, Ofertas, Quando, PedidoDownload, PedidoProducao, PlanoProducao,
   EstadoDaAbertura, Situacao, SituacaoCnesCompleta, SituacaoProducao, OpcoesDeEscopo, Painel, Impacto, Mudancas,
   ResumoVer, PaginaVer, VolumeNaBusca,
   ResultadoDaComparacao, ResultadoDaConferencia,
@@ -53,6 +53,9 @@ export const infoPrograma = () => chamar<InfoPrograma>("info_programa");
 export const diagnosticoSuporte = () => chamar<string>("diagnostico_suporte");
 export const abrirSite = (url: string) => chamar<void>("abrir_site", { url });
 export const consultarAtualizacao = () => chamar<AtualizacaoDoPrograma>("consultar_atualizacao");
+/** Baixa a versão nova, troca o executável e reabre o programa. Só com clique do usuário. */
+export const atualizarPrograma = () => chamar<void>("atualizar_programa");
+export const verificarDados = () => chamar<NovidadesSigtap>("verificar_dados");
 
 export const ofertas = (deNovo = false) => chamar<Ofertas>("ofertas", { deNovo });
 export const baixar = (pedido: PedidoDownload, quando?: Quando) => chamar<void>("baixar", { pedido, quando });
@@ -69,9 +72,10 @@ export const cnesEscopoOpcoes = (uf: string) => chamar<OpcoesDeEscopo>("cnes_esc
 export const cnesEscopoDefinir = (uf: string, escopo: string) => chamar<unknown>("cnes_escopo_definir", { uf, escopo });
 export const cnesImportar = (pasta: string, uf: string, quando?: Quando) => chamar<void>("cnes_importar", { pasta, uf, quando });
 export const cnesApagar = (uf: string) => chamar<string>("cnes_apagar", { uf });
-export const cnesVerificar = () => chamar<unknown>("cnes_verificar");
+export const cnesVerificar = () => chamar<NovidadesCnes>("cnes_verificar");
 export const cnesBuscar = (uf: string, texto: string) => chamar<Estabelecimento[]>("cnes_buscar", { uf, texto });
 
+export const producaoVerificar = () => chamar<NovidadesProducao>("producao_verificar");
 export const producaoSituacao = () => chamar<SituacaoProducao>("producao_situacao");
 export const producaoPlano = (uf: string, meses: number) => chamar<PlanoProducao>("producao_plano", { uf, meses });
 export const producaoBaixar = (pedido: PedidoProducao, quando?: Quando) => chamar<void>("producao_baixar", { pedido, quando });

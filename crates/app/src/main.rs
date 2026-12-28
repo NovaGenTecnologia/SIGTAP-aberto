@@ -689,6 +689,15 @@ async fn cnes_verificar(s: Estado<'_>) -> Result<serde_json::Value, String> {
         .map_err(|e| format!("falha interna ao consultar o servidor ({e})"))
 }
 
+/// Há produção (SIA e SIH) mais nova no servidor para as UFs carregadas? Só avisa: não baixa.
+#[tauri::command]
+async fn producao_verificar(s: Estado<'_>) -> Result<serde_json::Value, String> {
+    let p = unidade::local(&s.pastas);
+    tauri::async_runtime::spawn_blocking(move || unidade::producao::verificar_producao(&p))
+        .await
+        .map_err(|e| format!("falha interna ao consultar o servidor ({e})"))
+}
+
 #[tauri::command]
 async fn cnes_apagar(s: Estado<'_>, uf: String) -> Result<String, String> {
     if s.agenda.ocupada(Fonte::Cnes) {
@@ -2236,6 +2245,7 @@ fn main() {
             cnes_competencias,
             cnes_apagar,
             cnes_verificar,
+            producao_verificar,
             cnes_buscar,
             cnes_escopo_opcoes,
             cnes_escopo_definir,

@@ -55,7 +55,13 @@ export type CelulaDePlanilha = string | number | boolean | null;
 export interface AbaDePlanilha { nome: string; colunas: string[]; linhas: CelulaDePlanilha[][] }
 export interface Planilha { titulo: string; abas: AbaDePlanilha[] }
 export interface InfoPrograma { versao?: string; repositorio?: string; site_sigtap?: string; [chave: string]: unknown }
-export interface AtualizacaoDoPrograma { atual: string; nova: { versao: string; pagina: string } | null; automatica: boolean }
+export interface AtualizacaoDoPrograma { atual: string; nova: { versao: string; pagina: string; notas?: string; zip_tamanho?: number } | null; automatica: boolean }
+/** Resposta de `verificar_dados`: competências do SIGTAP novas ou republicadas no servidor (não baixa nada). */
+export interface NovidadesSigtap { novos: { competencia: string; motivo: "nova" | "republicada"; tamanho: number }[]; escopo: string | null; bytes: number }
+/** Resposta de `producao_verificar`: UFs com produção (SIA e SIH) mais nova no servidor; `meses` = quantos baixar. */
+export interface NovidadesProducao { novas?: { uf: string; nova: string; meses: number; bytes: number; tipos: string[] }[]; erro?: string | null }
+/** Resposta de `cnes_verificar`: UFs carregadas que têm CNES mais novo no servidor. */
+export interface NovidadesCnes { novas?: { uf: string; atual: string; nova: string; bytes: number }[]; erro?: string | null }
 
 // ---- Dados e primeira execução (formas conferidas contra o backend em 07/10/2026) ----
 export interface OfertaSigtap { competencia: string; tamanho: number; guardado: boolean; carregado: boolean; carregado_outra_versao?: boolean }
