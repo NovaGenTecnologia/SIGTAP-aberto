@@ -1286,6 +1286,18 @@ async fn marcados(
     })
 }
 
+/// Janela de arquivo com a janela do programa como dona: sem isso o Windows pode abri-la
+/// atrás do programa, que parece travado.
+fn dialogo_de_arquivo(app: &AppHandle) -> tauri_plugin_dialog::FileDialogBuilder<tauri::Wry> {
+    use tauri::Manager;
+    use tauri_plugin_dialog::DialogExt;
+    let dialogo = app.dialog().file();
+    match app.get_webview_window("main") {
+        Some(janela) => dialogo.set_parent(&janela),
+        None => dialogo,
+    }
+}
+
 /// Exporta uma planilha montada pela interface. Abre a janela "Salvar como"; a extensão
 /// escolhida (.xlsx ou .csv) decide o formato. Devolve `null` se o usuário desistir.
 #[tauri::command]
@@ -1295,7 +1307,6 @@ async fn exportar(
     nome: String,
     aba: Option<usize>,
 ) -> Result<Option<String>, String> {
-    use tauri_plugin_dialog::DialogExt;
     planilha.validar()?;
     let limpo: String = nome
         .chars()
@@ -1308,9 +1319,7 @@ async fn exportar(
         })
         .take(80)
         .collect();
-    let Some(destino) = app
-        .dialog()
-        .file()
+    let Some(destino) = dialogo_de_arquivo(&app)
         .set_title("Exportar")
         .set_file_name(format!("{limpo}.xlsx"))
         .add_filter("Planilha do Excel (.xlsx)", &["xlsx"])
@@ -1326,9 +1335,7 @@ async fn exportar(
 /// Janela do Windows para escolher a pasta de importação.
 #[tauri::command]
 async fn escolher_pasta(app: AppHandle) -> Option<String> {
-    use tauri_plugin_dialog::DialogExt;
-    app.dialog()
-        .file()
+    dialogo_de_arquivo(&app)
         .set_title("Escolha a pasta com os arquivos para importar")
         .blocking_pick_folder()
         .and_then(|p| p.into_path().ok())
@@ -1338,7 +1345,6 @@ async fn escolher_pasta(app: AppHandle) -> Option<String> {
 /// Janela para escolher o arquivo de dados (`.dbf`/`.dbc`) ou a definição (`.def`) do "Ver arquivo".
 #[tauri::command]
 async fn ver_escolher(app: AppHandle, definicao: bool) -> Option<String> {
-    use tauri_plugin_dialog::DialogExt;
     let (titulo, nome, exts): (&str, &str, &[&str]) = if definicao {
         (
             "Escolha o arquivo de definição do TabWin",
@@ -1352,8 +1358,7 @@ async fn ver_escolher(app: AppHandle, definicao: bool) -> Option<String> {
             &["dbc", "dbf", "DBC", "DBF"],
         )
     };
-    app.dialog()
-        .file()
+    dialogo_de_arquivo(&app)
         .set_title(titulo)
         .add_filter(nome, exts)
         .blocking_pick_file()
@@ -1462,9 +1467,7 @@ async fn ver_fechar(v: tauri::State<'_, Arc<ver::Ver>>) -> Result<(), String> {
 /// Janela do Windows para escolher o arquivo de remessa (BPA ou APAC) a conferir.
 #[tauri::command]
 async fn escolher_arquivo_remessa(app: AppHandle) -> Option<String> {
-    use tauri_plugin_dialog::DialogExt;
-    app.dialog()
-        .file()
+    dialogo_de_arquivo(&app)
         .set_title("Escolha o arquivo de faturamento (BPA, APAC ou RAAS) para conferir")
         .add_filter(
             "Arquivo de remessa",
@@ -1479,9 +1482,7 @@ async fn escolher_arquivo_remessa(app: AppHandle) -> Option<String> {
 /// Janela do Windows para escolher vários arquivos de remessa de uma vez (conferência em lote).
 #[tauri::command]
 async fn escolher_arquivos_remessa(app: AppHandle) -> Vec<String> {
-    use tauri_plugin_dialog::DialogExt;
-    app.dialog()
-        .file()
+    dialogo_de_arquivo(&app)
         .set_title("Escolha os arquivos de faturamento (BPA, APAC ou RAAS) para conferir")
         .add_filter(
             "Arquivo de remessa",
@@ -1825,9 +1826,7 @@ async fn tuss_importar(
 /// Janela para escolher a planilha da TUSS 22 baixada no navegador.
 #[tauri::command]
 async fn escolher_planilha_tuss(app: AppHandle) -> Option<String> {
-    use tauri_plugin_dialog::DialogExt;
-    app.dialog()
-        .file()
+    dialogo_de_arquivo(&app)
         .set_title("Escolha a planilha TUSS 22 (Procedimentos e eventos em saúde)")
         .add_filter("Planilha Excel", &["xlsx", "XLSX"])
         .blocking_pick_file()
@@ -1893,9 +1892,7 @@ fn instalar_xsd(
 /// Janela para escolher o ZIP (ou um .xsd) do padrão TISS baixado do portal da ANS.
 #[tauri::command]
 async fn escolher_zip_xsd(app: AppHandle) -> Option<String> {
-    use tauri_plugin_dialog::DialogExt;
-    app.dialog()
-        .file()
+    dialogo_de_arquivo(&app)
         .set_title("Escolha o ZIP do Componente de Comunicação do padrão TISS")
         .add_filter("ZIP do padrão TISS", &["zip", "ZIP"])
         .blocking_pick_file()
@@ -1906,9 +1903,7 @@ async fn escolher_zip_xsd(app: AppHandle) -> Option<String> {
 /// Janela para escolher a pasta onde o ZIP do padrão TISS foi extraído.
 #[tauri::command]
 async fn escolher_pasta_xsd(app: AppHandle) -> Option<String> {
-    use tauri_plugin_dialog::DialogExt;
-    app.dialog()
-        .file()
+    dialogo_de_arquivo(&app)
         .set_title("Escolha a pasta com os XSD do padrão TISS")
         .blocking_pick_folder()
         .and_then(|p| p.into_path().ok())
@@ -1963,9 +1958,7 @@ async fn tiss_xsd_baixar(
 /// Janela para escolher o XML TISS a conferir.
 #[tauri::command]
 async fn escolher_arquivo_tiss(app: AppHandle) -> Option<String> {
-    use tauri_plugin_dialog::DialogExt;
-    app.dialog()
-        .file()
+    dialogo_de_arquivo(&app)
         .set_title("Escolha o arquivo XML TISS para conferir")
         .add_filter("XML TISS", &["xml", "XML"])
         .add_filter("Todos os arquivos", &["*"])
@@ -2037,7 +2030,6 @@ async fn salvar_relatorio(
     nome: String,
     texto: String,
 ) -> Result<Option<String>, String> {
-    use tauri_plugin_dialog::DialogExt;
     let limpo: String = nome
         .chars()
         .map(|c| {
@@ -2049,9 +2041,7 @@ async fn salvar_relatorio(
         })
         .take(80)
         .collect();
-    let Some(destino) = app
-        .dialog()
-        .file()
+    let Some(destino) = dialogo_de_arquivo(&app)
         .set_title("Salvar relatório")
         .set_file_name(format!("{limpo}.txt"))
         .add_filter("Texto (.txt)", &["txt"])
