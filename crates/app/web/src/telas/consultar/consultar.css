@@ -145,7 +145,7 @@
 }
 @keyframes painel-entra { from { transform: translateX(-24px); opacity: 0; } }
 @keyframes painel-sai { to { transform: translateX(-24px); opacity: 0; } }
-@container pagina (max-width: 1250px) {
+@container pagina (max-width: 900px) {
   .filtros { display: none; }
   .filtros__botao { display: inline-flex; }
 }
@@ -184,10 +184,13 @@
 .resultados__principal { display: flex; flex-direction: column; gap: var(--esp-3); min-width: 0; min-height: 0; }
 .resultados__lista { flex: 1 1 auto; min-height: 0; }
 .resultados__tabela { flex: 1 1 auto; min-height: 240px; }
-/* Janela estreita (1366): os filtros vão para a gaveta (botão Filtros) e a lista ganha a largura toda; células mais justas. */
+/* Janela estreita (1366): filtros mais finos e células mais justas, para a lista caber sem rolagem lateral. */
 @container pagina (max-width: 1250px) {
-  .resultados { grid-template-columns: minmax(0, 1fr); gap: var(--esp-3); }
+  .resultados { grid-template-columns: 208px minmax(0, 1fr); gap: var(--esp-4); }
   .consultar .tabela__celula, .consultar .tabela__coluna { padding: 0 var(--esp-2); }
+}
+@container pagina (max-width: 900px) {
+  .resultados { grid-template-columns: minmax(0, 1fr); gap: var(--esp-3); }
 }
 
 /* Impressão da lista de resultados: uma tabela simples com todos os procedimentos; o resto da tela some. */
