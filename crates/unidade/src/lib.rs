@@ -547,6 +547,7 @@ fn apagar_arquivos_com_cpf(
     pasta: &Path,
     uf: &str,
     locais: &std::collections::BTreeMap<String, (Competencia, PathBuf)>,
+    carregados: &[String],
 ) {
     if std::env::var_os(MANTER_ARQUIVOS_CNES).is_some() {
         return;
@@ -559,6 +560,22 @@ fn apagar_arquivos_com_cpf(
         }
     }
     let _ = std::fs::remove_file(pasta.join(format!("CADGER{uf}.dbf")));
+    // HB, SR, LT e EQ também trazem CPF_CNPJ (decisão de 28/12/2026): saem depois de carregados, de qualquer
+    // competência, o que limpa também o que ficou de cargas anteriores. Só os tipos carregados agora:
+    // o que ainda não entrou no banco fica.
+    let Ok(dir) = std::fs::read_dir(pasta) else {
+        return;
+    };
+    for e in dir.flatten() {
+        let nome = e.file_name().to_string_lossy().into_owned();
+        if let Some((t, u, _)) = dl::interpretar(&nome)
+            && u == uf
+            && ["HB", "SR", "LT", "EQ"].contains(&t.as_str())
+            && carregados.contains(&t)
+        {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
 }
 
 /// Sem "Manter arquivos baixados", os arquivos oficiais já carregados no banco saem da pasta. Os que têm CPF
@@ -591,6 +608,7 @@ fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<S
     let mut partes = Vec::new();
     let mut competencias: HashSet<String> = HashSet::new();
     let mut carregados: Vec<PathBuf> = Vec::new();
+    let mut tipos_carregados: Vec<String> = Vec::new();
     for t in &m.tipos {
         let Some((_, caminho)) = locais.get(&t.codigo) else {
             continue;
@@ -653,6 +671,7 @@ fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<S
         } else {
             competencias.insert(c.competencia.clone());
             carregados.push(caminho.clone());
+            tipos_carregados.push(t.codigo.clone());
         }
         partes.push(format!("{} {}", c.gravados, t.nome.to_lowercase()));
     }
@@ -660,7 +679,7 @@ fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<S
         return Ok(partes.join(", "));
     }
     if modo == Modo::Restante {
-        apagar_arquivos_com_cpf(&pasta, uf, &locais);
+        apagar_arquivos_com_cpf(&pasta, uf, &locais, &tipos_carregados);
         apagar_carregados(p, &carregados);
         return Ok(format!("CNES de {uf}: {}.", partes.join(", ")));
     }
@@ -696,7 +715,7 @@ fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<S
             carregados.push(arq);
         }
     }
-    apagar_arquivos_com_cpf(&pasta, uf, &locais);
+    apagar_arquivos_com_cpf(&pasta, uf, &locais, &tipos_carregados);
     apagar_carregados(p, &carregados);
     let mut msg = format!("CNES de {uf} carregado: {}.", partes.join(", "));
     if competencias.len() > 1 {
@@ -1751,7 +1770,9 @@ pub(crate) mod testes {
         for n in [
             "STMS2608.dbc",
             "HBMS2608.dbc",
+            "HBMS2607.dbc",
             "SRMS2608.dbc",
+            "LTMS2608.dbc",
             "CADGERMS.dbf",
             "RCMS2608.dbc",
             "EFMS2608.dbc",
@@ -1761,13 +1782,17 @@ pub(crate) mod testes {
         let locais = dl::locais(&d, "MS");
         assert!(locais.contains_key("ST"));
         if std::env::var_os(MANTER_ARQUIVOS_CNES).is_none() {
-            apagar_arquivos_com_cpf(&d, "MS", &locais);
+            apagar_arquivos_com_cpf(&d, "MS", &locais, &["HB".into(), "SR".into()]);
             assert!(!d.join("STMS2608.dbc").exists());
             assert!(!d.join("CADGERMS.dbf").exists());
             assert!(!d.join("RCMS2608.dbc").exists() && !d.join("EFMS2608.dbc").exists());
         }
-        assert!(d.join("HBMS2608.dbc").exists());
-        assert!(d.join("SRMS2608.dbc").exists());
+        if std::env::var_os(MANTER_ARQUIVOS_CNES).is_none() {
+            assert!(!d.join("HBMS2608.dbc").exists());
+            assert!(!d.join("HBMS2607.dbc").exists(), "sobra de carga anterior");
+            // LT não foi carregado agora: fica.
+            assert!(d.join("LTMS2608.dbc").exists());
+        }
         let _ = std::fs::remove_dir_all(&d);
     }
 

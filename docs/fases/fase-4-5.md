@@ -162,7 +162,7 @@ Q00 a Q18 feitas e testadas; **Q19 (prova na janela) e as telas novas não foram
 
 **Não provado.** Telas novas na janela (Q19); SP com os arquivos do esquema 3 (só MS tem); outras UFs; Excel e diálogos nativos; `faturamento_real` de MS com 12 meses roda, mas só estende o que já afirmava (os números novos estão em testes sintéticos e nesta tabela); `PA_VL_CRD`.
 
-**Decisões do cliente pendentes**: casar `ER` e `RJ`; 38.xx; parecer sobre TUSS e TISS; e **se `HB`, `SR`, `LT` e `EQ` do CNES (que trazem `CPF_CNPJ`) também devem ser apagados depois da carga**. Hoje só `ST`, `CADGER`, `RC`, `IN`, `GM` e `EF` são apagados; o teste existente exige que `HB`/`SR`/`LT`/`EQ` fiquem, por decisão de 05/10.
+**Decisões do cliente pendentes**: casar `ER` e `RJ`. Decidido em 28/12/2026: `HB`, `SR`, `LT` e `EQ` (trazem `CPF_CNPJ`) também são apagados depois da carga, inclusive os de cargas anteriores; só os dados já no banco ficam.
 
 ## 7. Registro de fechamento do código (15/12/2026)
 
