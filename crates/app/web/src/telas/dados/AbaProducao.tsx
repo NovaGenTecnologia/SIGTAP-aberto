@@ -18,6 +18,7 @@ import { rotuloDoEscopo } from "../../util/escopo";
 import { estadoInicial } from "../../util/estadoInicial";
 import { UFS } from "../../util/ufs";
 import { useAlturaMaxima } from "./useAlturaMaxima";
+import { useJanelaEstreita } from "./useJanelaEstreita";
 
 const MESES = [1, 2, 3, 6, 12, 24].map((n) => ({ id: String(n), rotulo: n === 1 ? "1 mês" : `${n} meses` }));
 
@@ -33,6 +34,7 @@ const ATE = (competencia: string | null | undefined, incompleto: string | null |
 
 export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
   const alturaMaxima = useAlturaMaxima();
+  const estreita = useJanelaEstreita();
   const cliente = useQueryClient();
   const { avisar } = useAvisos();
   const { data, isError, error, refetch } = useProducao();
@@ -72,7 +74,7 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
 
   const colunas: Coluna<Linha>[] = [
     { id: "uf", largura: "5fr", larguraMinima: 52, rotulo: "Estado", celula: (l) => <strong>{l.dados.uf}</strong> },
-    { id: "escopo", largura: "17fr", larguraMinima: 160, rotulo: "Escopo", celula: (l) => {
+    { id: "escopo", largura: "17fr", larguraMinima: estreita ? 140 : 160, rotulo: "Escopo", celula: (l) => {
       const diverge = l.dados.escopo != null && l.dados.escopo_configurado != null && l.dados.escopo !== l.dados.escopo_configurado;
       return (
         <span className="dados__ate">
@@ -85,7 +87,7 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
     { id: "sih", largura: "8fr", larguraMinima: 70, rotulo: "SIH até", celula: (l) => ATE(l.dados.defasagem?.sih_ate, l.dados.defasagem?.sih_incompleto, "SIH") },
     { id: "banco", largura: "7fr", larguraMinima: 72, rotulo: "Banco", numerica: true, celula: (l) => (l.dados.bytes_banco ? tamanho(l.dados.bytes_banco) : "—") },
     { id: "guardados", largura: "8fr", larguraMinima: 80, rotulo: "Guardados", numerica: true, celula: (l) => (l.dados.guardados?.bytes ? tamanho(l.dados.guardados.bytes) : "—") },
-    { id: "acoes", largura: "28fr", larguraMinima: 420, rotulo: "Ações", celula: (l) => (
+    { id: "acoes", largura: "28fr", larguraMinima: estreita ? 220 : 420, rotulo: "Ações", celula: (l) => (
       <span className="dados__linha-acoes">
         <Botao isDisabled={ocupado} aria-label={`Mudar o escopo da produção de ${l.dados.uf}`} onPress={() => setEscopoDe(l.dados.uf)}>Escopo</Botao>
         <Botao isDisabled={ocupado} aria-label={`Reconstruir a produção de ${l.dados.uf}`} onPress={() => setPendente({ tipo: "reconstruir", uf: l.dados.uf })}>Reconstruir</Botao>
@@ -118,7 +120,7 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
       </div>
 
       {isError ? <EstadoErro mensagem={(error as Error).message} aoTentar={() => void refetch()} />
-        : linhas.length > 0 ? <TabelaDeDados rotulo="Produção carregada por estado" colunas={colunas} linhas={linhas} altura={Math.min(alturaMaxima, 36 * (linhas.length + 1) + 2 + 18)} />
+        : linhas.length > 0 ? <TabelaDeDados rotulo="Produção carregada por estado" colunas={colunas} linhas={linhas} alturaDaLinha={estreita ? 76 : 36} altura={Math.min(alturaMaxima, (estreita ? 76 : 36) * linhas.length + 36 + 2 + 18)} />
         : data && comErro.length === 0 ? <EstadoVazio titulo="Nenhuma produção carregada" descricao="Escolha o estado e o período e baixe." /> : null}
       {escopoDe && (
         <SeletorDeEscopo key={escopoDe} uf={escopoDe} rotulo={`O que guardar da produção de ${escopoDe}`} buscar={producaoEscopoOpcoes} desabilitado={ocupado}

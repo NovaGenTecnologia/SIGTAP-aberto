@@ -77,3 +77,5 @@
 .tarefa__texto { display: flex; flex-direction: column; min-width: 0; flex: 0 1 40ch; }
 .tarefa__mensagem { color: var(--cor-texto-2); font-size: var(--texto-12); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tarefa .progresso { flex: 1; min-width: 120px; }
+/* Caminhos longos (ZIP recusado, pasta) quebram dentro do cartão em vez de passar da borda. */
+.estado--erro .estado__texto { overflow-wrap: anywhere; }
