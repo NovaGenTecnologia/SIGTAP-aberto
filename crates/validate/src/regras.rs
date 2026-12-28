@@ -157,7 +157,7 @@ pub const CATALOGO: &[Regra] = &[
         "LEI-010",
         Adv,
         "Linha com tamanho diferente do leiaute, mas já visto em arquivo real ou de leiaute não confirmado",
-        "O tamanho difere do leiaute que o programa conhece (de um PDF vigente ou, na RAAS de atenção domiciliar, de uma planilha de 2013). As posições dos campos podem estar deslocadas; confirme com o retorno do DATASUS antes de enviar.",
+        "O tamanho difere do leiaute que o programa conhece. As posições dos campos podem estar deslocadas; confirme com o retorno do DATASUS antes de enviar.",
         "Arquivo real do hospital (CMPT 202608); RAAS.xls (2013) para as linhas 04 e 05",
     ),
     r(
@@ -171,7 +171,7 @@ pub const CATALOGO: &[Regra] = &[
         "CTL-001",
         Erro,
         "O campo de controle do cabeçalho não confere com o cálculo",
-        "Gere o arquivo de novo no sistema de origem; o controle é a soma de procedimentos e quantidades (e número da APAC) módulo 1111, mais 1111. Não edite o arquivo à mão.",
+        "Gere o arquivo de novo no sistema de origem. Não edite o arquivo à mão.",
         "PDF do leiaute: observação do cálculo; reproduzido em arquivo real",
     ),
     r(
@@ -255,28 +255,28 @@ pub const CATALOGO: &[Regra] = &[
         "RAA-001",
         Adv,
         "O total de ações das folhas não bate com as linhas de ação (tipos 16 e 05)",
-        "Cada folha (linhas 15 e 04) informa quantas ações tem; a soma desses totais deve ser igual ao número de linhas de ação (16 e 05) do arquivo. Confira se alguma ação foi perdida ou duplicada na exportação.",
+        "A soma das ações informadas nas folhas (linhas 15 e 04) deve ser igual ao número de linhas de ação (16 e 05). Confira se alguma ação foi perdida ou duplicada na exportação.",
         "PDF do leiaute RAAS: ras_total_acoes (não confirmada; sem arquivo real)",
     ),
     r(
         "PRO-000",
         Info,
         "Histórico de produção da unidade ausente ou insuficiente: procedimento novo não checado",
-        "O programa só avisa quando a unidade tem produção do SIA nos meses carregados. Carregue em Módulos e dados a produção (SIA) da UF dos 12 meses anteriores à competência do arquivo; para unidade nova, nada a corrigir.",
+        "Carregue em Dados a produção (SIA) da UF dos 12 meses anteriores à competência do arquivo. Para unidade nova, nada a corrigir.",
         "Produção SIA carregada (prod_amb). Informação, não confirmada; não conta como erro nem advertência",
     ),
     r(
         "PRO-001",
         Info,
         "Procedimento sem produção da unidade nos meses consultados",
-        "A unidade não aparece produzindo este procedimento no SIA carregado, nos meses indicados antes da competência do arquivo. Pode ser procedimento novo para a unidade (nada a corrigir) ou código digitado errado que existe no SIGTAP; confira. O texto diz quantos meses foram consultados.",
+        "A unidade não aparece produzindo este procedimento no SIA carregado. Pode ser procedimento novo (nada a corrigir) ou código digitado errado; confira.",
         "Produção SIA carregada (prod_amb, só o que o SIA aprovou). Informação, não confirmada; não conta como erro nem advertência; não muda o código de saída",
     ),
     r(
         "SIG-000",
         Info,
         "Cruzamento com o SIGTAP não feito",
-        "Carregue a competência do arquivo em Módulos e dados (SIGTAP) e confira de novo; sem ela, o programa só confere o leiaute.",
+        "Carregue a competência do arquivo em Dados (SIGTAP) e confira de novo; sem ela, o programa só confere o leiaute.",
         "Cobertura desta versão do programa",
     ),
     r(
@@ -325,7 +325,7 @@ pub const CATALOGO: &[Regra] = &[
         "SIG-007",
         Adv,
         "Quantidade acima do máximo de execução do procedimento",
-        "O SIGTAP limita a quantidade máxima por execução deste procedimento e a linha informa mais que isso; confira a quantidade lançada ou divida a produção conforme a regra do procedimento.",
+        "A quantidade da linha passa do máximo por execução do SIGTAP; confira a quantidade lançada.",
         "SIGTAP: tb_procedimento.qt_maxima_execucao (9999 = sem limite). Não confirmada: sem rejeição real; não vale para BPA-C",
     ),
     r(
@@ -339,7 +339,7 @@ pub const CATALOGO: &[Regra] = &[
         "SIG-015",
         Adv,
         "Quantidade acima da permitida para o procedimento compatível",
-        "O SIGTAP limita a quantidade deste procedimento quando ele é lançado junto com o procedimento principal da APAC e a linha informa mais que isso; confira a quantidade lançada.",
+        "A quantidade da linha passa do máximo do SIGTAP para este procedimento junto com o principal da APAC; confira a quantidade lançada.",
         "SIGTAP: rl_procedimento_compativel.qt_permitida (quantidade máxima possível de realização; 0 = sem limite próprio), só tipos 1 e 3, no sentido principal → compatível, por linha. Não confirmada: sem rejeição real; não vale para BPA",
     ),
     r(
@@ -388,7 +388,7 @@ pub const CATALOGO: &[Regra] = &[
         "CNE-000",
         Info,
         "Cruzamento com o CNES não feito",
-        "Importe o CNES da UF do estabelecimento em Módulos e dados (CNES) e confira de novo; sem ele, o programa não cruza unidade, habilitação e CBO.",
+        "Importe o CNES da UF do estabelecimento em Dados (CNES) e confira de novo; sem ele, o programa não cruza unidade, habilitação e CBO.",
         "Cobertura desta versão do programa",
     ),
     r(
@@ -416,7 +416,7 @@ pub const CATALOGO: &[Regra] = &[
         "CIH-001",
         Erro,
         "A primeira linha não é o cabeçalho da CIHA",
-        "A primeira linha do arquivo CIHA precisa ser o cabeçalho (tipo 1: CNES do hospital e versão do aplicativo). Gere o arquivo de novo pela opção de exportação do CIHA01 ou pelo sistema do hospital.",
+        "A primeira linha do arquivo CIHA precisa ser o cabeçalho (tipo 1). Gere o arquivo de novo pelo CIHA01 ou pelo sistema do hospital.",
         "LayoutCIHA01 v1.0.4.2: linha de header",
     ),
     r(

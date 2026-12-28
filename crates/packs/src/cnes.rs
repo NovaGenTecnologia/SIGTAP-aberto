@@ -55,7 +55,7 @@ impl fmt::Display for ErroCnes {
         match self {
             ErroCnes::Sql(e) => write!(
                 f,
-                "falha no banco do CNES ({e}). Use Verificar o banco em Módulos e dados; se continuar, apague a pasta dados\\cnes e baixe o CNES de novo"
+                "falha no banco do CNES ({e}). Use Verificar o banco em Dados; se continuar, apague a pasta dados\\cnes e baixe o CNES de novo"
             ),
             ErroCnes::Arquivo(m) => write!(
                 f,

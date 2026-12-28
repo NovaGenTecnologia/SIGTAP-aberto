@@ -15,7 +15,7 @@ export function AvisoDeAusente({ bloco, ausente }: { bloco: string; ausente: Aus
         <p>
           {ausente.motivo === "sem_cadastro"
             ? "Sem o cadastro de serviços do CNES desta unidade"
-            : `Sem o campo ${ausente.campo ?? "do arquivo"} nos meses carregados. Baixe de novo para ver.`}
+            : "Falta um dado nos meses carregados. Baixe a produção de novo."}
         </p>
         {ausente.motivo === "sem_campo" && meses.length > 0 && <p className="pr__ref num">{mesesEmTexto(meses)}</p>}
       </div>

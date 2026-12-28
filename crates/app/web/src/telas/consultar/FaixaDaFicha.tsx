@@ -98,7 +98,7 @@ export function FaixaDaFicha({ ficha, resumo, refTitulo, aoImprimir }: { ficha: 
       </div>
       <NotaDaFicha codigo={ficha.codigo} aberta={anotando} aoAbrir={() => setAnotando(true)} aoFechar={() => setAnotando(false)} />
       {resumo.linhasDuplicadas > 0 && <p role="note" className="ficha__aviso">{resumo.linhasDuplicadas} linhas para este código no arquivo oficial.</p>}
-      <p className="ficha__fonte-impressa">{`SIGTAP, competência ${ficha.rotulo}. Fonte: DATASUS/Ministério da Saúde. Consulta feita no SIGTAP Aberto, ferramenta não oficial e de código aberto. Impresso em ${new Date().toLocaleDateString("pt-BR")}.`}</p>
+      <p className="ficha__fonte-impressa">{`SIGTAP, competência ${ficha.rotulo}. Fonte: DATASUS/Ministério da Saúde. Consulta no SIGTAP Aberto (ferramenta não oficial). Impresso em ${new Date().toLocaleDateString("pt-BR")}.`}</p>
       <div role="group" aria-label="Dados principais" className="ficha__principais">
         {principais.map(([rotulo, valor], i) => (
           <dl key={rotulo} className={`ficha__principal${i === 0 ? " ficha__principal--total" : ""}`}>

@@ -13,6 +13,6 @@ test("mostra os 12 meses com o índice em texto e diz quantos anos entraram", ()
 
 test("sem 2 anos completos orienta o que fazer em vez de ficar vazio", () => {
   render(<Sazonalidade rotulo="Sazonalidade do SIH" indices={null} />);
-  expect(screen.getByText(/Precisa de 2 anos completos/)).toBeInTheDocument();
+  expect(screen.getByText(/Precisa de 24 meses/)).toBeInTheDocument();
   expect(screen.queryByRole("table")).toBeNull();
 });

@@ -95,7 +95,7 @@ export function AbaCnes({ tarefa }: { tarefa: Tarefa }) {
         aberto={apagando !== null} titulo={`Apagar o CNES de ${apagando ?? ""}?`}
         detalhe={daAtiva
           ? `O Painel de ${cnes?.minha?.nome ?? "sua unidade"} deixa de ter dados até o CNES de ${apagando} ser baixado de novo.`
-          : "Os dados deste estado saem do computador. Você pode baixá-los de novo quando quiser."}
+          : "Os dados deste estado saem do computador."}
         bytes={bytesApagando}
         aoCancelar={() => setApagando(null)} aoConfirmar={() => apagando && void apagar(apagando)}
       />

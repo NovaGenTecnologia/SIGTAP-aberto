@@ -9,7 +9,7 @@ export function Sazonalidade({ rotulo, indices }: { rotulo: string; indices: Ind
     return (
       <section className="pr__serie un__cartao" aria-label={rotulo}>
         <h3 className="pr__rotulo">{rotulo}</h3>
-        <p className="un__sub">Precisa de 2 anos completos (24 meses) baixados para mostrar a sazonalidade. Baixe mais meses em Módulos e dados.</p>
+        <p className="un__sub">Precisa de 24 meses baixados. Baixe mais em Dados.</p>
       </section>
     );
   }

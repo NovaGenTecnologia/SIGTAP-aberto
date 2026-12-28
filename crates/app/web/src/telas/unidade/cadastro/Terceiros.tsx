@@ -40,7 +40,6 @@ export function Terceiros({ uf, cnes, terceiros }: { uf: string; cnes: string; t
     <div className="un__bloco">
       <div>
         <h2 className="un__secao">Declarados por você</h2>
-        <p className="un__sub">Serviços que estes estabelecimentos prestam contam na Aptidão.</p>
       </div>
 
       {terceiros.length === 0 ? (

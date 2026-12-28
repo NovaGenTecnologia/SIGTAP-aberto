@@ -207,9 +207,6 @@ export function RevisarTuss() {
         <SeloDeConfianca estado="nao-confirmada" />
         <span className="conf__nota">A correlação TUSS × SIGTAP é apoio: confirme cada par.</span>
       </div>
-      <p className="conf__lead">
-        Para cada código da TUSS 22, escolha o procedimento do SIGTAP correspondente ou marque que não há equivalente.
-      </p>
 
       <section className="conf__xsd" aria-label="Tabela TUSS">
         <h2 className="conf__subtitulo">Tabela TUSS 22 da ANS</h2>

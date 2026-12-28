@@ -19,7 +19,7 @@ export function FichaRede({ codigo, papel = false }: { codigo: string; papel?: b
   if (q.isError) {
     if (semUnidade(q.error)) {
       if (papel) return <p className="rede__nota">Escolha a sua unidade em Painel para ver a rede.</p>;
-      return <EstadoVazio titulo="Escolha a sua unidade" descricao="A rede é medida a partir da sua unidade."
+      return <EstadoVazio titulo="Escolha a sua unidade" descricao="Para ver quem faz na rede."
         acao={{ rotulo: "Escolher a unidade", aoAcionar: () => ir("painel") }} />;
     }
     return <EstadoErro mensagem={q.error instanceof Error ? q.error.message : String(q.error)} aoTentar={() => void q.refetch()} />;
@@ -43,7 +43,7 @@ export function FichaRede({ codigo, papel = false }: { codigo: string; papel?: b
     return (
       <section className="rede" aria-label="Quem faz na rede">
         <EstadoVazio titulo="A tabela não exige habilitação nem serviço para este procedimento"
-          descricao="Pelo cadastro do CNES não dá para separar quem faz: qualquer estabelecimento pode cobrar, respeitadas as demais regras. Para ver quem produz, use a coluna de produção na busca." />
+          descricao="O cadastro do CNES não separa quem faz. Para ver quem produz, use a coluna de produção na busca." />
       </section>
     );
   }

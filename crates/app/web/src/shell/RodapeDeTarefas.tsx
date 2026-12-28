@@ -30,7 +30,7 @@ function ContagemDeTentativa({ mensagem, curta = false }: { mensagem: string | u
   const texto = restante > 0 ? `nova tentativa ${t.tentativa} em ${restante} s` : `tentando de novo (tentativa ${t.tentativa})`;
   return curta
     ? <span role="status" className="rodape-tarefas__repetindo">{texto}</span>
-    : <p role="status" className="rodape-tarefas__repetindo">O servidor do DATASUS não respondeu: {texto}. Isso costuma passar sozinho; a barra pode ficar parada.</p>;
+    : <p role="status" className="rodape-tarefas__repetindo">O servidor do DATASUS não respondeu: {texto}. Costuma passar sozinho.</p>;
 }
 
 /** Fim de tarefa que ainda pede uma decisão do usuário (falhou; cancelar não é falha). */

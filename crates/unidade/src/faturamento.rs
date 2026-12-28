@@ -47,7 +47,7 @@ fn indisponivel(uf: &str) -> Value {
     json!({
         "disponivel": false,
         "uf": uf,
-        "mensagem": format!("A produção de {uf} não está carregada. Baixe em Módulos e dados para ver estas análises."),
+        "mensagem": format!("A produção de {uf} não está carregada. Baixe em Dados para ver estas análises."),
     })
 }
 
@@ -217,7 +217,7 @@ fn instrumentos_json(
             "valor_centavos": valor,
             "itens": itens.into_iter().take(20).map(|x| x.1).collect::<Vec<_>>(),
         },
-        "aviso": "Instrumento = como a produção foi registrada (BPA consolidado, BPA individualizado, APAC, RAAS). A divergência compara o instrumento usado na UF inteira com os que o SIGTAP lista para o procedimento: indica registro fora do previsto, não erro certo.",
+        "aviso": "Instrumento = como a produção foi registrada (BPA consolidado, BPA individualizado, APAC, RAAS). Compara o usado na UF com os que o SIGTAP lista para o procedimento: indica registro fora do previsto, não erro certo.",
     }))
 }
 
@@ -412,7 +412,7 @@ fn permanencia_json(
         "fora_do_previsto": achados.len(),
         "analisados": analisados,
         "limiares": { "razao": PERMANENCIA_RAZAO, "razao_uf": PERMANENCIA_RAZAO_UF, "min_aih": PERMANENCIA_MIN_AIH },
-        "aviso": "Dias de permanência informados nas AIH aprovadas ÷ número de AIH, por procedimento, contra os dias previstos no SIGTAP e contra a média da UF. Só aparece o procedimento que foge dos dois: o previsto do SIGTAP não é uma média, e muitos procedimentos têm a UF inteira acima ou abaixo dele. Permanência bem acima costuma indicar caso mais grave que o padrão ou internação prolongada sem justificativa; bem abaixo, que o procedimento pode estar sendo usado para casos mais leves. Só mostra procedimentos com base mínima de AIH. Não é auditoria: a conferência é no prontuário.",
+        "aviso": "Dias de permanência das AIH aprovadas ÷ número de AIH, por procedimento, contra o previsto no SIGTAP e a média da UF. Só aparece o procedimento que foge dos dois. Permanência bem acima costuma indicar caso mais grave que o padrão ou internação prolongada sem justificativa; bem abaixo, que o procedimento pode estar sendo usado para casos mais leves. Só mostra procedimentos com base mínima de AIH. Não é auditoria: a conferência é no prontuário.",
     }))
 }
 
@@ -645,7 +645,7 @@ fn leitos_json(
         "leitos_sus": leitos_sus,
         "leitos_existentes": leitos_existentes,
         "por_mes": por_mes,
-        "aviso": "Ocupação aproximada: dias de permanência das AIH aprovadas na competência ÷ (leitos SUS do cadastro × dias do mês). Não é o censo hospitalar.",
+        "aviso": "Ocupação aproximada: dias de permanência das AIH aprovadas ÷ (leitos SUS do cadastro × dias do mês).",
     })
 }
 
@@ -903,7 +903,7 @@ fn faturamento_da_unidade_medido(
         })).collect::<Vec<_>>(),
         "motivos": motivos,
         "motivos_total": motivos_total,
-        "aviso": "Rejeições por 100 AIH aprovadas. O arquivo de rejeições traz uma linha por erro (uma AIH pode ter vários) e a AIH rejeitada pode ser reapresentada e aprovada depois: não é o percentual de AIH perdidas.",
+        "aviso": "Rejeições por 100 AIH aprovadas. Uma AIH pode ter vários erros e ser reapresentada depois: não é o percentual de AIH perdidas.",
     });
     saida["meses"] = json!(serie);
     etapas.marca("rejeições e meses (montagem)");
@@ -1038,7 +1038,7 @@ fn faturamento_da_unidade_medido(
                 "meses_base": sa_query::faturamento::ATIPICA_MESES_BASE,
                 "excesso_minimo": sa_query::faturamento::ATIPICA_EXCESSO_MINIMO,
             },
-            "aviso": "Diferença entre o que foi apresentado e o que o SIA aprovou. O motivo oficial vem do campo PA_FLQT: teto financeiro ou físico e falta de orçamento são limite do gestor, não erro; o que sobra é o que vale conferir no retorno da crítica do seu sistema.",
+            "aviso": "Diferença entre o apresentado e o aprovado no SIA. Teto financeiro ou físico e falta de orçamento são limite do gestor, não erro; o resto vale conferir no retorno da crítica do seu sistema.",
         })
     };
     saida["instrumentos"] = ou_ausencia(
@@ -1941,7 +1941,7 @@ pub fn impacto_das_mudancas(
                 .ok_or_else(|| format!("competência {para} não carregada"))?;
             if pos == 0 {
                 return Err(format!(
-                    "não há competência carregada antes de {para}. Baixe o histórico em Módulos e dados para comparar."
+                    "não há competência carregada antes de {para}. Baixe o histórico em Dados para comparar."
                 ));
             }
             Competencia::de_texto(&cs[pos - 1].competencia).map_err(|e| e.to_string())?
@@ -2129,7 +2129,7 @@ pub fn impacto_das_mudancas(
         "excluidos_com_producao": excluidos,
         "exigencias_novas_com_producao": exigencias.iter().take(100).map(|x| x.1.clone()).collect::<Vec<_>>(),
         "exigencias_realmente_novas_com_producao": exigencias.iter().filter(|x| x.1["antes_sem_exigencia"] == json!(true)).count(),
-        "aviso": "Estimativa: quantidade produzida nos meses completos × diferença de valor, levada a 12 meses. No SIH conta só o valor do procedimento principal (SH + SP); a AIH tem outros componentes. Não considera mudança de volume nem incrementos por habilitação.",
+        "aviso": "Estimativa: quantidade dos meses completos × diferença de valor, em 12 meses. No SIH conta só o procedimento principal (SH + SP). Sem mudança de volume nem incrementos.",
     }))
 }
 
@@ -2499,7 +2499,7 @@ fn alerta_do_mes_da_unidade(nome: &str, m: &Value) -> (&'static str, &'static st
         let mediana = reais_br(m["mediana_centavos"].as_i64().unwrap_or(0));
         match m["no_cadastro_cnes"].as_bool() {
             Some(false) => format!(
-                "A sua unidade não tem produção no {nome} de {comp} (costuma ter cerca de {mediana}) e não consta no cadastro do CNES de {}: ela pode ter sido desativada. Confira a situação do estabelecimento.",
+                "A sua unidade não tem produção no {nome} de {comp} (costuma ter cerca de {mediana}) e não consta no cadastro do CNES de {}: pode ter sido desativada.",
                 rotulo(m["competencia_cadastro"].as_str().unwrap_or(""))
             ),
             _ => format!(
@@ -2748,7 +2748,8 @@ pub fn painel_do_faturista_com(
         alerta(
             "baixar_de_novo",
             "info",
-            "Parte da produção foi baixada antes dos campos novos (apresentado, financiamento, dias de internação). Baixe de novo em Módulos e dados para ver esses números.".to_string(),
+            "Parte da produção foi baixada antes dos campos novos. Baixe de novo em Dados."
+                .to_string(),
         );
     }
 

@@ -277,3 +277,8 @@
 /* Código com dígito verificador (03.01.04.016-8) não quebra no hífen. Causa suspeita do "DV em outra linha" (P60); falta provar no Windows. */
 .ficha__codigo, .ficha__codigo .num { white-space: nowrap; }
 .ficha-unidade__nota { color: var(--cor-texto-2); font-size: var(--texto-12); }
+
+/* Janela estreita (1366): o título passa para uma linha própria, em toda a largura, em vez de espremido ao lado do código. */
+@container pagina (max-width: 1250px) {
+  .ficha__nome { flex-basis: 100%; }
+}

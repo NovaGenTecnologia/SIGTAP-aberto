@@ -59,7 +59,7 @@ test("avisa quando o SIGTAP da competência não está carregado", async () => {
   m.conferirArquivo.mockResolvedValue(resultado({ cruzou_sigtap: false }));
   abrir();
   await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
-  await screen.findByText(/cruzamento com o SIGTAP não foi feito/);
+  await screen.findByText(/Sem cruzamento com o SIGTAP/);
 });
 
 test("avisa quando nenhum CNES de UF foi importado", async () => {
@@ -67,7 +67,7 @@ test("avisa quando nenhum CNES de UF foi importado", async () => {
   m.conferirArquivo.mockResolvedValue(resultado({ cruzou_cnes: false }));
   abrir();
   await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
-  await screen.findByText(/cruzamento com o CNES não foi feito/);
+  await screen.findByText(/Sem cruzamento com o CNES/);
 });
 
 test("desistir da janela de arquivo não confere nem mostra erro", async () => {
@@ -139,7 +139,7 @@ test("CIHA: diz que só confere a estrutura e não culpa o SIGTAP não carregado
   await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
   await screen.findByText(/conferida só pela estrutura do arquivo/);
   expect(screen.queryByText(/competência do arquivo não está carregada/)).not.toBeInTheDocument();
-  expect(screen.queryByText(/cruzamento com o CNES não foi feito/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/Sem cruzamento com o CNES/)).not.toBeInTheDocument();
 });
 
 test("Imprimir relatório chama a impressão e traz a linha de fonte para o papel", async () => {
@@ -194,7 +194,7 @@ test("APAC sem principal informado ou sem corpo: o bloco avisa que a regra dos s
   abrir();
   await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
   const bloco = await screen.findByRole("region", { name: /Quanto a tabela SIGTAP paga/ });
-  expect(within(bloco).getByRole("alert")).toHaveTextContent(/2 APAC sem procedimento principal informado e 1 APAC com linhas de procedimento mas sem o corpo/);
+  expect(within(bloco).getByRole("alert")).toHaveTextContent(/2 APAC sem procedimento principal e 1 sem corpo/);
   expect(within(bloco).getByRole("alert")).toHaveTextContent(/pode estar acima do que a tabela paga/);
 });
 

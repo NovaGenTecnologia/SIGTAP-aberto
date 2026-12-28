@@ -6,6 +6,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod janela;
 mod servico;
 mod tarefas;
 mod tuss;
@@ -194,7 +195,7 @@ async fn mudou(
                     .ok_or_else(|| format!("competência {para} não carregada"))?;
                 if pos == 0 {
                     return Err(format!(
-                        "não há competência carregada antes de {para}. Baixe o histórico em Módulos e dados para comparar."
+                        "não há competência carregada antes de {para}. Baixe o histórico em Dados para comparar."
                     ));
                 }
                 Competencia::de_texto(&cs[pos - 1].competencia).map_err(|e| e.to_string())?
@@ -1541,7 +1542,7 @@ async fn conferir_arquivo(
             Some(t) => TipoRemessa::de_texto(t)
                 .ok_or_else(|| format!("Tipo \"{t}\" não reconhecido: use BPA, APAC, RAAS ou CIHA."))?,
             None => TipoRemessa::detectar(&dados).ok_or_else(|| {
-                "Não reconheci o arquivo: a primeira linha deveria começar com o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA (tipo 1 e CNES). Escolha o tipo na lista ou confira se é o arquivo certo.".to_string()
+                "Arquivo não reconhecido: a primeira linha deveria ter o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA. Escolha o tipo na lista ou confira o arquivo.".to_string()
             })?,
         };
         // Sem SIGTAP carregado a conferência segue só pelo leiaute (o relatório avisa).
@@ -1602,7 +1603,7 @@ async fn comparar_remessas(
         let (dd, _) = ler_remessa(&PathBuf::from(&depois))?;
         let reconhecer = |d: &[u8]| {
             TipoRemessa::detectar(d).ok_or_else(|| {
-                "Não reconheci um dos arquivos: a primeira linha deveria começar com o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA. Escolha o tipo na lista ou confira se é o arquivo certo.".to_string()
+                "Arquivo não reconhecido: a primeira linha deveria ter o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA. Escolha o tipo na lista ou confira o arquivo.".to_string()
             })
         };
         let tipo = match tipo.as_deref().filter(|t| !t.is_empty() && *t != "auto") {
@@ -1611,7 +1612,7 @@ async fn comparar_remessas(
             None => {
                 let (ta, td) = (reconhecer(&da)?, reconhecer(&dd)?);
                 if ta != td {
-                    return Err("Os dois arquivos são de tipos diferentes (por exemplo BPA e APAC). Escolha dois arquivos do mesmo tipo.".into());
+                    return Err("Os dois arquivos são de tipos diferentes. Escolha dois do mesmo tipo.".into());
                 }
                 ta
             }
@@ -2071,8 +2072,11 @@ async fn salvar_relatorio(
 /// Pasta onde o programa guarda tudo o que grava: ao lado do executável (Windows), do arquivo
 /// `.AppImage` (Linux) ou do `SIGTAP Aberto.app` (macOS). Nada vai para pastas do sistema.
 fn pasta_do_programa() -> Result<PathBuf, String> {
-    let exe = std::env::current_exe()
-        .map_err(|e| format!("Não foi possível localizar o executável ({e}). Copie o programa para uma pasta sua e abra de novo."))?;
+    let exe = std::env::current_exe().map_err(|e| {
+        format!(
+            "Não foi possível localizar o executável ({e}). Copie o programa para uma pasta sua."
+        )
+    })?;
     // Só o Linux tem AppImage; em outro sistema a variável é ignorada.
     let appimage = if cfg!(target_os = "linux") {
         std::env::var_os("APPIMAGE")
@@ -2150,6 +2154,66 @@ fn perfil(inicio: &std::time::Instant, etapa: &str) {
             "PERFIL abertura {etapa}: {:.1} ms desde o início do programa",
             inicio.elapsed().as_secs_f64() * 1000.0
         );
+    }
+}
+
+/// Pasta `dados` ao lado do programa (a mesma do serviço).
+fn pasta_dados_da_janela() -> Option<PathBuf> {
+    pasta_do_programa().ok().map(|p| p.join("dados"))
+}
+
+fn guardar_estado_da_janela(janela: &tauri::Window) {
+    let Some(dados) = pasta_dados_da_janela() else {
+        return;
+    };
+    if janela.is_minimized().unwrap_or(false) {
+        return;
+    }
+    let (Ok(pos), Ok(tam), Ok(max)) = (
+        janela.outer_position(),
+        janela.inner_size(),
+        janela.is_maximized(),
+    ) else {
+        return;
+    };
+    let atual = janela::Estado {
+        x: pos.x,
+        y: pos.y,
+        largura: tam.width,
+        altura: tam.height,
+        maximizada: max,
+    };
+    janela::gravar(&dados, &janela::combinar(janela::ler(&dados), atual));
+}
+
+fn restaurar_estado_da_janela(janela: &tauri::WebviewWindow) {
+    let Some(dados) = pasta_dados_da_janela() else {
+        return;
+    };
+    let Some(estado) = janela::ler(&dados) else {
+        return;
+    };
+    let monitores: Vec<janela::Area> = janela
+        .available_monitors()
+        .unwrap_or_default()
+        .iter()
+        .map(|m| {
+            (
+                m.position().x,
+                m.position().y,
+                m.size().width,
+                m.size().height,
+            )
+        })
+        .collect();
+    // Monitor mudou: fica no padrão (centralizada, 1360x860).
+    if !janela::cabe_na_tela(&estado, &monitores) {
+        return;
+    }
+    let _ = janela.set_size(tauri::PhysicalSize::new(estado.largura, estado.altura));
+    let _ = janela.set_position(tauri::PhysicalPosition::new(estado.x, estado.y));
+    if estado.maximizada {
+        let _ = janela.maximize();
     }
 }
 
@@ -2295,6 +2359,7 @@ fn main() {
         ])
         .on_window_event(|janela, evento| {
             if let WindowEvent::CloseRequested { api, .. } = evento {
+                guardar_estado_da_janela(janela);
                 let servico = janela.state::<Arc<Servico>>();
                 if deve_pedir_confirmacao(&servico.agenda) {
                     api.prevent_close();
@@ -2324,7 +2389,8 @@ fn main() {
                 None => janela,
             };
             perfil(&inicio, "antes de criar a janela");
-            janela.build()?;
+            let janela = janela.build()?;
+            restaurar_estado_da_janela(&janela);
             perfil(&inicio, "janela criada");
             // Depois da janela: verificação periódica dos bancos que a abertura deixou de ler.
             let sv = para_verificar.clone();

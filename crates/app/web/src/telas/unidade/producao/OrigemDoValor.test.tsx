@@ -55,7 +55,7 @@ test("composição da AIH: barras da unidade e da UF alinhadas, com o mesmo cont
   expect(celulas(c.getByRole("row", { name: /OPM/ }))).toEqual(expect.arrayContaining(["R$ 500.000,00", "R$ 100.000.000,00"]));
   expect(celulas(c.getByRole("row", { name: /código de financiamento/ }))).toEqual(expect.arrayContaining(["R$ 1.000.000,00"]));
   expect(celulas(c.getByRole("row", { name: /UTI/ }))).toEqual(expect.arrayContaining(["R$ 3.000.000,00"]));
-  expect(c.getByText(/UTI já está dentro do valor hospitalar/)).toBeInTheDocument();
+  expect(c.getByText(/UTI, OPM e FAEC já estão no total/)).toBeInTheDocument();
 });
 
 test("perfil financeiro: marcas do CNES, regra 'sem regra' explicada, complementos e o aviso de que não geração de crédito não é erro", async () => {
@@ -79,13 +79,13 @@ test("reapresentação: parte de meses anteriores por mês, contra a UF, e de on
   expect(r.getByRole("row", { name: /03\/2026/ })).toHaveTextContent("R$ 20.000,00");
 });
 
-test("leitos: leitos SUS e existentes, AIH por leito e ocupação aproximada, que não é o censo hospitalar", async () => {
+test("leitos: leitos SUS e existentes, AIH por leito e ocupação aproximada", async () => {
   abrir(ROTA);
   const l = await regiao("Leitos e ocupação");
   expect(l.getByText("120 leitos SUS de 150 existentes")).toBeInTheDocument();
   expect(l.getByRole("columnheader", { name: "Ocupação aproximada" })).toBeInTheDocument();
   expect(celulas(l.getAllByRole("row")[1]!)).toEqual(expect.arrayContaining(["41,6", "58%"]));
-  expect(l.getByRole("note")).toHaveTextContent(/não é o censo hospitalar/i);
+  expect(l.getByRole("note")).toHaveTextContent(/usa os leitos SUS do cadastro/i);
 });
 
 test("leitos sem ocupação calculada não mostram a coluna de ocupação", async () => {
@@ -124,8 +124,8 @@ test("pares com menos de 50 AIH não mostram mediana", async () => {
 });
 
 test.each([
-  ["composição", { composicao_aih: ausente("sem_campo", "SP_ATOPROF") }, "Composição das AIH", "Sem o campo SP_ATOPROF nos meses carregados. Baixe de novo para ver."],
-  ["perfil", { perfil: ausente("sem_campo", "PA_REGCT") }, "Perfil financeiro", "Sem o campo PA_REGCT nos meses carregados. Baixe de novo para ver."],
+  ["composição", { composicao_aih: ausente("sem_campo", "SP_ATOPROF") }, "Composição das AIH", "Falta um dado nos meses carregados. Baixe a produção de novo."],
+  ["perfil", { perfil: ausente("sem_campo", "PA_REGCT") }, "Perfil financeiro", "Falta um dado nos meses carregados. Baixe a produção de novo."],
   ["reapresentação", { reapresentacao: ausente("sem_dado", "PA_CMP", []) }, "Reapresentação", "Nada a mostrar para esta unidade no período"],
 ] as const)("%s ausente usa o aviso certo e some a tabela", async (_n, parte, nome, frase) => {
   com(parte as Partial<FaturamentoUnidade>);

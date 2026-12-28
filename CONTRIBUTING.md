@@ -46,7 +46,7 @@ Estas não têm exceção:
 3. **Layout vem de fonte oficial** e entra como dado (manifesto), com a referência do documento e da página. Nada de posição de campo fixa espalhada no código.
 4. **Toda função de ingestão, consulta ou regra tem teste**, contra dados reais (rodado localmente) ou sintéticos (versionados). Uma regra de validação nasce **"não confirmada"** e só muda com prova: arquivo rejeitado real mais o retorno oficial.
 5. **Nunca diga que está pronto sem rodar.** Registre o que foi testado e o que não foi.
-6. **Português do Brasil** em interface, mensagens, logs e documentação. Mensagem de erro sempre diz o que fazer.
+6. **Português do Brasil** em interface, mensagens, logs e documentação. Mensagem de erro sempre diz o que fazer. **Texto explica só o essencial**: deixe o óbvio e o desnecessário de fora, em interface, mensagens, manual, README e notas de versão.
 7. **Segurança.** Identificador SQL que vem de dado passa por `safe_ident`; nunca concatene texto de dado em SQL; limite a memória ao abrir ZIPs e arquivos de origem não confiável.
 8. **Dependência nova só com licença compatível com AGPL-3.0** (`cargo deny check licenses`). Prefira não adicionar dependência.
 9. **Portátil.** O programa não grava nada fora da pasta dele.

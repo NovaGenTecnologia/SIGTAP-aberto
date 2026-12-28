@@ -44,7 +44,7 @@ export function Simulador() {
         <label className="campo__rotulo" htmlFor="sim-texto">Procedimentos e quantidades</label>
         <textarea id="sim-texto" className="campo__entrada sim__texto" rows={8} value={texto} placeholder={EXEMPLO} aria-describedby="sim-ajuda"
           onChange={(e) => setTexto(e.target.value)} />
-        <p id="sim-ajuda" className="sim__ajuda">Uma linha por procedimento: código e quantidade, separados por espaço. O valor vem do SIGTAP da competência escolhida no topo{competencia ? ` (${rotuloCompetencia(competencia)})` : ""}.</p>
+        <p id="sim-ajuda" className="sim__ajuda">Uma linha por procedimento: código e quantidade. O valor vem do SIGTAP da competência escolhida no topo{competencia ? ` (${rotuloCompetencia(competencia)})` : ""}.</p>
         {erros.length > 0 && <ul className="sim__erros" role="alert">{erros.map((e) => <li key={e}>{e}</li>)}</ul>}
         <div><Botao variante="primario" carregando={roda.isPending} onPress={calcular}>{roda.isPending ? "Calculando…" : "Simular"}</Botao></div>
       </section>
@@ -58,7 +58,7 @@ function Resultado({ s }: { s: Simulacao }) {
   const comAviso = s.itens.filter((i) => i.avisos.length > 0);
   return (
     <section className="sim__resultado" aria-label="Resultado da simulação">
-      <p className="sim__fonte">{`Competência ${rotuloCompetencia(s.competencia)}. ${s.aviso} Gerado pelo SIGTAP Aberto (programa não oficial), neste computador.`}</p>
+      <p className="sim__fonte">{`Competência ${rotuloCompetencia(s.competencia)}. ${s.aviso} Gerado pelo SIGTAP Aberto (programa não oficial).`}</p>
       <div className="sim__totais">
         <div><span className="sim__rotulo">Ambulatorial (SA)</span><span className="sim__numero">{reais(s.total_ambulatorial)}</span></div>
         <div><span className="sim__rotulo">Hospitalar (SH + SP)</span><span className="sim__numero">{reais(s.total_hospitalar)}</span></div>
@@ -90,7 +90,7 @@ function Resultado({ s }: { s: Simulacao }) {
       {(comAviso.length > 0 || s.incompativeis.length > 0) && (
         <div className="sim__bloco">
           <h2>Avisos <SeloDeConfianca estado="nao-confirmada" texto="Regras não confirmadas" /></h2>
-          <p className="sim__ajuda">Quantidade máxima e incompatibilidades vêm do SIGTAP e não foram provadas com rejeição real: trate como pista, não como erro.</p>
+          <p className="sim__ajuda">Quantidade máxima e incompatibilidades vêm do SIGTAP e não foram provadas com rejeição real: trate como pista.</p>
           <ul className="sim__avisos">
             {comAviso.flatMap((i) => i.avisos.map((a) => <li key={`${i.codigo}-${a}`}><span className="sim__codigo">{i.codigo}</span> {a}</li>))}
             {s.incompativeis.map((p) => <li key={`${p.a}-${p.b}`}><span className="sim__codigo">{p.a}</span> e <span className="sim__codigo">{p.b}</span> são marcados como incompatíveis no SIGTAP. Regra não confirmada.</li>)}

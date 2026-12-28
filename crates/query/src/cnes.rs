@@ -377,7 +377,7 @@ pub struct ProcedimentoDaUnidade {
 /// O arquivo público de serviços (SR) só traz serviço próprio: nos seis arquivos de MS conferidos
 /// (01/2008 a 08/2026) nenhuma linha é de serviço terceirizado, e a unidade conferida no site do
 /// CNES tinha 17 pares terceirizados que não estão no arquivo. Ver `docs/fontes/cnes.md`.
-pub const AVISO_TERCEIRIZADOS: &str = "O arquivo público do CNES traz só os serviços próprios. Se a unidade presta este serviço por um terceiro contratado, ele não aparece aqui: confira no site do CNES (aba Serviços e classificação) antes de concluir.";
+pub const AVISO_TERCEIRIZADOS: &str = "O arquivo público do CNES traz só os serviços próprios; serviço de terceiro contratado não aparece. Confira no site do CNES antes de concluir.";
 
 /// CNES -> habilitações em vigor.
 type HabilitacoesPorCnes = HashMap<String, HashSet<String>>;
@@ -1196,7 +1196,10 @@ impl ConsultaCnes {
                 }
             }
         } else if !ex.habilitacoes.is_empty() {
-            avisos.push("As habilitações do CNES não foram carregadas: baixe o CNES desta UF em Módulos e dados.".to_string());
+            avisos.push(
+                "As habilitações do CNES não foram carregadas: baixe o CNES desta UF em Dados."
+                    .to_string(),
+            );
         }
         let nomes_h = Self::nomes_sigtap(
             sig,
@@ -1252,7 +1255,7 @@ impl ConsultaCnes {
             });
         }
         if ex.habilitacoes.iter().any(|h| h.0.starts_with("38")) {
-            avisos.push("O procedimento lista habilitação do grupo 38 (Agora Tem Especialistas). Elas são só informativas: não entram na conta de aptidão, porque a produção real aprovada de MS (07/2026) não as exigiu.".to_string());
+            avisos.push("O procedimento lista habilitação do grupo 38 (Agora Tem Especialistas): só informativa, não entra na conta de aptidão.".to_string());
         }
 
         // Serviço/classificação.
@@ -1267,7 +1270,10 @@ impl ConsultaCnes {
                 })?
                 .collect::<Result<_, _>>()?;
         } else if !ex.servicos.is_empty() {
-            avisos.push("Os serviços do CNES não foram carregados: baixe o CNES desta UF em Módulos e dados.".to_string());
+            avisos.push(
+                "Os serviços do CNES não foram carregados: baixe o CNES desta UF em Dados."
+                    .to_string(),
+            );
         }
         let ns = Self::nomes_sigtap(sig, seq, "tb_servico", "co_servico", "no_servico");
         let nc = Self::classificacoes(sig, seq);
@@ -1302,7 +1308,10 @@ impl ConsultaCnes {
                 Self::nomes_sigtap(sig, seq, "tb_tipo_leito", "co_tipo_leito", "no_tipo_leito");
             let tem_lt = self.tem("cnes_lt");
             if !tem_lt {
-                avisos.push("Os leitos do CNES não foram carregados: baixe o CNES desta UF em Módulos e dados.".to_string());
+                avisos.push(
+                    "Os leitos do CNES não foram carregados: baixe o CNES desta UF em Dados."
+                        .to_string(),
+                );
             }
             for t in &ex.leitos {
                 let regra = self.manifesto.leitos.iter().find(|l| &l.sigtap == t);

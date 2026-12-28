@@ -98,7 +98,7 @@ export function CompararRemessas() {
         <span className="conf__nota">Cada regra só passa a confirmada depois de provada com arquivo rejeitado e retorno oficial.</span>
       </div>
       <p className="conf__lead">
-        Compara a remessa antes e depois da correção. Só compara; não envia nada.
+        Compara a remessa antes e depois da correção.
       </p>
       <div className="conf__acoes">
         <Selecao rotulo="Tipo dos arquivos" itens={TIPOS} selectedKey={tipo} onSelectionChange={(k) => { setTipo(k as Tipo); setRes(null); }} isDisabled={lendo} />
@@ -108,19 +108,18 @@ export function CompararRemessas() {
         {res && <Botao onPress={() => void salvar()}>Salvar comparação (.txt)</Botao>}
       </div>
       <p className="conf__nota">{`Antes: ${nome(antes)} · Depois: ${nome(depois)}`}</p>
-      <AvisoDeLimite>Os arquivos são lidos só neste computador. A comparação mostra regra, campo e contagem, nunca o conteúdo de um campo nem dado de paciente.</AvisoDeLimite>
 
       {erro && <div className="estado estado--erro" role="alert"><p className="estado__texto">{erro}</p></div>}
       {lendo && <Carregando rotulo="Comparando as remessas" />}
       {!lendo && !res && !erro && (
-        <EstadoVazio titulo="Nenhuma comparação feita ainda" descricao="Escolha o arquivo antes da correção e o arquivo depois da correção (os dois do mesmo tipo) e toque em Comparar." />
+        <EstadoVazio titulo="Nenhuma comparação feita ainda" descricao="Escolha o arquivo antes e o depois da correção, do mesmo tipo." />
       )}
 
       {res && ca && cd && !lendo && (
         <>
-          <p className="conf__fonte-impressa">{`Comparação de remessas ${res.tipo.toUpperCase()}. Relatório do SIGTAP Aberto (programa não oficial, gerado neste computador). As regras marcadas como não confirmadas ainda não foram provadas com arquivo rejeitado e retorno oficial. Não traz dado de paciente.`}</p>
+          <p className="conf__fonte-impressa">{`Comparação de remessas ${res.tipo.toUpperCase()}. Relatório do SIGTAP Aberto (programa não oficial). Regras não confirmadas ainda não foram provadas com arquivo rejeitado e retorno oficial. Sem dado de paciente.`}</p>
           {res.conteudo_igual && (
-            <AvisoDeLimite>Os dois arquivos têm exatamente o mesmo conteúdo, por isso nada mudou. Escolha, em "depois da correção", o arquivo já corrigido (o gerado depois de ajustar o sistema de origem) e compare de novo.</AvisoDeLimite>
+            <AvisoDeLimite>Os dois arquivos são idênticos. Escolha, em "depois da correção", o arquivo já corrigido.</AvisoDeLimite>
           )}
           <section className="conf__resumo" aria-label="Resumo da comparação">
             <div className="conf__coluna"><span className="conf__rotulo">Arquivos</span><span className="conf__valor conf__valor--texto">{res.tipo.toUpperCase()}</span>
@@ -148,7 +147,7 @@ export function CompararRemessas() {
             </section>
           ) : (
             <AvisoDeLimite>{res.tipo === "bpa" || res.tipo === "apac"
-              ? "A diferença de valor não foi calculada: a competência de um dos arquivos não está carregada. Baixe-a em Módulos e dados e compare de novo."
+              ? "Diferença de valor não calculada: falta carregar a competência de um dos arquivos, em Dados."
               : "O valor SIGTAP só é calculado para BPA e APAC."}</AvisoDeLimite>
           )}
           <div className="conf__filtro">

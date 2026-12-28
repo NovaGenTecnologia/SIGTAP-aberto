@@ -63,7 +63,7 @@ function PainelInicial() {
       )}
       {!semUnidade && !dados && nomeDaUnidade && <p className="painel__sub">{nomeDaUnidade}</p>}
 
-      {!semUnidade && painel.isPending && <CarregandoComEspera rotulo="Calculando o painel da unidade. A primeira abertura demora; as próximas são imediatas." />}
+      {!semUnidade && painel.isPending && <CarregandoComEspera rotulo="Calculando o painel da unidade. A primeira abertura demora." />}
       {!semUnidade && painel.isError && <EstadoErro mensagem={texto(painel.error)} aoTentar={() => void painel.refetch()} />}
       {!semUnidade && painel.data && !painel.data.disponivel && (
         <>
