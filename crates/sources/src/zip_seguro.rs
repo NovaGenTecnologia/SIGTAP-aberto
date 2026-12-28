@@ -241,7 +241,7 @@ pub(crate) mod testes {
 
     #[test]
     fn arquivo_que_nao_e_zip_recusa_em_portugues() {
-        let d = dir_temp("zip-invalido");
+        let d = dir_temp("zip-invalido-pt");
         let p = d.join("lixo.zip");
         std::fs::write(&p, b"isto nao e um zip, tem so texto comum").unwrap();
         let e = ZipSeguro::abrir(&p, Limites::default())
