@@ -23,6 +23,6 @@
 .dados .tabela__celula--num, .dados .tabela__coluna--num { justify-content: flex-end; }
 
 /* Janela estreita: os botões de ação quebram em duas linhas em vez de a grade rolar de lado. */
-@media (max-width: 1199px) {
+@media (max-width: 1499px) {
   .dados__linha-acoes { flex-wrap: wrap; }
 }
