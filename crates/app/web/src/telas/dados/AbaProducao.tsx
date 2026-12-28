@@ -35,6 +35,9 @@ const ATE = (competencia: string | null | undefined, incompleto: string | null |
 export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
   const alturaMaxima = useAlturaMaxima();
   const estreita = useJanelaEstreita();
+  // Abaixo de 1200 px a coluna Ações fica tão estreita que os botões ocupam três linhas.
+  const muitoEstreita = useJanelaEstreita("(max-width: 1199px)");
+  const alturaDaLinha = muitoEstreita ? 116 : estreita ? 76 : 36;
   const cliente = useQueryClient();
   const { avisar } = useAvisos();
   const { data, isError, error, refetch } = useProducao();
@@ -120,7 +123,7 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
       </div>
 
       {isError ? <EstadoErro mensagem={(error as Error).message} aoTentar={() => void refetch()} />
-        : linhas.length > 0 ? <TabelaDeDados rotulo="Produção carregada por estado" colunas={colunas} linhas={linhas} alturaDaLinha={estreita ? 76 : 36} altura={Math.min(alturaMaxima, (estreita ? 76 : 36) * linhas.length + 36 + 2 + 18)} />
+        : linhas.length > 0 ? <TabelaDeDados rotulo="Produção carregada por estado" colunas={colunas} linhas={linhas} alturaDaLinha={alturaDaLinha} altura={Math.min(alturaMaxima, alturaDaLinha * linhas.length + 36 + 2 + 18)} />
         : data && comErro.length === 0 ? <EstadoVazio titulo="Nenhuma produção carregada" descricao="Escolha o estado e o período e baixe." /> : null}
       {escopoDe && (
         <SeletorDeEscopo key={escopoDe} uf={escopoDe} rotulo={`O que guardar da produção de ${escopoDe}`} buscar={producaoEscopoOpcoes} desabilitado={ocupado}
