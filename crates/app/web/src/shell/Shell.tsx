@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Botao } from "../componentes/base/Botao";
 import { Marca } from "../componentes/dominio/Marca";
-import { EstadoErro, CarregandoComEspera } from "../componentes/dominio/Estados";
+import { EstadoErro } from "../componentes/dominio/Estados";
 import { useEstadoDaAbertura, useSituacao } from "../dados/consultas";
 import { ir } from "./rotas";
 import { ConfirmarSaida } from "./ConfirmarSaida";
@@ -19,16 +19,21 @@ function movimentoReduzido(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+// Frases que acompanham a animação, na ordem do que o programa faz ao abrir.
+const FRASES_DA_ABERTURA = ["Preparando o programa", "Conferindo os dados guardados", "Abrindo a tabela de procedimentos", "Organizando as competências", "Quase pronto"];
+const TROCA_DE_FRASE_MS = 900;
+
 function Abertura({ saindo, esperando, andamento }: { saindo: boolean; esperando: boolean; andamento?: string }) {
+  const [indice, setIndice] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setIndice((i) => Math.min(i + 1, FRASES_DA_ABERTURA.length - 1)), TROCA_DE_FRASE_MS);
+    return () => clearInterval(t);
+  }, []);
+  const texto = andamento && andamento !== "Abrindo o programa" ? andamento : FRASES_DA_ABERTURA[indice];
   return (
     <div className={saindo ? "abertura abertura--saindo" : "abertura"}>
       <Marca variante="vertical" animacao={esperando ? "sutil" : "inicial"} altura={168} />
-      {esperando
-        ? <>
-            <CarregandoComEspera rotulo="Abrindo o programa" semIndicador />
-            {andamento && andamento !== "Abrindo o programa" && <p className="carregando__aviso" role="status">{andamento}</p>}
-          </>
-        : <span className="so-leitor" role="status">Abrindo o programa</span>}
+      <p className="abertura__texto" role="status" aria-live="polite" key={texto}>{texto}</p>
     </div>
   );
 }

@@ -86,3 +86,15 @@ test("erro ao carregar aparece na hora, sem esperar a animação", async () => {
   await avancar(100);
   expect(screen.getByRole("alert")).toHaveTextContent("sem servidor");
 });
+
+test("a abertura mostra o que está fazendo, troca a frase com o tempo e não mostra contagem de segundos", async () => {
+  movimentoReduzido(false);
+  m.situacao.mockImplementation(() => new Promise((r) => setTimeout(() => r(situacaoOk), 6000)));
+  const { container } = montar();
+  await avancar(100);
+  expect(screen.getByText("Preparando o programa")).toBeInTheDocument();
+  await avancar(1000);
+  expect(screen.getByText("Conferindo os dados guardados")).toBeInTheDocument();
+  await avancar(4000);
+  expect(container.textContent).not.toMatch(/\d+ s\b/);
+});
