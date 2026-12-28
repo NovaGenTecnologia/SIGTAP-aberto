@@ -37,20 +37,39 @@ competência), Compatibilidades (por competência e procedimento), Tabelas e Rel
 
 - **Relatórios > Procedimento > Publicados:** Com atributos; Com descrição; Por Competência; Variação de Valores por Período;
   Variação de Valores por Competência. Aqui: ficha e planilha (atributos e descrição), Mudanças (variação de valores por competência).
-  Não conferido: se o relatório "Por Competência" e a variação por período têm equivalente exato (P100).
+  Lido em 28/12/2026 (só os formulários, nenhum relatório gerado): "Por Competência" = todos os procedimentos de uma
+  competência (tipo Completo ou Filtrar; saída em tela, PDF, xls, xlsx e rtf). "Variação de Valores por Período" = filtros
+  de grupo, subgrupo, forma, código e nome, competência inicial e final, e escolha entre apenas aumentos no valor ambulatorial,
+  apenas aumentos no hospitalar ou aumento no total; saída em tela, PDF, xls e rtf. "Variação de Valores por Competência" = os
+  mesmos filtros de procedimento e uma competência. Equivalente aqui: a tela Mudanças e a planilha; **não conferido** se cobre
+  o filtro "só aumentos" (ambulatorial, hospitalar, total) e o intervalo inicial-final: proposta P127, sem código.
 - **Relatórios > Relacionamentos > Publicados** (15 relatórios): Procedimento x CBO; x Categoria de CBO; x Regras Condicionadas;
   x Renases; x Tuss; x CID; x Habilitação; x Incremento; x Serv./Classif.; x Instrumento de Registro; x Procedimento SIA/SIH;
   Procedimento SIA/SIH x Procedimento; Origem Sigtap x Procedimento; x Componente de Rede; x Leito.
   Aqui, na busca ("Ligado a"): CBO, CID, habilitação, serviço/classificação. **Sem consulta reversa:** Categoria de CBO,
   Regras Condicionadas, Renases, Incremento, Instrumento de Registro, SIA/SIH (nos dois sentidos), Origem, Componente de Rede, Leito.
   TUSS: o mapa TUSS×SIGTAP é próprio do programa (Fase 6), não uma relação do SIGTAP.
-- **Relatórios > Compatibilidades** e **Relatórios > Tabelas:** existem; telas não abertas.
-- **Tabelas:** Administrativas (Operacionais, Técnicas); Associadas; Relacionadas ao Procedimento, ao Sistema, ao Usuário,
-  ao Atendimento e ao Estabelecimento (cada uma com Procedimento, Compatibilidades e Tabelas). Listas folha não abertas.
+- **Relatórios > Compatibilidades** (lido em 28/12/2026): tipo Vigentes ou Publicados na competência; filtro por tipo de
+  compatibilidade (25 opções, entre elas AIH principal x principal/especial/secundário nas variantes compatível, obrigatória,
+  excludente e compatível seq., APAC principal x principal/secundário, BPA individualizado x individualizado excludente e
+  RAAS) e por grupo principal e secundário (subgrupo e forma). Aqui: a ficha mostra as compatíveis e exceções do procedimento;
+  **não há** relatório da relação inteira por tipo de compatibilidade. AIH está fora da conferência (decisão de 16/12), então
+  as opções AIH não entram; proposta P128 para as de APAC, BPA e RAAS.
+- **Relatórios > Tabelas** (lido em 28/12/2026): Estruturas (Grupo, Sub-Grupo, Forma de Organização); Auxiliares (Tipo de
+  Financiamento, Subtipo de Financiamento, Atributos Complementares, Modalidade, Serviço, Serviço Classificação, Área
+  Habilitação, Habilitação, Grupo Habilitação, Regras Condicionadas); SIA/SIH (sem subitens no menu). Aqui: listas de domínio
+  nos manifestos e filtros; **não conferido** se cada lista existe como tela própria navegável (P129).
+- **Relatórios > Relacionamentos > Procedimento x Categoria de CBO:** relatório com competência, grupo, subgrupo e forma.
+  A tela não diz de onde o site tira a categoria; o banco do programa não tem a coluna (P99). Não presumir.
+- **Tabelas** (menu principal): Administrativas (Operacionais, Técnicas); Associadas; Relacionadas ao Procedimento, ao Sistema,
+  ao Usuário, ao Atendimento e ao Estabelecimento (cada uma com Procedimento, Compatibilidades e Tabelas). Listas folha dessas
+  ramificações não abertas.
 
 P99 (23/12/2026, só teste sintético no Linux): o filtro "Ligado a" ganhou tipo de leito, regra condicionada, componente da rede,
 Renases, incremento (separado de "habilitação exigida"), origem nos dois sentidos e SIA/SIH (código com `A:` ou `H:`).
 Instrumento de registro já era o filtro de Instrumento nas facetas. **Fica de fora:** Categoria de CBO (o banco não tem
-categoria; não presumir, depende de ler o relatório do site, P100) e TUSS (mapa próprio, Fase 6).
+categoria; o relatório do site existe, mas a tela não mostra a fonte; não presumir) e TUSS (mapa próprio, Fase 6).
 
-Itens abertos: P100 (abrir as telas folha que ficaram sem leitura).
+Propostas ao cliente (sem código): P127 (filtro "só aumentos" e intervalo na variação de valores), P128 (relatório de
+compatibilidades por tipo para APAC, BPA e RAAS), P129 (conferir listas de Tabelas). Ainda sem leitura: as listas folha do
+menu principal Tabelas.
