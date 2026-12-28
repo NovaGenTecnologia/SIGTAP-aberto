@@ -114,3 +114,9 @@
 .pr__sazonal td:nth-child(3) { width: 50%; }
 .pr__sazonal-barra { display: block; height: 8px; border-radius: 2px; background: var(--cor-texto-3); }
 .pr__sazonal-barra--acima { background: var(--cor-acao); }
+
+/* Abaixo de 1200 px a lista de procedimentos cabe sem rolagem lateral: sem a barra de "Parte" (o percentual fica) e com menos folga. */
+@media (max-width: 1199px) {
+  .pr__lista-viva .un__tabela th, .pr__lista-viva .un__tabela td { padding-inline: var(--esp-2); }
+  .pr__lista-viva .pr__parte-barra { display: none; }
+}
