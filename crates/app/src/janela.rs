@@ -36,6 +36,14 @@ pub fn combinar(anterior: Option<Estado>, atual: Estado) -> Estado {
             maximizada: true,
             ..a
         },
+        // Primeira vez já maximizada: sem tamanho normal conhecido, o "restaurar" volta ao padrão.
+        None if atual.maximizada => Estado {
+            x: 100,
+            y: 100,
+            largura: 1360,
+            altura: 860,
+            maximizada: true,
+        },
         _ => atual,
     }
 }
@@ -106,7 +114,7 @@ mod testes {
             altura: 1080,
             maximizada: true,
         };
-        assert_eq!(combinar(None, sem_anterior), sem_anterior);
+        assert_eq!(combinar(None, sem_anterior), e(100, 100, true));
         assert_eq!(combinar(Some(normal), e(5, 5, false)), e(5, 5, false));
     }
 
