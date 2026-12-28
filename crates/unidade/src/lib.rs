@@ -598,6 +598,12 @@ fn competencias_misturadas(b: &BancoCnes) -> bool {
     comps.len() > 1
 }
 
+/// Só quem não escolheu unidade nenhuma precisa de aviso: com unidade em outra UF, os profissionais
+/// são carregados apenas para o estado dela e não há nada a corrigir.
+fn pessoas_pedem_unidade(unidade: Option<&(String, String)>) -> bool {
+    unidade.is_none()
+}
+
 /// Avisos que seguem a mensagem de uma carga do CNES.
 fn avisos_da_carga(pessoas_sem_unidade: bool, misturadas: bool) -> String {
     let mut a = String::new();
@@ -646,7 +652,7 @@ fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<S
         if t.so_cnes_escolhidos && meus.is_none() {
             // Arquivo de pessoas sem unidade escolhida: não é carregado nem guardado.
             let _ = std::fs::remove_file(caminho);
-            pessoas_sem_unidade = true;
+            pessoas_sem_unidade = pessoas_pedem_unidade(minha(p).as_ref());
             continue;
         }
         avisar(&format!(
@@ -1828,6 +1834,14 @@ pub(crate) mod testes {
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         Pastas { dados: d }
+    }
+
+    #[test]
+    fn aviso_de_profissionais_so_sem_unidade_nenhuma() {
+        let sp = ("SP".to_string(), "2078015".to_string());
+        assert!(pessoas_pedem_unidade(None));
+        // Unidade na mesma UF ou em outra: nada a avisar.
+        assert!(!pessoas_pedem_unidade(Some(&sp)));
     }
 
     #[test]
