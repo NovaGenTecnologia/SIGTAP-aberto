@@ -1577,7 +1577,7 @@ pub fn aptidao_da_unidade(
     base["avisos"] = json!({
         "producao": AVISO_FATURAMENTO,
         "terceirizados": sa_query::cnes::AVISO_TERCEIRIZADOS,
-        "programa_38": "Habilitações 38.xx (programa \"Agora Tem Especialistas\") não foram condição para a aprovação na produção real de MS (07/2026); por isso aparecem à parte (motivo so_38).",
+        "programa_38": "Habilitações 38.xx (programa \"Agora Tem Especialistas\") não foram condição para a aprovação na produção real de MS (07/2026); por isso não entram na conta de aptidão e valem só como informação.",
         "oportunidade": "\"Apta e não produz\" lista só procedimentos com exigência de habilitação ou serviço; o valor é o produzido por todos na UF na janela, não o que a unidade receberia.",
         "habilitacoes": "Procedimentos que citam a habilitação como exigência (pode haver outras alternativas de habilitação). Um procedimento citado por duas habilitações da unidade conta nas duas.",
     });
@@ -1665,7 +1665,7 @@ pub fn procedimentos_com_producao(
     saida["aviso"] = json!(AVISO_FATURAMENTO);
     saida["aviso_terceirizados"] = json!(sa_query::cnes::AVISO_TERCEIRIZADOS);
     saida["aviso_38"] = json!(
-        "Habilitações 38.xx (programa \"Agora Tem Especialistas\") não foram condição para a aprovação na produção real de MS (07/2026); por isso aparecem à parte (motivo so_38)."
+        "Habilitações 38.xx (programa \"Agora Tem Especialistas\") não foram condição para a aprovação na produção real de MS (07/2026); por isso não entram na conta de aptidão e valem só como informação."
     );
     saida["oportunidade"] = json!(
         "\"Apta e não produz\" lista só procedimentos com exigência de habilitação ou serviço; o valor é o produzido por todos na UF na janela, não uma previsão para a unidade."
