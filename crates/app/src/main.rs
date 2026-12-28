@@ -1503,6 +1503,14 @@ async fn escolher_arquivos_remessa(app: AppHandle) -> Vec<String> {
 const MAX_REMESSA: u64 = 256 * 1024 * 1024;
 
 /// Lê um arquivo de remessa com os limites e as mensagens da conferência.
+/// Mensagem de quando o cabeçalho não diz o tipo; arquivo vazio ou sem cabeçalho não tem como ser reconhecido.
+fn remessa_nao_reconhecida(dados: &[u8]) -> String {
+    if dados.iter().all(u8::is_ascii_whitespace) {
+        return "O arquivo está vazio. Confira o arquivo.".into();
+    }
+    "Arquivo não reconhecido: a primeira linha deveria ter o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA. Escolha o tipo na lista ou confira o arquivo.".into()
+}
+
 fn ler_remessa(caminho: &Path) -> Result<(Vec<u8>, u64), String> {
     let meta = std::fs::metadata(caminho)
         .map_err(|e| format!("Não consegui abrir o arquivo ({e}). Escolha o arquivo de novo."))?;
@@ -1540,17 +1548,25 @@ async fn conferir_arquivo(
         let caminho = PathBuf::from(caminho);
         let (dados, tamanho) = ler_remessa(&caminho)?;
         let tipo = match tipo.as_deref().filter(|t| !t.is_empty() && *t != "auto") {
-            Some(t) => TipoRemessa::de_texto(t)
-                .ok_or_else(|| format!("Tipo \"{t}\" não reconhecido: use BPA, APAC, RAAS ou CIHA."))?,
-            None => TipoRemessa::detectar(&dados).ok_or_else(|| {
-                "Arquivo não reconhecido: a primeira linha deveria ter o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA. Escolha o tipo na lista ou confira o arquivo.".to_string()
+            Some(t) => TipoRemessa::de_texto(t).ok_or_else(|| {
+                format!("Tipo \"{t}\" não reconhecido: use BPA, APAC, RAAS ou CIHA.")
             })?,
+            None => TipoRemessa::detectar(&dados).ok_or_else(|| remessa_nao_reconhecida(&dados))?,
         };
         // Sem SIGTAP carregado a conferência segue só pelo leiaute (o relatório avisa).
         // Os bancos de CNES (um por UF) importados; sem nenhum, o relatório avisa com CNE-000.
         let cnes = unidade::bancos_cnes_abertos(&unidade::local(&s.pastas));
         let producao = unidade::producao::bancos_producao_abertos(&unidade::local(&s.pastas));
-        let rel = s.com_consulta(|q| Ok(conferir_remessa_completa(Some(q), &cnes, &producao, tipo, &dados)))
+        let rel = s
+            .com_consulta(|q| {
+                Ok(conferir_remessa_completa(
+                    Some(q),
+                    &cnes,
+                    &producao,
+                    tipo,
+                    &dados,
+                ))
+            })
             .unwrap_or_else(|_| conferir_remessa_completa(None, &[], &[], tipo, &dados));
         let ciha = tipo == TipoRemessa::Ciha;
         let cruzou = !ciha && !rel.achados.iter().any(|a| a.regra == "SIG-000");
@@ -1602,18 +1618,19 @@ async fn comparar_remessas(
     tauri::async_runtime::spawn_blocking(move || {
         let (da, _) = ler_remessa(&PathBuf::from(&antes))?;
         let (dd, _) = ler_remessa(&PathBuf::from(&depois))?;
-        let reconhecer = |d: &[u8]| {
-            TipoRemessa::detectar(d).ok_or_else(|| {
-                "Arquivo não reconhecido: a primeira linha deveria ter o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA. Escolha o tipo na lista ou confira o arquivo.".to_string()
-            })
-        };
+        let reconhecer =
+            |d: &[u8]| TipoRemessa::detectar(d).ok_or_else(|| remessa_nao_reconhecida(d));
         let tipo = match tipo.as_deref().filter(|t| !t.is_empty() && *t != "auto") {
-            Some(t) => TipoRemessa::de_texto(t)
-                .ok_or_else(|| format!("Tipo \"{t}\" não reconhecido: use BPA, APAC, RAAS ou CIHA."))?,
+            Some(t) => TipoRemessa::de_texto(t).ok_or_else(|| {
+                format!("Tipo \"{t}\" não reconhecido: use BPA, APAC, RAAS ou CIHA.")
+            })?,
             None => {
                 let (ta, td) = (reconhecer(&da)?, reconhecer(&dd)?);
                 if ta != td {
-                    return Err("Os dois arquivos são de tipos diferentes. Escolha dois do mesmo tipo.".into());
+                    return Err(
+                        "Os dois arquivos são de tipos diferentes. Escolha dois do mesmo tipo."
+                            .into(),
+                    );
                 }
                 ta
             }

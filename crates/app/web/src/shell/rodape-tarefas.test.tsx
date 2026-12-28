@@ -70,7 +70,7 @@ test("clicar abre o detalhe e Cancelar cancela só aquela fonte", async () => {
 test("falha fica com a mensagem, Tentar de novo repete e Dispensar limpa", async () => {
   const u = userEvent.setup();
   montar({ cnes: { ...parada(), fim: falha("cnes") } });
-  await u.click(screen.getByRole("button", { name: /CNES: falhou/ }));
+  await u.click(screen.getByRole("button", { name: /Falha no download: CNES/ }));
   const detalhe = await screen.findByRole("dialog", { name: "Downloads" });
   expect(within(detalhe).getByText("o servidor não respondeu")).toBeInTheDocument();
   await u.click(within(detalhe).getByRole("button", { name: "Tentar de novo" }));

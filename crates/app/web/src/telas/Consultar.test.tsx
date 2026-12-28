@@ -283,6 +283,14 @@ test("nada encontrado diz o que foi buscado e o que tentar", async () => {
   expect(screen.getByText("Tente o código, parte do nome ou um CID.")).toBeInTheDocument();
 });
 
+test("código que não está nesta competência diz quando entrou e saiu da tabela", async () => {
+  m.buscarPagina.mockResolvedValue(pagina({ total: 0, total_filtrado: 0, paginas: 1, procedimentos: [], consulta: "0301010072" }));
+  const ev = (competencia: string, tipo: "incluido" | "excluido") => ({ competencia, rotulo: "", tabela: "tb_procedimento", coluna: "co_procedimento", tipo, chave: {}, antes: null, depois: null, campos_alterados: [] });
+  m.historico.mockResolvedValue({ codigo: "0301010072", codigo_mascarado: "03.01.01.007-2", primeira_carregada: "202601", ultima_carregada: "202604", competencias_carregadas: 4, competencias_com_mudanca: [], eventos: [ev("202603", "excluido"), ev("202602", "incluido")] });
+  montar("#/consultar/q/0301010072");
+  expect(await screen.findByText(/existe em outras competências: incluído em .*; excluído em /)).toBeInTheDocument();
+});
+
 test("filtros que zeram os resultados oferecem limpar", async () => {
   const u = userEvent.setup();
   m.buscarPagina.mockResolvedValue(pagina({ total: 237, total_filtrado: 0, paginas: 1, procedimentos: [] }));

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { regrasExportadas } from "../../util/formatos";
 import type { ReactNode } from "react";
 import type { RelatorioDaConferencia, ValorDaRemessa } from "../../api/tipos";
 import { Botao } from "../../componentes/base/Botao";
@@ -42,7 +43,7 @@ export function RelatorioDeAchados({ relatorio, avisos, valor, arquivo }: { rela
             <span className="conf__contagem">{achados.length} {achados.length === 1 ? "regra" : "regras"}</span>
             <span className="conf__imprimir"><Botao onPress={() => window.print()}>Imprimir relatório</Botao></span>
             <Exportar nome={`conferencia-${relatorio.leiaute}${relatorio.competencia ? `-${relatorio.competencia}` : ""}`} rotulo="Exportar planilha"
-              montar={() => planilhaDoRelatorio(relatorio, valor)} mensagemOk={(pl) => `${pl.abas[1]!.linhas.length} regras exportadas.`} />
+              montar={() => planilhaDoRelatorio(relatorio, valor)} mensagemOk={(pl) => regrasExportadas(pl.abas[1]!.linhas.length)} />
           </div>
           {achados.length === 0 ? (
             <p className="conf__vazio">Nada a mostrar neste filtro.</p>

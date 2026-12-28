@@ -57,7 +57,7 @@ export function RodapeDeTarefas() {
   if (ativas.length === 0 && falhas.length === 0) return null;
   const nome = [
     ativas.length > 0 ? `Downloads em andamento: ${ativas.map((f) => nomeDaFonte(f)).join(", ")}` : "",
-    ...falhas.map((f) => `${nomeDaFonte(f)}: falhou`),
+    ...falhas.map((f) => `Falha no download: ${nomeDaFonte(f)}`),
   ].filter(Boolean).join(". ");
 
   return (
@@ -79,7 +79,7 @@ export function RodapeDeTarefas() {
               </span>
             );
           })}
-          {falhas.map((f) => <span key={f} className="rodape-tarefas__item rodape-tarefas__item--falha">{nomeDaFonte(f)}: falhou</span>)}
+          {falhas.map((f) => <span key={f} className="rodape-tarefas__item rodape-tarefas__item--falha">Falha no download: {nomeDaFonte(f)}</span>)}
           {naFila > 0 && <span className="rodape-tarefas__fila">+{naFila} na fila</span>}
         </Button>
         <Popover className="balao rodape-tarefas__balao" placement="top end" offset={8}>

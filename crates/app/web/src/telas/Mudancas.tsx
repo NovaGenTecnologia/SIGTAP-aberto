@@ -9,7 +9,7 @@ import { useSessao } from "../shell/sessao";
 import { inteiro, ordenarCompetencias, rotuloCompetencia } from "../util/formatos";
 import { Exportar } from "./consultar/Exportar";
 import { Filtros } from "./mudancas/Filtros";
-import { aumentou, descreverItem, type FiltroDeAumento, nomeDoProcedimento, parteMudou, ROTULO_DA_MUDANCA, valoresDoProcedimento, variacoesDoValor } from "./mudancas/modelo";
+import { aumentou, descreverItem, type FiltroDeAumento, nomeDaTabela, nomeDoProcedimento, parteMudou, ROTULO_DA_MUDANCA, valoresDoProcedimento, variacoesDoValor } from "./mudancas/modelo";
 import { ResumoMudancas } from "./mudancas/ResumoMudancas";
 import { SecoesTecnicas } from "./mudancas/SecoesTecnicas";
 import { TabelaDeValores } from "./mudancas/TabelaDeValores";
@@ -105,7 +105,7 @@ export function Mudancas() {
       if (t.incluidos + t.excluidos + t.alterados === 0) continue;
       const itens = await todosOsItens(de, para, t, soAfeta);
       abas.push({
-        nome: t.tabela.slice(0, 31), colunas: ["Procedimento", "Nome", "Detalhe", "Mudança", "Afeta"],
+        nome: nomeDaTabela(t.tabela).slice(0, 31), colunas: ["Procedimento", "Nome", "Detalhe", "Mudança", "Afeta"],
         linhas: itens.map((i) => [i.chave.co_procedimento ?? null, nomeDoProcedimento(i), descreverItem(i) || Object.values(i.chave).join(" · "), ROTULO_DA_MUDANCA[i.tipo], i.afeta === undefined ? null : i.afeta ? "sim" : "não"]),
       });
     }

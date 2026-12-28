@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 import { conferirArquivo, escolherArquivoRemessa, escolherArquivosRemessa, salvarRelatorio } from "../../api/comandos";
 import type { ResultadoDaConferencia } from "../../api/tipos";
-import { reais } from "../../util/formatos";
+import { reais, regrasExportadas } from "../../util/formatos";
 import { useAvisos } from "../../componentes/base/Avisos";
 import { Botao } from "../../componentes/base/Botao";
 import { Selecao } from "../../componentes/base/Selecao";
@@ -140,7 +140,7 @@ export function ConferirRemessa() {
               <span className="conf__contagem">{regras.length} {regras.length === 1 ? "regra" : "regras"} em {feitos.length} arquivos</span>
               <span className="conf__imprimir"><Botao onPress={() => window.print()}>Imprimir resumo do lote</Botao></span>
               <Exportar nome="conferencia-lote-por-regra" rotulo="Exportar lote por arquivo e regra" montar={() => planilhaAgregadaDoLote(feitos)} mensagemOk={(pl) => `${pl.abas[0]!.linhas.length} linhas exportadas.`} />
-              <Exportar nome="conferencia-varios-arquivos" rotulo="Exportar resumo do lote" montar={() => planilhaDoLote(feitos)} mensagemOk={(pl) => `${pl.abas[1]!.linhas.length} regras exportadas.`} />
+              <Exportar nome="conferencia-varios-arquivos" rotulo="Exportar resumo do lote" montar={() => planilhaDoLote(feitos)} mensagemOk={(pl) => regrasExportadas(pl.abas[1]!.linhas.length)} />
             </div>
             {regras.length === 0 ? <p className="conf__vazio">Nenhuma regra disparou em nenhum arquivo.</p> : (
               <table className="conf__tabela">
