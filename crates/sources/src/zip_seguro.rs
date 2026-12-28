@@ -39,13 +39,26 @@ pub enum ErroZip {
     Ausente(PathBuf, String),
 }
 
+/// Motivo do ZIP em português: a biblioteca devolve frases técnicas em inglês.
+fn motivo_em_portugues(e: &str) -> String {
+    let baixo = e.to_ascii_lowercase();
+    if baixo.contains("eocd") || baixo.contains("invalid zip archive") {
+        "não é um ZIP válido ou está incompleto".to_string()
+    } else if baixo.contains("unexpected end") {
+        "o arquivo termina antes do fim".to_string()
+    } else {
+        e.to_string()
+    }
+}
+
 impl fmt::Display for ErroZip {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             ErroZip::Abrir(p, e) => write!(
                 f,
-                "não foi possível abrir {} como ZIP ({e}). O arquivo pode estar incompleto: apague-o e baixe de novo da fonte oficial",
-                p.display()
+                "não foi possível abrir {} como ZIP ({}). O arquivo pode estar incompleto: apague-o e baixe de novo da fonte oficial",
+                p.display(),
+                motivo_em_portugues(e)
             ),
             ErroZip::Limite(p, e) => write!(
                 f,
@@ -224,6 +237,22 @@ pub(crate) mod testes {
         assert!(z.contem("x.txt"));
         assert_eq!(z.ler("x.txt").unwrap(), b"conteudo");
         assert!(matches!(z.ler("y.txt"), Err(ErroZip::Ausente(..))));
+    }
+
+    #[test]
+    fn arquivo_que_nao_e_zip_recusa_em_portugues() {
+        let d = dir_temp("zip-invalido");
+        let p = d.join("lixo.zip");
+        std::fs::write(&p, b"isto nao e um zip, tem so texto comum").unwrap();
+        let e = ZipSeguro::abrir(&p, Limites::default())
+            .err()
+            .expect("deveria recusar")
+            .to_string();
+        assert!(e.contains("não é um ZIP válido ou está incompleto"), "{e}");
+        assert!(
+            !e.contains("EOCD") && !e.to_ascii_lowercase().contains("invalid zip"),
+            "{e}"
+        );
     }
 
     #[test]
