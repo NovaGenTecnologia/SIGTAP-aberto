@@ -609,6 +609,7 @@ fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<S
     let mut competencias: HashSet<String> = HashSet::new();
     let mut carregados: Vec<PathBuf> = Vec::new();
     let mut tipos_carregados: Vec<String> = Vec::new();
+    let mut pessoas_sem_unidade = false;
     for t in &m.tipos {
         let Some((_, caminho)) = locais.get(&t.codigo) else {
             continue;
@@ -623,6 +624,7 @@ fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<S
         if t.so_cnes_escolhidos && meus.is_none() {
             // Arquivo de pessoas sem unidade escolhida: não é carregado nem guardado.
             let _ = std::fs::remove_file(caminho);
+            pessoas_sem_unidade = true;
             continue;
         }
         avisar(&format!(
@@ -675,13 +677,21 @@ fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<S
         }
         partes.push(format!("{} {}", c.gravados, t.nome.to_lowercase()));
     }
+    let aviso_pessoas = if pessoas_sem_unidade {
+        " Profissionais não carregados: escolha sua unidade e baixe o CNES de novo."
+    } else {
+        ""
+    };
     if so_escolhidos {
-        return Ok(partes.join(", "));
+        return Ok(format!("{}{aviso_pessoas}", partes.join(", ")));
     }
     if modo == Modo::Restante {
         apagar_arquivos_com_cpf(&pasta, uf, &locais, &tipos_carregados);
         apagar_carregados(p, &carregados);
-        return Ok(format!("CNES de {uf}: {}.", partes.join(", ")));
+        return Ok(format!(
+            "CNES de {uf}: {}.{aviso_pessoas}",
+            partes.join(", ")
+        ));
     }
     let cad = pasta.join(format!("CADGER{uf}.dbf"));
     let tinha_cadastro = cad.exists();
@@ -717,7 +727,10 @@ fn carregar(p: &Pastas, uf: &str, modo: Modo, avisar: &dyn Fn(&str)) -> Result<S
     }
     apagar_arquivos_com_cpf(&pasta, uf, &locais, &tipos_carregados);
     apagar_carregados(p, &carregados);
-    let mut msg = format!("CNES de {uf} carregado: {}.", partes.join(", "));
+    let mut msg = format!(
+        "CNES de {uf} carregado: {}.{aviso_pessoas}",
+        partes.join(", ")
+    );
     if competencias.len() > 1 {
         msg.push_str(" Atenção: os arquivos são de competências diferentes; baixe o CNES de novo para alinhar.");
     }
