@@ -9,6 +9,8 @@ export interface Coluna<L> {
   numerica?: boolean;
   /** Largura: porcentagem da tabela ("20%") ou fração do que sobra ("3fr"). Prefira "fr": com porcentagens que não somam 100 a tabela ganha rolagem lateral. Sem isso, as colunas dividem a largura por igual. */
   largura?: `${number}%` | `${number}fr`;
+  /** Maior largura em px (com "fr": a coluna não cresce além do conteúdo e a sobra vai para as outras). */
+  larguraMaxima?: number;
   /** Menor largura em px: abaixo dela a tabela rola por dentro em vez de cortar a coluna. */
   larguraMinima?: number;
   celula: (linha: L) => ReactNode;
@@ -34,7 +36,7 @@ export function TabelaDeDados<L extends { id: string }>({ rotulo, colunas, linha
           className="tabela__grade">
           <TableHeader columns={colunas} className="tabela__cabeca">
             {(c) => (
-              <Column id={c.id} width={c.largura} minWidth={c.larguraMinima} isRowHeader={c.id === colunas[0]?.id} allowsSorting={c.ordenavel} className={`tabela__coluna${c.numerica ? " tabela__coluna--num" : ""}`}>
+              <Column id={c.id} width={c.largura} minWidth={c.larguraMinima} maxWidth={c.larguraMaxima} isRowHeader={c.id === colunas[0]?.id} allowsSorting={c.ordenavel} className={`tabela__coluna${c.numerica ? " tabela__coluna--num" : ""}`}>
                 {({ sortDirection }) => (<>{c.rotulo}{sortDirection && <span aria-hidden="true">{sortDirection === "ascending" ? " ▲" : " ▼"}</span>}</>)}
               </Column>
             )}
