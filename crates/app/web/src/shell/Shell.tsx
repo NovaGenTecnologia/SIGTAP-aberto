@@ -19,17 +19,9 @@ function movimentoReduzido(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-// Frases que acompanham a animação, na ordem do que o programa faz ao abrir.
-const FRASES_DA_ABERTURA = ["Preparando o programa", "Conferindo os dados guardados", "Abrindo a tabela de procedimentos", "Organizando as competências", "Quase pronto"];
-const TROCA_DE_FRASE_MS = 900;
-
+// O texto vem da etapa que o programa está executando; antes da primeira etapa, o título.
 function Abertura({ saindo, esperando, andamento }: { saindo: boolean; esperando: boolean; andamento?: string }) {
-  const [indice, setIndice] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => setIndice((i) => Math.min(i + 1, FRASES_DA_ABERTURA.length - 1)), TROCA_DE_FRASE_MS);
-    return () => clearInterval(t);
-  }, []);
-  const texto = andamento && andamento !== "Abrindo o programa" ? andamento : FRASES_DA_ABERTURA[indice];
+  const texto = andamento || "Abrindo o programa";
   return (
     <div className={saindo ? "abertura abertura--saindo" : "abertura"}>
       <Marca variante="vertical" animacao={esperando ? "sutil" : "inicial"} altura={168} />

@@ -87,14 +87,16 @@ test("erro ao carregar aparece na hora, sem esperar a animação", async () => {
   expect(screen.getByRole("alert")).toHaveTextContent("sem servidor");
 });
 
-test("a abertura mostra o que está fazendo, troca a frase com o tempo e não mostra contagem de segundos", async () => {
+test("a abertura mostra a etapa real que o programa informa e não mostra contagem de segundos", async () => {
   movimentoReduzido(false);
   m.situacao.mockImplementation(() => new Promise((r) => setTimeout(() => r(situacaoOk), 6000)));
+  m.estadoDaAbertura.mockResolvedValue({ pronta: false, mensagem: "Conferindo a versão dos dados" } as never);
   const { container } = montar();
   await avancar(100);
-  expect(screen.getByText("Preparando o programa")).toBeInTheDocument();
-  await avancar(1000);
-  expect(screen.getByText("Conferindo os dados guardados")).toBeInTheDocument();
-  await avancar(4000);
+  expect(screen.getByText("Conferindo a versão dos dados")).toBeInTheDocument();
+  m.estadoDaAbertura.mockResolvedValue({ pronta: false, mensagem: "Abrindo a tabela de procedimentos" } as never);
+  await avancar(1500);
+  expect(screen.getByText("Abrindo a tabela de procedimentos")).toBeInTheDocument();
+  await avancar(3000);
   expect(container.textContent).not.toMatch(/\d+ s\b/);
 });
