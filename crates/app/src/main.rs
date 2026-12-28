@@ -1292,7 +1292,7 @@ fn dialogo_de_arquivo(app: &AppHandle) -> tauri_plugin_dialog::FileDialogBuilder
     use tauri::Manager;
     use tauri_plugin_dialog::DialogExt;
     let dialogo = app.dialog().file();
-    match app.get_webview_window("main") {
+    match app.get_webview_window("principal") {
         Some(janela) => dialogo.set_parent(&janela),
         None => dialogo,
     }
