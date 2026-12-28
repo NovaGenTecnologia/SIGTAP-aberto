@@ -11,8 +11,7 @@ export function LigacoesDoTiss({ ligacoes }: { ligacoes: LigacoesTussDoTiss }) {
     <section className="conf__ligacoes" aria-label="Ligações TUSS × SIGTAP">
       <h2 className="conf__subtitulo">Ligações TUSS × SIGTAP dos procedimentos do arquivo</h2>
       <p>
-        Informação para apoiar a conferência, não é crítica do arquivo. Pares marcados como não confirmados vêm de semelhança de nome:
-        confira antes de usar.
+        Apoio à conferência, não é crítica do arquivo. Pares não confirmados vêm de semelhança de nome: confira antes de usar.
       </p>
       {ligacoes.erro && <p role="alert">{ligacoes.erro}</p>}
       {!ligacoes.erro && itens.length === 0 && <p>Nenhum procedimento da tabela TUSS 22 encontrado no arquivo.</p>}

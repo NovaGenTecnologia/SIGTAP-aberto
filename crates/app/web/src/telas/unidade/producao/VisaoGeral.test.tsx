@@ -58,7 +58,7 @@ test("unidade só com SIA: sem cartão de SIH nem de rejeição, e uma linha diz
   await screen.findByText(/^SIA aprovado em 06\/2026$/);
   expect(screen.queryByText(/^SIH aprovado em/)).toBeNull();
   expect(screen.queryByText("Rejeições por 100 AIH")).toBeNull();
-  expect(screen.getByText("Esta unidade não tem internações (SIH): sem cartão de SIH nem de rejeições.")).toBeInTheDocument();
+  expect(screen.getByText("Unidade sem internações (SIH).")).toBeInTheDocument();
 });
 
 test("poucas AIH: o cartão de rejeições diz que não dá para comparar, sem NaN nem mediana", async () => {

@@ -25,7 +25,7 @@ export function ConsultarTuss({ busca }: { busca: string }) {
         <input id="busca-tuss" className="campo__entrada" value={texto} onChange={(e) => setTexto(e.target.value)} autoFocus />
         <Botao variante="primario" type="submit">Buscar</Botao>
       </form>
-      {alvo === "" && <p>Digite um código ou parte do nome do procedimento da TUSS. A busca por código funciona mesmo sem a tabela TUSS baixada; a busca por palavras precisa dela.</p>}
+      {alvo === "" && <p>Digite um código ou parte do nome do procedimento da TUSS.</p>}
       {q.isError && <EstadoErro mensagem={q.error instanceof Error ? q.error.message : String(q.error)} aoTentar={() => void q.refetch()} />}
       {alvo !== "" && q.isPending && <Carregando rotulo="Consultando a TUSS" />}
       {q.data && (
@@ -57,7 +57,7 @@ export function ConsultarTuss({ busca }: { busca: string }) {
                     ) : l.situacao === "sem-equivalente" ? (
                       <p>Marcado como sem equivalente no SIGTAP{l.marca ? ` (${l.marca[0]}, ${l.marca[1]})` : ""}.</p>
                     ) : (
-                      <p>Sem par no mapa ainda (pendente de revisão). Isso não significa que não exista equivalente.</p>
+                      <p>Sem par no mapa (pendente de revisão).</p>
                     )}
                   </li>
                 ))}

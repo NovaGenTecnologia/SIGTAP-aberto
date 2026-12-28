@@ -32,7 +32,7 @@ export function EscolherUnidade({ aberto, aoFechar }: { aberto: boolean; aoFecha
   return (
     <Dialogo titulo="Qual é a sua unidade?" aberto={aberto} aoFechar={aoFechar}>
       <div className="atualizacoes">
-        <p>Busque o estabelecimento pelo nome ou pelo número do CNES. A busca usa o CNES já baixado: se nada aparecer, baixe o CNES da sua UF em Dados.</p>
+        <p>Busque pelo nome ou pelo número do CNES. Sem resultado? Baixe o CNES da sua UF em Dados.</p>
         <CampoBusca rotulo="Buscar estabelecimento por nome ou CNES" value={texto} onChange={setTexto} />
         {busca.length >= 2 && achados.data && (achados.data.length === 0
           ? <p>Nenhum estabelecimento encontrado para «{busca}»</p>

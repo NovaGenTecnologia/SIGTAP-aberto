@@ -18,7 +18,7 @@ export function Sazonalidade({ rotulo, indices }: { rotulo: string; indices: Ind
   return (
     <section className="pr__serie un__cartao" aria-label={rotulo}>
       <h3 className="pr__rotulo">{rotulo}</h3>
-      <p className="un__sub">Média de {anos} anos completos. 100 = média mensal do ano; acima de 100, mês mais forte que a média.</p>
+      <p className="un__sub">Média de {anos} anos completos. 100 = média mensal do ano.</p>
       <table className="pr__sazonal">
         <thead><tr><th scope="col">Mês</th><th scope="col">Índice</th><th scope="col" aria-label="Barra"></th></tr></thead>
         <tbody>

@@ -16,7 +16,7 @@ export function ValorDaProducao({ valor }: { valor: ValorDaRemessa }) {
       <dl className="conf__valor-lista">
         <div><dt>Total ambulatorial (SA)</dt><dd>{reais(s.total_ambulatorial)}</dd></div>
       </dl>
-      <p className="conf__valor-nota">Remessa de BPA ou APAC é ambulatorial: só o SA dos procedimentos que o SIGTAP admite no instrumento entra. SH + SP (hospitalar) não é somado. Regra conferida na produção aprovada de MS (PAMS 202606 a 202610: 99,7% dos registros batem com o SA), sem norma oficial localizada. Complemento, incentivo e alguns procedimentos podem ter valor aprovado diferente.</p>
+      <p className="conf__valor-nota">Soma só o SA dos procedimentos que o SIGTAP admite no instrumento; SH + SP não entra. Regra sem norma oficial localizada (conferida na produção aprovada de MS). Complemento e incentivo podem mudar o valor aprovado.</p>
       {fora.length > 0 && (
         <div className="conf__valor-nota" role="status">
           <p>{`${inteiro(fora.length)} procedimento(s) ficaram fora do total:`}</p>

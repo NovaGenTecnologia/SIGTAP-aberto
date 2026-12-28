@@ -132,7 +132,7 @@ export function VisaoGeral({ f, competencia }: { f: FaturamentoUnidade; competen
         {comSih && <CartaoDeRejeicoes f={f} />}
         <CartaoDePosicao f={f} />
       </div>
-      {!comSih && <p className="un__sub">Esta unidade não tem internações (SIH): sem cartão de SIH nem de rejeições.</p>}
+      {!comSih && <p className="un__sub">Unidade sem internações (SIH).</p>}
       <div className="pr__series">
         {comSia && <SerieDoMes rotulo="SIA aprovado por mês" meses={f.meses} completos={f.meses_completos.sia} valor={(m) => m.sia_valor_centavos} />}
         {comSih && <SerieDoMes rotulo="SIH aprovado por mês" meses={f.meses} completos={f.meses_completos.sih} valor={(m) => m.sih_valor_centavos} />}

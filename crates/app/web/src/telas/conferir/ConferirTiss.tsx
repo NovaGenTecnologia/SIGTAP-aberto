@@ -76,16 +76,15 @@ export function ConferirTiss() {
         <span className="conf__nota">Cada regra só passa a confirmada depois de provada com arquivo rejeitado e retorno oficial.</span>
       </div>
       <p className="conf__lead">
-        Confere o XML TISS (guias e lotes) antes de enviar à operadora: se está bem formado, o hash do epílogo e, com os XSD oficiais da ANS
-        instalados, a estrutura e os valores de cada campo. O programa só confere e orienta; não envia nada.
+        Confere o XML TISS antes de enviar à operadora. Só confere e orienta; não envia nada.
       </p>
 
       <section className="conf__xsd" aria-label="XSD oficiais da ANS">
         <h2 className="conf__subtitulo">XSD oficiais da ANS</h2>
         {xsd?.instalado ? (
-          <p role="status">Instalados: padrão de comunicação {xsd.versao}. A conferência valida o XML contra eles.</p>
+          <p role="status">Instalados: padrão {xsd.versao}.</p>
         ) : (
-          <p role="status">Não instalados. Sem eles a conferência só faz as verificações que não dependem do XSD (regra TIS-010 avisa).</p>
+          <p role="status">Não instalados: a conferência não valida contra o XSD (regra TIS-010).</p>
         )}
         <div className="conf__acoes">
           <Botao variante={xsd?.instalado ? undefined : "primario"} onPress={() => void baixar()} carregando={ocupadoXsd}>
@@ -95,8 +94,7 @@ export function ConferirTiss() {
           <Botao onPress={() => void importarPasta()} isDisabled={ocupadoXsd}>Importar pasta…</Botao>
         </div>
         <AvisoDeLimite>
-          O portal da ANS (gov.br) pode recusar downloads automáticos. Se isso acontecer, baixe no navegador o ZIP do Componente de Comunicação
-          do padrão TISS e use "Importar ZIP…". Os XSD ficam na pasta de dados ao lado do programa e não são redistribuídos.
+          Se o portal da ANS recusar o download automático, baixe o ZIP do Componente de Comunicação no navegador e use "Importar ZIP…".
         </AvisoDeLimite>
         {erroXsd && <div className="estado estado--erro" role="alert"><p className="estado__texto">{erroXsd}</p></div>}
       </section>

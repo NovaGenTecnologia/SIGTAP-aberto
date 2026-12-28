@@ -46,8 +46,8 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
     <Dialogo titulo="Sobre" aberto={aberto} aoFechar={aoFechar}>
       <div className="sobre">
         <p className="sobre__versao"><strong>SIGTAP Aberto</strong>{info.data?.versao ? ` ${info.data.versao}` : ""}</p>
-        <p>Obrigado por usar. Projeto feito e mantido pela NovaGen Tecnologia e seus contribuidores.</p>
-        <p>Este programa existe para ajudar quem fatura no SUS: consultar a Tabela de Procedimentos com o histórico de cada competência, conferir as regras de cobrança e evitar glosas.</p>
+        <p>Obrigado por usar. Projeto da NovaGen Tecnologia e seus contribuidores.</p>
+        <p>Para quem fatura no SUS: consulta à Tabela SIGTAP com histórico por competência e conferência antes do envio, para evitar glosas.</p>
         <dl className="sobre__promessas">
           {PROMESSAS.map(([t, d]) => (<div key={t}><dt>{t}</dt><dd>{d}</dd></div>))}
         </dl>
@@ -61,7 +61,7 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
         <p role="status" className="sobre__resultado">{resultado}</p>
         <section className="sobre__apoio" aria-labelledby="sobre-apoio">
           <h3 id="sobre-apoio">Apoie o projeto</h3>
-          <p>Se o programa ajuda no seu trabalho, contribua pelo Pix com o valor que quiser: aponte a câmera do app do banco.</p>
+          <p>Se o programa ajuda, contribua pelo Pix com o valor que quiser.</p>
           <div className="sobre__pix">
             <img src={qr} alt="QR Code do Pix para apoiar o projeto" width="120" height="120" />
             <div>
@@ -72,7 +72,7 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
               </div>
             </div>
           </div>
-          <p className="sobre__nota">Voluntário: não gera recibo nem libera recurso extra. O programa é completo sem isso.</p>
+          <p className="sobre__nota">Voluntário, sem recibo. O programa é completo sem isso.</p>
         </section>
       </div>
     </Dialogo>
