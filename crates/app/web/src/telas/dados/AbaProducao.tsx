@@ -79,7 +79,7 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
     } },
     { id: "sia", largura: "14fr", larguraMinima: 190, rotulo: "SIA até", celula: (l) => ATE(l.dados.defasagem?.sia_ate, l.dados.defasagem?.sia_incompleto, "SIA") },
     { id: "sih", largura: "8fr", larguraMinima: 80, rotulo: "SIH até", celula: (l) => ATE(l.dados.defasagem?.sih_ate, l.dados.defasagem?.sih_incompleto, "SIH") },
-    { id: "banco", largura: "7fr", larguraMinima: 70, rotulo: "Banco", numerica: true, celula: (l) => (l.dados.bytes_banco ? tamanho(l.dados.bytes_banco) : "—") },
+    { id: "banco", largura: "7fr", larguraMinima: 84, rotulo: "Banco", numerica: true, celula: (l) => (l.dados.bytes_banco ? tamanho(l.dados.bytes_banco) : "—") },
     { id: "guardados", largura: "8fr", larguraMinima: 84, rotulo: "Guardados", numerica: true, celula: (l) => (l.dados.guardados?.bytes ? tamanho(l.dados.guardados.bytes) : "—") },
     { id: "acoes", largura: "28fr", larguraMinima: 448, rotulo: "Ações", celula: (l) => (
       <span className="dados__linha-acoes">

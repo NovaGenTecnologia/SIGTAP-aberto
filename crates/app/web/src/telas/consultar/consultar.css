@@ -213,5 +213,6 @@
 .consultar__codigo, .previa__codigo { white-space: nowrap; }
 @media print { .resultados__impressao td:first-child { white-space: nowrap; } }
 
-/* "na descrição" nunca encolhe: quem cede é o nome. */
-.consultar .tabela__celula > .consultar__chip--descricao { flex: none; margin-left: var(--esp-2); overflow: visible; white-space: nowrap; }
+/* Nome em até duas linhas; a marca "na descrição" vem antes do texto e nunca é cortada. */
+.consultar .tabela__celula > .consultar__nome { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow: hidden; line-height: 1.3; }
+.consultar__chip--descricao { margin-right: var(--esp-2); vertical-align: 1px; white-space: nowrap; }
