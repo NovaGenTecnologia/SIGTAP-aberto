@@ -214,7 +214,7 @@ function ServicosExecutados({ s, f, alvo }: { s: Servicos | Ausente | null; f: F
   }
   return (
     <Secao id="servicos" titulo="Serviços executados × cadastrados" origem={origem} alvo={alvo}
-      limite="Indica cadastro desatualizado ou código errado no registro; não prova erro: confira antes de corrigir.">
+      limite="Pode ser cadastro desatualizado ou código errado; não prova erro. Confira antes de corrigir.">
       {corpo}
     </Secao>
   );

@@ -29,7 +29,7 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
   async function copiarDiagnostico() {
     try {
       await navigator.clipboard.writeText(await diagnosticoSuporte());
-      avisar("Diagnóstico copiado. Cole na mensagem ao suporte; ele não tem dado de paciente nem caminho de usuário.", "ok");
+      avisar("Diagnóstico copiado, sem dado de paciente. Cole na mensagem ao suporte.", "ok");
     } catch (e) { avisar(`Não foi possível gerar o diagnóstico: ${e instanceof Error ? e.message : String(e)} Tente de novo ou descreva o problema ao suporte.`, "erro"); }
   }
 

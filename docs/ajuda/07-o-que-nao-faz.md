@@ -1,8 +1,8 @@
 # O que o programa não faz
 
-- **Não transmite** nada ao DATASUS nem à ANS. Ele confere e orienta; quem envia é você.
+- **Não transmite** nada ao DATASUS nem à ANS.
 - **Não é prontuário, agendamento** nem sistema de gestão do hospital.
-- **Não garante aprovação.** Regras "não confirmadas" são alertas, não veredito. Confirmar uma regra exige arquivo rejeitado real mais o retorno oficial.
+- **Não garante aprovação.** Regras "não confirmadas" são alertas, não veredito.
 - **Não confere AIH.** O leiaute real do arquivo do hospital ainda não é conhecido.
 - **Não cruza a CIHA** com SIGTAP e CNES; confere só a estrutura.
 - **Não vê serviço terceirizado** no CNES público, então a aptidão da unidade pode aparecer como não apta quando não é.

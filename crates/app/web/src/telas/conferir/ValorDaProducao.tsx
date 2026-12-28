@@ -30,7 +30,7 @@ export function ValorDaProducao({ valor }: { valor: ValorDaRemessa }) {
         </div>
       )}
       {semPrincipal + semCorpo > 0 && (
-        <p className="conf__valor-nota" role="alert">{`Atenção: ${inteiro(semPrincipal)} APAC sem procedimento principal informado e ${inteiro(semCorpo)} APAC com linhas de procedimento mas sem o corpo (linha 14). Nelas a regra dos procedimentos secundários (0009) não pôde ser verificada, então este total pode estar acima do que a tabela paga. Confira o procedimento principal dessas APAC.`}</p>
+        <p className="conf__valor-nota" role="alert">{`Atenção: ${inteiro(semPrincipal)} APAC sem procedimento principal e ${inteiro(semCorpo)} sem corpo (linha 14): a regra dos secundários (0009) não pôde ser verificada e o total pode estar acima do que a tabela paga.`}</p>
       )}
       {financiamentos.length > 0 && (
         <p className="conf__valor-nota">{`Por financiamento: ${financiamentos.map(([c, v]) => `${c} ${reais(v)}`).join(" · ")}.`}</p>

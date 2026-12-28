@@ -132,5 +132,5 @@ function IntegridadeCrc({ crc }: { crc: NonNullable<ResumoVer["crc"]> }) {
       </p>
     );
   }
-  return <p className="ver__crc" role="status">Integridade: o DBC não traz CRC gravado, então não há como conferir.</p>;
+  return <p className="ver__crc" role="status">Integridade: o DBC não traz CRC; não há como conferir.</p>;
 }

@@ -44,7 +44,7 @@ export function Simulador() {
         <label className="campo__rotulo" htmlFor="sim-texto">Procedimentos e quantidades</label>
         <textarea id="sim-texto" className="campo__entrada sim__texto" rows={8} value={texto} placeholder={EXEMPLO} aria-describedby="sim-ajuda"
           onChange={(e) => setTexto(e.target.value)} />
-        <p id="sim-ajuda" className="sim__ajuda">Uma linha por procedimento: código e quantidade, separados por espaço. O valor vem do SIGTAP da competência escolhida no topo{competencia ? ` (${rotuloCompetencia(competencia)})` : ""}.</p>
+        <p id="sim-ajuda" className="sim__ajuda">Uma linha por procedimento: código e quantidade. O valor vem do SIGTAP da competência escolhida no topo{competencia ? ` (${rotuloCompetencia(competencia)})` : ""}.</p>
         {erros.length > 0 && <ul className="sim__erros" role="alert">{erros.map((e) => <li key={e}>{e}</li>)}</ul>}
         <div><Botao variante="primario" carregando={roda.isPending} onPress={calcular}>{roda.isPending ? "Calculando…" : "Simular"}</Botao></div>
       </section>
