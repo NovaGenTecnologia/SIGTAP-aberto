@@ -21,7 +21,24 @@ Consulte a Tabela de Procedimentos (SIGTAP) com o histórico de cada competênci
 
 </div>
 
-<!-- CAPTURAS DE TELA: ainda não há imagem no repositório. Quando houver (só dados públicos ou sintéticos, nunca paciente), pôr aqui um <picture> com a versão clara e a escura, como fazem Immich e AppFlowy. -->
+<div align="center">
+  <img src="docs/imagens/tela-busca.png" alt="Consultar: busca por &quot;consulta medica&quot; com filtros e valores SA e SH+SP separados" width="880">
+</div>
+
+<details>
+<summary><b>Mais telas: ficha do procedimento e conferência de arquivo</b></summary>
+
+<br>
+
+<div align="center">
+  <img src="docs/imagens/tela-ficha.png" alt="Ficha do procedimento 0301010072 com o que cobrar, valores e histórico" width="880">
+  <br><br>
+  <img src="docs/imagens/tela-conferir.png" alt="Conferir arquivo: relatório de um BPA sintético com erros, advertências e valor SA" width="880">
+</div>
+
+<sub>Capturas da v0.3.7 com a Tabela SIGTAP oficial e um arquivo de BPA **sintético** (nenhum dado de paciente).</sub>
+
+</details>
 
 > [!IMPORTANT]
 > **Ferramenta não oficial.** Sem vínculo com o Ministério da Saúde, o DATASUS ou a ANS. Confira no SIGTAP oficial antes de faturar. Nenhum resultado do programa garante a aprovação da produção.
