@@ -16,6 +16,7 @@ export const situacao = () => chamar<Situacao>("situacao");
 /** O que a abertura dos bancos está fazendo; não espera a abertura terminar. */
 export const estadoDaAbertura = () => chamar<EstadoDaAbertura>("estado_da_abertura");
 export const cnesSituacao = () => chamar<SituacaoCnesCompleta>("cnes_situacao");
+export const unidadeRemover = (uf: string, cnes: string) => chamar<void>("unidade_remover", { uf, cnes });
 export const unidadeDefinir = (uf: string, cnes: string) => chamar<unknown>("unidade_definir", { uf, cnes });
 export const buscar = (texto: string, competencia?: string) =>
   chamar<Busca>("buscar", { competencia: competencia ?? null, texto });
@@ -69,6 +70,8 @@ export const apagarZips = () => chamar<string>("apagar_zips");
 export const escolherPasta = () => chamar<string | null>("escolher_pasta");
 
 export type FaseCnes = "tudo" | "busca" | "restante" | "pessoas";
+/** Competências do CNES que o servidor oficial tem para a UF (as mais novas primeiro). */
+export const cnesCompetencias = (uf: string) => chamar<{ competencia: string; bytes: number | null }[]>("cnes_competencias", { uf });
 export const cnesBaixar = (uf: string, opcoes: { competencia?: string; fase?: FaseCnes; escopo?: string; quando?: Quando } = {}) =>
   chamar<void>("cnes_baixar", { pedido: { uf, competencia: opcoes.competencia ?? "", fase: opcoes.fase ?? "tudo", escopo: opcoes.escopo ?? "" }, quando: opcoes.quando });
 export const cnesEscopoOpcoes = (uf: string) => chamar<OpcoesDeEscopo>("cnes_escopo_opcoes", { uf });

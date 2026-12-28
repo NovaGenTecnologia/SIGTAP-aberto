@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { mudou } from "../api/comandos";
 import type { AbaDePlanilha, ItemDeMudanca, Planilha, TabelaDeMudanca, ValorAlterado } from "../api/tipos";
 import { Carregando, EstadoErro, EstadoVazio } from "../componentes/dominio/Estados";
@@ -8,7 +9,7 @@ import { useSessao } from "../shell/sessao";
 import { inteiro, ordenarCompetencias, rotuloCompetencia } from "../util/formatos";
 import { Exportar } from "./consultar/Exportar";
 import { Filtros } from "./mudancas/Filtros";
-import { descreverItem, nomeDoProcedimento, parteMudou, ROTULO_DA_MUDANCA, valoresDoProcedimento, variacoesDoValor } from "./mudancas/modelo";
+import { aumentou, descreverItem, type FiltroDeAumento, nomeDoProcedimento, parteMudou, ROTULO_DA_MUDANCA, valoresDoProcedimento, variacoesDoValor } from "./mudancas/modelo";
 import { ResumoMudancas } from "./mudancas/ResumoMudancas";
 import { SecoesTecnicas } from "./mudancas/SecoesTecnicas";
 import { TabelaDeValores } from "./mudancas/TabelaDeValores";
@@ -63,6 +64,7 @@ export function Mudancas() {
   const anterior = para ? carregadas.filter((c) => c < para).at(-1) ?? null : null;
   const de = rota.de && para && rota.de < para && carregadas.includes(rota.de) ? rota.de : anterior;
   const soAfeta = rota.soAfeta && temUnidade;
+  const [aumento, setAumento] = useState<FiltroDeAumento>("todos");
   const pronto = de !== null && para !== null;
 
   const impacto = useImpacto(de ?? undefined, para ?? undefined, pronto);
@@ -86,7 +88,7 @@ export function Mudancas() {
   }
 
   const valores = impacto.data?.disponivel ? impacto.data.valores : [];
-  const mostrados = soAfeta ? valores.filter((v) => v.afeta) : valores;
+  const mostrados = valores.filter((v) => (!soAfeta || v.afeta) && aumentou(v, aumento));
   const afetam = valores.filter((v) => v.afeta).length;
   const resumo = impacto.data?.disponivel
     ? `${inteiro(impacto.data.mudancas_de_valor)} mudanças de valor${temUnidade ? ` · ${afetam === 1 ? "1 afeta" : `${inteiro(afetam)} afetam`} a unidade` : ""}`
@@ -118,7 +120,7 @@ export function Mudancas() {
           <Exportar montar={montarPlanilha} nome="mudancas" mensagemOk={(p) => `${inteiro(p.abas.reduce((s, a) => s + a.linhas.length, 0))} linhas exportadas.`} />
         </div>
       </header>
-      <Filtros competencias={competencias} de={de} para={para} soAfeta={soAfeta} temUnidade={temUnidade} resumo={resumo} aoMudar={mudarFiltros} />
+      <Filtros competencias={competencias} de={de} para={para} soAfeta={soAfeta} temUnidade={temUnidade} resumo={resumo} aumento={aumento} aoMudarAumento={setAumento} aoMudar={mudarFiltros} />
 
       {temUnidade && mud.data?.unidade_com_cadastro === false && <p className="mud__aviso">Sem o cadastro do CNES desta unidade, o filtro considera só o que ela produz.</p>}
       {impacto.isPending && <Carregando rotulo="Calculando o impacto das mudanças" />}
@@ -134,7 +136,7 @@ export function Mudancas() {
           <p className="mud__aviso">{impacto.data.aviso}</p>
           <section aria-labelledby="mud-valores" className="mud__bloco">
             <h2 id="mud-valores" className="mud__secao-grupo">Valores alterados <span className="mud__dica">ordenados pelo impacto na UF</span></h2>
-            <TabelaDeValores valores={mostrados} soAfeta={soAfeta} />
+            <TabelaDeValores valores={mostrados} soAfeta={soAfeta} soAumento={aumento !== "todos"} />
           </section>
           <ImpactoPorGrupo valores={mostrados} temUnidade={temUnidade} />
         </>

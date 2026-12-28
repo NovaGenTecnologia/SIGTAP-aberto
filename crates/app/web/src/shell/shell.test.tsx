@@ -148,8 +148,20 @@ test("trocar a unidade chama o backend e atualiza a lista", async () => {
   m.unidadeDefinir.mockResolvedValue({});
   montar();
   await u.click(await screen.findByRole("button", { name: /Trocar unidade/ }));
-  await u.click(await screen.findByRole("menuitem", { name: /UPA Centro/ }));
+  await u.click(await screen.findByRole("menuitem", { name: /^UPA Centro/ }));
   expect(m.unidadeDefinir).toHaveBeenCalledWith("MS", "7");
+});
+
+test("remover uma unidade da lista pede confirmação e chama o backend", async () => {
+  const u = userEvent.setup();
+  m.cnesSituacao.mockResolvedValue({ ...cnesOk, unidades: [...cnesOk.unidades, { uf: "MS", cnes: "7", nome: "UPA Centro" }] });
+  m.unidadeRemover.mockResolvedValue(undefined);
+  montar();
+  await u.click(await screen.findByRole("button", { name: /Trocar unidade/ }));
+  await u.click(await screen.findByRole("menuitem", { name: /Remover UPA Centro/ }));
+  expect(m.unidadeRemover).not.toHaveBeenCalled();
+  await u.click(await screen.findByRole("button", { name: "Remover" }));
+  expect(m.unidadeRemover).toHaveBeenCalledWith("MS", "7");
 });
 
 test("a lista de unidades termina com o atalho para adicionar outra, que abre a busca de unidade", async () => {
