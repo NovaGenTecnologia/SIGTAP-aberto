@@ -90,7 +90,7 @@ function Resultado({ s }: { s: Simulacao }) {
       {(comAviso.length > 0 || s.incompativeis.length > 0) && (
         <div className="sim__bloco">
           <h2>Avisos <SeloDeConfianca estado="nao-confirmada" texto="Regras não confirmadas" /></h2>
-          <p className="sim__ajuda">Quantidade máxima e incompatibilidades vêm do SIGTAP e não foram provadas com rejeição real: trate como pista, não como erro.</p>
+          <p className="sim__ajuda">Quantidade máxima e incompatibilidades vêm do SIGTAP e não foram provadas com rejeição real: trate como pista.</p>
           <ul className="sim__avisos">
             {comAviso.flatMap((i) => i.avisos.map((a) => <li key={`${i.codigo}-${a}`}><span className="sim__codigo">{i.codigo}</span> {a}</li>))}
             {s.incompativeis.map((p) => <li key={`${p.a}-${p.b}`}><span className="sim__codigo">{p.a}</span> e <span className="sim__codigo">{p.b}</span> são marcados como incompatíveis no SIGTAP. Regra não confirmada.</li>)}

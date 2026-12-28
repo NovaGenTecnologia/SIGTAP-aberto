@@ -43,7 +43,7 @@ export function FichaRede({ codigo, papel = false }: { codigo: string; papel?: b
     return (
       <section className="rede" aria-label="Quem faz na rede">
         <EstadoVazio titulo="A tabela não exige habilitação nem serviço para este procedimento"
-          descricao="Pelo cadastro do CNES não dá para separar quem faz: qualquer estabelecimento pode cobrar, respeitadas as demais regras. Para ver quem produz, use a coluna de produção na busca." />
+          descricao="O cadastro do CNES não separa quem faz. Para ver quem produz, use a coluna de produção na busca." />
       </section>
     );
   }

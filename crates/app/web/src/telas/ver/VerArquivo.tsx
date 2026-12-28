@@ -49,7 +49,7 @@ export function VerArquivo() {
 
   return (
     <section aria-label="Ver arquivo" className="ver">
-      <p>Abra um arquivo .dbc ou .dbf do DATASUS. Para ver os códigos com nome, escolha também o .def do TabWin (com as tabelas .cnv na mesma pasta ou em CNV). Nada sai do computador.</p>
+      <p>Abra um arquivo .dbc ou .dbf do DATASUS. Para ver os códigos com nome, escolha também o .def do TabWin. Nada sai do computador.</p>
       <div className="ver__acoes">
         <Botao variante="primario" onPress={() => escolher(false)} carregando={abrir.isPending}>Escolher arquivo de dados</Botao>
         <Botao onPress={() => escolher(true)} isDisabled={!dados}>Escolher definição (.def)</Botao>
@@ -64,7 +64,7 @@ export function VerArquivo() {
           </p>
           {resumo.crc && <IntegridadeCrc crc={resumo.crc} />}
           {resumo.definicao && <SeloDeConfianca estado="nao-confirmada" />}
-          {resumo.definicao && <p className="ver__nota">A tradução segue o manual do TabWin, mas ainda não foi comparada com uma tabulação do TabWin. Campos traduzidos têm ✓ no título.</p>}
+          {resumo.definicao && <p className="ver__nota">Tradução ainda não comparada com o TabWin. Campos traduzidos têm ✓ no título.</p>}
           {resumo.avisos.length > 0 && (
             <details className="ver__avisos"><summary>{resumo.avisos.length} aviso(s) sobre o DEF e as tabelas</summary>
               <ul>{resumo.avisos.map((a) => <li key={a}>{a}</li>)}</ul></details>
@@ -106,8 +106,8 @@ function ConferenciaDosCodigos({ conf }: { conf: ConferenciaVer }) {
       <h3>Conferência dos códigos</h3>
       <SeloDeConfianca estado="nao-confirmada" />
       <p className="ver__nota">
-        Procedimentos: {conf.sigtap_carregado ? `vigentes no SIGTAP ${conf.competencia} (${origem})` : "não conferidos, porque o SIGTAP dessa competência não está carregado (veja Módulos e dados)"}.
-        {" "}Estabelecimentos: {conf.ufs_cnes.length > 0 ? `procurados no CNES carregado de ${conf.ufs_cnes.join(", ")}; código de outra UF aparece como não encontrado` : "não conferidos, porque nenhum CNES está carregado (veja Módulos e dados)"}.
+        Procedimentos: {conf.sigtap_carregado ? `vigentes no SIGTAP ${conf.competencia} (${origem})` : "não conferidos: SIGTAP dessa competência não carregado"}.
+        {" "}Estabelecimentos: {conf.ufs_cnes.length > 0 ? `procurados no CNES carregado de ${conf.ufs_cnes.join(", ")}; código de outra UF aparece como não encontrado` : "não conferidos: nenhum CNES carregado"}.
       </p>
       {conf.campos.length === 0 ? <p>Nenhum campo conferível neste arquivo ou nenhuma base carregada para conferir.</p> : (
         <ul>{conf.campos.map((c) => (

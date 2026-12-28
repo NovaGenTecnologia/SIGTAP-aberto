@@ -94,7 +94,7 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
   const comErro = (data?.ufs ?? []).filter((u) => u.erro);
 
   const textoConfirmacao = pendente && {
-    reconstruir: { titulo: `Reconstruir a produção de ${pendente.uf}?`, detalhe: "O banco é refeito a partir dos arquivos guardados. Pode levar um tempo.", rotulo: "Reconstruir", perigo: false },
+    reconstruir: { titulo: `Reconstruir a produção de ${pendente.uf}?`, detalhe: "O banco é refeito a partir dos arquivos guardados.", rotulo: "Reconstruir", perigo: false },
     guardados: { titulo: `Apagar os arquivos guardados de ${pendente.uf}?`, detalhe: "O banco continua como está. Para reconstruí-lo depois, será preciso baixar os arquivos de novo.", rotulo: "Apagar", perigo: true },
     apagar: { titulo: `Apagar a produção de ${pendente.uf}?`, detalhe: "O banco e os dados de produção deste estado saem do computador.", rotulo: "Apagar", perigo: true },
   }[pendente.tipo];

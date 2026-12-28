@@ -103,7 +103,7 @@ export function ConferirRemessa() {
         <Botao onPress={() => void escolherVarios()} isDisabled={lendo}>Conferir vários arquivos…</Botao>
         {res && <Botao onPress={() => void salvar()}>Salvar relatório (.txt)</Botao>}
       </div>
-      <AvisoDeLimite>O arquivo é lido só neste computador. O relatório mostra linha, campo e regra, nunca o conteúdo de um campo nem dado de paciente.</AvisoDeLimite>
+      <AvisoDeLimite>O arquivo é lido só neste computador. O relatório mostra linha, campo e regra, sem dado de paciente.</AvisoDeLimite>
 
       {erro && <div className="estado estado--erro" role="alert"><p className="estado__texto">{erro}</p></div>}
       {lendo && <Carregando rotulo={andamento ?? "Conferindo o arquivo"} />}
@@ -159,20 +159,20 @@ export function ConferirRemessa() {
         );
       })()}
       {!lendo && !res && !erro && lote.length === 0 && (
-        <EstadoVazio titulo="Nenhum arquivo conferido ainda" descricao="Escolha o arquivo BPA, APAC, RAAS ou CIHA gerado pelo seu sistema. A conferência de AIH entra quando o leiaute real do arquivo do hospital for conhecido." />
+        <EstadoVazio titulo="Nenhum arquivo conferido ainda" descricao="Escolha o arquivo BPA, APAC, RAAS ou CIHA." />
       )}
 
       {res && !lendo && (
         <RelatorioDeAchados relatorio={res.relatorio} valor={res.valor} avisos={<>
           {res.valor && <ValorDaProducao valor={res.valor} />}
           {res.tipo === "ciha" && (
-            <AvisoDeLimite>A CIHA é conferida só pela estrutura do arquivo (leiaute, datas, obrigatórios e coerência entre campos). O cruzamento com o SIGTAP e com o CNES ainda não existe para este tipo.</AvisoDeLimite>
+            <AvisoDeLimite>A CIHA é conferida só pela estrutura do arquivo, sem cruzamento com SIGTAP e CNES.</AvisoDeLimite>
           )}
           {res.tipo !== "ciha" && !res.cruzou_sigtap && (
-            <AvisoDeLimite>O cruzamento com o SIGTAP não foi feito: a competência do arquivo não está carregada. Baixe-a em Módulos e dados e confira de novo.</AvisoDeLimite>
+            <AvisoDeLimite>Sem cruzamento com o SIGTAP: falta carregar a competência do arquivo, em Módulos e dados.</AvisoDeLimite>
           )}
           {res.tipo !== "ciha" && res.cruzou_sigtap && res.cruzou_cnes === false && (
-            <AvisoDeLimite>O cruzamento com o CNES não foi feito: importe o CNES da UF do estabelecimento em Módulos e dados e confira de novo.</AvisoDeLimite>
+            <AvisoDeLimite>Sem cruzamento com o CNES: importe o CNES da UF do estabelecimento, em Módulos e dados.</AvisoDeLimite>
           )}
         </>} />
       )}

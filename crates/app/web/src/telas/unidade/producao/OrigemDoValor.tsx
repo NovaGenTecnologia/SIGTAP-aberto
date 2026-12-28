@@ -83,7 +83,7 @@ function TabelaDeFinanciamento({ sistema, itens }: { sistema: "SIA" | "SIH"; ite
 function Composicao({ c, f }: { c: ComposicaoDaAih | Ausente | null; f: FaturamentoUnidade }) {
   const origem: LinhaDeOrigem[] = [
     { rotulo: "Fonte", texto: "Arquivo de serviços profissionais do SIH (SP): cada ato da AIH tem um tipo de valor" },
-    { rotulo: "Conta", texto: "Valor por tipo ÷ valor total das AIH da unidade; a coluna da UF soma todos os estabelecimentos, inclusive este" },
+    { rotulo: "Conta", texto: "Valor por tipo ÷ valor total das AIH da unidade; a coluna da UF soma todos os estabelecimentos" },
     { rotulo: "Não prova", texto: c && !ehAusente(c) ? c.aviso : "" },
   ];
   let corpo: ReactNode;

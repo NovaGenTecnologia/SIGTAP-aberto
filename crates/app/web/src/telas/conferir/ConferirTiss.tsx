@@ -103,7 +103,7 @@ export function ConferirTiss() {
         <Botao variante="primario" onPress={() => void escolher()} carregando={lendo}>{res ? "Conferir outro XML" : "Escolher XML…"}</Botao>
         {res && <Botao onPress={() => void salvar()}>Salvar relatório (.txt)</Botao>}
       </div>
-      <AvisoDeLimite>O XML é lido só neste computador. O relatório mostra regra, linha e caminho de elementos, nunca o valor de um campo nem dado de paciente.</AvisoDeLimite>
+      <AvisoDeLimite>O XML é lido só neste computador. O relatório mostra regra, linha e caminho, sem dado de paciente.</AvisoDeLimite>
 
       {erro && <div className="estado estado--erro" role="alert"><p className="estado__texto">{erro}</p></div>}
       {lendo && <Carregando rotulo="Conferindo o XML" />}

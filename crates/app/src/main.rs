@@ -1541,7 +1541,7 @@ async fn conferir_arquivo(
             Some(t) => TipoRemessa::de_texto(t)
                 .ok_or_else(|| format!("Tipo \"{t}\" não reconhecido: use BPA, APAC, RAAS ou CIHA."))?,
             None => TipoRemessa::detectar(&dados).ok_or_else(|| {
-                "Não reconheci o arquivo: a primeira linha deveria começar com o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA (tipo 1 e CNES). Escolha o tipo na lista ou confira se é o arquivo certo.".to_string()
+                "Arquivo não reconhecido: a primeira linha deveria ter o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA. Escolha o tipo na lista ou confira o arquivo.".to_string()
             })?,
         };
         // Sem SIGTAP carregado a conferência segue só pelo leiaute (o relatório avisa).
@@ -1602,7 +1602,7 @@ async fn comparar_remessas(
         let (dd, _) = ler_remessa(&PathBuf::from(&depois))?;
         let reconhecer = |d: &[u8]| {
             TipoRemessa::detectar(d).ok_or_else(|| {
-                "Não reconheci um dos arquivos: a primeira linha deveria começar com o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA. Escolha o tipo na lista ou confira se é o arquivo certo.".to_string()
+                "Arquivo não reconhecido: a primeira linha deveria ter o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA. Escolha o tipo na lista ou confira o arquivo.".to_string()
             })
         };
         let tipo = match tipo.as_deref().filter(|t| !t.is_empty() && *t != "auto") {

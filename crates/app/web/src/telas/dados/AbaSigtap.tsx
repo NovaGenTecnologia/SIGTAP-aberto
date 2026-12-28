@@ -89,7 +89,7 @@ export function AbaSigtap({ tarefa }: { tarefa: Tarefa }) {
 
       <ConfirmarApagar
         aberto={confirmando} titulo="Apagar os ZIPs já carregados?"
-        detalhe="Os dados continuam no programa. Só os arquivos ZIP guardados são apagados, e um novo download precisa deles de novo."
+        detalhe="Os dados continuam no programa. Só os ZIPs guardados são apagados."
         bytes={apagaveis}
         aoCancelar={() => setConfirmando(false)}
         aoConfirmar={() => { setConfirmando(false); rodar(() => apagarZips()); }}

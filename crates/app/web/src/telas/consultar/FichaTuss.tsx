@@ -22,7 +22,7 @@ export function FichaTuss({ codigo }: { codigo: string }) {
       {q.isPending && <Carregando rotulo="Lendo o mapa TUSS" />}
       {q.data && (
         q.data.pares.length === 0 ? (
-          <p>Nenhum código TUSS ligado a este procedimento no mapa. Isso não prova que não exista equivalente: o mapa ainda está incompleto.</p>
+          <p>Nenhum código TUSS ligado a este procedimento no mapa, que ainda está incompleto.</p>
         ) : (
           <ul aria-label="Códigos TUSS ligados">
             {q.data.pares.map((p) => (

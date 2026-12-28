@@ -16,7 +16,7 @@ export function ValorDaProducao({ valor }: { valor: ValorDaRemessa }) {
       <dl className="conf__valor-lista">
         <div><dt>Total ambulatorial (SA)</dt><dd>{reais(s.total_ambulatorial)}</dd></div>
       </dl>
-      <p className="conf__valor-nota">Soma só o SA dos procedimentos que o SIGTAP admite no instrumento; SH + SP não entra. Regra sem norma oficial localizada (conferida na produção aprovada de MS). Complemento e incentivo podem mudar o valor aprovado.</p>
+      <p className="conf__valor-nota">Soma só o SA dos procedimentos que o SIGTAP admite no instrumento. Regra sem norma oficial localizada. Complemento e incentivo podem mudar o valor aprovado.</p>
       {fora.length > 0 && (
         <div className="conf__valor-nota" role="status">
           <p>{`${inteiro(fora.length)} procedimento(s) ficaram fora do total:`}</p>
