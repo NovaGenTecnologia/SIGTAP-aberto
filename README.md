@@ -196,7 +196,9 @@ Não precisa programar para ajudar: achar um dado diferente do site oficial, uma
   <img src="https://contrib.rocks/image?repo=novagentecnologia/sigtap-aberto" alt="Quem contribui" />
 </a>
 
+<!-- Histórico de estrelas: oculto até o repositório chegar a 50 estrelas; então descomentar.
 [![Histórico de estrelas](https://api.star-history.com/svg?repos=novagentecnologia/sigtap-aberto&type=Date)](https://star-history.com/#novagentecnologia/sigtap-aberto&Date)
+-->
 
 ## Licença
 
