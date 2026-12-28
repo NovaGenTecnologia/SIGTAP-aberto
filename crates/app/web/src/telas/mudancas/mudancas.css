@@ -78,3 +78,11 @@
   .mud__tabela--valores .mud__col-var { display: none; }
   .mud__tabela--valores .mud__var-linha { display: block; font-size: var(--texto-12); color: var(--cor-texto-2); }
 }
+
+/* A 1024 px a tabela de valores cabe sem rolagem lateral: menos folga, procedimento mais estreito e selos em coluna. */
+@container pagina (max-width: 900px) {
+  .mud__tabela--valores th, .mud__tabela--valores td { padding-inline: 4px; }
+  .mud__tabela--valores thead th.mud__direita { white-space: normal; }
+  .mud__tabela--valores .mud__proc { min-width: 7rem; }
+  .mud__tabela--valores .mud__selos { flex-direction: column; align-items: flex-start; }
+}
