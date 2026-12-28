@@ -14,7 +14,7 @@ const FILTROS = [
 ];
 
 /** Resumo, veredito, filtro e tabela de achados de um relatório do motor de conferência. */
-export function RelatorioDeAchados({ relatorio, avisos, valor }: { relatorio: RelatorioDaConferencia; avisos?: ReactNode; valor?: ValorDaRemessa | null }) {
+export function RelatorioDeAchados({ relatorio, avisos, valor, arquivo }: { relatorio: RelatorioDaConferencia; avisos?: ReactNode; valor?: ValorDaRemessa | null; arquivo?: string }) {
   const [filtro, setFiltro] = useState<FiltroDeSeveridade>("todas");
   const c = contar(relatorio);
   const achados = filtrar(relatorio.achados, filtro);
@@ -24,13 +24,15 @@ export function RelatorioDeAchados({ relatorio, avisos, valor }: { relatorio: Re
             {`Conferência ${relatorio.leiaute}${relatorio.competencia !== null ? `, competência ${rotuloDaCompetencia(relatorio.competencia)}` : ""}. Relatório do SIGTAP Aberto (programa não oficial). Regras não confirmadas ainda não foram provadas com arquivo rejeitado e retorno oficial. Sem dado de paciente.`}
           </p>
           <section className="conf__resumo" aria-label="Resumo da conferência">
-            <div className="conf__coluna"><span className="conf__rotulo">Arquivo</span><span className="conf__valor conf__valor--texto">{relatorio.leiaute}</span><span className="conf__nota">{relatorio.competencia !== null ? `competência ${rotuloDaCompetencia(relatorio.competencia)} · ` : ""}{relatorio.linhas.toLocaleString("pt-BR")} linhas</span></div>
+            <div className="conf__coluna"><span className="conf__rotulo">Arquivo</span><span className="conf__valor conf__valor--texto">{relatorio.leiaute}</span>{arquivo && <span className="conf__nota conf__nome-arquivo">{arquivo}</span>}<span className="conf__nota">{relatorio.competencia !== null ? `competência ${rotuloDaCompetencia(relatorio.competencia)} · ` : ""}{relatorio.linhas.toLocaleString("pt-BR")} linhas</span></div>
             <div className="conf__coluna"><span className="conf__rotulo">Erros</span><span className="conf__valor conf__valor--erro">{c.erro.toLocaleString("pt-BR")}</span></div>
             <div className="conf__coluna"><span className="conf__rotulo">Advertências</span><span className="conf__valor conf__valor--adv">{c.advertencia.toLocaleString("pt-BR")}</span></div>
             <div className="conf__coluna"><span className="conf__rotulo">Informações</span><span className="conf__valor">{c.informacao.toLocaleString("pt-BR")}</span></div>
           </section>
-          <p className={`conf__veredito${c.erro === 0 ? " conf__veredito--ok" : ""}`} role="status">
-            {c.erro === 0
+          <p className={`conf__veredito${c.erro === 0 && relatorio.linhas > 0 ? " conf__veredito--ok" : ""}`} role="status">
+            {relatorio.linhas === 0
+              ? "O arquivo não tem linhas: nada foi conferido. Confira se o arquivo certo foi escolhido."
+              : c.erro === 0
               ? "Nenhum erro pelas regras desta versão. Advertências ainda merecem revisão antes do envio."
               : `${c.erro.toLocaleString("pt-BR")} erro(s) para corrigir no sistema de origem antes do envio.`}
           </p>

@@ -72,7 +72,7 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
 
   const colunas: Coluna<Linha>[] = [
     { id: "uf", largura: "5fr", larguraMinima: 52, rotulo: "Estado", celula: (l) => <strong>{l.dados.uf}</strong> },
-    { id: "escopo", largura: "17fr", larguraMinima: 190, rotulo: "Escopo", celula: (l) => {
+    { id: "escopo", largura: "17fr", larguraMinima: 160, rotulo: "Escopo", celula: (l) => {
       const diverge = l.dados.escopo != null && l.dados.escopo_configurado != null && l.dados.escopo !== l.dados.escopo_configurado;
       return (
         <span className="dados__ate">
@@ -81,11 +81,11 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
         </span>
       );
     } },
-    { id: "sia", largura: "14fr", larguraMinima: 190, rotulo: "SIA até", celula: (l) => ATE(l.dados.defasagem?.sia_ate, l.dados.defasagem?.sia_incompleto, "SIA") },
-    { id: "sih", largura: "8fr", larguraMinima: 80, rotulo: "SIH até", celula: (l) => ATE(l.dados.defasagem?.sih_ate, l.dados.defasagem?.sih_incompleto, "SIH") },
-    { id: "banco", largura: "7fr", larguraMinima: 84, rotulo: "Banco", numerica: true, celula: (l) => (l.dados.bytes_banco ? tamanho(l.dados.bytes_banco) : "—") },
-    { id: "guardados", largura: "8fr", larguraMinima: 84, rotulo: "Guardados", numerica: true, celula: (l) => (l.dados.guardados?.bytes ? tamanho(l.dados.guardados.bytes) : "—") },
-    { id: "acoes", largura: "28fr", larguraMinima: 448, rotulo: "Ações", celula: (l) => (
+    { id: "sia", largura: "14fr", larguraMinima: 150, rotulo: "SIA até", celula: (l) => ATE(l.dados.defasagem?.sia_ate, l.dados.defasagem?.sia_incompleto, "SIA") },
+    { id: "sih", largura: "8fr", larguraMinima: 70, rotulo: "SIH até", celula: (l) => ATE(l.dados.defasagem?.sih_ate, l.dados.defasagem?.sih_incompleto, "SIH") },
+    { id: "banco", largura: "7fr", larguraMinima: 72, rotulo: "Banco", numerica: true, celula: (l) => (l.dados.bytes_banco ? tamanho(l.dados.bytes_banco) : "—") },
+    { id: "guardados", largura: "8fr", larguraMinima: 80, rotulo: "Guardados", numerica: true, celula: (l) => (l.dados.guardados?.bytes ? tamanho(l.dados.guardados.bytes) : "—") },
+    { id: "acoes", largura: "28fr", larguraMinima: 420, rotulo: "Ações", celula: (l) => (
       <span className="dados__linha-acoes">
         <Botao isDisabled={ocupado} aria-label={`Mudar o escopo da produção de ${l.dados.uf}`} onPress={() => setEscopoDe(l.dados.uf)}>Escopo</Botao>
         <Botao isDisabled={ocupado} aria-label={`Reconstruir a produção de ${l.dados.uf}`} onPress={() => setPendente({ tipo: "reconstruir", uf: l.dados.uf })}>Reconstruir</Botao>
@@ -118,7 +118,7 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
       </div>
 
       {isError ? <EstadoErro mensagem={(error as Error).message} aoTentar={() => void refetch()} />
-        : linhas.length > 0 ? <TabelaDeDados rotulo="Produção carregada por estado" colunas={colunas} linhas={linhas} altura={Math.min(alturaMaxima, 36 * (linhas.length + 1) + 2)} />
+        : linhas.length > 0 ? <TabelaDeDados rotulo="Produção carregada por estado" colunas={colunas} linhas={linhas} altura={Math.min(alturaMaxima, 36 * (linhas.length + 1) + 2 + 18)} />
         : data && comErro.length === 0 ? <EstadoVazio titulo="Nenhuma produção carregada" descricao="Escolha o estado e o período e baixe." /> : null}
       {escopoDe && (
         <SeletorDeEscopo key={escopoDe} uf={escopoDe} rotulo={`O que guardar da produção de ${escopoDe}`} buscar={producaoEscopoOpcoes} desabilitado={ocupado}

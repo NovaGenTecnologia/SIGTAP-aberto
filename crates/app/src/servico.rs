@@ -1741,6 +1741,17 @@ pub fn importar(
             "território importado".into()
         });
     }
+    // Só arquivos recusados: nada foi importado, então é falha (cartão vermelho), não sucesso.
+    if partes.is_empty() && !recusados.is_empty() {
+        return Err(format!(
+            "nenhum arquivo foi importado. {}",
+            recusados
+                .iter()
+                .map(|(nome, motivo)| format!("{nome} recusado: {motivo}"))
+                .collect::<Vec<_>>()
+                .join("; ")
+        ));
+    }
     for (nome, motivo) in &recusados {
         partes.push(format!("{nome} recusado: {motivo}"));
     }
@@ -2538,6 +2549,25 @@ mod testes {
                 "apagar={apagar}"
             );
         }
+    }
+
+    #[test]
+    fn importar_de_pasta_so_com_zip_recusado_e_falha_em_portugues() {
+        let origem = pastas("importar_so_recusado_origem").dados.join("entrada");
+        let _ = std::fs::remove_dir_all(&origem);
+        std::fs::create_dir_all(&origem).unwrap();
+        std::fs::write(
+            origem.join("TabelaUnificada_202609_v2612081050.zip"),
+            b"isto nao e um zip",
+        )
+        .unwrap();
+        let ps = pastas("importar_so_recusado");
+        let (em, _) = emissor();
+        let e = importar(&ps, &origem, &AtomicBool::new(false), &em, false).unwrap_err();
+        assert!(e.contains("nenhum arquivo foi importado"), "{e}");
+        assert!(e.contains("recusado"), "{e}");
+        assert!(!e.contains("EOCD"), "{e}");
+        assert!(carregadas(&ps).map_or(true, |c| c.is_empty()));
     }
 
     #[test]
