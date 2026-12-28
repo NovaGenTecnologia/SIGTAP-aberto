@@ -71,3 +71,10 @@
   .mud__coluna:nth-child(n + 3) { border-top: 1px solid var(--cor-linha); }
   .mud__contagem { margin-left: 0; flex-basis: 100%; }
 }
+
+/* Janela estreita (1366): a variação passa para uma linha pequena sob o valor, e o procedimento ganha a largura das duas colunas. */
+.mud__var-linha { display: none; }
+@container pagina (max-width: 1250px) {
+  .mud__tabela--valores .mud__col-var { display: none; }
+  .mud__tabela--valores .mud__var-linha { display: block; font-size: var(--texto-12); color: var(--cor-texto-2); }
+}

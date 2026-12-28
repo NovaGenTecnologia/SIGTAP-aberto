@@ -143,9 +143,36 @@ function TabelaDeProcedimentos({ rotulo, itens, aoAbrir, altura }: TabelaProps) 
   const alturaLinha = folga ? ALTURA_LINHA_DUPLA : ALTURA_LINHA_COM_SUB;
   const [ordem, setOrdem] = useState<SortDescriptor | undefined>(undefined);
   const linhas = useMemo(() => ordenar(comId(itens), ordem), [itens, ordem]);
-  return (
-    <TabelaDeDados rotulo={rotulo} colunas={colunas} linhas={linhas} altura={altura ?? alturaDa(itens.length, alturaLinha)} ordenacao={ordem} aoOrdenar={setOrdem} alturaDaLinha={alturaLinha}
+  const alturaTotal = altura ?? alturaDa(itens.length, alturaLinha);
+  const tabela = (h: number | string) => (
+    <TabelaDeDados rotulo={rotulo} colunas={colunas} linhas={linhas} altura={h} ordenacao={ordem} aoOrdenar={setOrdem} alturaVariavel={alturaLinha}
       aoAbrir={(l) => { ultimoAberto = l.codigo; aoAbrir(l.codigo); }} />
+  );
+  if (folga) return tabela(alturaTotal);
+  // Janela estreita: Complexidade e Instrumento não têm coluna; a ordem por eles vem deste seletor.
+  const col = String(ordem?.column ?? "");
+  const desc = ordem?.direction === "descending";
+  return (
+    <div className="consultar__ordenavel" style={{ height: typeof alturaTotal === "number" ? alturaTotal + 32 : alturaTotal }}>
+      <div className="consultar__ordem">
+        <label>Ordenar por{" "}
+          <select value={col} onChange={(e) => setOrdem(e.target.value ? { column: e.target.value, direction: desc ? "descending" : "ascending" } : undefined)}>
+            <option value="">Ordem da busca</option>
+            <option value="codigo">Código</option>
+            <option value="nome">Nome</option>
+            <option value="complexidade">Complexidade</option>
+            <option value="valor_sa">Valor ambulatorial (SA)</option>
+            <option value="valor_sh">Valor hospitalar (SH + SP)</option>
+            <option value="instrumento">Instrumento</option>
+          </select>
+        </label>
+        {col !== "" && (
+          <button type="button" className="consultar__ordem-sentido" aria-label={desc ? "Ordem decrescente; passar para crescente" : "Ordem crescente; passar para decrescente"}
+            onClick={() => setOrdem({ column: col, direction: desc ? "ascending" : "descending" })}>{desc ? "▼" : "▲"}</button>
+        )}
+      </div>
+      {tabela("100%")}
+    </div>
   );
 }
 
