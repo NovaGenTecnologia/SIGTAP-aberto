@@ -11,7 +11,7 @@ export function SelosDeAfeta({ produz, apta }: { produz: boolean; apta: boolean 
   return (
     <span className="mud__selos">
       {produz && <span className="mud__selo mud__selo--produz">produz</span>}
-      {apta && <span className="mud__selo mud__selo--apta">apta</span>}
+      {apta && <span className="mud__selo mud__selo--apta">{produz ? "apta" : "apta, não produz"}</span>}
     </span>
   );
 }
