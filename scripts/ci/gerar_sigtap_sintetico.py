@@ -69,6 +69,17 @@ def gerar(pasta, comps=("202601", "202602", "202603")):
             "rl_procedimento_registro": tabela(crpr, [(p[0], f"{1 + k % 3:02d}", comp) for k, p in enumerate(procs)]),
             "rl_procedimento_cid": tabela(crpc, [(p[0], f"A{1 + k % 20:02d}0", "S", comp) for k, p in enumerate(procs)]),
         }
+        H = ["0601", "0602", "0701", "0702", "0801"]
+        tabs["tb_habilitacao"] = tabela([("CO_HABILITACAO", 4, V), ("NO_HABILITACAO", 150, V), ("DT_COMPETENCIA", 6, C)], [(h, f"Habilitação sintética {h} em serviço de referência estadual", comp) for h in H])
+        tabs["tb_grupo_habilitacao"] = tabela([("NU_GRUPO_HABILITACAO", 4, V), ("NO_GRUPO_HABILITACAO", 100, V), ("DT_COMPETENCIA", 6, C)], [(f"{k:04d}", f"Grupo de habilitação sintético {k}", comp) for k in range(1, 4)])
+        tabs["rl_procedimento_habilitacao"] = tabela([("CO_PROCEDIMENTO", 10, V), ("CO_HABILITACAO", 4, V), ("NU_GRUPO_HABILITACAO", 4, V), ("DT_COMPETENCIA", 6, C)], [(p[0], H[k % 5], f"{1 + k % 3:04d}", comp) for k, p in enumerate(procs) if k % 2 == 0])
+        tabs["tb_servico"] = tabela([("CO_SERVICO", 3, V), ("NO_SERVICO", 120, V), ("DT_COMPETENCIA", 6, C)], [(f"{100 + k}", f"Serviço especializado sintético {k}", comp) for k in range(1, 7)])
+        tabs["tb_servico_classificacao"] = tabela([("CO_SERVICO", 3, V), ("CO_CLASSIFICACAO", 3, V), ("NO_CLASSIFICACAO", 150, V), ("DT_COMPETENCIA", 6, C)], [(f"{100 + k}", "001", f"Classificação sintética do serviço {k}", comp) for k in range(1, 7)])
+        tabs["rl_procedimento_servico"] = tabela([("CO_PROCEDIMENTO", 10, V), ("CO_SERVICO", 3, V), ("CO_CLASSIFICACAO", 3, V), ("DT_COMPETENCIA", 6, C)], [(p[0], f"{101 + k % 6}", "001", comp) for k, p in enumerate(procs) if k % 3 == 0])
+        tabs["tb_tipo_leito"] = tabela([("CO_TIPO_LEITO", 2, V), ("NO_TIPO_LEITO", 60, V), ("DT_COMPETENCIA", 6, C)], [(f"{k:02d}", f"Leito sintético {k}", comp) for k in range(1, 5)])
+        tabs["rl_procedimento_leito"] = tabela([("CO_PROCEDIMENTO", 10, V), ("CO_TIPO_LEITO", 2, V), ("DT_COMPETENCIA", 6, C)], [(p[0], f"{1 + k % 4:02d}", comp) for k, p in enumerate(procs) if k % 4 == 0])
+        tabs["tb_ocupacao"] = tabela([("CO_OCUPACAO", 6, V), ("NO_OCUPACAO", 150, V), ("DT_COMPETENCIA", 6, C)], [(f"22{k:04d}", f"Médico sintético especialista {k}", comp) for k in range(1, 6)])
+        tabs["rl_procedimento_ocupacao"] = tabela([("CO_PROCEDIMENTO", 10, V), ("CO_OCUPACAO", 6, V), ("DT_COMPETENCIA", 6, C)], [(p[0], f"22{1 + k % 5:04d}", comp) for k, p in enumerate(procs)])
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             for nome, (lay, dados) in tabs.items():
