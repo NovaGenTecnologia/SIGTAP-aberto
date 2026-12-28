@@ -108,7 +108,7 @@ function Quantidade({ f, alvo }: { f: FaturamentoUnidade; alvo: boolean }) {
   }
   return (
     <Secao id="quantidade" titulo="Quantidade atípica" origem={origem} alvo={alvo}
-      limite="Indica um mês muito acima da série da própria unidade e do que as outras unidades da UF produzem; não prova erro: campanha ou mutirão também explicam.">
+      limite="Mês muito acima da série da unidade e das outras da UF. Não prova erro: campanha ou mutirão também explicam.">
       {corpo}
     </Secao>
   );
@@ -159,7 +159,7 @@ function Permanencia({ p, f, alvo }: { p: Permanencia | Ausente | null; f: Fatur
   }
   return (
     <Secao id="permanencia" titulo="Permanência" origem={origem} alvo={alvo}
-      limite="Indica internação mais longa ou mais curta que o previsto no SIGTAP; não prova erro: o previsto não é uma média, e a conferência é no prontuário.">
+      limite="Internação mais longa ou mais curta que o previsto no SIGTAP. Não prova erro; confira no prontuário.">
       {corpo}
     </Secao>
   );
@@ -214,7 +214,7 @@ function ServicosExecutados({ s, f, alvo }: { s: Servicos | Ausente | null; f: F
   }
   return (
     <Secao id="servicos" titulo="Serviços executados × cadastrados" origem={origem} alvo={alvo}
-      limite="Indica cadastro desatualizado ou código errado no registro; não prova erro: confira antes de corrigir.">
+      limite="Pode ser cadastro desatualizado ou código errado; não prova erro. Confira antes de corrigir.">
       {corpo}
     </Secao>
   );

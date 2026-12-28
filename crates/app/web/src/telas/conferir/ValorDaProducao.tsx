@@ -16,7 +16,7 @@ export function ValorDaProducao({ valor }: { valor: ValorDaRemessa }) {
       <dl className="conf__valor-lista">
         <div><dt>Total ambulatorial (SA)</dt><dd>{reais(s.total_ambulatorial)}</dd></div>
       </dl>
-      <p className="conf__valor-nota">Soma só o SA dos procedimentos que o SIGTAP admite no instrumento; SH + SP não entra. Regra sem norma oficial localizada (conferida na produção aprovada de MS). Complemento e incentivo podem mudar o valor aprovado.</p>
+      <p className="conf__valor-nota">Soma só o SA dos procedimentos que o SIGTAP admite no instrumento. Regra sem norma oficial localizada. Complemento e incentivo podem mudar o valor aprovado.</p>
       {fora.length > 0 && (
         <div className="conf__valor-nota" role="status">
           <p>{`${inteiro(fora.length)} procedimento(s) ficaram fora do total:`}</p>
@@ -30,7 +30,7 @@ export function ValorDaProducao({ valor }: { valor: ValorDaRemessa }) {
         </div>
       )}
       {semPrincipal + semCorpo > 0 && (
-        <p className="conf__valor-nota" role="alert">{`Atenção: ${inteiro(semPrincipal)} APAC sem procedimento principal informado e ${inteiro(semCorpo)} APAC com linhas de procedimento mas sem o corpo (linha 14). Nelas a regra dos procedimentos secundários (0009) não pôde ser verificada, então este total pode estar acima do que a tabela paga. Confira o procedimento principal dessas APAC.`}</p>
+        <p className="conf__valor-nota" role="alert">{`Atenção: ${inteiro(semPrincipal)} APAC sem procedimento principal e ${inteiro(semCorpo)} sem corpo (linha 14): a regra dos secundários (0009) não pôde ser verificada e o total pode estar acima do que a tabela paga.`}</p>
       )}
       {financiamentos.length > 0 && (
         <p className="conf__valor-nota">{`Por financiamento: ${financiamentos.map(([c, v]) => `${c} ${reais(v)}`).join(" · ")}.`}</p>

@@ -11,6 +11,6 @@ Na ficha de um procedimento, o bloco **Ligações com a TUSS** lista os códigos
 
 ## Pedir ajuda sem expor paciente
 
-Em **Sobre**, o botão **Copiar diagnóstico para o suporte** (ou `sigtap-aberto-cli diagnostico`) copia um texto com versão, sistema, competências carregadas e tamanhos dos bancos. Antes de gravar, o programa remove CPF, CNS, números de AIH e APAC, e-mail e caminhos de usuário. **Leia o texto antes de colar** em qualquer lugar.
+Em **Sobre**, o botão **Copiar diagnóstico para o suporte** (ou `sigtap-aberto-cli diagnostico`) copia um texto com versão, sistema, competências carregadas e tamanhos dos bancos. O programa remove CPF, CNS, AIH, APAC, e-mail e caminhos de usuário. **Leia o texto antes de colar**.
 
 Provado no Windows com log sintético. Um número ou nome fora desses padrões pode escapar: por isso a leitura antes de colar.

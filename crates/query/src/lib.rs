@@ -65,11 +65,11 @@ impl fmt::Display for ErroConsulta {
             ),
             ErroConsulta::NaoCarregada(c) => write!(
                 f,
-                "a competência {c} não está carregada. Escolha outra competência ou baixe esta em Módulos e dados."
+                "a competência {c} não está carregada. Escolha outra competência ou baixe esta em Dados."
             ),
             ErroConsulta::BancoVazio => write!(
                 f,
-                "nenhuma competência do SIGTAP carregada. Baixe a tabela vigente ou importe os ZIPs em Módulos e dados."
+                "nenhuma competência do SIGTAP carregada. Baixe a tabela vigente ou importe os ZIPs em Dados."
             ),
             ErroConsulta::Entrada(m) => write!(f, "{m}"),
         }

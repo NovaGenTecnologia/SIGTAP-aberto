@@ -21,7 +21,7 @@ export function RelatorioDeAchados({ relatorio, avisos, valor }: { relatorio: Re
   return (
     <>
           <p className="conf__fonte-impressa">
-            {`Conferência ${relatorio.leiaute}${relatorio.competencia !== null ? `, competência ${rotuloDaCompetencia(relatorio.competencia)}` : ""}. Relatório do SIGTAP Aberto (programa não oficial, gerado neste computador). As regras marcadas como não confirmadas ainda não foram provadas com arquivo rejeitado e retorno oficial. Não traz dado de paciente.`}
+            {`Conferência ${relatorio.leiaute}${relatorio.competencia !== null ? `, competência ${rotuloDaCompetencia(relatorio.competencia)}` : ""}. Relatório do SIGTAP Aberto (programa não oficial). Regras não confirmadas ainda não foram provadas com arquivo rejeitado e retorno oficial. Sem dado de paciente.`}
           </p>
           <section className="conf__resumo" aria-label="Resumo da conferência">
             <div className="conf__coluna"><span className="conf__rotulo">Arquivo</span><span className="conf__valor conf__valor--texto">{relatorio.leiaute}</span><span className="conf__nota">{relatorio.competencia !== null ? `competência ${rotuloDaCompetencia(relatorio.competencia)} · ` : ""}{relatorio.linhas.toLocaleString("pt-BR")} linhas</span></div>

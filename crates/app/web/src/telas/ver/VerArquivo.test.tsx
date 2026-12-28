@@ -38,7 +38,7 @@ test("abre, mostra cobertura, avisos e aviso de tradução não comparada", asyn
   await u.click(await screen.findByRole("button", { name: "Escolher definição (.def)" }));
   expect(await screen.findByText(/250 registros/)).toBeInTheDocument();
   expect(m.verAbrir).toHaveBeenLastCalledWith("D:/RDMS2609.dbc", "D:/RD.DEF");
-  expect(screen.getByText(/ainda não foi comparada com uma tabulação do TabWin/)).toBeInTheDocument();
+  expect(screen.getByText(/ainda não comparada com o TabWin/)).toBeInTheDocument();
   expect(screen.getByText(/240 traduzidos, 8 sem tradução, 2 vazios/)).toBeInTheDocument();
   expect(screen.getByText(/1 aviso\(s\)/)).toBeInTheDocument();
 });
@@ -86,7 +86,7 @@ test("confere os códigos e diz o que não pôde conferir", async () => {
   expect(await screen.findByText(/97 encontrados, 3 não encontrados, 0 vazios/)).toBeInTheDocument();
   expect(screen.getByText(/não encontrados: 0000000000 \(3\)/)).toBeInTheDocument();
   expect(screen.getByText(/vigentes no SIGTAP 202607 \(lida do próprio arquivo\)/)).toBeInTheDocument();
-  expect(screen.getByText(/nenhum CNES está carregado/)).toBeInTheDocument();
+  expect(screen.getByText(/nenhum CNES carregado/)).toBeInTheDocument();
 });
 
 test("dicionário: lista só os campos com descrição e a fonte; sem descrição, não aparece", async () => {

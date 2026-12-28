@@ -221,7 +221,7 @@ function ArvoreExplorar({ tipo, noDaRota }: { tipo: TipoDeArvore; noDaRota: stri
             <Botao onPress={() => window.print()}>Imprimir árvore</Botao>
           </div>
         </div>
-        <p className="explorar__fonte-impressa">{`Árvore de ${tipo === "cid" ? "CID" : "procedimentos"} da Tabela SIGTAP, só com os níveis abertos na tela. Impressa pelo SIGTAP Aberto (programa não oficial, gerado neste computador).`}</p>
+        <p className="explorar__fonte-impressa">{`Árvore de ${tipo === "cid" ? "CID" : "procedimentos"} da Tabela SIGTAP, só com os níveis abertos na tela. Impressa pelo SIGTAP Aberto (programa não oficial).`}</p>
         <div className="arvc">
           {caminho.length > 0 && (
             <nav className="arvc__caminho" aria-label="Caminho na árvore">

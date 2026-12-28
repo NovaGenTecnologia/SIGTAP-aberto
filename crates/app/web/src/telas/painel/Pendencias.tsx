@@ -16,7 +16,7 @@ function origemDe(p: Pendencia): LinhaDeOrigem[] {
   return [
     { rotulo: "Fonte", texto: [p.origem.fonte, periodo].filter(Boolean).join(" · ") },
     { rotulo: p.valor_envolvido_centavos === null ? "Conta" : "Valor envolvido", texto: p.origem.conta },
-    ...(p.perda_estimada ? [{ rotulo: "Perda estimada", texto: `Essa diferença vezes ${p.perda_estimada.horizonte_meses} meses, ${p.perda_estimada.premissa}. É uma estimativa.` }] : []),
+    ...(p.perda_estimada ? [{ rotulo: "Perda estimada", texto: `Essa diferença vezes ${p.perda_estimada.horizonte_meses} meses, ${p.perda_estimada.premissa}.` }] : []),
     { rotulo: "Não prova", texto: p.origem.nao_prova },
   ];
 }

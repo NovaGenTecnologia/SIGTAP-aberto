@@ -207,7 +207,7 @@ impl Ftp {
         let vaga = Vaga::pegar(format!("{host}:{porta}"), ESPERA_VAGA).ok_or_else(|| {
             ErroFtp::Conexao(
                 host.into(),
-                "já há outro download em andamento neste servidor; por cortesia o programa usa uma conexão por vez. Espere terminar (ou cancele) e tente de novo".into(),
+                "já há outro download em andamento neste servidor. Espere terminar (ou cancele) e tente de novo".into(),
             )
         })?;
         let endereco = (host, porta)

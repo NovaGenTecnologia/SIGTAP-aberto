@@ -31,7 +31,7 @@ export function ConsultarTuss({ busca }: { busca: string }) {
       {q.data && (
         <>
           {!q.data.planilha_instalada && (
-            <p role="note">A tabela TUSS ainda não foi baixada neste computador: aparecem só os códigos do mapa, sem o termo. Para baixar, abra Conferir › Revisar TUSS × SIGTAP.</p>
+            <p role="note">Tabela TUSS não baixada: aparecem só os códigos do mapa, sem o termo. Baixe em Conferir › Revisar TUSS × SIGTAP.</p>
           )}
           {q.data.linhas.length === 0 ? (
             <p>Nada encontrado para “{alvo}”.</p>

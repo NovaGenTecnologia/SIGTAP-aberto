@@ -19,7 +19,7 @@ export function FichaInexistente({ codigo, refTitulo }: { codigo: string; refTit
       <CaixasDoCodigo codigo={codigo} />
       <h1 ref={refTitulo} tabIndex={-1}>{mascararProcedimento(codigo)} não existe {onde}</h1>
       <p className="ficha-inexistente__texto">
-        {semRegistro ? "Não há registro dele nas competências carregadas." : "Ele existe em outras competências. O histórico mostra quando entrou e o que mudou."}
+        {semRegistro ? "Não há registro dele nas competências carregadas." : "Existe em outras competências; veja o histórico."}
       </p>
       {existiu && <div><Botao variante="primario" onPress={() => definirCompetencia(existiu.competencia)}>Ver em {rotuloCompetencia(existiu.competencia)}</Botao></div>}
       {!semRegistro && <section className="ficha-inexistente__historico">

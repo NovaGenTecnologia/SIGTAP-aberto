@@ -160,7 +160,7 @@ export function PainelDeAtualizacoes({ aberto, aoFechar }: { aberto: boolean; ao
         {confirmando && nova && (
           <div className="atualizacoes__confirma" role="group" aria-label={`Atualizar para a versão ${nova.versao}`}>
             <p>O programa vai baixar a versão {nova.versao}{nova.zip_tamanho ? ` (${tamanho(nova.zip_tamanho)})` : ""}, conferir o arquivo (SHA-256), trocar o executável e abrir de novo.</p>
-            <p className="atualizacoes__detalhe">A pasta dados não é tocada. A versão atual não fica guardada para voltar atrás. O executável não tem assinatura digital: o SHA-256 prova que o arquivo chegou inteiro, não quem o publicou.</p>
+            <p className="atualizacoes__detalhe">A pasta dados não é tocada. A versão atual não fica guardada. Sem assinatura digital: o SHA-256 confirma que o arquivo chegou inteiro, não quem o publicou.</p>
             {nova.notas && <details><summary>Novidades desta versão</summary><pre className="atualizacoes__notas">{nova.notas}</pre></details>}
             <div className="atualizacoes__acoes">
               <Botao onPress={() => setConfirmando(false)}>Agora não</Botao>

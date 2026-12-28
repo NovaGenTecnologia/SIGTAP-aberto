@@ -195,7 +195,7 @@ async fn mudou(
                     .ok_or_else(|| format!("competência {para} não carregada"))?;
                 if pos == 0 {
                     return Err(format!(
-                        "não há competência carregada antes de {para}. Baixe o histórico em Módulos e dados para comparar."
+                        "não há competência carregada antes de {para}. Baixe o histórico em Dados para comparar."
                     ));
                 }
                 Competencia::de_texto(&cs[pos - 1].competencia).map_err(|e| e.to_string())?
@@ -1542,7 +1542,7 @@ async fn conferir_arquivo(
             Some(t) => TipoRemessa::de_texto(t)
                 .ok_or_else(|| format!("Tipo \"{t}\" não reconhecido: use BPA, APAC, RAAS ou CIHA."))?,
             None => TipoRemessa::detectar(&dados).ok_or_else(|| {
-                "Não reconheci o arquivo: a primeira linha deveria começar com o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA (tipo 1 e CNES). Escolha o tipo na lista ou confira se é o arquivo certo.".to_string()
+                "Arquivo não reconhecido: a primeira linha deveria ter o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA. Escolha o tipo na lista ou confira o arquivo.".to_string()
             })?,
         };
         // Sem SIGTAP carregado a conferência segue só pelo leiaute (o relatório avisa).
@@ -1603,7 +1603,7 @@ async fn comparar_remessas(
         let (dd, _) = ler_remessa(&PathBuf::from(&depois))?;
         let reconhecer = |d: &[u8]| {
             TipoRemessa::detectar(d).ok_or_else(|| {
-                "Não reconheci um dos arquivos: a primeira linha deveria começar com o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA. Escolha o tipo na lista ou confira se é o arquivo certo.".to_string()
+                "Arquivo não reconhecido: a primeira linha deveria ter o cabeçalho BPA (#BPA#), APAC (#APAC), RAAS (#RAS#) ou CIHA. Escolha o tipo na lista ou confira o arquivo.".to_string()
             })
         };
         let tipo = match tipo.as_deref().filter(|t| !t.is_empty() && *t != "auto") {
@@ -1612,7 +1612,7 @@ async fn comparar_remessas(
             None => {
                 let (ta, td) = (reconhecer(&da)?, reconhecer(&dd)?);
                 if ta != td {
-                    return Err("Os dois arquivos são de tipos diferentes (por exemplo BPA e APAC). Escolha dois arquivos do mesmo tipo.".into());
+                    return Err("Os dois arquivos são de tipos diferentes. Escolha dois do mesmo tipo.".into());
                 }
                 ta
             }
@@ -2072,8 +2072,11 @@ async fn salvar_relatorio(
 /// Pasta onde o programa guarda tudo o que grava: ao lado do executável (Windows), do arquivo
 /// `.AppImage` (Linux) ou do `SIGTAP Aberto.app` (macOS). Nada vai para pastas do sistema.
 fn pasta_do_programa() -> Result<PathBuf, String> {
-    let exe = std::env::current_exe()
-        .map_err(|e| format!("Não foi possível localizar o executável ({e}). Copie o programa para uma pasta sua e abra de novo."))?;
+    let exe = std::env::current_exe().map_err(|e| {
+        format!(
+            "Não foi possível localizar o executável ({e}). Copie o programa para uma pasta sua."
+        )
+    })?;
     // Só o Linux tem AppImage; em outro sistema a variável é ignorada.
     let appimage = if cfg!(target_os = "linux") {
         std::env::var_os("APPIMAGE")

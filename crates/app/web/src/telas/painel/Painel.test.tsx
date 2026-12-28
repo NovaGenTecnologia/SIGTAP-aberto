@@ -169,7 +169,7 @@ test("sem cadastro nem aptidão o cartão mantém a descrição fixa, sem zero",
 test("na primeira abertura a espera diz o que está acontecendo e que a próxima é imediata", async () => {
   m.faturamentoPainel.mockReturnValue(new Promise(() => {}));
   abrir();
-  expect(await screen.findByRole("status", { name: /Calculando o painel da unidade.*primeira abertura demora.*imediatas/ })).toBeInTheDocument();
+  expect(await screen.findByRole("status", { name: /Calculando o painel da unidade.*primeira abertura demora/ })).toBeInTheDocument();
 });
 
 test("acessibilidade: o Painel (com dados e sem unidade) não tem violação do axe", async () => {

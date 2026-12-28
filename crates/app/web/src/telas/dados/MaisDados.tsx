@@ -37,7 +37,7 @@ export function MaisDados({ tarefa }: { tarefa: Tarefa }) {
       <Menu rotulo="Manutenção" itens={ITENS} aoEscolher={escolher}>Manutenção</Menu>
       <ConfirmarAcao
         aberto={confirmando} titulo="Recriar o banco a partir dos ZIPs?"
-        detalhe="O banco atual é guardado numa pasta de segurança e refeito a partir dos ZIPs guardados. Pode levar alguns minutos."
+        detalhe="O banco é refeito a partir dos ZIPs guardados; uma cópia fica numa pasta de segurança."
         rotuloConfirmar="Recriar" aoCancelar={() => setConfirmando(false)}
         aoConfirmar={() => { setConfirmando(false); void executar(() => recriarBanco(true)); }}
       />

@@ -83,7 +83,7 @@ function TabelaDeFinanciamento({ sistema, itens }: { sistema: "SIA" | "SIH"; ite
 function Composicao({ c, f }: { c: ComposicaoDaAih | Ausente | null; f: FaturamentoUnidade }) {
   const origem: LinhaDeOrigem[] = [
     { rotulo: "Fonte", texto: "Arquivo de serviços profissionais do SIH (SP): cada ato da AIH tem um tipo de valor" },
-    { rotulo: "Conta", texto: "Valor por tipo ÷ valor total das AIH da unidade; a coluna da UF soma todos os estabelecimentos, inclusive este" },
+    { rotulo: "Conta", texto: "Valor por tipo ÷ valor total das AIH da unidade; a coluna da UF soma todos os estabelecimentos" },
     { rotulo: "Não prova", texto: c && !ehAusente(c) ? c.aviso : "" },
   ];
   let corpo: ReactNode;
@@ -136,7 +136,7 @@ function Composicao({ c, f }: { c: ComposicaoDaAih | Ausente | null; f: Faturame
             ))}
           </tbody>
         </Tabela>
-        <p className="un__sub">A UTI já está dentro do valor hospitalar (SH); OPM e FAEC também fazem parte do total acima.</p>
+        <p className="un__sub">UTI, OPM e FAEC já estão no total acima.</p>
       </>
     );
   }
@@ -157,7 +157,7 @@ function Perfil({ p, f }: { p: PerfilFinanceiro | Ausente | null; f: Faturamento
     const haSemRegra = p.regras.some((r) => semRegra(r.codigo));
     corpo = (
       <>
-        <AvisoDeLimite>Regra de não geração de crédito não indica erro: parte da produção não gera crédito para o gestor.</AvisoDeLimite>
+        <AvisoDeLimite>Regra de não geração de crédito não indica erro.</AvisoDeLimite>
         {tipos.length > 0 && (
           <dl className="pr__marcas">
             {tipos.map((t) => (
@@ -269,7 +269,7 @@ function Leitos({ l, f }: { l: LeitosEOcupacao | null; f: FaturamentoUnidade }) 
     const comOcupacao = l.por_mes.some((m) => m.ocupacao_percentual !== null);
     corpo = (
       <>
-        <AvisoDeLimite>Aproximado: usa os leitos SUS do cadastro do CNES; não é o censo hospitalar.</AvisoDeLimite>
+        <AvisoDeLimite>Aproximado: usa os leitos SUS do cadastro do CNES.</AvisoDeLimite>
         <p className="pr__destaque num">{inteiro(l.leitos_sus)} leitos SUS de {inteiro(l.leitos_existentes)} existentes</p>
         <Tabela rotulo="AIH por leito, mês a mês">
           <thead>
@@ -349,7 +349,7 @@ export function OrigemDoValor({ f }: { f: FaturamentoUnidade }) {
       <Bloco titulo="Financiamento" origem={[
         { rotulo: "Fonte", texto: "SIA e SIH da unidade, valor aprovado por origem do dinheiro (financiamento)" },
         { rotulo: "Conta", texto: "Soma do valor aprovado de cada origem; a parte é cada valor ÷ o total do sistema" },
-        { rotulo: "Não prova", texto: "Quanto a unidade deveria receber: o repasse depende do contrato e do teto do gestor" },
+        { rotulo: "Não prova", texto: "Quanto a unidade deveria receber: depende do contrato e do teto do gestor" },
       ]}>
         <div className="pr__lados">
           <TabelaDeFinanciamento sistema="SIA" itens={f.financiamento.sia} />

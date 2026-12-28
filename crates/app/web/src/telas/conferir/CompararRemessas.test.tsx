@@ -85,7 +85,7 @@ test("sem valor, explica o que fazer; erro do backend aparece com orientação",
   abrir();
   await escolherDois();
   await userEvent.click(screen.getByRole("button", { name: "Comparar" }));
-  expect(await screen.findByText(/diferença de valor não foi calculada/)).toBeInTheDocument();
+  expect(await screen.findByText(/Diferença de valor não calculada/)).toBeInTheDocument();
   m.compararRemessas.mockRejectedValueOnce("Os dois arquivos são de tipos diferentes. Escolha dois arquivos do mesmo tipo.");
   await userEvent.click(screen.getByRole("button", { name: "Comparar" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("tipos diferentes");
@@ -104,7 +104,7 @@ test("arquivos de conteúdo igual: avisa e orienta escolher o corrigido", async 
   abrir();
   await escolherDois();
   await userEvent.click(screen.getByRole("button", { name: "Comparar" }));
-  expect(await screen.findByText(/exatamente o mesmo conteúdo/)).toBeInTheDocument();
+  expect(await screen.findByText(/arquivos são idênticos/)).toBeInTheDocument();
   expect(screen.getByText(/Escolha, em "depois da correção", o arquivo já corrigido/)).toBeInTheDocument();
 });
 

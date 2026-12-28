@@ -28,7 +28,7 @@ export function FichaUnidade({ codigo }: { codigo: string }) {
       )}
       {a.avisos.map((v) => <p key={v} className="ficha-unidade__nota" role="note">{v}</p>)}
       {!a.regra_confirmada && (
-        <p className="ficha-unidade__nota" role="note">Regra de aptidão ainda não confirmada com rejeição real: foi montada a partir das exigências da tabela e do cadastro do CNES. Confira antes de decidir.</p>
+        <p className="ficha-unidade__nota" role="note">Regra de aptidão ainda não confirmada com rejeição real. Confira antes de decidir.</p>
       )}
     </section>
   );

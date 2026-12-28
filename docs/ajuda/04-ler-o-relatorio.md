@@ -1,6 +1,6 @@
 # Ler o relatório de achados
 
-O relatório lista cada achado com **arquivo, linha, campo e regra**, uma explicação em português e **o que fazer**. Ele nunca mostra o conteúdo de um campo nem dado de paciente.
+O relatório lista cada achado com **arquivo, linha, campo e regra**, uma explicação em português e **o que fazer**. Não mostra dado de paciente.
 
 ## Gravidades
 
@@ -14,7 +14,7 @@ Use **Mostrar** (Todas, Só erros, Só advertências, Só informações) para fi
 
 ## "Regra não confirmada"
 
-Quase todas as regras trazem esse selo. Quer dizer que ela foi escrita a partir do leiaute e do manual oficiais, mas ainda não foi comparada com um arquivo realmente rejeitado e o retorno oficial. Trate como alerta para olhar, não como verdade.
+Quase todas as regras trazem esse selo. Foi escrita a partir do leiaute e do manual oficiais, mas ainda não foi comparada com arquivo rejeitado e retorno oficial. Trate como alerta, não como verdade.
 
 ## Várias regras com o mesmo código
 
@@ -25,5 +25,3 @@ No lote, o **resumo por regra** soma as ocorrências em todos os arquivos. Comec
 - **Salvar relatório (.txt)**
 - **Exportar planilha** (resumo e achados) ou **Exportar lote por arquivo e regra**
 - **Imprimir relatório** ou **Imprimir resumo do lote**
-
-Nenhum desses leva valor de paciente.

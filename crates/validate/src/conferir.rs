@@ -440,7 +440,7 @@ fn conferir_interno(
             None,
             None,
             Some(
-                "a produção (SIA) da UF não está carregada: carregue em Módulos e dados, em Produção, os 12 meses anteriores à competência do arquivo".to_string(),
+                "a produção (SIA) da UF não está carregada: carregue em Dados, em Produção, os 12 meses anteriores à competência do arquivo".to_string(),
             ),
         ),
         _ => {}
