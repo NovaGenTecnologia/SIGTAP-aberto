@@ -7,8 +7,8 @@ export interface Coluna<L> {
   rotulo: string;
   ordenavel?: boolean;
   numerica?: boolean;
-  /** Largura em porcentagem da tabela ("20%"). Sem isso, as colunas dividem a largura por igual. */
-  largura?: `${number}%`;
+  /** Largura: porcentagem da tabela ("20%") ou fração do que sobra ("3fr"). Prefira "fr": com porcentagens que não somam 100 a tabela ganha rolagem lateral. Sem isso, as colunas dividem a largura por igual. */
+  largura?: `${number}%` | `${number}fr`;
   /** Menor largura em px: abaixo dela a tabela rola por dentro em vez de cortar a coluna. */
   larguraMinima?: number;
   celula: (linha: L) => ReactNode;

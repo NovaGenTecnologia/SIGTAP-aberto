@@ -184,6 +184,11 @@
 .resultados__principal { display: flex; flex-direction: column; gap: var(--esp-3); min-width: 0; min-height: 0; }
 .resultados__lista { flex: 1 1 auto; min-height: 0; }
 .resultados__tabela { flex: 1 1 auto; min-height: 240px; }
+/* Janela estreita (1366): filtros mais finos e células mais justas, para a lista caber sem rolagem lateral. */
+@container pagina (max-width: 1250px) {
+  .resultados { grid-template-columns: 208px minmax(0, 1fr); gap: var(--esp-4); }
+  .consultar .tabela__celula, .consultar .tabela__coluna { padding: 0 var(--esp-2); }
+}
 @container pagina (max-width: 900px) {
   .resultados { grid-template-columns: minmax(0, 1fr); gap: var(--esp-3); }
 }
