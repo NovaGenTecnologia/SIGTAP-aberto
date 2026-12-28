@@ -6,6 +6,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod janela;
 mod servico;
 mod tarefas;
 mod tuss;
@@ -2153,6 +2154,66 @@ fn perfil(inicio: &std::time::Instant, etapa: &str) {
     }
 }
 
+/// Pasta `dados` ao lado do programa (a mesma do serviço).
+fn pasta_dados_da_janela() -> Option<PathBuf> {
+    pasta_do_programa().ok().map(|p| p.join("dados"))
+}
+
+fn guardar_estado_da_janela(janela: &tauri::Window) {
+    let Some(dados) = pasta_dados_da_janela() else {
+        return;
+    };
+    if janela.is_minimized().unwrap_or(false) {
+        return;
+    }
+    let (Ok(pos), Ok(tam), Ok(max)) = (
+        janela.outer_position(),
+        janela.inner_size(),
+        janela.is_maximized(),
+    ) else {
+        return;
+    };
+    let atual = janela::Estado {
+        x: pos.x,
+        y: pos.y,
+        largura: tam.width,
+        altura: tam.height,
+        maximizada: max,
+    };
+    janela::gravar(&dados, &janela::combinar(janela::ler(&dados), atual));
+}
+
+fn restaurar_estado_da_janela(janela: &tauri::WebviewWindow) {
+    let Some(dados) = pasta_dados_da_janela() else {
+        return;
+    };
+    let Some(estado) = janela::ler(&dados) else {
+        return;
+    };
+    let monitores: Vec<janela::Area> = janela
+        .available_monitors()
+        .unwrap_or_default()
+        .iter()
+        .map(|m| {
+            (
+                m.position().x,
+                m.position().y,
+                m.size().width,
+                m.size().height,
+            )
+        })
+        .collect();
+    // Monitor mudou: fica no padrão (centralizada, 1360x860).
+    if !janela::cabe_na_tela(&estado, &monitores) {
+        return;
+    }
+    let _ = janela.set_size(tauri::PhysicalSize::new(estado.largura, estado.altura));
+    let _ = janela.set_position(tauri::PhysicalPosition::new(estado.x, estado.y));
+    if estado.maximizada {
+        let _ = janela.maximize();
+    }
+}
+
 fn main() {
     let inicio = std::time::Instant::now();
     let pasta = match pasta_do_programa() {
@@ -2295,6 +2356,7 @@ fn main() {
         ])
         .on_window_event(|janela, evento| {
             if let WindowEvent::CloseRequested { api, .. } = evento {
+                guardar_estado_da_janela(janela);
                 let servico = janela.state::<Arc<Servico>>();
                 if deve_pedir_confirmacao(&servico.agenda) {
                     api.prevent_close();
@@ -2324,7 +2386,8 @@ fn main() {
                 None => janela,
             };
             perfil(&inicio, "antes de criar a janela");
-            janela.build()?;
+            let janela = janela.build()?;
+            restaurar_estado_da_janela(&janela);
             perfil(&inicio, "janela criada");
             // Depois da janela: verificação periódica dos bancos que a abertura deixou de ler.
             let sv = para_verificar.clone();

@@ -296,8 +296,10 @@ impl Servico {
                 );
             }
         };
+        self.dizer_na_abertura("Lendo as competências carregadas");
         let antes = carregadas(&self.pastas).ok();
         perfil("competências carregadas");
+        self.dizer_na_abertura("Conferindo a versão dos dados");
         // 1. Versão do esquema: dados de versão anterior são guardados à parte e refeitos dos
         //    arquivos oficiais guardados; dados de versão mais nova bloqueiam (nada é alterado).
         let mut bloqueios: Vec<String> = Vec::new();
