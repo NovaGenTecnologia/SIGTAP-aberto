@@ -1110,7 +1110,7 @@ impl ConsultaCnes {
         alternativas.is_empty()
             || alternativas
                 .iter()
-                .any(|(_, hs)| hs.iter().all(|h| tem.contains(h)))
+                .any(|(_, hs)| hs.iter().all(|h| tem.contains(h) || h.starts_with("38")))
     }
 
     /// O CNES consta no cadastro de estabelecimentos deste banco?
@@ -1220,7 +1220,9 @@ impl ConsultaCnes {
                     codigo: g.clone(),
                     nome: nomes_g.get(g).cloned(),
                 }),
-                atende: hs.iter().all(|h| vigentes.contains(h)),
+                atende: hs
+                    .iter()
+                    .all(|h| vigentes.contains(h) || h.starts_with("38")),
                 habilitacoes: hs
                     .iter()
                     .map(|h| ItemExigido {
@@ -1232,6 +1234,8 @@ impl ConsultaCnes {
                     .collect(),
             })
             .collect();
+        // Habilitações 38.xx são só informativas: na produção real de MS (07/2026) 788 de 791 pares com
+        // só 38.xx foram aprovados sem elas (docs/fases/fase-4.md). Não entram na conta de aptidão.
         let hab_ok = Self::atende_habilitacao(&alternativas, &vigentes);
         if !hab_ok {
             let lista: BTreeSet<&str> = ex.habilitacoes.iter().map(|h| h.0.as_str()).collect();
@@ -1248,7 +1252,7 @@ impl ConsultaCnes {
             });
         }
         if ex.habilitacoes.iter().any(|h| h.0.starts_with("38")) {
-            avisos.push("O procedimento lista habilitação do grupo 38 (Agora Tem Especialistas). O Ministério da Saúde informa regra própria para essas habilitações; confira antes de concluir.".to_string());
+            avisos.push("O procedimento lista habilitação do grupo 38 (Agora Tem Especialistas). Elas são só informativas: não entram na conta de aptidão, porque a produção real aprovada de MS (07/2026) não as exigiu.".to_string());
         }
 
         // Serviço/classificação.
@@ -2161,5 +2165,21 @@ mod testes {
         ));
         // Sem exigência, atende.
         assert!(ConsultaCnes::atende_habilitacao(&[], &tem(&[])));
+    }
+
+    #[test]
+    fn habilitacao_38_e_so_informativa() {
+        let tem = |v: &[&str]| -> HashSet<String> { v.iter().map(|s| s.to_string()).collect() };
+        // Só 38.xx: atende sem ela.
+        let so38 = ConsultaCnes::alternativas(&[("3801".to_string(), String::new())]);
+        assert!(ConsultaCnes::atende_habilitacao(&so38, &tem(&[])));
+        // 38.xx junto com outra: a outra continua valendo.
+        let mista = ConsultaCnes::alternativas(&[
+            ("3801".to_string(), String::new()),
+            ("2902".to_string(), String::new()),
+        ]);
+        assert!(ConsultaCnes::atende_habilitacao(&mista, &tem(&[])));
+        let so_outra = ConsultaCnes::alternativas(&[("2902".to_string(), String::new())]);
+        assert!(!ConsultaCnes::atende_habilitacao(&so_outra, &tem(&[])));
     }
 }
