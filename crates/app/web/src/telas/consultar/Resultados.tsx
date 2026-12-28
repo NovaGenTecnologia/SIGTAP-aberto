@@ -31,6 +31,8 @@ let ultimoAberto: string | null = null;
 
 /** Linhas da lista de procedimentos: o nome usa até duas linhas. */
 const ALTURA_LINHA_DUPLA = 52;
+/** Janela estreita: nome em até duas linhas e, abaixo, complexidade e instrumento. */
+const ALTURA_LINHA_COM_SUB = 68;
 const alturaDa = (linhas: number, linha = ALTURA_LINHA) => Math.min(Math.max(linhas, 1), 7) * linha + ALTURA_LINHA + 2;
 const mascararForma = (f: string) => (f.length === 6 ? `${f.slice(0, 2)}.${f.slice(2, 4)}.${f.slice(4, 6)}` : f);
 const plural = (n: number, um: string, varios: string) => `${inteiro(n)} ${n === 1 ? um : varios}`;
@@ -40,36 +42,59 @@ const comId = (itens: ItemProcedimento[]): LinhaProcedimento[] => itens.map((i) 
 
 const pesoDaComplexidade = (c: string) => (/b[áa]sica/i.test(c) ? 1 : /m[ée]dia/i.test(c) ? 2 : /alta/i.test(c) ? 3 : 0);
 
-/** Colunas da lista; as marcas (favorito e anotação) entram no fim da linha. */
 /** Janela larga (1600 px ou mais): as colunas de conteúdo previsível levam só a largura do conteúdo e toda a sobra vai para o Nome. */
-const larga = () => typeof window.matchMedia === "function" && window.matchMedia("(min-width: 1600px)").matches;
+const CONSULTA_LARGA = "(min-width: 1600px)";
+const larga = () => typeof window.matchMedia === "function" && window.matchMedia(CONSULTA_LARGA).matches;
+function useJanelaLarga(): boolean {
+  const [v, setV] = useState(larga);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const m = window.matchMedia(CONSULTA_LARGA);
+    const f = () => setV(m.matches);
+    m.addEventListener("change", f);
+    return () => m.removeEventListener("change", f);
+  }, []);
+  return v;
+}
 
-function colunasDe(marcas: Map<string, MarcasDoItem>, volume: Extract<VolumeNaBusca, { disponivel: true }> | null): Coluna<LinhaProcedimento>[] {
-  const folga = larga();
-  /** Em janela larga: largura fixa do conteúdo; em estreita: proporção com mínimo. */
-  const col = (fr: number, minimaEstreita: number, fixaLarga: number) =>
-    folga ? { largura: `${fixaLarga}fr` as const, larguraMinima: fixaLarga, larguraMaxima: fixaLarga } : { largura: `${fr}fr` as const, larguraMinima: minimaEstreita, larguraMaxima: fr };
-  const colunas: Coluna<LinhaProcedimento>[] = [
+/** Colunas da lista; as marcas (favorito e anotação) entram no fim da linha. Abaixo de 1600 px, Complexidade e Instrumento passam para uma linha menor sob o nome. */
+function colunasDe(marcas: Map<string, MarcasDoItem>, volume: Extract<VolumeNaBusca, { disponivel: true }> | null, folga: boolean): Coluna<LinhaProcedimento>[] {
+  /** Largura do conteúdo: fixa em janela larga; na estreita, o mínimo que cabe (o Nome fica com a sobra). */
+  const col = (_fr: number, minimaEstreita: number, fixaLarga: number) => {
+    const w = folga ? fixaLarga : minimaEstreita;
+    return { largura: `${w}fr` as const, larguraMinima: w, larguraMaxima: w };
+  };
+  const todas: Coluna<LinhaProcedimento>[] = [
     { id: "codigo", rotulo: "Código", ordenavel: true, ...col(148, 134, 148), celula: (l) => <span className="num consultar__codigo">{l.codigo_mascarado}</span> },
     {
       id: "nome", rotulo: "Nome", ordenavel: true, largura: "100fr", larguraMinima: 150,
-      celula: (l) => (
-        <span className="consultar__nome" title={l.nome}>
-          {l.na_descricao && <span className="consultar__chip consultar__chip--descricao" title="Achado no texto da descrição oficial, não no nome">na descrição</span>}
-          {l.nome}
-        </span>
-      ),
+      celula: (l) => {
+        const nome = (
+          <span className="consultar__nome" title={l.nome}>
+            {l.na_descricao && <span className="consultar__chip consultar__chip--descricao" title="Achado no texto da descrição oficial, não no nome">na descrição</span>}
+            {l.nome}
+          </span>
+        );
+        if (folga) return nome;
+        return (
+          <span className="consultar__duas">
+            {nome}
+            <span className="consultar__sub">{[complexidadeCurta(l.complexidade ?? l.tp_complexidade), instrumentosCurtos(l.instrumentos)].filter(Boolean).join(" · ")}</span>
+          </span>
+        );
+      },
     },
     { id: "complexidade", rotulo: "Complexidade", ordenavel: true, ...col(140, 96, 132), celula: (l) => complexidadeCurta(l.complexidade ?? l.tp_complexidade) },
     { id: "valor_sa", numerica: true, rotulo: "Ambulatorial (SA)", ordenavel: true, ...col(128, 116, 128), celula: (l) => <span className="num consultar__valor">{reais(l.valor_ambulatorial_centavos)}</span> },
     { id: "valor_sh", numerica: true, rotulo: "Hospitalar (SH + SP)", ordenavel: true, ...col(150, 140, 150), celula: (l) => <span className="num consultar__valor">{reais(l.valor_hospitalar_centavos)}</span> },
     { id: "instrumento", rotulo: "Instrumento", ordenavel: true, ...col(160, 100, 160), celula: (l) => <span title={l.instrumentos.join(", ")}>{instrumentosCurtos(l.instrumentos)}</span> },
-    { id: "marcas", rotulo: "Marcas", ...col(72, 48, 72), celula: (l) => <MarcasDaLinha marcas={marcas.get(l.codigo)} /> },
+    { id: "marcas", rotulo: "Marcas", ...col(72, 56, 72), celula: (l) => <MarcasDaLinha marcas={marcas.get(l.codigo)} /> },
   ];
+  const colunas = todas.filter((c) => folga || (c.id !== "complexidade" && c.id !== "instrumento"));
   if (volume) {
     // O selo entra antes das marcas; só aparece com a produção da UF carregada.
     colunas.splice(colunas.length - 1, 0, {
-      id: "producao", rotulo: `Produzido em ${volume.uf}`, ...col(144, 84, 144),
+      id: "producao", rotulo: `Produzido em ${volume.uf}`, ...col(144, 112, 144),
       celula: (l) => <SeloDeProducao uf={volume.uf} volume={volume.itens[l.codigo]} meses={{ sia: volume.janelas.sia.meses, sih: volume.janelas.sih.meses }} />,
     });
   }
@@ -113,11 +138,13 @@ function TabelaDeProcedimentos({ rotulo, itens, aoAbrir, altura }: TabelaProps) 
   const codigos = useMemo(() => itens.map((i) => i.codigo), [itens]);
   const produzido = useVolumeNaBusca(codigos).data;
   const volume = produzido?.disponivel ? produzido : null;
-  const colunas = useMemo(() => colunasDe(marcas, volume), [marcas, volume]);
+  const folga = useJanelaLarga();
+  const colunas = useMemo(() => colunasDe(marcas, volume, folga), [marcas, volume, folga]);
+  const alturaLinha = folga ? ALTURA_LINHA_DUPLA : ALTURA_LINHA_COM_SUB;
   const [ordem, setOrdem] = useState<SortDescriptor | undefined>(undefined);
   const linhas = useMemo(() => ordenar(comId(itens), ordem), [itens, ordem]);
   return (
-    <TabelaDeDados rotulo={rotulo} colunas={colunas} linhas={linhas} altura={altura ?? alturaDa(itens.length, ALTURA_LINHA_DUPLA)} ordenacao={ordem} aoOrdenar={setOrdem} alturaDaLinha={ALTURA_LINHA_DUPLA}
+    <TabelaDeDados rotulo={rotulo} colunas={colunas} linhas={linhas} altura={altura ?? alturaDa(itens.length, alturaLinha)} ordenacao={ordem} aoOrdenar={setOrdem} alturaDaLinha={alturaLinha}
       aoAbrir={(l) => { ultimoAberto = l.codigo; aoAbrir(l.codigo); }} />
   );
 }
