@@ -27,9 +27,24 @@ pub fn erro_de_corrupcao(e: &rusqlite::Error) -> bool {
     )
 }
 
+/// Lê o arquivo de ponta a ponta, em ordem e em blocos de 1 MiB (memória fixa), só para o sistema
+/// deixá-lo em cache. A verificação rápida lê as páginas espalhadas; em HD a frio isso levou 28 a 32 s
+/// para 138 MB, contra 1,6 s lendo em sequência. Erros são ignorados: a verificação decide.
+pub fn esquentar(caminho: &Path) {
+    use std::io::Read;
+    let Ok(mut f) = std::fs::File::open(caminho) else {
+        return;
+    };
+    let mut bloco = vec![0u8; 1 << 20];
+    while matches!(f.read(&mut bloco), Ok(n) if n > 0) {}
+}
+
 /// Verifica o banco. `completo` roda `integrity_check` (confere também índices e conteúdo);
 /// senão roda `quick_check`, mais rápido (cerca de 1 s para 100 MB).
 pub fn verificar(caminho: &Path, completo: bool) -> Verificacao {
+    if !completo {
+        esquentar(caminho);
+    }
     let conn = match Connection::open_with_flags(
         caminho,
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
@@ -477,6 +492,18 @@ mod testes {
         assert_ne!(q, q2);
         assert!(q.join("a.db").exists());
         let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn esquentar_nao_altera_o_arquivo_e_ignora_o_que_nao_existe() {
+        let p = pasta("esquentar");
+        let db = p.join("e.db");
+        banco_com_dados(&db);
+        let antes = std::fs::read(&db).unwrap();
+        esquentar(&db);
+        esquentar(&p.join("nao_existe.db"));
+        assert_eq!(std::fs::read(&db).unwrap(), antes);
+        assert!(verificar(&db, false).ok);
     }
 
     #[test]

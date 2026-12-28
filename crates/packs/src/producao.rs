@@ -1018,24 +1018,30 @@ impl BancoProducao {
 pub mod sintetico {
     /// Monta um DBF com campos de texto `(nome, tamanho)` e linhas de valores.
     pub fn dbf(campos: &[(&str, u8)], linhas: &[Vec<String>]) -> Vec<u8> {
-        let tam_reg: usize = 1 + campos.iter().map(|c| usize::from(c.1)).sum::<usize>();
+        let tipados: Vec<(&str, char, u8)> = campos.iter().map(|(n, t)| (*n, 'C', *t)).collect();
+        dbf_tipado(&tipados, linhas)
+    }
+
+    /// Como `dbf`, com o tipo de cada campo (`'C'` texto, `'N'` número).
+    pub fn dbf_tipado(campos: &[(&str, char, u8)], linhas: &[Vec<String>]) -> Vec<u8> {
+        let tam_reg: usize = 1 + campos.iter().map(|c| usize::from(c.2)).sum::<usize>();
         let tam_cab = 32 + 32 * campos.len() + 1;
         let mut b = vec![0u8; 32];
         b[0] = 3;
         b[4..8].copy_from_slice(&u32::try_from(linhas.len()).unwrap().to_le_bytes());
         b[8..10].copy_from_slice(&u16::try_from(tam_cab).unwrap().to_le_bytes());
         b[10..12].copy_from_slice(&u16::try_from(tam_reg).unwrap().to_le_bytes());
-        for (nome, tam) in campos {
+        for (nome, tipo, tam) in campos {
             let mut d = [0u8; 32];
             d[..nome.len()].copy_from_slice(nome.as_bytes());
-            d[11] = b'C';
+            d[11] = *tipo as u8;
             d[16] = *tam;
             b.extend_from_slice(&d);
         }
         b.push(0x0D);
         for linha in linhas {
             b.push(b' ');
-            for (valor, (_, tam)) in linha.iter().zip(campos) {
+            for (valor, (_, _, tam)) in linha.iter().zip(campos) {
                 let mut c = vec![b' '; usize::from(*tam)];
                 let v = sa_sources::latin1::codificar(valor).expect("fixture em ISO-8859-1");
                 c[..v.len()].copy_from_slice(&v);
