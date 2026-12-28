@@ -36,7 +36,7 @@ Consulte o SIGTAP com histórico por competência, cruze com CNES, SIA e SIH e c
   <img src="docs/imagens/tela-conferir.png" alt="Conferir arquivo: relatório de um BPA sintético com erros, advertências e valor SA" width="880">
 </div>
 
-<sub>Capturas da v0.3.7, com um BPA **sintético**.</sub>
+<sub>Capturas da v0.3.7 (1920x1080), com um BPA **sintético**.</sub>
 
 </details>
 
