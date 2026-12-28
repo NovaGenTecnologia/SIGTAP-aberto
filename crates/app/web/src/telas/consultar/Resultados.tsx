@@ -60,16 +60,16 @@ function colunasDe(marcas: Map<string, MarcasDoItem>, volume: Extract<VolumeNaBu
         </span>
       ),
     },
-    { id: "complexidade", rotulo: "Complexidade", ordenavel: true, ...col(140, 100, 132), celula: (l) => complexidadeCurta(l.complexidade ?? l.tp_complexidade) },
-    { id: "valor_sa", numerica: true, rotulo: "Ambulatorial (SA)", ordenavel: true, ...col(150, 108, 132), celula: (l) => <span className="num consultar__valor">{reais(l.valor_ambulatorial_centavos)}</span> },
-    { id: "valor_sh", numerica: true, rotulo: "Hospitalar (SH + SP)", ordenavel: true, ...col(150, 108, 132), celula: (l) => <span className="num consultar__valor">{reais(l.valor_hospitalar_centavos)}</span> },
+    { id: "complexidade", rotulo: "Complexidade", ordenavel: true, ...col(140, 96, 132), celula: (l) => complexidadeCurta(l.complexidade ?? l.tp_complexidade) },
+    { id: "valor_sa", numerica: true, rotulo: "Ambulatorial (SA)", ordenavel: true, ...col(150, 128, 160), celula: (l) => <span className="num consultar__valor">{reais(l.valor_ambulatorial_centavos)}</span> },
+    { id: "valor_sh", numerica: true, rotulo: "Hospitalar (SH + SP)", ordenavel: true, ...col(150, 128, 160), celula: (l) => <span className="num consultar__valor">{reais(l.valor_hospitalar_centavos)}</span> },
     { id: "instrumento", rotulo: "Instrumento", ordenavel: true, ...col(172, 110, 160), celula: (l) => <span title={l.instrumentos.join(", ")}>{instrumentosCurtos(l.instrumentos)}</span> },
-    { id: "marcas", rotulo: "Marcas", ...col(64, 56, 64), celula: (l) => <MarcasDaLinha marcas={marcas.get(l.codigo)} /> },
+    { id: "marcas", rotulo: "Marcas", ...col(72, 56, 72), celula: (l) => <MarcasDaLinha marcas={marcas.get(l.codigo)} /> },
   ];
   if (volume) {
     // O selo entra antes das marcas; só aparece com a produção da UF carregada.
     colunas.splice(colunas.length - 1, 0, {
-      id: "producao", rotulo: `Produzido em ${volume.uf}`, ...col(130, 96, 144),
+      id: "producao", rotulo: `Produzido em ${volume.uf}`, ...col(130, 88, 144),
       celula: (l) => <SeloDeProducao uf={volume.uf} volume={volume.itens[l.codigo]} meses={{ sia: volume.janelas.sia.meses, sih: volume.janelas.sih.meses }} />,
     });
   }
