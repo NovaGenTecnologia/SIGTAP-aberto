@@ -55,13 +55,13 @@ export function AbaCnes({ tarefa }: { tarefa: Tarefa }) {
   }));
 
   const colunas: Coluna<Linha>[] = [
-    { id: "uf", largura: "18%", larguraMinima: 180, rotulo: "Estado", celula: (l) => <span className="dados__estado"><strong>{l.uf}</strong>{l.daUnidade && <span className="selo selo--informativo"><span aria-hidden="true">▪</span> Sua unidade</span>}</span> },
-    { id: "competencia", largura: "12%", larguraMinima: 120, rotulo: "Competência", celula: (l) => (l.competencia ? rotuloCompetencia(l.competencia) : "—") },
-    { id: "tamanho", largura: "10%", larguraMinima: 100, rotulo: "Tamanho", numerica: true, celula: (l) => (l.bytes === null ? "—" : tamanho(l.bytes)) },
-    { id: "situacao", largura: "35%", larguraMinima: 200, rotulo: "Situação", celula: (l) => l.erro
+    { id: "uf", largura: "18fr", larguraMinima: 170, rotulo: "Estado", celula: (l) => <span className="dados__estado"><strong>{l.uf}</strong>{l.daUnidade && <span className="selo selo--informativo"><span aria-hidden="true">▪</span> Sua unidade</span>}</span> },
+    { id: "competencia", largura: "12fr", larguraMinima: 110, rotulo: "Competência", celula: (l) => (l.competencia ? rotuloCompetencia(l.competencia) : "—") },
+    { id: "tamanho", largura: "10fr", larguraMinima: 90, rotulo: "Tamanho", numerica: true, celula: (l) => (l.bytes === null ? "—" : tamanho(l.bytes)) },
+    { id: "situacao", largura: "35fr", larguraMinima: 150, rotulo: "Situação", celula: (l) => l.erro
       ? <span className="selo selo--estimativa" title={l.erro}><span aria-hidden="true">!</span> {l.erro}</span>
       : <span className="selo selo--confirmada"><span aria-hidden="true">✓</span> Carregada</span> },
-    { id: "acoes", largura: "25%", larguraMinima: 250, rotulo: "Ações", celula: (l) => (
+    { id: "acoes", largura: "25fr", larguraMinima: 210, rotulo: "Ações", celula: (l) => (
       <span className="dados__linha-acoes">
         {l.erro
           ? <Botao isDisabled={ocupado} aria-label={`Baixar de novo o CNES de ${l.uf}`} onPress={() => baixar(l.uf)}>Baixar de novo</Botao>
