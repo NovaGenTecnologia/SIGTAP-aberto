@@ -69,6 +69,8 @@ export function ConferirRemessa() {
       const caminho = await escolherArquivoRemessa();
       if (!caminho) return;
       setLendo(true);
+      // Um arquivo novo nunca deixa o resultado do anterior na tela, nem quando falha.
+      setRes(null);
       const r = await conferirArquivo(caminho, tipo);
       setRes(r);
     } catch (e) {
@@ -162,7 +164,7 @@ export function ConferirRemessa() {
       )}
 
       {res && !lendo && (
-        <RelatorioDeAchados relatorio={res.relatorio} valor={res.valor} avisos={<>
+        <RelatorioDeAchados relatorio={res.relatorio} valor={res.valor} arquivo={res.arquivo} avisos={<>
           {res.valor && <ValorDaProducao valor={res.valor} />}
           {res.tipo === "ciha" && (
             <AvisoDeLimite>A CIHA é conferida só pela estrutura do arquivo, sem cruzamento com SIGTAP e CNES.</AvisoDeLimite>

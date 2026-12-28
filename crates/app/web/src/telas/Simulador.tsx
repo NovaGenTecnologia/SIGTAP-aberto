@@ -27,7 +27,8 @@ export function Simulador() {
     if (leitura.entradas.length === 0) { setErros(["Informe ao menos um procedimento com a quantidade, uma linha para cada, como em 0301010072 10."]); return; }
     roda.mutate(leitura.entradas);
   };
-  const s: Simulacao | undefined = roda.data;
+  // Linha com erro ou cálculo que falhou: o resultado anterior sai da tela (não vale para as linhas de agora).
+  const s: Simulacao | undefined = roda.isError || erros.length > 0 ? undefined : roda.data;
 
   return (
     <div className="sim">

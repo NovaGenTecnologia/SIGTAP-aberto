@@ -206,3 +206,33 @@ test("sem valor (RAAS, CIHA ou competência não carregada), o bloco não aparec
   await screen.findByText("SIG-002");
   expect(screen.queryByRole("region", { name: /Quanto a tabela SIGTAP paga/ })).toBeNull();
 });
+
+test("mostra o nome do arquivo no cartão do resultado", async () => {
+  m.escolherArquivoRemessa.mockResolvedValue("D:/hospital/BPA-10.TXT");
+  m.conferirArquivo.mockResolvedValue(resultado({ arquivo: "BPA-10.TXT" }));
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
+  await screen.findByText("SIG-002");
+  expect(screen.getByText("BPA-10.TXT")).toBeInTheDocument();
+});
+
+test("arquivo novo que falha não deixa o resultado do anterior na tela", async () => {
+  m.escolherArquivoRemessa.mockResolvedValueOnce("D:/BPA-10.TXT").mockResolvedValueOnce("D:/lixo.txt");
+  m.conferirArquivo.mockResolvedValueOnce(resultado({ arquivo: "BPA-10.TXT" })).mockRejectedValueOnce("Arquivo não reconhecido.");
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
+  await screen.findByText("SIG-002");
+  await userEvent.click(screen.getByRole("button", { name: "Conferir outro arquivo" }));
+  await screen.findByText(/Arquivo não reconhecido/);
+  expect(screen.queryByText("SIG-002")).not.toBeInTheDocument();
+  expect(screen.queryByText("BPA-10.TXT")).not.toBeInTheDocument();
+});
+
+test("arquivo sem linhas não diz que está sem erros", async () => {
+  m.escolherArquivoRemessa.mockResolvedValue("D:/vazio.txt");
+  m.conferirArquivo.mockResolvedValue(resultado({ arquivo: "vazio.txt", relatorio: { leiaute: "BPA", competencia: null, linhas: 0, achados: [] } }));
+  abrir();
+  await userEvent.click(screen.getByRole("button", { name: "Escolher arquivo…" }));
+  await screen.findByText(/não tem linhas: nada foi conferido/);
+  expect(screen.queryByText(/Nenhum erro pelas regras/)).not.toBeInTheDocument();
+});

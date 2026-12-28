@@ -110,7 +110,7 @@ export function ConferirTiss() {
         <EstadoVazio titulo="Nenhum XML conferido ainda" descricao="Escolha o arquivo XML TISS gerado pelo seu sistema." />
       )}
       {res && !lendo && (
-        <RelatorioDeAchados key={`${res.arquivo}|${res.tamanho_bytes}`} relatorio={res.relatorio} avisos={res.aviso_xsd ? <AvisoDeLimite>{res.aviso_xsd}</AvisoDeLimite> : null} />
+        <RelatorioDeAchados key={`${res.arquivo}|${res.tamanho_bytes}`} relatorio={res.relatorio} arquivo={res.arquivo} avisos={res.aviso_xsd ? <AvisoDeLimite>{res.aviso_xsd}</AvisoDeLimite> : null} />
       )}
       {res?.ligacoes_tuss && !lendo && <LigacoesDoTiss ligacoes={res.ligacoes_tuss} />}
     </div>
