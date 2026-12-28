@@ -11,6 +11,7 @@ import { FichaExigencias } from "./FichaExigencias";
 import { FichaExigenciasPapel } from "./FichaExigenciasPapel";
 import { FichaHistorico } from "./FichaHistorico";
 import { FichaRede } from "./FichaRede";
+import { FichaUnidade } from "./FichaUnidade";
 import { FichaTuss } from "./FichaTuss";
 import { FichaResumo } from "./FichaResumo";
 import { montarResumo } from "./modelo/resumo";
@@ -94,7 +95,7 @@ export function Ficha() {
         selectedKey={aba}
         onSelectionChange={(k) => ir("consultar", codigo, ...(k === "resumo" ? [] : [String(k)]))}
         abas={[
-          { id: "resumo", rotulo: "Resumo", conteudo: <><FichaResumo ficha={ficha} /><FichaTuss codigo={codigo} /></> },
+          { id: "resumo", rotulo: "Resumo", conteudo: <><FichaResumo ficha={ficha} /><FichaUnidade codigo={codigo} /><FichaTuss codigo={codigo} /></> },
           { id: "exigencias", rotulo: "Exigências", conteudo: aba === "exigencias" ? <FichaExigencias ficha={ficha} secao={secao} /> : null },
           { id: "historico", rotulo: "Histórico", conteudo: <FichaHistorico codigo={codigo} /> },
           { id: "rede", rotulo: "Quem faz na rede", conteudo: aba === "rede" ? <FichaRede codigo={codigo} /> : null },

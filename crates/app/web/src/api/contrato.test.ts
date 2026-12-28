@@ -83,6 +83,7 @@ const casos: [string, () => Promise<unknown>, string, Record<string, unknown>?][
   ["produção verificar", () => c.producaoVerificar(), "producao_verificar", undefined],
   ["verificar dados", () => c.verificarDados(), "verificar_dados", undefined],
   ["atualizar programa", () => c.atualizarPrograma(), "atualizar_programa", undefined],
+  ["aptidão do procedimento", () => c.aptidaoDoProcedimento("0301010072", "202609"), "aptidao", { competencia: "202609", codigo: "0301010072" }],
   ["buscar todos", () => c.buscarTodos("consulta", "202609"), "buscar_todos", { competencia: "202609", texto: "consulta" }],
   ["busca paginada", () => c.buscarPagina("consulta", FILTROS_VAZIOS, 2, "202609"), "buscar_pagina",
     { competencia: "202609", texto: "consulta", filtros: FILTROS_VAZIOS, pagina: 2 }],

@@ -276,3 +276,4 @@
 
 /* Código com dígito verificador (03.01.04.016-8) não quebra no hífen. Causa suspeita do "DV em outra linha" (P60); falta provar no Windows. */
 .ficha__codigo, .ficha__codigo .num { white-space: nowrap; }
+.ficha-unidade__nota { color: var(--cor-texto-2); font-size: var(--texto-12); }
