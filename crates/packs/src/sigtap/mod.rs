@@ -59,7 +59,7 @@ impl fmt::Display for ErroBanco {
                 motivo,
             } => write!(
                 f,
-                "{arquivo}, registro {registro}: {motivo}. O arquivo foge da regra de preenchimento do SIGTAP; a carga foi interrompida para não gravar dado errado"
+                "{arquivo}, registro {registro}: {motivo}. A carga foi interrompida para não gravar dado errado"
             ),
             ErroBanco::Inconsistencia(e) => write!(
                 f,

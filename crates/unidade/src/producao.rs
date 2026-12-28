@@ -1087,7 +1087,7 @@ pub fn volume_na_busca(
     }
     Ok(serde_json::json!({
         "disponivel": true, "uf": uf, "janelas": janelas, "itens": itens,
-        "aviso": "Quantidade aprovada no SIA e AIH aprovadas no SIH nos últimos 12 meses completos da UF. Quem produziu não prova que a unidade possa cobrar hoje.",
+        "aviso": "Quantidade aprovada no SIA e AIH aprovadas no SIH nos últimos 12 meses completos da UF. Quem produziu não prova que a unidade possa cobrar.",
         "aviso_escopo": aviso_de_escopo(p, &uf),
     }))
 }

@@ -1611,7 +1611,7 @@ async fn comparar_remessas(
             None => {
                 let (ta, td) = (reconhecer(&da)?, reconhecer(&dd)?);
                 if ta != td {
-                    return Err("Os dois arquivos são de tipos diferentes (por exemplo BPA e APAC). Escolha dois arquivos do mesmo tipo.".into());
+                    return Err("Os dois arquivos são de tipos diferentes. Escolha dois do mesmo tipo.".into());
                 }
                 ta
             }
@@ -2072,7 +2072,7 @@ async fn salvar_relatorio(
 /// `.AppImage` (Linux) ou do `SIGTAP Aberto.app` (macOS). Nada vai para pastas do sistema.
 fn pasta_do_programa() -> Result<PathBuf, String> {
     let exe = std::env::current_exe()
-        .map_err(|e| format!("Não foi possível localizar o executável ({e}). Copie o programa para uma pasta sua e abra de novo."))?;
+        .map_err(|e| format!("Não foi possível localizar o executável ({e}). Copie o programa para uma pasta sua."))?;
     // Só o Linux tem AppImage; em outro sistema a variável é ignorada.
     let appimage = if cfg!(target_os = "linux") {
         std::env::var_os("APPIMAGE")

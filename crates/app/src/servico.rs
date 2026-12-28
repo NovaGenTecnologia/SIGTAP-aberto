@@ -673,7 +673,7 @@ impl Servico {
         let json_territorio = self.pastas.territorio().join(ter::ARQ_IBGE).exists()
             && self.pastas.territorio().join(ter::ARQ_DEMAS).exists();
         if forcar && !tem_zips && !json_territorio && self.pastas.sigtap_db().exists() {
-            return Err("não há ZIPs guardados para refazer o banco. Os dados atuais foram mantidos; baixe a tabela em Baixar do DATASUS se precisar refazer.".into());
+            return Err("não há ZIPs guardados para refazer o banco. Os dados atuais foram mantidos; baixe a tabela de novo.".into());
         }
         if forcar && tem_zips && self.pastas.sigtap_db().exists() {
             let q = saude::por_em_quarentena(

@@ -74,10 +74,7 @@ export function AbaSigtap({ tarefa }: { tarefa: Tarefa }) {
       </div>
 
       {ofertas.isError && !ofertas.data ? (
-        <>
-          <EstadoErro mensagem={(ofertas.error as Error).message} aoTentar={() => void ofertas.refetch()} />
-          <p className="dados__nota">Importar de pasta continua disponível.</p>
-        </>
+        <EstadoErro mensagem={(ofertas.error as Error).message} aoTentar={() => void ofertas.refetch()} />
       ) : linhas.length > 0 ? (
         <TabelaDeDados rotulo="Competências do SIGTAP" colunas={COLUNAS} linhas={linhas} altura={Math.min(alturaMaxima, 36 * (linhas.length + 1) + 2)} />
       ) : null}
