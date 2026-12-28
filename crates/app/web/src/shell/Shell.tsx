@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Botao } from "../componentes/base/Botao";
 import { Marca } from "../componentes/dominio/Marca";
-import { EstadoErro, CarregandoComEspera } from "../componentes/dominio/Estados";
+import { EstadoErro } from "../componentes/dominio/Estados";
 import { useEstadoDaAbertura, useSituacao } from "../dados/consultas";
 import { ir } from "./rotas";
 import { ConfirmarSaida } from "./ConfirmarSaida";
@@ -19,16 +19,13 @@ function movimentoReduzido(): boolean {
   return typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+// O texto vem da etapa que o programa está executando; antes da primeira etapa, o título.
 function Abertura({ saindo, esperando, andamento }: { saindo: boolean; esperando: boolean; andamento?: string }) {
+  const texto = andamento || "Abrindo o programa";
   return (
     <div className={saindo ? "abertura abertura--saindo" : "abertura"}>
       <Marca variante="vertical" animacao={esperando ? "sutil" : "inicial"} altura={168} />
-      {esperando
-        ? <>
-            <CarregandoComEspera rotulo="Abrindo o programa" semIndicador />
-            {andamento && andamento !== "Abrindo o programa" && <p className="carregando__aviso" role="status">{andamento}</p>}
-          </>
-        : <span className="so-leitor" role="status">Abrindo o programa</span>}
+      <p className="abertura__texto" role="status" aria-live="polite" key={texto}>{texto}</p>
     </div>
   );
 }
