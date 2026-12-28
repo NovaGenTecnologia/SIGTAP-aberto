@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 
-const CONSULTA = "(max-width: 1199px)";
+const CONSULTA = "(max-width: 1499px)";
 const estreita = () => typeof window.matchMedia === "function" && window.matchMedia(CONSULTA).matches;
 
-/** Janela abaixo de 1200 px: as tabelas largas trocam folga por quebra de linha para caber sem rolagem lateral. */
+/** Janela abaixo de 1500 px: as tabelas largas trocam folga por quebra de linha para caber sem rolagem lateral. */
 export function useJanelaEstreita(): boolean {
   const [valor, setValor] = useState(estreita);
   useEffect(() => {
