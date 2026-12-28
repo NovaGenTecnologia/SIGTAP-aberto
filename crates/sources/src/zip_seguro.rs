@@ -244,9 +244,15 @@ pub(crate) mod testes {
         let d = dir_temp("zip-invalido");
         let p = d.join("lixo.zip");
         std::fs::write(&p, b"isto nao e um zip, tem so texto comum").unwrap();
-        let e = ZipSeguro::abrir(&p, Limites::default()).err().expect("deveria recusar").to_string();
+        let e = ZipSeguro::abrir(&p, Limites::default())
+            .err()
+            .expect("deveria recusar")
+            .to_string();
         assert!(e.contains("não é um ZIP válido ou está incompleto"), "{e}");
-        assert!(!e.contains("EOCD") && !e.to_ascii_lowercase().contains("invalid zip"), "{e}");
+        assert!(
+            !e.contains("EOCD") && !e.to_ascii_lowercase().contains("invalid zip"),
+            "{e}"
+        );
     }
 
     #[test]
