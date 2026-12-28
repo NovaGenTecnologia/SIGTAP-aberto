@@ -36,9 +36,12 @@ export function useAtualizacoes() {
   const novasCnes = cnes.data?.novas ?? [];
   const novasProducao = producao.data?.novas ?? [];
   const novoPrograma = programa.data?.nova ? programa.data : null;
+  // O que já está sendo baixado não conta mais como novidade (o contador do topo cai ao começar, sem esperar a nova conferência).
+  const baixando = { sigtap: tarefas.sigtap.ativa, cnes: tarefas.cnes.ativa, producao: tarefas.producao.ativa };
+  const contaveis = (novosDados && !baixando.sigtap ? 1 : 0) + (baixando.cnes ? 0 : novasCnes.length) + (baixando.producao ? 0 : novasProducao.length);
   return {
     dados, cnes, producao, programa, novosDados, novasCnes, novasProducao, novoPrograma,
-    quantidade: (novosDados ? 1 : 0) + novasCnes.length + novasProducao.length + (novoPrograma ? 1 : 0),
+    quantidade: contaveis + (novoPrograma ? 1 : 0),
     ocupado,
     verificarAgora: () => cliente.invalidateQueries({ queryKey: ["atualizacoes"] }),
   };
