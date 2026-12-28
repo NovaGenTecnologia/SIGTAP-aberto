@@ -1,7 +1,7 @@
 <#
   Prova no Windows reaproveitando uma pasta fixa (sem clonar nem recompilar tudo a cada item).
 
-  Uso:  powershell -File scripts\windows\prova_fixa.ps1 -Ramo claude/meu-ramo [-Pasta "D:\Projetos\Tabela SIGTAP\_prova_cache"] [-Features depuracao-remota]
+  Uso:  powershell -File scripts\windows\prova_fixa.ps1 -Ramo claude/meu-ramo [-Pasta "C:\Projetos\SIGTAP-aberto\_prova_cache"] [-Features depuracao-remota]
   Cria/atualiza <Pasta>\repo (clone) e usa <Pasta>\target (CARGO_TARGET_DIR) para compilar só o que mudou.
   Nunca apaga nada e não mexe na configuração global do git. Para no primeiro comando que falhar (git, npm ou cargo)
   e só escreve "Pronto" se tudo deu certo. Saída: <Pasta>\target\release\sigtap-aberto-cli.exe e sigtap-aberto.exe (se compilou o app).
@@ -9,7 +9,7 @@
 #>
 param(
   [Parameter(Mandatory = $true)][string]$Ramo,
-  [string]$Pasta = "D:\Projetos\Tabela SIGTAP\_prova_cache",
+  [string]$Pasta = "C:\Projetos\SIGTAP-aberto\_prova_cache",
   [string]$Origem = "https://github.com/NovaGenTecnologia/SIGTAP-aberto.git",
   [switch]$SemApp,
   # Recursos do aplicativo (cargo --features), separados por vírgula. "desenvolvimento" deixa "Manter arquivos baixados" ligado
