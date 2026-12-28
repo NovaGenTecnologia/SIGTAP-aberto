@@ -190,11 +190,24 @@ test("SIGTAP já carregado abre direto na escolha do estado", async () => {
   expect(screen.queryByRole("button", { name: "Baixar" })).toBeNull();
 });
 
+async function escolherSp(u: ReturnType<typeof userEvent.setup>) {
+  await u.click(screen.getByRole("button", { name: /Estado$/ }));
+  await u.click(await screen.findByRole("option", { name: /São Paulo/ }));
+}
+
+test("o estado começa vazio e Continuar espera a escolha", async () => {
+  m.situacao.mockResolvedValue(CARREGADA);
+  montar();
+  await screen.findByRole("heading", { level: 1, name: "Seu estado" });
+  expect(screen.getByRole("button", { name: "Continuar" })).toBeDisabled();
+});
+
 test("Continuar no estado leva ao passo do CNES e o foco vai para o título", async () => {
   const u = userEvent.setup();
   m.situacao.mockResolvedValue(CARREGADA);
   montar();
   await screen.findByRole("heading", { level: 1, name: "Seu estado" });
+  await escolherSp(u);
   await u.click(screen.getByRole("button", { name: "Continuar" }));
   const titulo = await screen.findByRole("heading", { level: 1, name: "CNES de SP" });
   await waitFor(() => expect(titulo).toHaveFocus());
@@ -211,6 +224,7 @@ async function irParaCnes(u: ReturnType<typeof userEvent.setup>) {
   m.cnesBaixar.mockResolvedValue(undefined);
   montar();
   await screen.findByRole("heading", { level: 1, name: "Seu estado" });
+  await escolherSp(u);
   await u.click(screen.getByRole("button", { name: "Continuar" }));
   await screen.findByRole("heading", { level: 1, name: "CNES de SP" });
 }
@@ -429,6 +443,7 @@ test("escolher só a região de saúde manda o escopo para o download do CNES", 
   });
   montar();
   await screen.findByRole("heading", { level: 1, name: "Seu estado" });
+  await escolherSp(u);
   await u.click(screen.getByRole("button", { name: /O que guardar do CNES/ }));
   await u.click(await screen.findByRole("option", { name: /Só a minha região/ }));
   const continuar = screen.getByRole("button", { name: "Continuar" });

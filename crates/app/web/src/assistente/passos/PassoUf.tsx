@@ -15,7 +15,7 @@ const ABRANGENCIAS = [
 // O escopo é o que o CNES do estado grava no computador. O download é do estado todo (o DATASUS
 // publica por estado); o banco guarda só o escolhido.
 export function PassoUf({ aoEscolher }: { aoEscolher: (uf: string, escopo: string) => void }) {
-  const [uf, setUf] = useState("SP");
+  const [uf, setUf] = useState<string | null>(null);
   const [abrangencia, setAbrangencia] = useState<Abrangencia>("uf");
   const [codigo, setCodigo] = useState<string | null>(null);
   const [opcoes, setOpcoes] = useState<OpcoesDeEscopo | null>(null);
@@ -25,7 +25,7 @@ export function PassoUf({ aoEscolher }: { aoEscolher: (uf: string, escopo: strin
     setCodigo(null);
     setOpcoes(null);
     setErro(null);
-    if (abrangencia === "uf") return;
+    if (abrangencia === "uf" || !uf) return;
     let ativo = true;
     cnesEscopoOpcoes(uf).then(
       (o) => ativo && setOpcoes(o),
@@ -37,11 +37,11 @@ export function PassoUf({ aoEscolher }: { aoEscolher: (uf: string, escopo: strin
   const itens = abrangencia === "regiao"
     ? (opcoes?.regioes ?? []).map((r) => ({ id: r.codigo, rotulo: `${r.nome} (${r.municipios} municípios)` }))
     : (opcoes?.municipios ?? []).map((m) => ({ id: m.codigo, rotulo: m.nome }));
-  const escopo = abrangencia === "uf" ? "uf" : codigo ? `${abrangencia}:${codigo}` : null;
+  const escopo = !uf ? null : abrangencia === "uf" ? "uf" : codigo ? `${abrangencia}:${codigo}` : null;
 
   return (
     <div className="passo">
-      <Selecao rotulo="Estado" itens={UFS} selectedKey={uf} onSelectionChange={(k) => setUf(String(k))} />
+      <Selecao rotulo="Estado" itens={UFS} selectedKey={uf} placeholder="Escolha" onSelectionChange={(k) => setUf(String(k))} />
       <Selecao rotulo="O que guardar do CNES" itens={ABRANGENCIAS} selectedKey={abrangencia} onSelectionChange={(k) => setAbrangencia(String(k) as Abrangencia)} />
       {abrangencia !== "uf" && !erro && (
         <Selecao
@@ -56,7 +56,7 @@ export function PassoUf({ aoEscolher }: { aoEscolher: (uf: string, escopo: strin
       )}
       {erro && <p role="alert">{erro}</p>}
       <div className="passo__acoes">
-        <Botao variante="primario" isDisabled={!escopo} onPress={() => escopo && aoEscolher(uf, escopo)}>Continuar</Botao>
+        <Botao variante="primario" isDisabled={!escopo} onPress={() => uf && escopo && aoEscolher(uf, escopo)}>Continuar</Botao>
       </div>
     </div>
   );
