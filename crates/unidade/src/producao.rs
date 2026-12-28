@@ -1140,6 +1140,77 @@ pub fn producao_da_unidade(
     Ok(v)
 }
 
+/// O que há de novo no servidor para um tipo de produção, comparado com os arquivos já carregados.
+/// `servidor`: da competência mais antiga para a mais recente. Sem arquivo carregado desse tipo não há
+/// base de comparação e nada é avisado (o usuário escolheu não ter o tipo). Devolve
+/// (competência mais nova, quantos meses baixar, bytes ainda não carregados).
+fn novidade_do_tipo(
+    tipo: &str,
+    servidor: &[(Competencia, dl::Partes)],
+    carregados: &[String],
+) -> Option<(String, usize, u64)> {
+    let nome_ja = |n: &str| carregados.iter().any(|c| c.eq_ignore_ascii_case(n));
+    let base = carregados
+        .iter()
+        .filter_map(|n| dl::interpretar(n))
+        .filter(|(t, _, _, _)| t == tipo)
+        .map(|(_, _, c, _)| c)
+        .max()?;
+    let primeira = servidor.iter().position(|(c, partes)| {
+        *c > base || (*c == base && partes.iter().any(|(n, _)| !nome_ja(n)))
+    })?;
+    let bytes = servidor[primeira..]
+        .iter()
+        .flat_map(|(_, partes)| partes.iter())
+        .filter(|(n, _)| !nome_ja(n))
+        .map(|(_, b)| *b)
+        .sum();
+    let (nova, _) = servidor.last()?;
+    Some((nova.to_string(), servidor.len() - primeira, bytes))
+}
+
+/// Há produção (SIA e SIH) mais nova no servidor para as UFs já carregadas? Só consulta a lista do
+/// servidor: não baixa nada.
+pub fn verificar_producao(p: &Pastas) -> serde_json::Value {
+    verificar_producao_em(p, &Fonte::oficial())
+}
+
+fn verificar_producao_em(p: &Pastas, fonte: &Fonte) -> serde_json::Value {
+    let mut novas = Vec::new();
+    let mut erro: Option<String> = None;
+    'ufs: for uf in ufs_com_producao(p) {
+        let Ok(carregados) =
+            BancoProducao::abrir(&banco_producao(p, &uf)).and_then(|b| b.arquivos())
+        else {
+            continue;
+        };
+        let nomes: Vec<String> = carregados.into_iter().map(|a| a.arquivo).collect();
+        let (mut meses, mut bytes, mut nova, mut tipos) = (0usize, 0u64, String::new(), Vec::new());
+        for tipo in dl::TIPOS {
+            match dl::disponiveis(fonte, tipo, &uf) {
+                Ok(servidor) => {
+                    if let Some((c, m, b)) = novidade_do_tipo(tipo, &servidor, &nomes) {
+                        meses = meses.max(m);
+                        bytes += b;
+                        if c > nova {
+                            nova = c;
+                        }
+                        tipos.push(tipo);
+                    }
+                }
+                Err(e) => {
+                    erro = Some(e.to_string());
+                    break 'ufs;
+                }
+            }
+        }
+        if !tipos.is_empty() {
+            novas.push(serde_json::json!({ "uf": uf, "nova": nova, "meses": meses, "bytes": bytes, "tipos": tipos }));
+        }
+    }
+    serde_json::json!({ "novas": novas, "erro": erro })
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;
@@ -1784,5 +1855,42 @@ mod testes {
         let uf = &s["ufs"][0];
         assert_eq!(uf["guardados"]["arquivos"], 1);
         assert_eq!(uf["guardados"]["bytes"], bruto.len() as u64);
+    }
+
+    #[test]
+    fn novidade_do_tipo_acha_mes_novo_e_parte_que_faltava() {
+        let c = |a: u16, m: u8| Competencia::nova(a, m).unwrap();
+        let srv = vec![
+            (c(2026, 6), vec![("PAMS2606a.dbc".to_string(), 10)]),
+            (
+                c(2026, 7),
+                vec![
+                    ("PAMS2607a.dbc".to_string(), 20),
+                    ("PAMS2607b.dbc".to_string(), 5),
+                ],
+            ),
+            (c(2026, 8), vec![("PAMS2608a.dbc".to_string(), 30)]),
+        ];
+        let tudo = vec![
+            "PAMS2606a.dbc".to_string(),
+            "PAMS2607a.dbc".to_string(),
+            "PAMS2607b.dbc".to_string(),
+        ];
+        // Falta só agosto.
+        assert_eq!(
+            novidade_do_tipo("PA", &srv, &tudo),
+            Some(("202608".to_string(), 1, 30))
+        );
+        // Em dia.
+        let em_dia = [tudo.clone(), vec!["PAMS2608a.dbc".to_string()]].concat();
+        assert_eq!(novidade_do_tipo("PA", &srv, &em_dia), None);
+        // Parte b de julho ainda não veio: reaparece julho e agosto.
+        let sem_b = vec!["PAMS2606a.dbc".to_string(), "PAMS2607a.dbc".to_string()];
+        assert_eq!(
+            novidade_do_tipo("PA", &srv, &sem_b),
+            Some(("202608".to_string(), 2, 35))
+        );
+        // Tipo nunca carregado: sem base, sem aviso.
+        assert_eq!(novidade_do_tipo("RD", &srv, &tudo), None);
     }
 }

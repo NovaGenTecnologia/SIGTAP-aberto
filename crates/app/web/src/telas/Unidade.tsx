@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { TelaDaUnidade } from "../shell/rotas";
+import { pedirEscolhaDeUnidade } from "../shell/EscolherUnidade";
 import { ir } from "../shell/rotas";
 import { useSessao } from "../shell/sessao";
 import { Carregando, EstadoErro, EstadoVazio } from "../componentes/dominio/Estados";
@@ -35,7 +36,7 @@ export function Unidade({ tela }: { tela: Subtela }) {
       <>
         <div className="un__cartao">
           <EstadoVazio titulo="Nenhuma unidade escolhida" descricao="Escolha a sua unidade para ver o cadastro e a aptidão."
-            acao={{ rotulo: "Escolher unidade", aoAcionar: () => ir("dados") }} />
+            acao={{ rotulo: "Escolher unidade", aoAcionar: pedirEscolhaDeUnidade }} />
         </div>
         <FaltaParaOPainel />
       </>,

@@ -35,8 +35,11 @@ test("Painel sem unidade escolhida mostra o que fazer e leva a Dados", async () 
   const u = userEvent.setup();
   com("#/painel");
   expect(await screen.findByRole("heading", { name: "Nenhuma unidade escolhida" })).toBeInTheDocument();
+  const abriu = vi.fn();
+  window.addEventListener("sa:escolher-unidade", abriu);
   await u.click(screen.getByRole("button", { name: "Escolher unidade" }));
-  expect(window.location.hash).toBe("#/dados");
+  window.removeEventListener("sa:escolher-unidade", abriu);
+  expect(abriu).toHaveBeenCalledTimes(1);
 });
 
 test("Consultar com código na rota mostra o código", async () => {

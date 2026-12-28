@@ -3,6 +3,7 @@ import { EstadoErro, EstadoVazio, CarregandoComEspera } from "../componentes/dom
 import { useUnidades } from "../dados/consultas";
 import { useImpacto, usePainel } from "../dados/painel";
 import { useSessao } from "../shell/sessao";
+import { pedirEscolhaDeUnidade } from "../shell/EscolherUnidade";
 import { ir, lerUnidade, useRota } from "../shell/rotas";
 import { rotuloCompetencia } from "../util/formatos";
 import { AreasDaUnidade } from "./painel/AreasDaUnidade";
@@ -44,7 +45,7 @@ function PainelInicial() {
         <>
           <div className="painel__cartao">
             <EstadoVazio titulo="Nenhuma unidade escolhida" descricao="Escolha a sua unidade para ver pendências, produção e aptidão."
-              acao={{ rotulo: "Escolher unidade", aoAcionar: () => ir("dados") }} />
+              acao={{ rotulo: "Escolher unidade", aoAcionar: pedirEscolhaDeUnidade }} />
           </div>
           <FaltaParaOPainel />
         </>
