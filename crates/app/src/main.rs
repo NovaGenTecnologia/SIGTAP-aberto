@@ -2366,6 +2366,8 @@ fn main() {
                 .title(format!("SIGTAP Aberto {}", sa_core::VERSAO))
                 .inner_size(1360.0, 860.0)
                 .min_inner_size(1024.0, 640.0)
+                // Sem estado salvo, abre no centro do monitor; com estado salvo, restaurar_estado_da_janela reposiciona.
+                .center()
                 // Mesma cor de fundo da página: sem o flash preto do WebView2 antes do primeiro quadro.
                 .background_color(Color(242, 244, 247, 255))
                 .data_directory(dados_webview.clone());
