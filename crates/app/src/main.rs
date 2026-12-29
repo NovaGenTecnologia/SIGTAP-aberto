@@ -1908,6 +1908,15 @@ async fn tuss_consenso_baixar(
     tuss_em_fundo(move || colaborar::baixar_consenso(&p, &g)).await
 }
 
+/// Há consenso da comunidade mais novo publicado? Só avisa: não instala.
+#[tauri::command]
+async fn tuss_consenso_verificar(s: Estado<'_>) -> Result<serde_json::Value, String> {
+    let p = s.pastas.clone();
+    tauri::async_runtime::spawn_blocking(move || colaborar::verificar_consenso(&p))
+        .await
+        .map_err(|e| format!("falha interna ao consultar o servidor ({e})"))
+}
+
 #[tauri::command]
 async fn tuss_participar_enviar(
     s: Estado<'_>,
@@ -2407,6 +2416,7 @@ fn main() {
             tuss_participar_fila,
             tuss_participar_enviar,
             tuss_consenso_baixar,
+            tuss_consenso_verificar,
             escolher_consenso_tuss,
             salvar_relatorio,
             arvore,

@@ -46,6 +46,38 @@ pub(crate) fn baixar_consenso_de(p: &Pastas, g: &Gestor, url: &str) -> Result<Va
     tuss::importar_consenso(p, g, &bytes)
 }
 
+/// Há consenso mais novo publicado? Só avisa: quem baixa e instala é `baixar_consenso`.
+pub fn verificar_consenso(p: &Pastas) -> Value {
+    match consenso::ENDERECO_CONSENSO {
+        Some(url) => verificar_consenso_de(p, url),
+        None => json!({}),
+    }
+}
+
+pub(crate) fn verificar_consenso_de(p: &Pastas, url: &str) -> Value {
+    let http = Http::novo(Cortesia::default()).com_limite(consenso::LIMITE_CONSENSO);
+    let parar = std::sync::atomic::AtomicBool::new(false);
+    let bytes = match consenso::baixar(&http, url, &parar) {
+        Ok(b) => b,
+        Err(e) => return json!({ "erro": e }),
+    };
+    // Primeira linha: sigtap-aberto-consenso;1;<chave>;<série>;<assinatura>. A assinatura só é conferida ao instalar.
+    let nova = String::from_utf8_lossy(&bytes)
+        .lines()
+        .next()
+        .and_then(|l| l.split(';').nth(3).map(str::to_string))
+        .and_then(|s| s.parse::<u64>().ok());
+    let atual = std::fs::read_to_string(tuss::pasta(p).join("consenso.serie"))
+        .ok()
+        .and_then(|t| t.trim().parse::<u64>().ok());
+    match nova {
+        Some(n) if n > atual.unwrap_or(0) => {
+            json!({ "nova": n.to_string(), "atual": atual.map(|a| a.to_string()) })
+        }
+        _ => json!({}),
+    }
+}
+
 pub fn estado(p: &Pastas, g: &Gestor) -> Value {
     let dir = tuss::pasta(p);
     let disponivel = consenso::ENDERECO_SERVICO.is_some();
@@ -92,7 +124,7 @@ pub fn enviar(p: &Pastas, g: &Gestor) -> Result<Value, String> {
 pub(crate) fn enviar_com(p: &Pastas, g: &Gestor, url: &str, bits: u32) -> Result<Value, String> {
     let dir = tuss::pasta(p);
     if !ligado(&dir) {
-        return Err("A participação está desligada.".into());
+        return Err("A participação está desligada. Ligue em Dados, aba TUSS.".into());
     }
     let chave = tuss::chave_anonima(&dir)?;
     let atuais = sa_tuss::votos::ler_votos(&tuss::texto(p, g, "votos")?)?;
@@ -210,6 +242,17 @@ pub(crate) mod testes {
         assert!(baixar_consenso_de(&p, &g, &url).is_err());
         assert!(!d.join("tuss/consenso.csv").exists());
         assert!(baixar_consenso(&p, &g).is_err(), "sem endereço publicado");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn verificar_so_avisa_quando_a_serie_publicada_e_maior() {
+        let d = tmp("verif");
+        let p = Pastas { dados: d.clone() };
+        assert_eq!(verificar_consenso(&p), json!({}), "sem endereço publicado");
+        // servidor devolve corpo vazio: sem série, sem aviso
+        let (url, _) = servidor(vec![200]);
+        assert_eq!(verificar_consenso_de(&p, &url), json!({}));
         let _ = std::fs::remove_dir_all(&d);
     }
 }

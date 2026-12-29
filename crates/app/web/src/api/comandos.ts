@@ -190,6 +190,7 @@ export const tussConsensoImportar = (caminho: string) => chamar<{ codigos: numbe
 export const tussParticiparEstado = () => chamar<EstadoParticipacao>("tuss_participar_estado");
 export const tussParticiparLigar = (ligar: boolean) => chamar<{ ligado: boolean }>("tuss_participar_ligar", { ligar });
 export const tussParticiparFila = () => chamar<FilaParticipacao>("tuss_participar_fila");
+export const tussConsensoVerificar = () => chamar<NovidadesTuss>("tuss_consenso_verificar");
 export const tussConsensoBaixar = () => chamar<{ codigos: number }>("tuss_consenso_baixar");
 export const tussParticiparEnviar = () => chamar<ResultadoEnvio>("tuss_participar_enviar");
 export const escolherConsensoTuss = () => chamar<string | null>("escolher_consenso_tuss");

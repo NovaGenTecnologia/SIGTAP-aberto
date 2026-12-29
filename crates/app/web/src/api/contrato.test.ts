@@ -60,6 +60,7 @@ const casos: [string, () => Promise<unknown>, string, Record<string, unknown>?][
   ["TUSS: participação, estado", () => c.tussParticiparEstado(), "tuss_participar_estado", undefined],
   ["TUSS: participação, ligar", () => c.tussParticiparLigar(true), "tuss_participar_ligar", { ligar: true }],
   ["TUSS: participação, fila", () => c.tussParticiparFila(), "tuss_participar_fila", undefined],
+  ["TUSS: verificar consenso", () => c.tussConsensoVerificar(), "tuss_consenso_verificar", undefined],
   ["TUSS: baixar consenso", () => c.tussConsensoBaixar(), "tuss_consenso_baixar", undefined],
   ["TUSS: participação, enviar", () => c.tussParticiparEnviar(), "tuss_participar_enviar", undefined],
   ["TUSS: escolher consenso", () => c.escolherConsensoTuss(), "escolher_consenso_tuss", undefined],

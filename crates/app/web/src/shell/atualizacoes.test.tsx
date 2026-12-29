@@ -147,6 +147,22 @@ test("TUSS 22 nova aparece no popup e o Atualizar baixa só ela quando não há 
   await waitFor(() => expect(m.tussBaixar).toHaveBeenCalledTimes(1));
 });
 
+test("Consenso da comunidade novo aparece no popup e o Atualizar baixa", async () => {
+  m.verificarDados.mockResolvedValue(null as never);
+  m.cnesVerificar.mockResolvedValue({ novas: [], erro: null });
+  m.tussConsensoVerificar.mockResolvedValue({ nova: "7", atual: "6" });
+  m.tussConsensoBaixar.mockResolvedValue({ codigos: 3 });
+  const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  montar();
+  await screen.findByRole("navigation", { name: "Principal" });
+  await passar(5100);
+  const popup = await screen.findByRole("status", { name: "Atualizações de dados disponíveis" });
+  expect(popup).toHaveTextContent(/Consenso da comunidade TUSS × SIGTAP: série 7/);
+  expect(m.tussConsensoBaixar).not.toHaveBeenCalled();
+  await u.click(within(popup).getByRole("button", { name: "Atualizar" }));
+  await waitFor(() => expect(m.tussConsensoBaixar).toHaveBeenCalledTimes(1));
+});
+
 test("XSD do TISS novo aparece no popup e o Atualizar baixa", async () => {
   m.verificarDados.mockResolvedValue(null as never);
   m.cnesVerificar.mockResolvedValue({ novas: [], erro: null });
