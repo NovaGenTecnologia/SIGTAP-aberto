@@ -129,11 +129,11 @@ describe("aba Produção", () => {
     m.manterBrutosDefinir.mockResolvedValue(true);
   });
 
-  test("Ver o que será baixado abre o diálogo com arquivos, tamanho e a frase fixa", async () => {
+  test("Download abre o diálogo com arquivos, tamanho e a frase fixa", async () => {
     const u = userEvent.setup();
     montar();
     await abrirAba(u, "Produção");
-    await u.click(await screen.findByRole("button", { name: "Ver o que será baixado" }));
+    await u.click(await screen.findByRole("button", { name: "Download" }));
     const dialogo = await screen.findByRole("alertdialog");
     expect(m.producaoPlano).toHaveBeenCalledWith("SP", 12);
     expect(dialogo).toHaveTextContent("14 arquivos");
@@ -144,11 +144,21 @@ describe("aba Produção", () => {
     expect(m.producaoBaixar).not.toHaveBeenCalled();
   });
 
+  test("plano de até 200 MB baixa na hora, sem diálogo", async () => {
+    const u = userEvent.setup();
+    m.producaoPlano.mockResolvedValue(PLANO({ total_bytes: 150 * 1024 ** 2, precisa_confirmar: false }));
+    montar();
+    await abrirAba(u, "Produção");
+    await u.click(await screen.findByRole("button", { name: "Download" }));
+    await waitFor(() => expect(m.producaoBaixar).toHaveBeenCalledWith({ uf: "SP", meses: 12, confirmado: true }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
   test("só o Baixar do diálogo baixa, com a confirmação marcada", async () => {
     const u = userEvent.setup();
     montar();
     await abrirAba(u, "Produção");
-    await u.click(await screen.findByRole("button", { name: "Ver o que será baixado" }));
+    await u.click(await screen.findByRole("button", { name: "Download" }));
     await u.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Baixar" }));
     await waitFor(() => expect(m.producaoBaixar).toHaveBeenCalledWith({ uf: "SP", meses: 12, confirmado: true }));
     expect(m.producaoBaixar).toHaveBeenCalledTimes(1);
@@ -158,10 +168,10 @@ describe("aba Produção", () => {
     const u = userEvent.setup();
     montar();
     await abrirAba(u, "Produção");
-    await u.click(await screen.findByRole("button", { name: "Ver o que será baixado" }));
+    await u.click(await screen.findByRole("button", { name: "Download" }));
     await u.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancelar" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-    await u.click(screen.getByRole("button", { name: "Ver o que será baixado" }));
+    await u.click(screen.getByRole("button", { name: "Download" }));
     await screen.findByRole("alertdialog");
     await u.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
@@ -173,7 +183,7 @@ describe("aba Produção", () => {
     m.producaoPlano.mockResolvedValue(PLANO({ total_bytes: 3 * 1024 ** 3, precisa_confirmar: true }));
     montar();
     await abrirAba(u, "Produção");
-    await u.click(await screen.findByRole("button", { name: "Ver o que será baixado" }));
+    await u.click(await screen.findByRole("button", { name: "Download" }));
     const dialogo = await screen.findByRole("alertdialog");
     expect(dialogo).toHaveTextContent("O download pode demorar.");
     expect(dialogo.textContent).not.toMatch(/limite|500|demora mais/i);

@@ -10,6 +10,8 @@ import { useAcaoDeTarefa } from "../../dados/acaoDeTarefa";
 import { useTarefaAtiva } from "../../dados/tarefas";
 import type { Pendencia } from "../pendencias";
 
+const LIMITE_SEM_AVISO = 200 * 1024 * 1024;
+
 const PERIODOS = [1, 3, 6, 12].map((n) => ({ id: String(n), rotulo: n === 1 ? "1 mês" : `${n} meses` }));
 
 export interface PassoProntoProps {
@@ -50,7 +52,11 @@ export function PassoPronto({ unidade, uf, pendencias, aoTentar, aoAbrir }: Pass
   async function verPlano() {
     if (!uf) return;
     setCalculando(true);
-    try { setPlano(await producaoPlano(uf, meses)); }
+    try {
+      const p = await producaoPlano(uf, meses);
+      if (p.total_bytes > LIMITE_SEM_AVISO) setPlano(p);
+      else void executar(() => producaoBaixar({ uf: p.uf, meses, confirmado: true }, "agora"));
+    }
     catch (e) { avisar(e instanceof Error ? e.message : String(e), "erro"); }
     finally { setCalculando(false); }
   }
@@ -71,20 +77,20 @@ export function PassoPronto({ unidade, uf, pendencias, aoTentar, aoAbrir }: Pass
           ) : (
             <div className="passo__acoes passo__acoes--base">
               <Selecao rotulo="Período" itens={PERIODOS} selectedKey={String(meses)} onSelectionChange={(k) => setMeses(Number(k))} />
-              <Botao carregando={calculando} onPress={() => void verPlano()}>Ver o que será baixado</Botao>
+              <Botao variante="primario" carregando={calculando} onPress={() => void verPlano()}>Download</Botao>
             </div>
           )}
           {erro && <p role="alert" className="passo__erro">{erro}</p>}
         </section>
       )}
 
-      <div className="passo__acoes"><Botao variante="primario" isDisabled={pendente} onPress={aoAbrir}>Abrir o Painel</Botao></div>
+      <div className="passo__acoes"><Botao isDisabled={pendente} onPress={aoAbrir}>Finalizar sem produção</Botao></div>
 
       {plano && (
         <ConfirmarAcao
           aberto titulo={`Baixar a produção de ${plano.uf}?`}
           detalhe={`${plano.itens.length} ${plano.itens.length === 1 ? "arquivo" : "arquivos"} · últimos ${meses} ${meses === 1 ? "mês" : "meses"}`}
-          tamanhoBytes={plano.total_bytes} rotuloConfirmar="Baixar"
+          tamanhoBytes={plano.total_bytes} aviso="O download pode demorar." rotuloConfirmar="Baixar"
           aoCancelar={() => setPlano(null)}
           aoConfirmar={() => { const p = plano; setPlano(null); void executar(() => producaoBaixar({ uf: p.uf, meses, confirmado: true }, "agora")); }}
         />

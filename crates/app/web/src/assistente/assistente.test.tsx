@@ -363,7 +363,7 @@ describe("passo da unidade", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Tudo pronto" })).toBeInTheDocument();
     expect(m.unidadeDefinir).not.toHaveBeenCalled();
     expect(screen.getByText(/sem unidade/i)).toBeInTheDocument();
-    await u.click(screen.getByRole("button", { name: "Abrir o Painel" }));
+    await u.click(screen.getByRole("button", { name: "Finalizar sem produção" }));
     expect(window.location.hash).toBe("#/painel");
     expect(aoConcluir).toHaveBeenCalledTimes(1);
   });
@@ -389,7 +389,7 @@ describe("passo pronto", () => {
     act(() => aoProgresso(rodandoCnes));
     expect(await screen.findByText("Falta terminar: CNES")).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "CNES" })).toHaveAttribute("aria-valuenow", "40");
-    expect(screen.getByRole("button", { name: "Abrir o Painel" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Finalizar sem produção" })).toBeDisabled();
   });
 
   test("ao terminar a pendência o botão habilita sozinho", async () => {
@@ -400,7 +400,7 @@ describe("passo pronto", () => {
     m.cnesSituacao.mockResolvedValue(CNES_COMPLETO);
     act(() => aoFim({ fonte: "cnes", tarefa: 3, ok: true, cancelada: false, mensagem: "ok" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Tudo pronto" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Abrir o Painel" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Finalizar sem produção" })).toBeEnabled();
   });
 
   test("pendência com falha mostra a causa e Tentar de novo pede o restante do CNES", async () => {
@@ -415,7 +415,7 @@ describe("passo pronto", () => {
     await waitFor(() => expect(m.cnesBaixar).toHaveBeenCalledWith("SP", { fase: "restante" }));
   });
 
-  test("a produção é opcional: o plano é mostrado, a confirmação baixa, e nada disso trava o painel", async () => {
+  test("a produção é opcional: o download pequeno começa na hora, e nada disso trava o painel", async () => {
     const u = userEvent.setup();
     m.situacao.mockResolvedValue(CARREGADA);
     m.cnesSituacao.mockResolvedValue(CNES_COMPLETO);
@@ -423,12 +423,11 @@ describe("passo pronto", () => {
     m.producaoBaixar.mockResolvedValue(undefined);
     montar();
     await screen.findByRole("heading", { level: 1, name: "Tudo pronto" });
-    expect(screen.getByRole("button", { name: "Abrir o Painel" })).toBeEnabled();
-    await u.click(screen.getByRole("button", { name: "Ver o que será baixado" }));
+    expect(screen.getByRole("button", { name: "Finalizar sem produção" })).toBeEnabled();
+    await u.click(screen.getByRole("button", { name: "Download" }));
     expect(m.producaoPlano).toHaveBeenCalledWith("SP", 3);
-    await u.click(await screen.findByRole("button", { name: "Baixar" }));
     await waitFor(() => expect(m.producaoBaixar).toHaveBeenCalledWith({ uf: "SP", meses: 3, confirmado: true }, "agora"));
-    expect(screen.getByRole("button", { name: "Abrir o Painel" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Finalizar sem produção" })).toBeEnabled();
   });
 });
 

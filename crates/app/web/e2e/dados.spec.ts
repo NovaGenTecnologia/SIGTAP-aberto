@@ -47,9 +47,9 @@ test("confirmar o apagar dos ZIPs: o diálogo é acessível, o foco começa em C
   await expect(dialogo).toBeHidden();
 });
 
-test("o plano da produção abre o mesmo diálogo, grande ou pequeno, com a frase fixa", async ({ page }) => {
+test("o plano grande da produção abre o diálogo com a frase fixa", async ({ page }) => {
   await page.getByRole("tab", { name: "Produção" }).click();
-  await page.getByRole("button", { name: "Ver o que será baixado" }).click();
+  await page.getByRole("button", { name: "Download" }).click();
   const dialogo = page.getByRole("alertdialog");
   await expect(dialogo).toContainText("O download pode demorar.");
   await expect(dialogo.getByRole("button", { name: "Baixar" })).toBeEnabled();
@@ -59,7 +59,7 @@ test("o plano da produção abre o mesmo diálogo, grande ou pequeno, com a fras
   // período longo: plano acima de 500 MB na ponte, mesmo diálogo, sem texto de limite
   await page.getByRole("button", { name: /Período/ }).click();
   await page.getByRole("option", { name: "24 meses" }).click();
-  await page.getByRole("button", { name: "Ver o que será baixado" }).click();
+  await page.getByRole("button", { name: "Download" }).click();
   await expect(dialogo).toContainText("O download pode demorar.");
   expect((await dialogo.innerText()).toLowerCase()).not.toMatch(/limite|500|demora mais/);
   await page.keyboard.press("Escape");
