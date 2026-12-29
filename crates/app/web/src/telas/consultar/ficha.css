@@ -179,7 +179,7 @@
 /* Favorito e anotação */
 .marcas__acoes { margin-left: auto; display: inline-flex; gap: var(--esp-2); }
 .marcas__botao {
-  display: inline-flex; align-items: center; gap: var(--esp-2); min-height: 36px; padding: 0 var(--esp-3);
+  display: inline-flex; align-items: center; gap: var(--esp-2); min-height: 32px; padding: 0 var(--esp-3);
   border: 1px solid var(--cor-linha-controle); border-radius: var(--raio-controle); background: var(--cor-superficie);
   color: var(--cor-texto); font: inherit; font-weight: 600; cursor: pointer;
 }

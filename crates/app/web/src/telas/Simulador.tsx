@@ -6,6 +6,7 @@ import type { Simulacao } from "../api/tipos";
 import { Botao } from "../componentes/base/Botao";
 import { EstadoErro } from "../componentes/dominio/Estados";
 import { SeloDeConfianca } from "../componentes/dominio/SeloDeConfianca";
+import { ir } from "../shell/rotas";
 import { useSessao } from "../shell/sessao";
 import { textoDoErro } from "../util/erros";
 import { inteiro, reais, rotuloCompetencia } from "../util/formatos";
@@ -14,6 +15,10 @@ import { lerEntradas, planilhaDaSimulacao } from "./simulador/modelo";
 import "./simulador/simulador.css";
 
 const EXEMPLO = "0301010072 10\n0202010643 25";
+
+function CodigoLink({ codigo }: { codigo: string }) {
+  return <a className="sim__codigo" href={`#/consultar/${codigo}`} onClick={(e) => { e.preventDefault(); ir("consultar", codigo); }}>{codigo}</a>;
+}
 
 export function Simulador() {
   const { competencia } = useSessao();
@@ -69,7 +74,7 @@ function Resultado({ s }: { s: Simulacao }) {
           <tbody>
             {s.itens.map((i) => (
               <tr key={i.codigo}>
-                <td><span className="sim__codigo">{i.codigo}</span> <span>{i.nome}</span>{i.financiamento && <span className="sim__fin">{`Financiamento ${i.financiamento}`}</span>}</td>
+                <td><CodigoLink codigo={i.codigo} /> <span>{i.nome}</span>{i.financiamento && <span className="sim__fin">{`Financiamento ${i.financiamento}`}</span>}</td>
                 <td className="sim__dir">{inteiro(i.quantidade)}</td>
                 <td className="sim__dir">{reais(i.sa_unitario)}</td><td className="sim__dir">{reais(i.sh_unitario)}</td><td className="sim__dir">{reais(i.sp_unitario)}</td>
                 <td className="sim__dir sim__forte">{reais(i.sa)}</td><td className="sim__dir sim__forte">{reais(i.hospitalar)}</td>
@@ -89,8 +94,8 @@ function Resultado({ s }: { s: Simulacao }) {
           <h2>Avisos <SeloDeConfianca estado="nao-confirmada" texto="Regras não confirmadas" /></h2>
           <p className="sim__ajuda">Quantidade máxima e incompatibilidades vêm do SIGTAP e não foram provadas com rejeição real: trate como pista.</p>
           <ul className="sim__avisos">
-            {comAviso.flatMap((i) => i.avisos.map((a) => <li key={`${i.codigo}-${a}`}><span className="sim__codigo">{i.codigo}</span> {a}</li>))}
-            {s.incompativeis.map((p) => <li key={`${p.a}-${p.b}`}><span className="sim__codigo">{p.a}</span> e <span className="sim__codigo">{p.b}</span> são marcados como incompatíveis no SIGTAP. Regra não confirmada.</li>)}
+            {comAviso.flatMap((i) => i.avisos.map((a) => <li key={`${i.codigo}-${a}`}><CodigoLink codigo={i.codigo} /> {a}</li>))}
+            {s.incompativeis.map((p) => <li key={`${p.a}-${p.b}`}><CodigoLink codigo={p.a} /> e <CodigoLink codigo={p.b} /> são marcados como incompatíveis no SIGTAP. Regra não confirmada.</li>)}
           </ul>
         </div>
       )}

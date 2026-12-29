@@ -19,6 +19,8 @@ export function RelatorioDeAchados({ relatorio, avisos, valor, arquivo }: { rela
   const [filtro, setFiltro] = useState<FiltroDeSeveridade>("todas");
   const c = contar(relatorio);
   const achados = filtrar(relatorio.achados, filtro);
+  const nconf = achados.filter((a) => a.estado === "nao_confirmada").length;
+  const todasNconf = achados.length > 1 && nconf === achados.length;
   return (
     <>
           <p className="conf__fonte-impressa">
@@ -48,6 +50,8 @@ export function RelatorioDeAchados({ relatorio, avisos, valor, arquivo }: { rela
           {achados.length === 0 ? (
             <p className="conf__vazio">Nada a mostrar neste filtro.</p>
           ) : (
+            <>
+            {todasNconf && <p className="conf__nconf conf__nconf--todas">Todas as regras abaixo estão não confirmadas: ainda sem prova com arquivo rejeitado e retorno oficial.</p>}
             <div className="conf__rolagem" tabIndex={0} role="region" aria-label="Achados da conferência">
               <table className="conf__tabela">
                 <thead><tr><th>Gravidade</th><th>Regra</th><th>Onde</th><th>O que fazer</th></tr></thead>
@@ -58,7 +62,7 @@ export function RelatorioDeAchados({ relatorio, avisos, valor, arquivo }: { rela
                       <td className="conf__regra">
                         <span className="conf__id">{a.regra}</span>
                         <span>{a.titulo}</span>
-                        {a.estado === "nao_confirmada" && <span className="conf__nconf">regra não confirmada</span>}
+                        {a.estado === "nao_confirmada" && !todasNconf && <span className="conf__nconf">regra não confirmada</span>}
                         {a.moterro && <span className="conf__id">MOTERRO {a.moterro}</span>}
                         {a.criticas?.map((c) => (
                           <span key={`${c.fonte}|${c.codigo}`} className="conf__detalhe" title={`${c.nota} ${c.aviso}`}>
@@ -77,6 +81,7 @@ export function RelatorioDeAchados({ relatorio, avisos, valor, arquivo }: { rela
                 </tbody>
               </table>
             </div>
+            </>
           )}
     </>
   );
