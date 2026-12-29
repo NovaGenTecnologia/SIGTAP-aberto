@@ -44,11 +44,16 @@ export function FaixaDaFicha({ ficha, resumo, refTitulo, aoImprimir }: { ficha: 
   useEffect(() => {
     const no = barra.current;
     if (!no || typeof ResizeObserver === "undefined") return;
-    const medir = () => no.parentElement?.parentElement?.style.setProperty("--altura-topo", `${no.offsetHeight}px`);
+    // Também na área rolável: o foco por teclado não fica atrás da barra (scroll-padding-top).
+    const area = no.closest<HTMLElement>(".shell__conteudo");
+    const medir = () => {
+      no.parentElement?.parentElement?.style.setProperty("--altura-topo", `${no.offsetHeight}px`);
+      area?.style.setProperty("--altura-topo", `${no.offsetHeight}px`);
+    };
     medir();
     const o = new ResizeObserver(medir);
     o.observe(no);
-    return () => o.disconnect();
+    return () => { o.disconnect(); area?.style.removeProperty("--altura-topo"); };
   }, []);
   // A faixa completa rola junto com a página (altura nunca muda); quando sai da tela, entra uma barra fixa
   // e compacta por cima, sem ocupar espaço no fluxo, para a rolagem não oscilar.

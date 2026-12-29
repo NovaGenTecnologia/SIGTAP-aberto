@@ -287,3 +287,6 @@
 @container pagina (max-width: 1250px) {
   .ficha__nome { flex-basis: 100%; }
 }
+
+/* Foco e rolagem por âncora não ficam atrás da barra fixa nem das abas */
+.shell__conteudo:has(.ficha__fixa) { scroll-padding-top: calc(var(--altura-topo, 0px) + 48px); }
