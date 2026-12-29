@@ -676,7 +676,7 @@ mod testes {
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalogo/tuss_sigtap.csv");
         let m = ler_mapa(&std::fs::read_to_string(caminho).unwrap()).unwrap();
         let (pares, tuss, _, _) = resumo(&m);
-        assert_eq!((pares, tuss), (5193, 3606));
+        assert_eq!((pares, tuss), (5378, 3632));
         // Pares por semelhança não são oficiais e levam a origem da busca que os criou.
         let v1: Vec<_> = m.iter().filter(|p| p.origem == "similaridade-v1").collect();
         assert_eq!(v1.len(), 394);
@@ -708,6 +708,13 @@ mod testes {
             .collect();
         assert_eq!(parecidos.len(), 57);
         assert!(parecidos.iter().all(|p| p.grau.is_none()));
+        // v4 (leitura de nome e descrição do SIGTAP contra o termo da TUSS): tipo 1 a 4.
+        let v4: Vec<_> = m
+            .iter()
+            .filter(|p| p.origem == "similaridade-v4-descricao")
+            .collect();
+        assert_eq!(v4.len(), 185);
+        assert!(v4.iter().all(|p| matches!(p.grau, Some(1..=4))));
         // Todo par por semelhança continua marcado como não confirmado.
         assert!(
             m.iter()
