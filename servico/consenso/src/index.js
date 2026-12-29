@@ -4,12 +4,15 @@
 // só é visto para limitar excesso e nunca é gravado.
 
 const PADRAO = {
-  POW_BITS: 16,
+  POW_BITS: 20,
   MAX_LOTE: 50,
   MAX_VOTOS_CHAVE_DIA: 100,
   MAX_LINHAS_CHAVE: 3000,
   MAX_CHAVES_NOVAS_DIA: 2000,
   MAX_VOTOS_DIA: 20000,
+  // Parte do teto diário reservada a chaves com menos de 2 dias: quem cria chaves em massa só
+  // consome esta parte e não cala as instalações já conhecidas.
+  MAX_VOTOS_NOVAS_DIA: 5000,
 };
 const MAX_CORPO = 8192;
 const MAX_EXPORTAR = 50000;
@@ -46,17 +49,46 @@ function bitsZero(bytes, n) {
 const ehChave = (c) => typeof c === "string" && /^[0-9a-f]{32}$/.test(c);
 const ehNonce = (n) => typeof n === "string" && /^[0-9a-z]{1,16}$/.test(n);
 
-/** Prova de trabalho: sha256("<chave>:<nonce>") com `bits` bits zero à esquerda. */
-export async function provaValida(chave, nonce, bits) {
+/** Prova de trabalho: sha256("<chave>:<dia>:<nonce>") com `bits` bits zero à esquerda; vale para
+ * o dia (UTC) de hoje ou de ontem, o que impede juntar provas prontas de uma vez para outro dia. */
+export async function provaValida(chave, nonce, bits, dia) {
   if (!ehNonce(nonce)) return false;
-  return bitsZero(await sha256(`${chave}:${nonce}`), bits);
+  const ontem = new Date(Date.parse(`${dia}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+  for (const d of [dia, ontem]) {
+    if (bitsZero(await sha256(`${chave}:${d}:${nonce}`), bits)) return true;
+  }
+  return false;
 }
 
-function igual(a, b) {
-  if (a.length !== b.length) return false;
+/** Compara em tempo constante: compara os hashes, que têm sempre o mesmo tamanho. */
+async function igual(a, b) {
+  const x = await sha256(`token:${a}`);
+  const y = await sha256(`token:${b}`);
   let d = 0;
-  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i];
   return d === 0;
+}
+
+/** Lê o corpo sem passar do limite, mesmo sem content-length (envio em pedaços). */
+async function lerCorpo(req, max) {
+  if (!req.body) return "";
+  const leitor = req.body.getReader();
+  const partes = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await leitor.read();
+    if (done) break;
+    total += value.length;
+    if (total > max) {
+      await leitor.cancel();
+      return null;
+    }
+    partes.push(value);
+  }
+  const todo = new Uint8Array(total);
+  let o = 0;
+  for (const p of partes) (todo.set(p, o), (o += p.length));
+  return new TextDecoder().decode(todo);
 }
 
 /** Valida o corpo; devolve {chave, nonce, votos} ou texto de erro. */
@@ -117,8 +149,8 @@ async function receber(req, env) {
     if (!success) return erro(429, "ritmo", "Muitos envios em pouco tempo. Tente depois.");
   }
 
-  const corpo = await req.text();
-  if (enc.encode(corpo).length > MAX_CORPO) return erro(413, "grande", "Corpo grande demais.");
+  const corpo = await lerCorpo(req, MAX_CORPO);
+  if (corpo === null) return erro(413, "grande", "Corpo grande demais.");
   const v = validar(corpo, cfg(env, "MAX_LOTE"));
   if (typeof v === "string") return erro(400, "invalido", v);
 
@@ -126,9 +158,9 @@ async function receber(req, env) {
   const dia = (env.AGORA ? new Date(env.AGORA) : new Date()).toISOString().slice(0, 10);
   const id = hex(await sha256(`chave:${v.chave}`)).slice(0, 32);
 
-  const conhecida = await db.prepare("SELECT 1 AS x FROM chaves WHERE id = ?1").bind(id).first();
+  const conhecida = await db.prepare("SELECT dia FROM chaves WHERE id = ?1").bind(id).first();
   if (!conhecida) {
-    if (!(await provaValida(v.chave, v.nonce, cfg(env, "POW_BITS")))) {
+    if (!(await provaValida(v.chave, v.nonce, cfg(env, "POW_BITS"), dia))) {
       return erro(403, "prova", "Prova de trabalho ausente ou inválida.");
     }
     if (!(await gastar(db, dia, "chaves-novas", 1, cfg(env, "MAX_CHAVES_NOVAS_DIA")))) {
@@ -142,6 +174,11 @@ async function receber(req, env) {
   const total = await db.prepare("SELECT COUNT(*) AS n FROM votos WHERE chave = ?1").bind(id).first();
   if ((total?.n ?? 0) + n > cfg(env, "MAX_LINHAS_CHAVE")) {
     return erro(429, "chave-total", "Limite de votos desta instalação atingido.");
+  }
+  const ontem = new Date(Date.parse(`${dia}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+  const nova = !conhecida || conhecida.dia >= ontem;
+  if (nova && !(await gastar(db, dia, "votos-novas", n, cfg(env, "MAX_VOTOS_NOVAS_DIA")))) {
+    return erro(503, "cheio", "Limite diário atingido. Tente amanhã.");
   }
   if (!(await gastar(db, dia, "votos", n, cfg(env, "MAX_VOTOS_DIA")))) {
     return erro(503, "cheio", "Limite diário atingido. Tente amanhã.");
@@ -170,7 +207,7 @@ async function exportar(req, env, url) {
   const token = env.TOKEN_EXPORTAR;
   if (!token || token.length < 32) return erro(404, "nao-existe", "Não encontrado.");
   const dado = (req.headers.get("authorization") || "").replace(/^Bearer /, "");
-  if (!igual(dado, token)) return erro(401, "autorizacao", "Não autorizado.");
+  if (!(await igual(dado, token))) return erro(401, "autorizacao", "Não autorizado.");
   const de = Number.parseInt(url.searchParams.get("depois") || "0", 10);
   const r = await env.DB
     .prepare(

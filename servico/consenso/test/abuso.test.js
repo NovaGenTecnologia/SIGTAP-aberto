@@ -13,10 +13,10 @@ const novoEnv = (extra = {}) => ({
   ...extra,
 });
 const chaveNova = () => randomBytes(16).toString("hex");
-function minerar(chave) {
+function minerar(chave, dia = "2026-12-29") {
   for (let i = 0; ; i++) {
     const n = i.toString(36);
-    const h = createHash("sha256").update(`${chave}:${n}`).digest();
+    const h = createHash("sha256").update(`${chave}:${dia}:${n}`).digest();
     if (h[0] === 0) return n; // 8 bits
   }
 }
@@ -28,7 +28,7 @@ const pedido = (corpo, cab = {}) =>
     body: typeof corpo === "string" ? corpo : JSON.stringify(corpo),
   });
 const enviar = (env, corpo, cab) => worker.fetch(pedido(corpo, cab), env);
-const bom = (chave, votos = [voto()]) => ({ v: 1, chave, pow: minerar(chave), votos });
+const bom = (chave, votos = [voto()], dia) => ({ v: 1, chave, pow: minerar(chave, dia), votos });
 const contar = (env, sql) => env.DB._db.prepare(sql).get().n;
 
 test("voto válido é gravado; a chave em si não fica no banco", async () => {
@@ -215,4 +215,44 @@ test("exportar: exige token; sem token configurado a rota nem existe", async () 
   assert.equal((await worker.fetch(ok, curto)).status, 404);
   const nenhum = novoEnv({ TOKEN_EXPORTAR: undefined });
   assert.equal((await worker.fetch(ok, nenhum)).status, 404);
+});
+
+test("prova de outro dia (juntada antes) é recusada; a de ontem ainda vale", async () => {
+  const env = novoEnv();
+  assert.equal((await enviar(env, bom(chaveNova(), [voto()], "2026-12-20"))).status, 403);
+  assert.equal((await enviar(env, bom(chaveNova(), [voto()], "2026-12-28"))).status, 200);
+});
+
+test("chaves em massa só gastam a parte reservada: instalação antiga continua votando", async () => {
+  const env = novoEnv({ MAX_VOTOS_NOVAS_DIA: "3", MAX_VOTOS_DIA: "100" });
+  const velha = chaveNova();
+  const idVelha = createHash("sha256").update(`chave:${velha}`).digest("hex").slice(0, 32);
+  env.DB._db.prepare("INSERT INTO chaves (id, dia) VALUES (?, '2026-12-01')").run(idVelha);
+  for (let i = 0; i < 3; i++) await enviar(env, bom(chaveNova()));
+  assert.equal((await enviar(env, bom(chaveNova()))).status, 503);
+  assert.equal((await enviar(env, { v: 1, chave: velha, votos: [voto()] })).status, 200);
+});
+
+test("corpo em pedaços, sem content-length, também é cortado no limite", async () => {
+  const env = novoEnv();
+  const pedaco = new TextEncoder().encode("x".repeat(1000));
+  const corpo = new ReadableStream({
+    pull(c) {
+      c.enqueue(pedaco);
+    },
+  });
+  const req = new Request("https://x/v1/votos", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: corpo,
+    duplex: "half",
+  });
+  assert.equal((await worker.fetch(req, env)).status, 413);
+});
+
+test("__proto__ e campos estranhos no corpo são recusados", async () => {
+  const env = novoEnv();
+  const c = chaveNova();
+  const txt = `{"v":1,"chave":"${c}","pow":"a","votos":[{"t":"10101012","s":"0101010010","v":1}],"__proto__":{"x":1}}`;
+  assert.equal((await enviar(env, txt)).status, 400);
 });

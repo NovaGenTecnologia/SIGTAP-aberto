@@ -9,13 +9,22 @@ binding = "DB"
 database_name = "consenso"
 database_id = "PREENCHER"
 
+# Sem registros de invocação: o endereço de rede não fica em log do serviço.
+[observability]
+enabled = false
+
+[observability.logs]
+enabled = false
+invocation_logs = false
+
 [vars]
-POW_BITS = "16"
+POW_BITS = "20"
 MAX_LOTE = "50"
 MAX_VOTOS_CHAVE_DIA = "100"
 MAX_LINHAS_CHAVE = "3000"
 MAX_CHAVES_NOVAS_DIA = "2000"
 MAX_VOTOS_DIA = "20000"
+MAX_VOTOS_NOVAS_DIA = "5000"
 
 # Limite por conexão, sem guardar endereço (contagem em memória da Cloudflare).
 [[unsafe.bindings]]
