@@ -1,0 +1,129 @@
+<#
+  Publica o serviço da base colaborativa na sua conta da Cloudflare. Rode uma vez; pode rodar de novo sem duplicar nada.
+
+  Uso:  powershell -ExecutionPolicy Bypass -File scripts\windows\publicar_consenso.ps1 [-Cli CAMINHO\sigtap-aberto-cli.exe]
+
+  O que faz, nesta ordem (para com mensagem clara no primeiro passo que falhar):
+    1. confere o Node.js e a pasta servico\consenso
+    2. abre o navegador para você entrar na Cloudflare (só se ainda não entrou)
+    3. cria o banco "consenso" (ou reaproveita) e grava o id em servico\consenso\wrangler.local.toml (arquivo local, fora do git)
+    4. cria as tabelas
+    5. publica o serviço em consenso.novagentecnologia.com.br
+    6. cria o token de exportação e o guarda no serviço e na variável de usuário SA_TOKEN_EXPORTAR (nunca é mostrado)
+    7. gera as chaves de assinatura (pede uma senha sua) em %USERPROFILE%\SIGTAP-chaves-consenso e grava as PÚBLICAS em catalogo\chaves_consenso.txt
+  Com -Prova faz só o que não toca a conta (1, tabelas em banco local, 7 em pasta temporária): não entra na Cloudflare e não publica.
+#>
+param(
+  [string]$Cli = "",
+  [switch]$Prova
+)
+$ErrorActionPreference = "Stop"
+$Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+$Servico = Join-Path $Repo "servico\consenso"
+$Local = Join-Path $Servico "wrangler.local.toml"
+$Dominio = "consenso.novagentecnologia.com.br"
+$env:WRANGLER_SEND_METRICS = "false"
+
+function Falhar([string]$msg) { Write-Host ""; Write-Host "PAROU: $msg" -ForegroundColor Red; exit 1 }
+function Passo([string]$msg) { Write-Host ""; Write-Host "== $msg" -ForegroundColor Cyan }
+
+# Roda um comando externo; devolve a saída como texto e para se o código de saída não for zero.
+function Rodar([string]$Nome, [scriptblock]$Comando, [switch]$Mostrar) {
+  $antes = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+  try { $saida = (& $Comando 2>&1 | Out-String) } finally { $ErrorActionPreference = $antes }
+  if ($LASTEXITCODE -ne 0) { Write-Host $saida; Falhar "$Nome falhou (código $LASTEXITCODE). Leia a mensagem acima; se não entender, copie e mande à Claude." }
+  if ($Mostrar) { Write-Host $saida }
+  return $saida
+}
+function W { & npx.cmd --yes wrangler@4 @args }
+
+Passo "1. Conferindo o ambiente"
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Falhar "Node.js não encontrado. Instale a versão LTS em https://nodejs.org e rode este script de novo." }
+if (-not (Test-Path (Join-Path $Servico "schema.sql"))) { Falhar "Não achei $Servico\schema.sql. Rode o script de dentro do repositório do SIGTAP Aberto." }
+if (-not $Cli) {
+  foreach ($c in @("$Repo\target\release\sigtap-aberto-cli.exe", "$Repo\target\debug\sigtap-aberto-cli.exe", "C:\Projetos\SIGTAP-aberto\_prova_cache\target\release\sigtap-aberto-cli.exe")) {
+    if (Test-Path $c) { $Cli = $c; break }
+  }
+}
+if (-not $Cli -or -not (Test-Path $Cli)) { Falhar "Não achei sigtap-aberto-cli.exe. Passe o caminho: -Cli CAMINHO\sigtap-aberto-cli.exe" }
+Write-Host "Node $(node -v); CLI: $Cli"
+
+if ($Prova) {
+  Passo "Prova sem conta: tabelas em banco local"
+  Push-Location $Servico
+  try {
+    $modelo = (Get-Content (Join-Path $Servico "wrangler.toml") -Raw) -replace 'PREENCHER', '00000000-0000-0000-0000-000000000000'
+    Set-Content -Path $Local -Value $modelo -Encoding UTF8
+    Rodar "criar as tabelas locais" { W d1 execute consenso --local --file=schema.sql -c wrangler.local.toml } | Out-Null
+    Write-Host "Tabelas criadas no banco local."
+  } finally { Pop-Location }
+} else {
+  Push-Location $Servico
+  try {
+    Passo "2. Entrando na Cloudflare"
+    $quem = (W whoami 2>&1 | Out-String)
+    if ($quem -match "not authenticated|not logged|Not logged") {
+      Write-Host "O navegador vai abrir: entre com a conta que tem o domínio e autorize."
+      Rodar "o login" { W login } | Out-Null
+    } else { Write-Host "Já está conectado." }
+
+    Passo "3. Banco de dados"
+    $lista = Rodar "listar os bancos" { W d1 list --json } | ConvertFrom-Json
+    $banco = $lista | Where-Object { $_.name -eq "consenso" } | Select-Object -First 1
+    if (-not $banco) {
+      Rodar "criar o banco" { W d1 create consenso } | Out-Null
+      $lista = Rodar "listar os bancos" { W d1 list --json } | ConvertFrom-Json
+      $banco = $lista | Where-Object { $_.name -eq "consenso" } | Select-Object -First 1
+    }
+    if (-not $banco) { Falhar "O banco 'consenso' não apareceu na lista da sua conta." }
+    $modelo = (Get-Content (Join-Path $Servico "wrangler.toml") -Raw) -replace 'database_id = "[^"]*"', "database_id = `"$($banco.uuid)`""
+    Set-Content -Path $Local -Value $modelo -Encoding UTF8
+    Write-Host "Banco 'consenso' pronto (id gravado em wrangler.local.toml)."
+
+    Passo "4. Tabelas"
+    Rodar "criar as tabelas" { W d1 execute consenso --remote --file=schema.sql -c wrangler.local.toml } | Out-Null
+    Write-Host "Tabelas prontas."
+
+    Passo "5. Publicando o serviço em $Dominio"
+    Rodar "a publicação" { W deploy -c wrangler.local.toml } -Mostrar | Out-Null
+
+    Passo "6. Token de exportação"
+    $segredos = Rodar "listar os segredos" { W secret list -c wrangler.local.toml }
+    $tem = ($segredos -match "TOKEN_EXPORTAR") -and [Environment]::GetEnvironmentVariable("SA_TOKEN_EXPORTAR", "User")
+    if ($tem) { Write-Host "Token já existe (guardado em SA_TOKEN_EXPORTAR). Nada a fazer." }
+    else {
+      $b = New-Object byte[] 32
+      [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+      $token = ($b | ForEach-Object { $_.ToString("x2") }) -join ""
+      $antes = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+      try { $token | & npx.cmd --yes wrangler@4 secret put TOKEN_EXPORTAR -c wrangler.local.toml 2>&1 | Out-Null } finally { $ErrorActionPreference = $antes }
+      if ($LASTEXITCODE -ne 0) { Falhar "Não consegui guardar o token no serviço." }
+      [Environment]::SetEnvironmentVariable("SA_TOKEN_EXPORTAR", $token, "User")
+      Write-Host "Token criado e guardado (não é mostrado). Para exportar os votos: abra um novo terminal e use tuss-votos-baixar."
+    }
+  } finally { Pop-Location }
+}
+
+Passo "7. Chaves de assinatura do consenso"
+$PastaChaves = if ($Prova) { Join-Path ([IO.Path]::GetTempPath()) "SIGTAP-prova-chaves-$PID" } else { Join-Path $env:USERPROFILE "SIGTAP-chaves-consenso" }
+if (Test-Path (Join-Path $PastaChaves "atual.privada")) { Write-Host "As chaves já existem em $PastaChaves. Nada a fazer." }
+else {
+  if ($Prova -and -not $env:SA_SENHA_CHAVE) { $env:SA_SENHA_CHAVE = "senha-de-prova-descartavel" }
+  Write-Host "Escolha uma senha (mínimo 12 caracteres), guarde no gerenciador de senhas e faça cópia da pasta $PastaChaves fora deste computador."
+  $saida = Rodar "gerar as chaves" { & $Cli consenso-gerar-chaves --saida $PastaChaves }
+  $publicas = ($saida -split "`r?`n") | Where-Object { $_ -match '^[0-9a-f]{64}\s+#\s+(atual|reserva)' }
+  if ($publicas.Count -ne 2) { Falhar "Não consegui ler as chaves públicas da saída do comando." }
+  $arq = Join-Path $Repo "catalogo\chaves_consenso.txt"
+  if (-not $Prova) {
+    $atual = Get-Content $arq -Raw
+    if ($atual -match '(?m)^[0-9a-f]{64}') { Write-Host "catalogo\chaves_consenso.txt já tem chaves; não mexi." }
+    else { Add-Content -Path $arq -Value ($publicas -join "`n") -Encoding UTF8; Write-Host "Chaves públicas gravadas em $arq." }
+  } else { Write-Host "(prova) chaves públicas lidas: $($publicas.Count); catalogo\chaves_consenso.txt não foi alterado." }
+}
+
+Passo "Pronto"
+if ($Prova) { Write-Host "Prova sem conta concluída." }
+else {
+  Write-Host "Avise a Claude que terminou: ela coloca os endereços no programa e publica as chaves públicas."
+  Write-Host "O certificado do endereço pode levar de minutos a algumas horas; se $Dominio ainda não abrir, é só esperar."
+}
