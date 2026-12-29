@@ -5,16 +5,16 @@
 /* Cabeçalho comum */
 .un__cabeca { display: flex; flex-direction: column; gap: var(--esp-2); }
 .un__topo { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--esp-3); }
+.un__titulo { display: flex; align-items: baseline; gap: var(--esp-2); }
 .un__caminho { font-size: var(--texto-12); font-weight: 600; }
 .un__caminho a { color: var(--cor-acao); text-underline-offset: 2px; }
 .un__caminho a:focus-visible { outline: var(--anel-foco) solid var(--cor-foco); outline-offset: 2px; }
 .un__acoes { display: flex; flex-direction: column; align-items: flex-end; gap: var(--esp-1); }
 .un__unidade { font-size: var(--texto-12); color: var(--cor-texto-2); }
-.un__irmaos { display: inline-flex; align-self: flex-start; border: 1px solid var(--cor-linha-controle); border-radius: var(--raio-controle); background: var(--cor-superficie); overflow: hidden; }
-.un__irmao { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--esp-4); font-weight: 600; color: var(--cor-texto-2); text-decoration: none; }
-.un__irmao + .un__irmao { border-left: 1px solid var(--cor-linha); }
+.un__irmaos { display: flex; gap: var(--esp-1); border-bottom: 1px solid var(--cor-linha); }
+.un__irmao { display: inline-flex; align-items: center; min-height: 40px; padding: 0 var(--esp-4); border-bottom: 3px solid transparent; font-weight: 600; color: var(--cor-texto-2); text-decoration: none; }
 a.un__irmao:hover { background: var(--cor-pagina); }
-a.un__irmao[aria-current="page"], .un__irmao[aria-current="page"] { background: var(--cor-item-ativo); color: var(--cor-acao-escura); }
+a.un__irmao[aria-current="page"], .un__irmao[aria-current="page"] { color: var(--cor-acao-escura); border-bottom-color: var(--cor-acao); }
 a.un__irmao:focus-visible { outline: var(--anel-foco) solid var(--cor-foco); outline-offset: -3px; }
 .un__pend { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; margin-left: var(--esp-2); padding: 0 6px; border-radius: 10px; background: var(--cor-atencao-fundo); color: var(--cor-atencao-texto); font-size: var(--texto-12); font-weight: 700; }
 .un__veio { display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-2) var(--esp-3); background: var(--cor-atencao-fundo); color: var(--cor-atencao-texto); border-radius: var(--raio-controle); font-size: var(--texto-14); }

@@ -86,7 +86,7 @@
 .arvc__linha--pai .arvc__codigo, .arvc__linha--pai .arvc__nome { font-weight: 700; }
 .arvc__linha--folha .arvc__codigo { font-weight: 500; }
 .arvc__linha--folha .arvc__nome:not(.arvc__nome--falta) { font-weight: 400; }
-.arvc__linha--folha .arvc__seta { text-align: center; font-size: 10px; }
+.arvc__linha--folha .arvc__seta { text-align: center; font-size: var(--texto-12); }
 .arvc__linha--pai:not(.arvc__linha--sel) { background-color: var(--cor-pagina); }
 .arvc__linha--pai:not(.arvc__linha--sel):hover { background-color: var(--cor-info-fundo); }
 .arvc__linha--sel .arvc__nome, .arvc__linha--sel .arvc__codigo { font-weight: 700; }

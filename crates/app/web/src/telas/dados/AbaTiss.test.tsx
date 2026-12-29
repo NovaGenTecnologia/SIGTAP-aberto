@@ -23,7 +23,7 @@ test("sem XSD, explica a alternativa manual", async () => {
 test("baixar da ANS instala e mostra a versão", async () => {
   m.tissXsdBaixar.mockResolvedValue(COM_XSD);
   abrir();
-  await userEvent.click(await screen.findByRole("button", { name: "Baixar da ANS" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Download" }));
   expect(await screen.findByText(/padrão 4.03.00/)).toBeInTheDocument();
   expect(m.tissXsdBaixar).toHaveBeenCalledWith();
 });
@@ -33,7 +33,7 @@ test("portal bloqueado mostra o erro com a orientação e deixa importar o ZIP",
   m.escolherZipXsd.mockResolvedValue("D:/Downloads/comunicacao.zip");
   m.tissXsdImportar.mockResolvedValue(COM_XSD);
   abrir();
-  await userEvent.click(await screen.findByRole("button", { name: "Baixar da ANS" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Download" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("recusou o acesso automático");
   await userEvent.click(screen.getByRole("button", { name: "Importar ZIP…" }));
   expect(await screen.findByText(/padrão 4.03.00/)).toBeInTheDocument();

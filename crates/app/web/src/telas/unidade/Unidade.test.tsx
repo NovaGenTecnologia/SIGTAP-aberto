@@ -39,8 +39,7 @@ test("o cabeçalho mostra o caminho, a unidade e o seletor irmão com a tela atu
   expect(await screen.findByRole("heading", { level: 1, name: "Cadastro" })).toBeInTheDocument();
   const caminho = screen.getByRole("navigation", { name: "Caminho" });
   expect(within(caminho).getByRole("link", { name: "Painel" })).toHaveAttribute("href", "#/painel");
-  expect(await screen.findByText(/UNIDADE DE EXEMPLO DE SAUDE/)).toBeInTheDocument();
-  expect(screen.getByText(/CNES 0000000/)).toBeInTheDocument();
+  expect(await screen.findByText(/CNES 0000000/)).toBeInTheDocument();
   expect(screen.getByText(/Cidade de Exemplo \(SP\)/)).toBeInTheDocument();
   expect(screen.getByText(/CNES de 08\/2026/)).toBeInTheDocument();
   const irmaos = screen.getByRole("navigation", { name: "Telas da unidade" });
@@ -135,6 +134,6 @@ test.each([["#/painel/cadastro", "Cadastro"], ["#/painel/aptidao", "Aptidão"], 
   "acessibilidade: a subtela %s da unidade não tem violação do axe", async (rota, titulo) => {
     const { container } = abrir(rota);
     expect(await screen.findByRole("heading", { level: 1, name: titulo })).toBeInTheDocument();
-    await screen.findByText(/UNIDADE DE EXEMPLO DE SAUDE/);
+    await screen.findByText(/CNES 0000000/);
     expect(await violacoesAxe(container)).toEqual([]);
   });

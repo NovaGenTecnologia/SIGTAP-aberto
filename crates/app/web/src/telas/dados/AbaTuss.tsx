@@ -56,7 +56,7 @@ export function AbaTuss() {
         <CampoTexto rotulo="Endereço na ANS (opcional)" descricao="Link do ZIP ou da página da TUSS. Vazio: o mais novo." value={endereco} onChange={setEndereco} />
         <div className="conf__acoes">
           <Botao variante={instalada ? undefined : "primario"} onPress={() => void baixar()} carregando={ocupado}>
-            {instalada ? "Baixar de novo da ANS" : "Baixar da ANS"}
+            {instalada ? "Download de novo" : "Download"}
           </Botao>
           <Botao onPress={() => void importar()} isDisabled={ocupado}>Importar planilha…</Botao>
         </div>

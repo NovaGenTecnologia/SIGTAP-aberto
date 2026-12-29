@@ -35,7 +35,7 @@ const COLUNAS: Coluna<Linha>[] = [
   { id: "competencia", largura: "12%", larguraMinima: 110, rotulo: "Competência", celula: (l) => <strong>{l.rotulo}</strong> },
   { id: "publicada", largura: "22%", larguraMinima: 170, rotulo: "Publicada em", celula: (l) => <span className="num">{l.publicada}</span> },
   { id: "tamanho", largura: "12%", larguraMinima: 100, rotulo: "Tamanho", numerica: true, celula: (l) => (l.bytes === null ? "—" : tamanho(l.bytes)) },
-  { id: "estado", largura: "48%", larguraMinima: 150, rotulo: "Estado", celula: (l) => {
+  { id: "estado", largura: "54%", larguraMinima: 150, rotulo: "Estado", celula: (l) => {
     const s = SELOS[l.estado];
     return <span className={`selo ${s.classe}`}><span aria-hidden="true">{s.marca}</span> {s.texto}</span>;
   } },
@@ -67,7 +67,7 @@ export function AbaSigtap({ tarefa }: { tarefa: Tarefa }) {
         <div className="dados__escopo">
           <Selecao rotulo="Quantas competências baixar" itens={ESCOPOS} selectedKey={escopo} isDisabled={ocupado} onSelectionChange={(k) => setEscopo(String(k) as EscopoSigtap)} />
         </div>
-        <Botao variante="primario" isDisabled={ocupado} onPress={baixarEscopo}>Baixar</Botao>
+        <Botao variante="primario" isDisabled={ocupado} onPress={baixarEscopo}>Download</Botao>
         <Botao isDisabled={ocupado || escolhendo} onPress={() => void daPasta(importar)}>Importar de pasta</Botao>
         <Botao isDisabled={ocupado} onPress={() => setConfirmando(true)}>Apagar ZIPs já carregados</Botao>
         {ocupado && <span className="dados__ocupado">{mensagemOcupado("sigtap")}</span>}

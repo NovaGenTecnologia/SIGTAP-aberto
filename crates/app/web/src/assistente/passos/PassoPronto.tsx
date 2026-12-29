@@ -65,7 +65,7 @@ function TussOpcional() {
       <h2 id="tuss-opcional-titulo" className="producao-opcional__titulo">Tabela TUSS (opcional)</h2>
       {instalada ? <p className="passo__resumo">TUSS 22 instalada.</p> : (
         <div className="passo__acoes passo__acoes--base">
-          <Botao variante="primario" carregando={baixando} isDisabled={baixando} onPress={() => void baixar()}>Baixar a TUSS</Botao>
+          <Botao variante="primario" carregando={baixando} isDisabled={baixando} onPress={() => void baixar()}>Download da TUSS</Botao>
         </div>
       )}
       {erro && <p role="alert" className="passo__erro">{erro}</p>}

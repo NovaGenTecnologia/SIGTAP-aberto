@@ -48,7 +48,7 @@ export function AbaTiss() {
         )}
         <div className="conf__acoes">
           <Botao variante={xsd?.instalado ? undefined : "primario"} onPress={() => void baixar()} carregando={ocupadoXsd}>
-            {xsd?.instalado ? "Baixar de novo da ANS" : "Baixar da ANS"}
+            {xsd?.instalado ? "Download de novo" : "Download"}
           </Botao>
           <Botao onPress={() => void importarZip()} isDisabled={ocupadoXsd}>Importar ZIP…</Botao>
           <Botao onPress={() => void importarPasta()} isDisabled={ocupadoXsd}>Importar pasta…</Botao>

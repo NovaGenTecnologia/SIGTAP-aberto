@@ -72,7 +72,7 @@ export function Producao({ unidade, rota, competencia }: { unidade: UnidadeCompl
   };
   const abas = ABAS_DE_PRODUCAO.map((id) => {
     const n = contagemDe(id, dados);
-    return { id, rotulo: n ? `${ROTULO[id]} ${n}` : ROTULO[id], conteudo: dados ? pronto[id] : espera };
+    return { id, rotulo: ROTULO[id], contagem: n || null, conteudo: dados ? pronto[id] : espera };
   });
   return (
     <LugarDasAcoes value={lugar}>
