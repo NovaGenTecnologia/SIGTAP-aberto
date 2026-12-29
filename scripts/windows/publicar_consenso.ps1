@@ -9,7 +9,7 @@
     3. cria o banco "consenso" (ou reaproveita) e grava o id em servico\consenso\wrangler.local.toml (arquivo local, fora do git)
     4. cria as tabelas
     5. publica o serviço em consenso.novagentecnologia.com.br
-    6. cria o token de exportação e o guarda no serviço e na variável de usuário SA_TOKEN_EXPORTAR (nunca é mostrado)
+    6. cria o token de exportação e o guarda no serviço e, cifrado pela sua conta do Windows (DPAPI), em %USERPROFILE%\SIGTAP-chaves-consenso\token-exportar.dpapi (nunca é mostrado)
     7. gera as chaves de assinatura (pede uma senha sua) em %USERPROFILE%\SIGTAP-chaves-consenso e grava as PÚBLICAS em catalogo\chaves_consenso.txt
   Com -Prova faz só o que não toca a conta (1, tabelas em banco local, 7 em pasta temporária): não entra na Cloudflare e não publica.
 #>
@@ -89,8 +89,10 @@ if ($Prova) {
 
     Passo "6. Token de exportação"
     $segredos = Rodar "listar os segredos" { W secret list -c wrangler.local.toml }
-    $tem = ($segredos -match "TOKEN_EXPORTAR") -and [Environment]::GetEnvironmentVariable("SA_TOKEN_EXPORTAR", "User")
-    if ($tem) { Write-Host "Token já existe (guardado em SA_TOKEN_EXPORTAR). Nada a fazer." }
+    $PastaToken = Join-Path $env:USERPROFILE "SIGTAP-chaves-consenso"
+    $ArqToken = Join-Path $PastaToken "token-exportar.dpapi"
+    $tem = ($segredos -match "TOKEN_EXPORTAR") -and (Test-Path $ArqToken)
+    if ($tem) { Write-Host "Token já existe (guardado cifrado em $ArqToken). Nada a fazer." }
     else {
       $b = New-Object byte[] 32
       [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
@@ -98,8 +100,10 @@ if ($Prova) {
       $antes = $ErrorActionPreference; $ErrorActionPreference = "Continue"
       try { $token | & npx.cmd --yes wrangler@4 secret put TOKEN_EXPORTAR -c wrangler.local.toml 2>&1 | Out-Null } finally { $ErrorActionPreference = $antes }
       if ($LASTEXITCODE -ne 0) { Falhar "Não consegui guardar o token no serviço." }
-      [Environment]::SetEnvironmentVariable("SA_TOKEN_EXPORTAR", $token, "User")
-      Write-Host "Token criado e guardado (não é mostrado). Para exportar os votos: abra um novo terminal e use tuss-votos-baixar."
+      New-Item -ItemType Directory -Force -Path $PastaToken | Out-Null
+      ConvertTo-SecureString $token -AsPlainText -Force | ConvertFrom-SecureString | Set-Content -Path $ArqToken -Encoding ASCII
+      $token = $null
+      Write-Host "Token criado e guardado (não é mostrado; só a sua conta do Windows lê). Para exportar os votos: scripts\windows\baixar_votos.ps1."
     }
   } finally { Pop-Location }
 }
