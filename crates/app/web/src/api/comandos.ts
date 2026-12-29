@@ -183,9 +183,11 @@ export const tussAceitar = (tussCodigo: string, sigtap: string, grau: number | n
 export const tussRemoverPar = (tussCodigo: string, sigtap: string) => chamar<ResumoTuss>("tuss_remover_par", { tussCodigo, sigtap });
 export const tussSemEquivalente = (tussCodigo: string, marcar: boolean) => chamar<ResumoTuss>("tuss_sem_equivalente", { tussCodigo, marcar });
 /** Texto do mapa de trabalho ("mapa") ou dos códigos sem equivalente ("sem"), para salvar e enviar ao projeto. */
-export const tussTexto = (qual: "mapa" | "sem") => chamar<string>("tuss_texto", { qual });
+export const tussTexto = (qual: "mapa" | "sem" | "votos") => chamar<string>("tuss_texto", { qual });
 export const tussBaixar = (endereco?: string) => chamar<{ codigos: number; vigentes: number }>("tuss_baixar", { endereco: endereco ?? null });
 export const tussImportar = (caminho: string) => chamar<{ codigos: number; vigentes: number }>("tuss_importar", { caminho });
+export const tussConsensoImportar = (caminho: string) => chamar<{ codigos: number }>("tuss_consenso_importar", { caminho });
+export const escolherConsensoTuss = () => chamar<string | null>("escolher_consenso_tuss");
 export const escolherPlanilhaTuss = () => chamar<string | null>("escolher_planilha_tuss");
 /** "Salvar como" do relatório em texto; devolve o caminho salvo ou `null`. */
 export const salvarRelatorio = (nome: string, texto: string) => chamar<string | null>("salvar_relatorio", { nome, texto });

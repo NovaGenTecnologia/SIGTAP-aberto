@@ -10,8 +10,11 @@
 //! acerta em 1º lugar cerca de 56% e entre os 3 primeiros cerca de 66%; por isso só a
 //! revisão humana transforma uma sugestão em par do mapa.
 
+pub mod assinatura;
+pub mod consenso;
 pub mod ligacoes;
 pub mod revisao;
+pub mod votos;
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;

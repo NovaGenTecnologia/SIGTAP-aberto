@@ -102,7 +102,15 @@ fn carregar(p: &Pastas) -> Result<Revisao, String> {
         Ok(t) => ler_sem_equivalente(&t)?,
         Err(_) => Vec::new(),
     };
-    let r = Revisao::novo(termos, mapa, sem);
+    let mut r = Revisao::novo(termos, mapa, sem);
+    // Consenso da comunidade: a assinatura é conferida de novo a cada leitura; arquivo alterado
+    // depois da importação é ignorado.
+    if let Some(c) = std::fs::read_to_string(dir.join("consenso.csv"))
+        .ok()
+        .and_then(|t| ler_consenso_assinado(&t, &chaves_embutidas(), 0).ok())
+    {
+        r = r.com_consenso(c.1);
+    }
     let banco = p.sigtap_db();
     if banco.exists() && sa_tuss::tem_procedimentos(&banco)? {
         // Erro de leitura do banco não é engolido: a tela mostra a causa. Só o SIGTAP ainda não
@@ -156,6 +164,9 @@ pub fn estado(p: &Pastas, g: &Gestor) -> Result<Value, String> {
         "fonte": ler_origem(&dir),
         "pasta": dir.display().to_string(),
         "sigtap_carregado": false,
+        "consenso": dir.join("consenso.csv").exists(),
+        // Sem chave pública no programa nenhum consenso é aceito: a tela esconde o botão.
+        "consenso_aceito": !chaves_embutidas().is_empty(),
         "resumo": null,
         "erro": null,
     });
@@ -295,8 +306,70 @@ pub fn texto(p: &Pastas, g: &Gestor, qual: &str) -> Result<String, String> {
     com_revisao(p, g, |r| match qual {
         "mapa" => Ok(texto_mapa(r.mapa())),
         "sem" => Ok(texto_sem_equivalente(r.sem_equivalente())),
-        _ => Err("Escolha qual lista salvar: \"mapa\" ou \"sem\".".into()),
+        "votos" => {
+            let catalogo = sa_tuss::ler_mapa(MAPA_BASE)?;
+            let sem: Vec<String> = r.sem_equivalente().iter().map(|s| s.tuss.clone()).collect();
+            let chave = chave_anonima(&pasta(p))?;
+            sa_tuss::votos::exportar(r.mapa(), &sem, &catalogo, &chave, &sa_tuss::hoje())
+        }
+        _ => Err("Escolha qual lista salvar: \"mapa\", \"sem\" ou \"votos\".".into()),
     })
+}
+
+/// Identificador anônimo deste computador: sorteado na primeira vez e guardado em `dados\tuss`.
+fn chave_anonima(dir: &Path) -> Result<String, String> {
+    let arq = dir.join("chave-anonima.txt");
+    if let Ok(c) = std::fs::read_to_string(&arq)
+        && sa_tuss::votos::chave_valida(c.trim())
+    {
+        return Ok(c.trim().to_string());
+    }
+    std::fs::create_dir_all(dir)
+        .map_err(|e| format!("Não consegui criar a pasta da TUSS ({e})."))?;
+    let c = sa_tuss::votos::nova_chave()?;
+    gravar(&arq, &c)?;
+    Ok(c)
+}
+
+fn chaves_embutidas() -> Vec<[u8; 32]> {
+    sa_tuss::assinatura::ler_chaves(sa_tuss::assinatura::CHAVES_EMBUTIDAS).unwrap_or_default()
+}
+
+fn ler_consenso_assinado(
+    texto: &str,
+    chaves: &[[u8; 32]],
+    serie_aceita: u64,
+) -> Result<(u64, Vec<sa_tuss::votos::LinhaConsenso>), String> {
+    let (serie, corpo) = sa_tuss::assinatura::verificar(texto, chaves, serie_aceita)?;
+    Ok((serie, sa_tuss::votos::ler_consenso(corpo)?))
+}
+
+/// Instala o consenso da comunidade (`consenso.csv`) só se a assinatura do projeto conferir e a série
+/// não for menor que a já instalada. Só vira aviso na revisão.
+pub fn importar_consenso(p: &Pastas, g: &Gestor, bytes: &[u8]) -> Result<Value, String> {
+    importar_consenso_com(p, g, bytes, &chaves_embutidas())
+}
+
+fn importar_consenso_com(
+    p: &Pastas,
+    g: &Gestor,
+    bytes: &[u8],
+    chaves: &[[u8; 32]],
+) -> Result<Value, String> {
+    let texto = std::str::from_utf8(bytes)
+        .map_err(|_| "O arquivo não é um consenso da comunidade.".to_string())?;
+    let dir = pasta(p);
+    let aceita = std::fs::read_to_string(dir.join("consenso.serie"))
+        .ok()
+        .and_then(|t| t.trim().parse::<u64>().ok())
+        .unwrap_or(0);
+    let (serie, c) = ler_consenso_assinado(texto, chaves, aceita)?;
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("Não consegui criar a pasta da TUSS ({e})."))?;
+    gravar(&dir.join("consenso.csv"), texto)?;
+    gravar(&dir.join("consenso.serie"), &format!("{serie}\n"))?;
+    *g.revisao.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    Ok(json!({ "codigos": c.len() }))
 }
 
 #[cfg(test)]
@@ -411,5 +484,32 @@ mod testes {
         assert_eq!(est["planilha_instalada"], json!(false));
         let _ = std::fs::remove_dir_all(&d);
         let _ = std::io::stdout().flush();
+    }
+
+    #[test]
+    fn votos_e_consenso_pelo_programa() {
+        let d = tmp("colab");
+        let p = Pastas { dados: d.clone() };
+        let g = Gestor::default();
+        // sem revisão nenhuma: arquivo só com cabeçalho; a chave anônima fica guardada e é a mesma
+        let v1 = texto(&p, &g, "votos").unwrap();
+        assert_eq!(v1.lines().count(), 1);
+        let k1 = std::fs::read_to_string(d.join("tuss/chave-anonima.txt")).unwrap();
+        assert!(sa_tuss::votos::chave_valida(&k1));
+        // sem assinatura (ou sem chave no programa) não instala
+        let corpo = "co_tuss;co_sigtap;estado;usuarios\n10101012;0301010072;comunidade;9\n";
+        assert!(importar_consenso(&p, &g, corpo.as_bytes()).is_err());
+        let (priv_, pub_) = sa_tuss::assinatura::gerar_par().unwrap();
+        let chaves = sa_tuss::assinatura::ler_chaves(&pub_).unwrap();
+        let assinado = |serie| sa_tuss::assinatura::assinar(&priv_, 0, serie, corpo).unwrap();
+        assert!(importar_consenso_com(&p, &g, corpo.as_bytes(), &chaves).is_err());
+        assert!(!d.join("tuss/consenso.csv").exists());
+        let r = importar_consenso_com(&p, &g, assinado(5).as_bytes(), &chaves).unwrap();
+        assert_eq!(r["codigos"], json!(1));
+        assert_eq!(estado(&p, &g).unwrap()["consenso"], json!(true));
+        // série menor é recusada e o arquivo instalado não muda
+        assert!(importar_consenso_com(&p, &g, assinado(4).as_bytes(), &chaves).is_err());
+        assert!(importar_consenso_com(&p, &g, assinado(6).as_bytes(), &chaves).is_ok());
+        let _ = std::fs::remove_dir_all(&d);
     }
 }
