@@ -41,7 +41,7 @@ test("mostra o relatório com gravidade, onde e o que fazer, e sinaliza regra n�
   expect(screen.getByText("linha tipo 03 · campo prd-pa (27-36)")).toBeInTheDocument();
   expect(screen.getByText(/12 ocorrências · linhas 5, 9 e outras/)).toBeInTheDocument();
   expect(screen.getByText("Registre-o pelo instrumento correto.")).toBeInTheDocument();
-  expect(screen.getAllByText("regra não confirmada")).toHaveLength(2);
+  expect(screen.getByText(/Todas as regras abaixo estão não confirmadas/)).toBeInTheDocument();
   expect(screen.getByText(/12 erro\(s\) para corrigir/)).toBeInTheDocument();
 });
 
