@@ -312,6 +312,26 @@ pub fn tem_procedimentos(banco: &Path) -> Result<bool, String> {
     Ok(n == 2)
 }
 
+/// Nome do procedimento na competência mais recente carregada; `None` se o código não está vigente.
+pub fn nome_do_procedimento(banco: &Path, codigo: &str) -> Result<Option<String>, String> {
+    let c = abrir_banco(banco)?;
+    let r = c.query_row(
+        "SELECT c.no_procedimento
+         FROM tb_procedimento c JOIN tb_procedimento__vig v ON v.sa_id = c.sa_id
+         WHERE c.co_procedimento = ?1
+           AND v.vig_fim = (SELECT MAX(vig_fim) FROM tb_procedimento__vig) LIMIT 1",
+        [codigo],
+        |l| l.get::<_, String>(0),
+    );
+    match r {
+        Ok(n) => Ok(Some(n)),
+        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+        Err(e) => Err(format!(
+            "não consegui ler o procedimento no banco do SIGTAP ({e})."
+        )),
+    }
+}
+
 /// Procedimentos vigentes (código, nome) na competência mais recente carregada do banco do SIGTAP.
 /// A vigência fica em `tb_procedimento__vig` (`vig_ini`..`vig_fim`, em sequência de competências); a
 /// mais recente é a de maior `vig_fim`. Somente leitura. Um código aparece uma vez.

@@ -1809,9 +1809,44 @@ async fn tuss_baixar(
             Some(end) => sa_download::tuss::baixar_planilha(&end, &parar, &mut |_| {})?,
             None => sa_download::tuss::baixar_planilha_mais_nova(&sa_tuss::hoje(), &parar)?,
         };
-        tuss::instalar_planilha(&p, &g, &b.bytes, &b.origem)
+        let r = tuss::instalar_planilha(&p, &g, &b.bytes, &b.origem)?;
+        // Quem já tem a TUSS 20 a recebe na mesma versão; falha aqui não desfaz a TUSS 22.
+        if tuss::tem_tuss20(&p) {
+            let _ = sa_download::tuss::baixar_tuss20_mais_nova(&sa_tuss::hoje(), &parar)
+                .and_then(|n| tuss::instalar_planilha20(&p, &g, &n.bytes, &n.origem));
+        }
+        Ok(r)
     })
     .await
+}
+
+/// Baixa a planilha da TUSS 20 (medicamentos) do mesmo ZIP da ANS, lendo só o trecho necessário.
+#[tauri::command]
+async fn tuss20_baixar(s: Estado<'_>, g: EstadoTuss<'_>) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || {
+        let parar = std::sync::atomic::AtomicBool::new(false);
+        let b = sa_download::tuss::baixar_tuss20_mais_nova(&sa_tuss::hoje(), &parar)?;
+        tuss::instalar_planilha20(&p, &g, &b.bytes, &b.origem)
+    })
+    .await
+}
+
+/// Estado da TUSS 20 (instalada, origem).
+#[tauri::command]
+async fn tuss20_estado(s: Estado<'_>) -> Result<serde_json::Value, String> {
+    Ok(tuss::estado20(&s.pastas))
+}
+
+/// Medicamentos da TUSS 20 que correspondem a um item do grupo 06 do SIGTAP.
+#[tauri::command]
+async fn tuss20_do_sigtap(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+    codigo: String,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || tuss::medicamentos_do_sigtap(&p, &g, &codigo)).await
 }
 
 /// Instala a planilha da TUSS 22 que a pessoa baixou no navegador.
@@ -2355,6 +2390,9 @@ fn main() {
             tuss_consultar,
             tuss_texto,
             tuss_baixar,
+            tuss20_baixar,
+            tuss20_estado,
+            tuss20_do_sigtap,
             tuss_verificar,
             tuss_importar,
             escolher_planilha_tuss,

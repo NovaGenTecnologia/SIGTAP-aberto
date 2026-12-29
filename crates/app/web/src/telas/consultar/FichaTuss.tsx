@@ -3,6 +3,7 @@ import { tussDoSigtap } from "../../api/comandos";
 import { Botao } from "../../componentes/base/Botao";
 import { Carregando } from "../../componentes/dominio/Estados";
 import { ir } from "../../shell/rotas";
+import { MedicamentosTuss } from "./MedicamentosTuss";
 import { DetalheDoPar } from "./ParesTuss";
 import { AVISO_FORA_DA_VERSAO, ordenarPorProximidade } from "./modelo/tuss";
 
@@ -16,6 +17,7 @@ export const textoSemTermo = (planilhaInstalada: boolean): string =>
 export function FichaTuss({ codigo }: { codigo: string }) {
   const q = useQuery({ queryKey: ["tuss_do_sigtap", codigo], queryFn: () => tussDoSigtap(codigo) });
   return (
+    <>
     <section aria-labelledby="ficha-tuss" className="ficha-bloco ficha-tuss">
       <h2 id="ficha-tuss">Ligações com a TUSS</h2>
       {q.isError && <p role="alert">Não foi possível ler o mapa TUSS × SIGTAP. Feche e abra o programa de novo; se continuar, avise o projeto.</p>}
@@ -38,5 +40,7 @@ export function FichaTuss({ codigo }: { codigo: string }) {
         )
       )}
     </section>
+    {codigo.startsWith("06") && <MedicamentosTuss codigo={codigo} />}
+    </>
   );
 }
