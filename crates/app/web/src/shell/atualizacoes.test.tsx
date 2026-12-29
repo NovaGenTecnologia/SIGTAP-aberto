@@ -131,6 +131,22 @@ test("Atualizar no popup de dados baixa SIGTAP, CNES e produção; o programa fi
   await waitFor(() => expect(screen.queryByRole("status", { name: "Atualizações de dados disponíveis" })).not.toBeInTheDocument());
 });
 
+test("TUSS 22 nova aparece no popup e o Atualizar baixa só ela quando não há outra novidade", async () => {
+  m.verificarDados.mockResolvedValue(null as never);
+  m.cnesVerificar.mockResolvedValue({ novas: [], erro: null });
+  m.tussVerificar.mockResolvedValue({ nova: "202612", atual: "202611" });
+  m.tussBaixar.mockResolvedValue({ codigos: 3, vigentes: 3 });
+  const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  montar();
+  await screen.findByRole("navigation", { name: "Principal" });
+  await passar(5100);
+  const popup = await screen.findByRole("status", { name: "Atualizações de dados disponíveis" });
+  expect(popup).toHaveTextContent(/TUSS 22: versão 12\/2026/);
+  expect(m.tussBaixar).not.toHaveBeenCalled();
+  await u.click(within(popup).getByRole("button", { name: "Atualizar" }));
+  await waitFor(() => expect(m.tussBaixar).toHaveBeenCalledTimes(1));
+});
+
 test("Agora não esconde o popup sem baixar nada", async () => {
   const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   montar();

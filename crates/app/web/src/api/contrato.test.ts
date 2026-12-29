@@ -80,6 +80,7 @@ const casos: [string, () => Promise<unknown>, string, Record<string, unknown>?][
   ["CNES importar", () => c.cnesImportar("D:/x", "MS"), "cnes_importar", { pasta: "D:/x", uf: "MS" }],
   ["CNES apagar", () => c.cnesApagar("MS"), "cnes_apagar", { uf: "MS" }],
   ["CNES verificar", () => c.cnesVerificar(), "cnes_verificar", undefined],
+  ["TUSS verificar", () => c.tussVerificar(), "tuss_verificar", undefined],
   ["produção verificar", () => c.producaoVerificar(), "producao_verificar", undefined],
   ["verificar dados", () => c.verificarDados(), "verificar_dados", undefined],
   ["atualizar programa", () => c.atualizarPrograma(), "atualizar_programa", undefined],

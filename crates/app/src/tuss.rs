@@ -38,6 +38,23 @@ fn ler_origem(p: &Path) -> Option<Value> {
     Some(json!({ "origem": l.next()?, "data": l.next().unwrap_or("") }))
 }
 
+/// Há TUSS 22 mais nova no portal da ANS? Só avisa: não baixa. Sem planilha instalada, ou instalada à mão
+/// (sem competência no endereço), não há com o que comparar e devolve `{}`.
+pub fn verificar(p: &Pastas) -> Value {
+    let Some(o) = ler_origem(&pasta(p)) else {
+        return json!({});
+    };
+    let origem = o["origem"].as_str().unwrap_or("");
+    let parar = std::sync::atomic::AtomicBool::new(false);
+    match sa_download::tuss::versao_nova(&sa_tuss::hoje(), origem, &parar) {
+        Ok(Some(nova)) => {
+            json!({ "nova": nova, "atual": sa_download::tuss::competencia_do_zip(origem) })
+        }
+        Ok(None) => json!({}),
+        Err(e) => json!({ "erro": e }),
+    }
+}
+
 /// Instala a planilha (bytes de um .xlsx) conferindo que é a TUSS 22 antes de substituir a anterior.
 pub fn instalar_planilha(
     p: &Pastas,
