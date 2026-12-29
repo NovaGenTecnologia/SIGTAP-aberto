@@ -145,6 +145,34 @@ impl Http {
         }
     }
 
+    /// GET com token (`Authorization: Bearer`), uma tentativa. Devolve o corpo e o cabeçalho
+    /// `x-proximo` (vazio na última página). Só para o mantenedor exportar os votos.
+    pub fn obter_com_token(&self, url: &str, token: &str) -> Result<(Vec<u8>, String), String> {
+        let resp = self
+            .agente
+            .get(url)
+            .header("Authorization", &format!("Bearer {token}"))
+            .call()
+            .map_err(|e| e.to_string())?;
+        let codigo = resp.status().as_u16();
+        if codigo != 200 {
+            return Err(format!("o serviço respondeu {codigo}"));
+        }
+        let proximo = resp
+            .headers()
+            .get("x-proximo")
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string();
+        let corpo = resp
+            .into_body()
+            .with_config()
+            .limit(self.limite)
+            .read_to_vec()
+            .map_err(|e| e.to_string())?;
+        Ok((corpo, proximo))
+    }
+
     /// Uma tentativa de GET. `Ok(Err(motivo))` = falha que vale repetir.
     fn tentar(
         &self,

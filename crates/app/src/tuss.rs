@@ -501,6 +501,23 @@ mod testes {
         let _ = std::fs::remove_dir_all(&d);
     }
 
+    /// Prova manual contra o Worker local (`wrangler dev`): SA_URL_SERVICO_TESTE=http://127.0.0.1:8799/v1/votos
+    #[test]
+    #[ignore = "precisa do Worker local rodando"]
+    fn envio_contra_o_worker_local() {
+        use crate::colaborar::enviar_com;
+        let Ok(url) = std::env::var("SA_URL_SERVICO_TESTE") else { return };
+        let d = tmp("worker");
+        let p = Pastas { dados: d.clone() };
+        let g = Gestor::default();
+        instalar_planilha(&p, &g, &xlsx(), "teste").unwrap();
+        aceitar(&p, &g, "99990001", "0301010072", Some(3)).unwrap();
+        std::fs::write(d.join("tuss/participar.txt"), "sim\n").unwrap();
+        let r = enviar_com(&p, &g, &url, sa_tuss::envio::BITS_PROVA).unwrap();
+        assert_eq!(r["enviados"], json!(1), "{r}");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
     #[test]
     fn planilha_invalida_nao_substitui_nem_instala() {
         let d = tmp("inval");

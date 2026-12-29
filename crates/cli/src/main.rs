@@ -83,6 +83,7 @@ Comandos:
   tuss-votos-exportar [--mapa M] [--saida votos.csv]
                                   grava suas correções do mapa TUSS x SIGTAP em relação ao catálogo (votos.csv:
                                   códigos, voto, dia e um identificador anônimo sorteado aqui); nada é enviado
+  tuss-votos-baixar <https://endereço-do-serviço> --saida votos.csv   (token na variável SA_TOKEN_EXPORTAR)
   tuss-consenso <votos.csv>... [--saida consenso.csv]
                                   mantenedor: junta arquivos de votos, calcula o consenso e mostra o que muda
                                   e o que diverge da ANS
@@ -1355,6 +1356,43 @@ fn consenso_dos_votos(o: &Opcoes) -> Result<Vec<sa_tuss::consenso::Resultado>, S
     ))
 }
 
+/// Baixa os votos acumulados no serviço (só o mantenedor, com o token) e confere o arquivo antes de gravar.
+fn cmd_tuss_votos_baixar(o: &Opcoes) -> Result<(), String> {
+    let base = o
+        .livres
+        .first()
+        .and_then(|p| p.to_str())
+        .ok_or("use: tuss-votos-baixar <https://endereço-do-serviço> --saida votos.csv")?;
+    let saida = o.saida.as_ref().ok_or("informe --saida votos.csv")?;
+    let token = std::env::var("SA_TOKEN_EXPORTAR")
+        .map_err(|_| "defina a variável SA_TOKEN_EXPORTAR com o token de exportação".to_string())?;
+    let base = base.trim_end_matches('/');
+    if !base.starts_with("https://") && !base.starts_with("http://127.0.0.1") {
+        return Err("o endereço do serviço deve começar com https://".into());
+    }
+    let http = sa_download::http::Http::novo(sa_download::cortesia::Cortesia::default());
+    let mut texto = String::from("co_tuss;co_sigtap;voto;dia;chave\n");
+    let mut depois = String::new();
+    loop {
+        let url = if depois.is_empty() {
+            format!("{base}/v1/exportar")
+        } else {
+            format!("{base}/v1/exportar?depois={depois}")
+        };
+        let (corpo, proximo) = http.obter_com_token(&url, &token)?;
+        let pagina = String::from_utf8(corpo).map_err(|_| "resposta fora do padrão".to_string())?;
+        texto.extend(pagina.lines().skip(1).map(|l| format!("{l}\n")));
+        if proximo.is_empty() {
+            break;
+        }
+        depois = proximo;
+    }
+    let votos = sa_tuss::votos::ler_votos(&texto)?;
+    std::fs::write(saida, &texto).map_err(|e| format!("não consegui gravar {}: {e}", saida.display()))?;
+    println!("{} voto(s) gravado(s) em {}.", votos.len(), saida.display());
+    Ok(())
+}
+
 fn cmd_tuss_consenso(o: &Opcoes) -> Result<(), String> {
     let r = consenso_dos_votos(o)?;
     use sa_tuss::consenso::Estado;
@@ -2586,6 +2624,7 @@ fn main() -> ExitCode {
         "tuss-candidatos" => cmd_tuss_candidatos(&o),
         "tuss-aceitar" => cmd_tuss_aceitar(&o),
         "tuss-votos-exportar" => cmd_tuss_votos_exportar(&o),
+        "tuss-votos-baixar" => cmd_tuss_votos_baixar(&o),
         "tuss-consenso" => cmd_tuss_consenso(&o),
         "tuss-consenso-assinar" => cmd_tuss_consenso_assinar(&o),
         "consenso-gerar-chaves" => cmd_consenso_gerar_chaves(&o),

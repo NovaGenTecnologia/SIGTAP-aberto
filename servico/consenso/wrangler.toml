@@ -3,6 +3,7 @@ name = "consenso-tuss"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = false
+routes = [{ pattern = "consenso.novagentecnologia.com.br", custom_domain = true }]
 
 [[d1_databases]]
 binding = "DB"
