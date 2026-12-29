@@ -71,11 +71,11 @@ pub const SENHA_MINIMA: usize = 12;
 fn chave_da_senha(senha: &str, sal: &[u8; 16]) -> Result<Key, String> {
     // Argon2id, 64 MiB, 3 passadas: deixa o teste de senhas por força bruta caro.
     let params = Params::new(64 * 1024, 3, 1, Some(32)).map_err(|e| e.to_string())?;
-    let mut k = [0u8; 32];
+    let mut k = Key::default();
     Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
-        .hash_password_into(senha.as_bytes(), sal, &mut k)
+        .hash_password_into(senha.as_bytes(), sal, k.as_mut_slice())
         .map_err(|e| format!("não consegui derivar a chave da senha: {e}"))?;
-    Ok(*Key::from_slice(&k))
+    Ok(k)
 }
 
 /// Cifra a chave privada (hex) com a senha: Argon2id + ChaCha20-Poly1305. É o que vai para o disco.
