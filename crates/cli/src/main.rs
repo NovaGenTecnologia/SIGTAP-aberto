@@ -76,6 +76,8 @@ Comandos:
                                   liga os medicamentos do SIGTAP (grupo 06) às apresentações da TUSS 20
                                   por substância, dose e forma (não confirmado) e mostra quantos ligaram;
                                   com a lista da CMED, a marca ganha a substância pelo registro ANVISA
+  tuss-baixar-20 --saida tuss20.xlsx
+                                  baixa só a planilha da TUSS 20 do ZIP mais novo da ANS (leitura por faixas)
   tuss-revisar <TUSS 22.xlsx ou termos.csv> [--mapa M] [--banco sigtap.db] [--quantos 5]
                                   revisão no terminal: mostra cada TUSS sem par com candidatos e
                                   grava no mapa o que você aceitar (origem revisao-manual)
@@ -1146,6 +1148,24 @@ fn cmd_tuss_termos(o: &Opcoes) -> Result<(), String> {
             .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?;
         println!("Termos vigentes gravados em {}.", p.display());
     }
+    Ok(())
+}
+
+/// Baixa a planilha da TUSS 20 do ZIP mais novo da ANS.
+fn cmd_tuss_baixar_20(o: &Opcoes) -> Result<(), String> {
+    let Some(saida) = &o.saida else {
+        return Err("use: tuss-baixar-20 --saida tuss20.xlsx".into());
+    };
+    let parar = std::sync::atomic::AtomicBool::new(false);
+    let b = sa_download::tuss::baixar_tuss20_mais_nova(&sa_tuss::hoje(), &parar)?;
+    std::fs::write(saida, &b.bytes)
+        .map_err(|e| format!("não consegui gravar {}: {e}", saida.display()))?;
+    println!(
+        "TUSS 20 gravada em {} ({} bytes), de {}.",
+        saida.display(),
+        b.bytes.len(),
+        b.origem
+    );
     Ok(())
 }
 
@@ -2644,6 +2664,7 @@ fn main() -> ExitCode {
         "tuss-mapa" => cmd_tuss_mapa(&o),
         "tuss-termos" => cmd_tuss_termos(&o),
         "tuss-medicamentos" => cmd_tuss_medicamentos(&o),
+        "tuss-baixar-20" => cmd_tuss_baixar_20(&o),
         "tuss-revisar" => cmd_tuss_revisar(&o),
         "tuss-candidatos" => cmd_tuss_candidatos(&o),
         "tuss-aceitar" => cmd_tuss_aceitar(&o),
