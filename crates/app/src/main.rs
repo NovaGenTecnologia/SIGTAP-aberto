@@ -1974,11 +1974,37 @@ async fn tiss_xsd_baixar(
             .filter(|e| !e.trim().is_empty())
             .unwrap_or_else(|| sa_download::tiss::PAGINA_PADRAO.to_string());
         let parar = std::sync::atomic::AtomicBool::new(false);
-        let bytes = sa_download::tiss::baixar_zip(&end, &parar, &mut |_| {})?;
-        instalar_xsd(&pasta, |d| sa_tiss::instalar_zip(&bytes, d))
+        let (origem, bytes) = sa_download::tiss::baixar_zip(&end, &parar, &mut |_| {})?;
+        // Guarda de que ZIP veio a instalação, para o vigia saber se há versão mais nova.
+        instalar_xsd(&pasta, |d| {
+            let n = sa_tiss::instalar_zip(&bytes, d)?;
+            std::fs::write(d.join("origem.txt"), format!("{origem}\n"))
+                .map_err(|e| format!("Não consegui gravar a origem dos XSD ({e})."))?;
+            Ok(n)
+        })
     })
     .await
     .map_err(|e| format!("falha interna ao baixar os XSD ({e})"))?
+}
+
+/// Há XSD do padrão TISS mais novo no portal da ANS? Só avisa: não baixa. Instalação à mão (sem origem
+/// gravada) não tem com o que comparar e devolve `{}`.
+#[tauri::command]
+async fn tiss_xsd_verificar(s: Estado<'_>) -> Result<serde_json::Value, String> {
+    let pasta = s.pastas.tiss_xsd();
+    tauri::async_runtime::spawn_blocking(move || {
+        let origem = std::fs::read_to_string(pasta.join("origem.txt")).unwrap_or_default();
+        let parar = std::sync::atomic::AtomicBool::new(false);
+        match sa_download::tiss::versao_nova(origem.lines().next().unwrap_or(""), &parar) {
+            Ok(Some(nova)) => {
+                serde_json::json!({ "nova": nova, "atual": sa_download::tuss::competencia_do_zip(&origem) })
+            }
+            Ok(None) => serde_json::json!({}),
+            Err(e) => serde_json::json!({ "erro": e }),
+        }
+    })
+    .await
+    .map_err(|e| format!("falha interna ao consultar o servidor ({e})"))
 }
 
 /// Janela para escolher o XML TISS a conferir.
@@ -2279,6 +2305,7 @@ fn main() {
             escolher_pasta_xsd,
             tiss_xsd_importar,
             tiss_xsd_baixar,
+            tiss_xsd_verificar,
             escolher_arquivo_tiss,
             conferir_tiss,
             tuss_estado,

@@ -147,6 +147,22 @@ test("TUSS 22 nova aparece no popup e o Atualizar baixa só ela quando não há 
   await waitFor(() => expect(m.tussBaixar).toHaveBeenCalledTimes(1));
 });
 
+test("XSD do TISS novo aparece no popup e o Atualizar baixa", async () => {
+  m.verificarDados.mockResolvedValue(null as never);
+  m.cnesVerificar.mockResolvedValue({ novas: [], erro: null });
+  m.tissXsdVerificar.mockResolvedValue({ nova: "202611", atual: "202511" });
+  m.tissXsdBaixar.mockResolvedValue({ instalado: true } as never);
+  const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  montar();
+  await screen.findByRole("navigation", { name: "Principal" });
+  await passar(5100);
+  const popup = await screen.findByRole("status", { name: "Atualizações de dados disponíveis" });
+  expect(popup).toHaveTextContent(/XSD do TISS: versão 11\/2026/);
+  expect(m.tissXsdBaixar).not.toHaveBeenCalled();
+  await u.click(within(popup).getByRole("button", { name: "Atualizar" }));
+  await waitFor(() => expect(m.tissXsdBaixar).toHaveBeenCalledTimes(1));
+});
+
 test("Agora não esconde o popup sem baixar nada", async () => {
   const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   montar();

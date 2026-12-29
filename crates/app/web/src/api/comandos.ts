@@ -82,6 +82,7 @@ export const cnesVerificar = () => chamar<NovidadesCnes>("cnes_verificar");
 export const cnesBuscar = (uf: string, texto: string) => chamar<Estabelecimento[]>("cnes_buscar", { uf, texto });
 
 export const tussVerificar = () => chamar<NovidadesTuss>("tuss_verificar");
+export const tissXsdVerificar = () => chamar<NovidadesTuss>("tiss_xsd_verificar");
 export const producaoVerificar = () => chamar<NovidadesProducao>("producao_verificar");
 export const producaoSituacao = () => chamar<SituacaoProducao>("producao_situacao");
 export const producaoPlano = (uf: string, meses: number) => chamar<PlanoProducao>("producao_plano", { uf, meses });
