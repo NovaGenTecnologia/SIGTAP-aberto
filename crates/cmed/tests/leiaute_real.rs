@@ -4,7 +4,7 @@ use sa_cmed::{Banco, Origem, ler};
 
 #[test]
 fn le_o_cabecalho_real() {
-    let v = ler(include_bytes!("dados/amostra_real_gov.csv")).unwrap();
+    let v = ler(include_bytes!("amostras/amostra_real_gov.csv")).unwrap();
     assert_eq!(v.len(), 2);
     let a = &v[1];
     assert_eq!(
