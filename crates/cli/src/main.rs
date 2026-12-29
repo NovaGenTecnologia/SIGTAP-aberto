@@ -67,6 +67,10 @@ Comandos:
                                   não traz valor do XML. No formato texto acrescenta, por procedimento TUSS
                                   do arquivo, os procedimentos SIGTAP ligados (mapa, origem; por semelhança =
                                   NÃO CONFIRMADO); é informação, não erro. --saida-ligacoes grava em CSV
+  cmed [--origem ARQUIVO.csv]     baixa a lista de preços de medicamentos da CMED/Anvisa (ou lê um CSV já baixado)
+                                  e grava cmed.db ao lado do banco; são preços máximos regulados, não o valor pago pelo SUS
+  cmed-buscar <registro|EAN|GGREM|nome>
+                                  mostra apresentações e preços (PF e PMVG) da lista guardada
   tuss-mapa [--mapa catalogo/tuss_sigtap.csv]
                                   confere o mapa de correlação TUSS x SIGTAP e mostra o resumo
   tuss-termos <TUSS 22 ... .xlsx> [--mapa M] [--saida termos.csv]
@@ -512,6 +516,96 @@ fn zips_em(caminhos: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
         );
     }
     Ok(v)
+}
+
+/// Lista de preços da CMED: baixa (ou lê o CSV de `--origem`), confere e grava `cmed.db`.
+fn cmd_cmed(o: &Opcoes) -> Result<(), String> {
+    use sha2::{Digest, Sha256};
+    let base = o.banco.parent().map(Path::to_path_buf).unwrap_or_default();
+    let (bytes, sha, url) = match &o.origem {
+        None => {
+            println!("Baixando a lista de preços da CMED (Anvisa)...");
+            let http = sa_download::http::Http::novo(Cortesia::default());
+            let b = sa_download::cmed::baixar(
+                &http,
+                sa_cmed::URL_GOV,
+                &AtomicBool::new(false),
+                &mut |_| {},
+            )
+            .map_err(|e| e.to_string())?;
+            (b.bytes, b.sha256, sa_cmed::URL_GOV.to_string())
+        }
+        Some(p) => {
+            let b = std::fs::read(p)
+                .map_err(|e| format!("não foi possível ler {} ({e})", p.display()))?;
+            let h = Sha256::digest(&b)
+                .iter()
+                .map(|x| format!("{x:02x}"))
+                .collect();
+            (b, h, format!("arquivo {}", p.display()))
+        }
+    };
+    let itens = sa_cmed::ler(&bytes)?;
+    std::fs::create_dir_all(&base)
+        .map_err(|e| format!("não foi possível criar {} ({e})", base.display()))?;
+    let mut b = sa_cmed::Banco::abrir(&base.join("cmed.db"))?;
+    b.gravar(
+        &itens,
+        &sa_cmed::Origem {
+            url,
+            obtido_em: sa_core::tempo::agora_iso_utc(),
+            sha256: sha,
+            modificado_em: String::new(),
+        },
+    )?;
+    println!(
+        "Lista da CMED gravada: {} apresentações. São preços máximos regulados, não o valor pago pelo SUS.",
+        itens.len()
+    );
+    Ok(())
+}
+
+fn cmd_cmed_buscar(o: &Opcoes) -> Result<(), String> {
+    let base = o.banco.parent().map(Path::to_path_buf).unwrap_or_default();
+    let arq = base.join("cmed.db");
+    if !arq.exists() {
+        return Err("lista da CMED não encontrada. Rode: sigtap-aberto-cli cmed".into());
+    }
+    let termo = o
+        .livres
+        .iter()
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect::<Vec<_>>()
+        .join(" ");
+    if termo.trim().is_empty() {
+        return Err("use: cmed-buscar <registro, EAN, GGREM ou nome>".into());
+    }
+    let b = sa_cmed::Banco::abrir(&arq)?;
+    let achados = b.buscar(&termo, 20)?;
+    if achados.is_empty() {
+        println!("Nada encontrado na lista da CMED.");
+    }
+    for x in &achados {
+        println!(
+            "{} | {} | {} | registro {} | EAN {}",
+            x.produto, x.apresentacao, x.laboratorio, x.registro, x.ean[0]
+        );
+        for g in ["PF", "PMVG", "PMC"] {
+            if let Some(p) = x
+                .precos
+                .iter()
+                .find(|p| p.grandeza == g && p.aliquota == "sem impostos")
+            {
+                println!("  {g} sem impostos: R$ {}", sa_cmed::reais(p.centavos));
+            }
+        }
+    }
+    let og = b.origem()?;
+    println!(
+        "Preço máximo regulado, não o valor pago pelo SUS. Lista obtida em {}.",
+        og.obtido_em
+    );
+    Ok(())
 }
 
 /// Território: download com cortesia (ou importação manual) e gravação do módulo.
@@ -2596,6 +2690,8 @@ fn main() -> ExitCode {
         "baixar" => cmd_baixar(&o),
         "importar" => cmd_importar(&o),
         "territorio" => cmd_territorio(&o),
+        "cmed" => cmd_cmed(&o),
+        "cmed-buscar" => cmd_cmed_buscar(&o),
         "mudou" if o.unidade => cmd_unidade("mudou", &o),
         "simular" | "ficha" | "buscar" | "buscar-todos" | "buscar-pagina" | "buscar-exportar"
         | "arvore" | "arvore-cid" | "ligados" | "historico" | "mudou" => {
