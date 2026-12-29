@@ -41,12 +41,12 @@ Passo "1. Conferindo o ambiente"
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Falhar "Node.js não encontrado. Instale a versão LTS em https://nodejs.org e rode este script de novo." }
 if (-not (Test-Path (Join-Path $Servico "schema.sql"))) { Falhar "Não achei $Servico\schema.sql. Rode o script de dentro do repositório do SIGTAP Aberto." }
 if (-not $Cli) {
-  foreach ($c in @("$Repo\target\release\sigtap-aberto-cli.exe", "$Repo\target\debug\sigtap-aberto-cli.exe", "C:\Projetos\SIGTAP-aberto\_prova_cache\target\release\sigtap-aberto-cli.exe")) {
-    if (Test-Path $c) { $Cli = $c; break }
+  foreach ($c in @("$Repo\target\release\sigtap-aberto-cli.exe", $(if ($env:CARGO_TARGET_DIR) { "$env:CARGO_TARGET_DIR\release\sigtap-aberto-cli.exe" }), (Join-Path $PSScriptRoot "sigtap-aberto-cli.exe"), $(Get-Command sigtap-aberto-cli.exe -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }))) {
+    if ($c -and (Test-Path $c)) { $Cli = $c; break }
   }
 }
-if (-not $Cli -or -not (Test-Path $Cli)) { Falhar "Não achei sigtap-aberto-cli.exe. Passe o caminho: -Cli CAMINHO\sigtap-aberto-cli.exe" }
-Write-Host "Node $(node -v); CLI: $Cli"
+if (-not $Cli -or -not (Test-Path $Cli)) { Falhar "Não achei sigtap-aberto-cli.exe (procurei em target\release do repositório, CARGO_TARGET_DIR, ao lado do script e no PATH). Passe o caminho: -Cli CAMINHO\sigtap-aberto-cli.exe" }
+Write-Host "Node $(node -v); CLI: $Cli (de $((Get-Item $Cli).LastWriteTime))"
 
 if ($Prova) {
   Passo "Prova sem conta: tabelas em banco local"
@@ -126,7 +126,10 @@ else {
 }
 
 Passo "Pronto"
-if ($Prova) { Write-Host "Prova sem conta concluída." }
+if ($Prova) {
+  if (Test-Path $PastaChaves) { Remove-Item -Recurse -Force -LiteralPath $PastaChaves }
+  Write-Host "Prova sem conta concluída."
+}
 else {
   Write-Host "Avise a Claude que terminou: ela coloca os endereços no programa e publica as chaves públicas."
   Write-Host "O certificado do endereço pode levar de minutos a algumas horas; se $Dominio ainda não abrir, é só esperar."

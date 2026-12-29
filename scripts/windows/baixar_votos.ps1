@@ -13,11 +13,11 @@ param(
 $ErrorActionPreference = "Stop"
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 if (-not $Cli) {
-  foreach ($c in @("$Repo\target\release\sigtap-aberto-cli.exe", "$Repo\target\debug\sigtap-aberto-cli.exe", "C:\Projetos\SIGTAP-aberto\_prova_cache\target\release\sigtap-aberto-cli.exe")) {
-    if (Test-Path $c) { $Cli = $c; break }
+  foreach ($c in @("$Repo\target\release\sigtap-aberto-cli.exe", $(if ($env:CARGO_TARGET_DIR) { "$env:CARGO_TARGET_DIR\release\sigtap-aberto-cli.exe" }), (Join-Path $PSScriptRoot "sigtap-aberto-cli.exe"), $(Get-Command sigtap-aberto-cli.exe -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }))) {
+    if ($c -and (Test-Path $c)) { $Cli = $c; break }
   }
 }
-if (-not $Cli -or -not (Test-Path $Cli)) { Write-Host "PAROU: não achei sigtap-aberto-cli.exe; passe -Cli." -ForegroundColor Red; exit 1 }
+if (-not $Cli -or -not (Test-Path $Cli)) { Write-Host "PAROU: não achei sigtap-aberto-cli.exe (repositório, CARGO_TARGET_DIR, ao lado do script, PATH); passe -Cli." -ForegroundColor Red; exit 1 }
 if (-not (Test-Path $ArqToken)) { Write-Host "PAROU: não achei o token em $ArqToken. Rode antes publicar_consenso.ps1." -ForegroundColor Red; exit 1 }
 $seguro = Get-Content $ArqToken | ConvertTo-SecureString
 $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($seguro)
