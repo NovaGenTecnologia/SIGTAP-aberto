@@ -35,7 +35,7 @@ export function Unidade({ tela }: { tela: Subtela }) {
     return sozinho(
       <>
         <div className="un__cartao">
-          <EstadoVazio titulo="Nenhuma unidade escolhida" descricao="Escolha a sua unidade para ver o cadastro e a aptidão."
+          <EstadoVazio titulo="Nenhuma unidade escolhida" descricao="Escolha a sua unidade para ver cadastro, aptidão e produção."
             acao={{ rotulo: "Escolher unidade", aoAcionar: pedirEscolhaDeUnidade }} />
         </div>
         <FaltaParaOPainel />

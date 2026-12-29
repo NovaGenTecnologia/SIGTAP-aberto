@@ -425,7 +425,7 @@ describe("passo pronto", () => {
     await screen.findByRole("heading", { level: 1, name: "Tudo pronto" });
     const secao = screen.getByRole("region", { name: "Tabela TUSS (opcional)" });
     expect(screen.getByRole("button", { name: "Finalizar sem produção" })).toBeEnabled();
-    await u.click(within(secao).getByRole("button", { name: "Baixar a TUSS" }));
+    await u.click(within(secao).getByRole("button", { name: "Download da TUSS" }));
     await waitFor(() => expect(m.tussBaixar).toHaveBeenCalledTimes(1));
     expect(await within(secao).findByText("TUSS 22 instalada.")).toBeInTheDocument();
   });

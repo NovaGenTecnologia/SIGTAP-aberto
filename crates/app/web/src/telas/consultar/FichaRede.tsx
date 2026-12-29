@@ -20,7 +20,7 @@ export function FichaRede({ codigo, papel = false }: { codigo: string; papel?: b
     if (semUnidade(q.error)) {
       if (papel) return <p className="rede__nota">Escolha a sua unidade em Painel para ver a rede.</p>;
       return <EstadoVazio titulo="Escolha a sua unidade" descricao="Para ver quem faz na rede."
-        acao={{ rotulo: "Escolher a unidade", aoAcionar: () => ir("painel") }} />;
+        acao={{ rotulo: "Escolher unidade", aoAcionar: () => ir("painel") }} />;
     }
     return <EstadoErro mensagem={q.error instanceof Error ? q.error.message : String(q.error)} aoTentar={() => void q.refetch()} />;
   }

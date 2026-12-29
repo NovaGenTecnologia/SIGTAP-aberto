@@ -63,7 +63,7 @@ test("sem unidade escolhida convida a escolher, sem erro genérico", async () =>
   m.rede.mockRejectedValueOnce(new Error("nenhuma unidade escolhida. Escolha a sua unidade em Minha unidade"));
   montar();
   expect(await screen.findByText("Escolha a sua unidade")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Escolher a unidade" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Escolher unidade" })).toBeInTheDocument();
 });
 
 test("lista vazia explica o que significa apto", async () => {
