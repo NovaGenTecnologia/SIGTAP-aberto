@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  escolherPlanilhaTuss, salvarRelatorio, tussAceitar, tussBaixar, tussBuscarSigtap, tussCandidatos, tussEstado, tussFila, tussImportar,
+  salvarRelatorio, tussAceitar, tussBuscarSigtap, tussCandidatos, tussEstado, tussFila,
   tussRemoverPar, tussSemEquivalente, tussTexto,
 } from "../../api/comandos";
 import type { CandidatoTuss, EstadoTuss, FilaTuss, LinhaTuss, SituacaoTuss } from "../../api/tipos";
 import { useAvisos } from "../../componentes/base/Avisos";
 import { Botao } from "../../componentes/base/Botao";
 import { CampoBusca } from "../../componentes/base/CampoBusca";
-import { CampoTexto } from "../../componentes/base/CampoTexto";
 import { AvisoDeLimite } from "../../componentes/dominio/AvisoDeLimite";
 import { Carregando, EstadoVazio } from "../../componentes/dominio/Estados";
 import { SeloDeConfianca } from "../../componentes/dominio/SeloDeConfianca";
@@ -141,8 +140,6 @@ export function RevisarTuss() {
   const { avisar } = useAvisos();
   const [estado, setEstado] = useState<EstadoTuss | null>(null);
   const [erroEstado, setErroEstado] = useState<string | null>(null);
-  const [ocupado, setOcupado] = useState(false);
-  const [endereco, setEndereco] = useState("");
   const [situacao, setSituacao] = useState<SituacaoTuss>("pendente");
   const [busca, setBusca] = useState("");
   const [buscaAplicada, setBuscaAplicada] = useState("");
@@ -172,21 +169,6 @@ export function RevisarTuss() {
     return () => { vivo = false; };
   }, [instalada, situacao, buscaAplicada, desloc, versao]);
 
-  async function instalar(acao: () => Promise<{ vigentes: number } | null>) {
-    setErroEstado(null);
-    setOcupado(true);
-    try {
-      const r = await acao();
-      if (r) { avisar(`Tabela TUSS 22 instalada: ${r.vigentes} códigos vigentes.`, "ok"); await atualizarEstado(); setVersao((v) => v + 1); }
-    } catch (e) {
-      setErroEstado(texto(e));
-    } finally {
-      setOcupado(false);
-    }
-  }
-  const baixar = () => instalar(() => tussBaixar(endereco.trim() || undefined));
-  const importar = () => instalar(async () => { const c = await escolherPlanilhaTuss(); return c ? tussImportar(c) : null; });
-
   async function exportar(qual: "mapa" | "sem") {
     try {
       const t = await tussTexto(qual);
@@ -208,28 +190,15 @@ export function RevisarTuss() {
         <span className="conf__nota">A correlação TUSS × SIGTAP é apoio: confirme cada par.</span>
       </div>
 
-      <section className="conf__xsd" aria-label="Tabela TUSS">
-        <h2 className="conf__subtitulo">Tabela TUSS 22 da ANS</h2>
-        {instalada ? (
-          <p role="status">
-            Instalada ({estado?.fonte ? `${estado.fonte.origem}, ${estado.fonte.data}` : "origem não registrada"}).
-            {r && ` ${r.vigentes} códigos vigentes: ${r.mapeados} com par, ${r.sem_equivalente} sem equivalente, ${r.pendentes} pendentes.`}
-          </p>
-        ) : (
-          <p role="status">Não instalada. Baixe da ANS ou importe a planilha "TUSS 22 - Procedimentos e eventos em saúde".</p>
-        )}
-        <CampoTexto rotulo="Endereço na ANS (opcional)" descricao="Link do ZIP ou da página da TUSS. Vazio: o mais novo." value={endereco} onChange={setEndereco} />
-        <div className="conf__acoes">
-          <Botao variante={instalada ? undefined : "primario"} onPress={() => void baixar()} carregando={ocupado}>
-            {instalada ? "Baixar de novo da ANS" : "Baixar da ANS"}
-          </Botao>
-          <Botao onPress={() => void importar()} isDisabled={ocupado}>Importar planilha…</Botao>
-        </div>
-        <AvisoDeLimite>
-          Se o portal da ANS recusar o download automático, baixe no navegador e use "Importar planilha…".
-        </AvisoDeLimite>
-        {erroEstado && <div className="estado estado--erro" role="alert"><p className="estado__texto">{erroEstado}</p></div>}
-      </section>
+      {instalada ? (
+        <p role="status" className="conf__nota">
+          Tabela TUSS 22 instalada ({estado?.fonte ? `${estado.fonte.origem}, ${estado.fonte.data}` : "origem não registrada"}).
+          {r && ` ${r.vigentes} códigos vigentes: ${r.mapeados} com par, ${r.sem_equivalente} sem equivalente, ${r.pendentes} pendentes.`}
+        </p>
+      ) : (
+        <EstadoVazio titulo="Tabela TUSS não instalada" descricao="Baixe em Dados > TUSS." />
+      )}
+      {erroEstado && <div className="estado estado--erro" role="alert"><p className="estado__texto">{erroEstado}</p></div>}
 
       {instalada && (
         <>

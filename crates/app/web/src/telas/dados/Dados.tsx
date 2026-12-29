@@ -3,6 +3,7 @@ import { useTarefaAtiva } from "../../dados/tarefas";
 import { AbaCnes } from "./AbaCnes";
 import { AbaProducao } from "./AbaProducao";
 import { AbaSigtap } from "./AbaSigtap";
+import { AbaTuss } from "./AbaTuss";
 import { CabecalhoDados } from "./CabecalhoDados";
 import { MaisDados } from "./MaisDados";
 import { ManterArquivos } from "./ManterArquivos";
@@ -21,6 +22,7 @@ export function Dados() {
           { id: "sigtap", rotulo: "SIGTAP", conteudo: <AbaSigtap tarefa={sigtap} /> },
           { id: "cnes", rotulo: "CNES", conteudo: <AbaCnes tarefa={cnes} /> },
           { id: "producao", rotulo: "Produção", conteudo: <AbaProducao tarefa={producao} /> },
+          { id: "tuss", rotulo: "TUSS", conteudo: <AbaTuss /> },
         ]}
       />
     </div>
