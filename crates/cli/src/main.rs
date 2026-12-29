@@ -1388,7 +1388,8 @@ fn cmd_tuss_votos_baixar(o: &Opcoes) -> Result<(), String> {
         depois = proximo;
     }
     let votos = sa_tuss::votos::ler_votos(&texto)?;
-    std::fs::write(saida, &texto).map_err(|e| format!("não consegui gravar {}: {e}", saida.display()))?;
+    std::fs::write(saida, &texto)
+        .map_err(|e| format!("não consegui gravar {}: {e}", saida.display()))?;
     println!("{} voto(s) gravado(s) em {}.", votos.len(), saida.display());
     Ok(())
 }

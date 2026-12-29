@@ -506,7 +506,9 @@ mod testes {
     #[ignore = "precisa do Worker local rodando"]
     fn envio_contra_o_worker_local() {
         use crate::colaborar::enviar_com;
-        let Ok(url) = std::env::var("SA_URL_SERVICO_TESTE") else { return };
+        let Ok(url) = std::env::var("SA_URL_SERVICO_TESTE") else {
+            return;
+        };
         let d = tmp("worker");
         let p = Pastas { dados: d.clone() };
         let g = Gestor::default();
