@@ -274,7 +274,7 @@ export function RevisarTuss() {
           </div>
           <div className="conf__acoes">
             <Botao onPress={() => void exportar("votos")}>Salvar minhas correções (votos.csv)</Botao>
-            <Botao onPress={() => void carregarConsenso()}>Carregar consenso da comunidade</Botao>
+            {estado?.consenso_aceito && <Botao onPress={() => void carregarConsenso()}>Carregar consenso da comunidade</Botao>}
           </div>
           <AvisoDeLimite>
             O mapa de trabalho fica ao lado do programa. Para contribuir com o projeto, salve o arquivo e envie ao repositório; o mapa não contém texto da TUSS, só códigos, grau, origem e data.

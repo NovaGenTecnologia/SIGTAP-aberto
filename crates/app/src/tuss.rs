@@ -165,6 +165,8 @@ pub fn estado(p: &Pastas, g: &Gestor) -> Result<Value, String> {
         "pasta": dir.display().to_string(),
         "sigtap_carregado": false,
         "consenso": dir.join("consenso.csv").exists(),
+        // Sem chave pública no programa nenhum consenso é aceito: a tela esconde o botão.
+        "consenso_aceito": !chaves_embutidas().is_empty(),
         "resumo": null,
         "erro": null,
     });

@@ -10,6 +10,9 @@
 //! `sigtap-aberto-consenso-v1\n<série>\n<corpo>`. Série menor que a já aceita é recusada, para
 //! ninguém voltar o programa a um consenso antigo.
 
+use argon2::{Algorithm, Argon2, Params, Version};
+use chacha20poly1305::aead::{Aead, KeyInit};
+use chacha20poly1305::{ChaCha20Poly1305, Key, Nonce};
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 
 /// Chaves públicas aceitas (uma por linha, 64 caracteres hexadecimais; a segunda é a reserva).
@@ -60,6 +63,63 @@ pub fn gerar_par() -> Result<(String, String), String> {
     getrandom::fill(&mut seed).map_err(|e| format!("não consegui sortear a chave: {e}"))?;
     let sk = SigningKey::from_bytes(&seed);
     Ok((hex(&seed), hex(sk.verifying_key().as_bytes())))
+}
+
+const MARCA_PRIVADA: &str = "sigtap-aberto-chave-privada";
+pub const SENHA_MINIMA: usize = 12;
+
+fn chave_da_senha(senha: &str, sal: &[u8; 16]) -> Result<Key, String> {
+    // Argon2id, 64 MiB, 3 passadas: deixa o teste de senhas por força bruta caro.
+    let params = Params::new(64 * 1024, 3, 1, Some(32)).map_err(|e| e.to_string())?;
+    let mut k = [0u8; 32];
+    Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
+        .hash_password_into(senha.as_bytes(), sal, &mut k)
+        .map_err(|e| format!("não consegui derivar a chave da senha: {e}"))?;
+    Ok(*Key::from_slice(&k))
+}
+
+/// Cifra a chave privada (hex) com a senha: Argon2id + ChaCha20-Poly1305. É o que vai para o disco.
+pub fn proteger(privada_hex: &str, senha: &str) -> Result<String, String> {
+    if senha.chars().count() < SENHA_MINIMA {
+        return Err(format!(
+            "A senha deve ter pelo menos {SENHA_MINIMA} caracteres."
+        ));
+    }
+    let seed = de_hex::<32>(privada_hex.trim()).ok_or("Chave privada fora do padrão.")?;
+    let mut sal = [0u8; 16];
+    let mut nonce = [0u8; 12];
+    getrandom::fill(&mut sal).map_err(|e| e.to_string())?;
+    getrandom::fill(&mut nonce).map_err(|e| e.to_string())?;
+    let cifra = ChaCha20Poly1305::new(&chave_da_senha(senha, &sal)?)
+        .encrypt(Nonce::from_slice(&nonce), seed.as_slice())
+        .map_err(|_| "não consegui cifrar a chave".to_string())?;
+    Ok(format!(
+        "{MARCA_PRIVADA};1;{};{};{}\n",
+        hex(&sal),
+        hex(&nonce),
+        hex(&cifra)
+    ))
+}
+
+/// Abre a chave privada guardada com `proteger`. Devolve o hex da chave.
+pub fn abrir(texto: &str, senha: &str) -> Result<String, String> {
+    let c: Vec<&str> = texto.trim().split(';').collect();
+    let [marca, "1", sal, nonce, cifra] = c.as_slice() else {
+        return Err("O arquivo não é uma chave privada protegida por senha.".into());
+    };
+    if *marca != MARCA_PRIVADA {
+        return Err("O arquivo não é uma chave privada protegida por senha.".into());
+    }
+    let sal = de_hex::<16>(sal).ok_or("Arquivo de chave estragado.")?;
+    let nonce = de_hex::<12>(nonce).ok_or("Arquivo de chave estragado.")?;
+    let cifra: Vec<u8> = (0..cifra.len() / 2)
+        .map(|i| u8::from_str_radix(cifra.get(i * 2..i * 2 + 2).unwrap_or("zz"), 16))
+        .collect::<Result<_, _>>()
+        .map_err(|_| "Arquivo de chave estragado.")?;
+    let seed = ChaCha20Poly1305::new(&chave_da_senha(senha, &sal)?)
+        .decrypt(Nonce::from_slice(&nonce), cifra.as_slice())
+        .map_err(|_| "Senha errada ou arquivo de chave alterado.".to_string())?;
+    Ok(hex(&seed))
 }
 
 /// Assina o corpo. `indice` diz qual das duas chaves públicas confere (0 atual, 1 reserva).
@@ -169,6 +229,26 @@ mod testes {
         let (p2, reserva) = par();
         let t = assinar(&p2, 1, 3, CORPO).unwrap();
         assert!(verificar(&t, &[atual, reserva], 0).is_ok());
+    }
+
+    #[test]
+    fn chave_privada_so_abre_com_a_senha() {
+        let (p, k) = par();
+        let guardada = proteger(&p, "uma senha bem longa").unwrap();
+        assert!(!guardada.contains(&p), "a chave não pode aparecer em claro");
+        assert_eq!(abrir(&guardada, "uma senha bem longa").unwrap(), p);
+        assert!(abrir(&guardada, "outra senha bem longa").is_err());
+        assert!(abrir(&guardada.replace(";1;", ";2;"), "uma senha bem longa").is_err());
+        assert!(proteger(&p, "curta").is_err());
+        // a chave aberta assina de verdade
+        let t = assinar(
+            &abrir(&guardada, "uma senha bem longa").unwrap(),
+            0,
+            1,
+            CORPO,
+        )
+        .unwrap();
+        assert!(verificar(&t, &[k], 0).is_ok());
     }
 
     #[test]

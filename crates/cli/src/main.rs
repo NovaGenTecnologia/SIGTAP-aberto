@@ -1397,6 +1397,32 @@ fn fora_de_repositorio(p: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Senha da chave privada: variável SA_SENHA_CHAVE (automação) ou digitada sem aparecer na tela.
+fn senha_atual() -> Result<String, String> {
+    if let Ok(s) = std::env::var("SA_SENHA_CHAVE") {
+        return Ok(s);
+    }
+    rpassword::prompt_password("Senha da chave: ")
+        .map_err(|e| format!("não consegui ler a senha: {e}"))
+}
+
+fn senha_nova() -> Result<String, String> {
+    if let Ok(s) = std::env::var("SA_SENHA_CHAVE") {
+        return Ok(s);
+    }
+    let a = rpassword::prompt_password(format!(
+        "Escolha a senha das chaves (mínimo {} caracteres): ",
+        sa_tuss::assinatura::SENHA_MINIMA
+    ))
+    .map_err(|e| format!("não consegui ler a senha: {e}"))?;
+    let b = rpassword::prompt_password("Repita a senha: ")
+        .map_err(|e| format!("não consegui ler a senha: {e}"))?;
+    if a != b {
+        return Err("As senhas não são iguais. Rode o comando de novo.".into());
+    }
+    Ok(a)
+}
+
 fn cmd_consenso_gerar_chaves(o: &Opcoes) -> Result<(), String> {
     let pasta = o
         .saida
@@ -1405,6 +1431,7 @@ fn cmd_consenso_gerar_chaves(o: &Opcoes) -> Result<(), String> {
     std::fs::create_dir_all(&pasta)
         .map_err(|e| format!("não consegui criar {}: {e}", pasta.display()))?;
     fora_de_repositorio(&pasta)?;
+    let senha = senha_nova()?;
     let mut publicas = String::new();
     for nome in ["atual", "reserva"] {
         let arq = pasta.join(format!("{nome}.privada"));
@@ -1415,7 +1442,8 @@ fn cmd_consenso_gerar_chaves(o: &Opcoes) -> Result<(), String> {
             ));
         }
         let (privada, publica) = sa_tuss::assinatura::gerar_par()?;
-        std::fs::write(&arq, format!("{privada}\n"))
+        let protegida = sa_tuss::assinatura::proteger(&privada, &senha)?;
+        std::fs::write(&arq, protegida)
             .map_err(|e| format!("não consegui gravar {}: {e}", arq.display()))?;
         publicas.push_str(&format!("{publica}  # {nome}\n"));
     }
@@ -1449,7 +1477,8 @@ fn cmd_tuss_consenso_assinar(o: &Opcoes) -> Result<(), String> {
             diverge.len()
         ));
     }
-    let privada = ler_texto(chave, "a chave privada")?;
+    let privada =
+        sa_tuss::assinatura::abrir(&ler_texto(chave, "a chave privada")?, &senha_atual()?)?;
     let assinado = sa_tuss::assinatura::assinar(
         &privada,
         o.indice_chave,

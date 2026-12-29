@@ -557,6 +557,7 @@ export interface EstadoTuss {
   pasta: string;
   sigtap_carregado: boolean;
   consenso?: boolean;
+  consenso_aceito?: boolean;
   resumo: ResumoTuss | null;
   erro: string | null;
 }

@@ -96,7 +96,14 @@ test("a comunidade sugere outro: mostra o aviso e só grava ao aceitar", async (
   await waitFor(() => expect(m.tussAceitar).toHaveBeenCalledWith("20101015", "0204030161", null));
 });
 
+test("sem chave pública no programa, o botão de carregar consenso não aparece", async () => {
+  abrir();
+  await screen.findByRole("button", { name: "Salvar minhas correções (votos.csv)" });
+  expect(screen.queryByRole("button", { name: "Carregar consenso da comunidade" })).toBeNull();
+});
+
 test("salvar minhas correções pede os votos; carregar consenso instala o arquivo", async () => {
+  m.tussEstado.mockResolvedValue({ ...COM_PLANILHA, consenso_aceito: true });
   m.tussTexto.mockResolvedValue("co_tuss;co_sigtap;voto;dia;chave\n");
   m.escolherConsensoTuss.mockResolvedValue("D:/consenso.csv");
   m.tussConsensoImportar.mockResolvedValue({ codigos: 4 });
