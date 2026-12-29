@@ -673,23 +673,34 @@ mod testes {
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../catalogo/tuss_sigtap.csv");
         let m = ler_mapa(&std::fs::read_to_string(caminho).unwrap()).unwrap();
         let (pares, tuss, _, _) = resumo(&m);
-        assert_eq!((pares, tuss), (4664, 3564));
-        // Pares por semelhança não são oficiais: sem grau, origem própria e data do dia da busca.
-        let sim: Vec<_> = m
-            .iter()
-            .filter(|p| p.origem.starts_with("similaridade-"))
-            .collect();
-        assert_eq!(sim.len(), 394);
+        assert_eq!((pares, tuss), (4747, 3596));
+        // Pares por semelhança não são oficiais e levam a origem da busca que os criou.
+        let v1: Vec<_> = m.iter().filter(|p| p.origem == "similaridade-v1").collect();
+        assert_eq!(v1.len(), 394);
         assert!(
-            sim.iter()
+            v1.iter()
                 .all(|p| p.grau.is_none() && p.data == "2026-12-23")
         );
-        // Nenhum código TUSS recebe par por semelhança se a ANS já mapeou o código.
+        // v1: nenhum código TUSS recebe par por semelhança se a ANS já mapeou o código.
         let ans: std::collections::HashSet<_> = m
             .iter()
             .filter(|p| p.origem.starts_with("ans-"))
             .map(|p| &p.tuss)
             .collect();
-        assert!(sim.iter().all(|p| !ans.contains(&p.tuss)));
+        assert!(v1.iter().all(|p| !ans.contains(&p.tuss)));
+        // v2 (busca nos dois sentidos): traz o tipo de proximidade na escala da ANS (1 a 4).
+        let v2: Vec<_> = m.iter().filter(|p| p.origem == "similaridade-v2").collect();
+        assert_eq!(v2.len(), 83);
+        assert!(
+            v2.iter()
+                .all(|p| matches!(p.grau, Some(1..=4)) && p.data == "2026-12-29")
+        );
+        // Todo par por semelhança continua marcado como não confirmado.
+        assert!(
+            m.iter()
+                .filter(|p| p.origem.starts_with("similaridade-"))
+                .all(|p| crate::ligacoes::Confianca::de_origem(&p.origem)
+                    == crate::ligacoes::Confianca::NaoConfirmado)
+        );
     }
 }
