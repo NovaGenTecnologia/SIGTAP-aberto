@@ -102,7 +102,14 @@ fn carregar(p: &Pastas) -> Result<Revisao, String> {
         Ok(t) => ler_sem_equivalente(&t)?,
         Err(_) => Vec::new(),
     };
-    let r = Revisao::novo(termos, mapa, sem);
+    let mut r = Revisao::novo(termos, mapa, sem);
+    // Consenso da comunidade já conferido na importação; arquivo estragado depois é ignorado.
+    if let Some(c) = std::fs::read_to_string(dir.join("consenso.csv"))
+        .ok()
+        .and_then(|t| sa_tuss::votos::ler_consenso(&t).ok())
+    {
+        r = r.com_consenso(c);
+    }
     let banco = p.sigtap_db();
     if banco.exists() && sa_tuss::tem_procedimentos(&banco)? {
         // Erro de leitura do banco não é engolido: a tela mostra a causa. Só o SIGTAP ainda não
@@ -156,6 +163,7 @@ pub fn estado(p: &Pastas, g: &Gestor) -> Result<Value, String> {
         "fonte": ler_origem(&dir),
         "pasta": dir.display().to_string(),
         "sigtap_carregado": false,
+        "consenso": dir.join("consenso.csv").exists(),
         "resumo": null,
         "erro": null,
     });
@@ -295,8 +303,42 @@ pub fn texto(p: &Pastas, g: &Gestor, qual: &str) -> Result<String, String> {
     com_revisao(p, g, |r| match qual {
         "mapa" => Ok(texto_mapa(r.mapa())),
         "sem" => Ok(texto_sem_equivalente(r.sem_equivalente())),
-        _ => Err("Escolha qual lista salvar: \"mapa\" ou \"sem\".".into()),
+        "votos" => {
+            let catalogo = sa_tuss::ler_mapa(MAPA_BASE)?;
+            let sem: Vec<String> = r.sem_equivalente().iter().map(|s| s.tuss.clone()).collect();
+            let chave = chave_anonima(&pasta(p))?;
+            sa_tuss::votos::exportar(r.mapa(), &sem, &catalogo, &chave, &sa_tuss::hoje())
+        }
+        _ => Err("Escolha qual lista salvar: \"mapa\", \"sem\" ou \"votos\".".into()),
     })
+}
+
+/// Identificador anônimo deste computador: sorteado na primeira vez e guardado em `dados\tuss`.
+fn chave_anonima(dir: &Path) -> Result<String, String> {
+    let arq = dir.join("chave-anonima.txt");
+    if let Ok(c) = std::fs::read_to_string(&arq)
+        && sa_tuss::votos::chave_valida(c.trim())
+    {
+        return Ok(c.trim().to_string());
+    }
+    std::fs::create_dir_all(dir)
+        .map_err(|e| format!("Não consegui criar a pasta da TUSS ({e})."))?;
+    let c = sa_tuss::votos::nova_chave()?;
+    gravar(&arq, &c)?;
+    Ok(c)
+}
+
+/// Instala o consenso da comunidade (`consenso.csv`) depois de conferi-lo. Só vira aviso na revisão.
+pub fn importar_consenso(p: &Pastas, g: &Gestor, bytes: &[u8]) -> Result<Value, String> {
+    let texto = std::str::from_utf8(bytes)
+        .map_err(|_| "O arquivo não é um consenso da comunidade (texto CSV).".to_string())?;
+    let c = sa_tuss::votos::ler_consenso(texto)?;
+    let dir = pasta(p);
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("Não consegui criar a pasta da TUSS ({e})."))?;
+    gravar(&dir.join("consenso.csv"), texto)?;
+    *g.revisao.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    Ok(json!({ "codigos": c.len() }))
 }
 
 #[cfg(test)]
@@ -411,5 +453,24 @@ mod testes {
         assert_eq!(est["planilha_instalada"], json!(false));
         let _ = std::fs::remove_dir_all(&d);
         let _ = std::io::stdout().flush();
+    }
+
+    #[test]
+    fn votos_e_consenso_pelo_programa() {
+        let d = tmp("colab");
+        let p = Pastas { dados: d.clone() };
+        let g = Gestor::default();
+        // sem revisão nenhuma: arquivo só com cabeçalho; a chave anônima fica guardada e é a mesma
+        let v1 = texto(&p, &g, "votos").unwrap();
+        assert_eq!(v1.lines().count(), 1);
+        let k1 = std::fs::read_to_string(d.join("tuss/chave-anonima.txt")).unwrap();
+        assert!(sa_tuss::votos::chave_valida(&k1));
+        // consenso inválido não é instalado; válido é
+        assert!(importar_consenso(&p, &g, b"qualquer coisa").is_err());
+        assert!(!d.join("tuss/consenso.csv").exists());
+        let ok = b"co_tuss;co_sigtap;estado;usuarios\n10101012;0301010072;comunidade;9\n";
+        assert_eq!(importar_consenso(&p, &g, ok).unwrap()["codigos"], json!(1));
+        assert_eq!(estado(&p, &g).unwrap()["consenso"], json!(true));
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

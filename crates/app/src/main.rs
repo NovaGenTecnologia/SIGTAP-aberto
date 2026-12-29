@@ -1668,6 +1668,8 @@ async fn comparar_remessas(
 
 /// Maior planilha TUSS aceita na importação manual (a oficial tem ~1 MB).
 const MAX_PLANILHA_TUSS: u64 = 128 * 1024 * 1024;
+/// Maior consenso da comunidade aceito (6 mil códigos TUSS ocupam menos de 1 MB).
+const MAX_CONSENSO_TUSS: u64 = 8 * 1024 * 1024;
 
 type EstadoTuss<'a> = State<'a, Arc<tuss::Gestor>>;
 
@@ -1847,6 +1849,40 @@ async fn tuss_importar(
         )
     })
     .await
+}
+
+/// Instala o consenso da comunidade (`consenso.csv`) escolhido pela pessoa.
+#[tauri::command]
+async fn tuss_consenso_importar(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+    caminho: String,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || {
+        let c = PathBuf::from(&caminho);
+        let meta = std::fs::metadata(&c)
+            .map_err(|e| format!("Não consegui abrir o arquivo ({e}). Escolha de novo."))?;
+        if !meta.is_file() || meta.len() > MAX_CONSENSO_TUSS {
+            return Err("Escolha o arquivo consenso.csv.".into());
+        }
+        let bytes = std::fs::read(&c).map_err(|e| {
+            format!("Não consegui ler o arquivo ({e}). Feche-o em outro programa e tente de novo.")
+        })?;
+        tuss::importar_consenso(&p, &g, &bytes)
+    })
+    .await
+}
+
+/// Janela para escolher o consenso da comunidade.
+#[tauri::command]
+async fn escolher_consenso_tuss(app: AppHandle) -> Option<String> {
+    dialogo_de_arquivo(&app)
+        .set_title("Escolha o consenso da comunidade (consenso.csv)")
+        .add_filter("Arquivo CSV", &["csv", "CSV"])
+        .blocking_pick_file()
+        .and_then(|p| p.into_path().ok())
+        .map(|p| p.display().to_string())
 }
 
 /// Janela para escolher a planilha da TUSS 22 baixada no navegador.
@@ -2322,6 +2358,8 @@ fn main() {
             tuss_verificar,
             tuss_importar,
             escolher_planilha_tuss,
+            tuss_consenso_importar,
+            escolher_consenso_tuss,
             salvar_relatorio,
             arvore,
             arvore_cid,

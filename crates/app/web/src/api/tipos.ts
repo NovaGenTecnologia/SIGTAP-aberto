@@ -556,6 +556,7 @@ export interface EstadoTuss {
   fonte: { origem: string; data: string } | null;
   pasta: string;
   sigtap_carregado: boolean;
+  consenso?: boolean;
   resumo: ResumoTuss | null;
   erro: string | null;
 }
@@ -567,6 +568,7 @@ export interface LinhaTuss {
   pares: ParTuss[];
   marca: [string, string] | null;
   fora_da_versao?: boolean;
+  comunidade?: { sigtap: string; nome: string | null; estado: "comunidade" | "divergente-ans"; usuarios: number } | null;
 }
 export interface FilaTuss { total: number; pagina: number; linhas: LinhaTuss[] }
 export interface ParDoSigtap { tuss: string; termo: string | null; grau: number | null; origem: string; data: string; fora_da_versao: boolean }

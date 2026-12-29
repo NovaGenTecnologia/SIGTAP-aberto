@@ -80,3 +80,30 @@ test("trocar de situação pede a fila certa", async () => {
   await userEvent.click(screen.getByRole("button", { name: /Sem equivalente/ }));
   await waitFor(() => expect(m.tussFila).toHaveBeenLastCalledWith("sem-equivalente", "", 0));
 });
+
+test("a comunidade sugere outro: mostra o aviso e só grava ao aceitar", async () => {
+  m.tussFila.mockResolvedValue(fila([linha({
+    situacao: "mapeado",
+    pares: [{ sigtap: "0204030153", nome: "RADIOGRAFIA DE TORAX (PA)", grau: 3, origem: "revisao-manual", data: "2026-12-01" }],
+    comunidade: { sigtap: "0204030161", nome: "RADIOGRAFIA DE TORAX (PA E LATERAL)", estado: "divergente-ans", usuarios: 9 },
+  })]));
+  m.tussAceitar.mockResolvedValue(RESUMO);
+  abrir();
+  await userEvent.click(await screen.findByRole("button", { name: "Revisar 20101015" }));
+  expect(await screen.findByText(/A comunidade sugere outro/)).toHaveTextContent(/9 usuários, diverge da ANS/);
+  expect(m.tussAceitar).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: "Aceitar 0204030161" }));
+  await waitFor(() => expect(m.tussAceitar).toHaveBeenCalledWith("20101015", "0204030161", null));
+});
+
+test("salvar minhas correções pede os votos; carregar consenso instala o arquivo", async () => {
+  m.tussTexto.mockResolvedValue("co_tuss;co_sigtap;voto;dia;chave\n");
+  m.escolherConsensoTuss.mockResolvedValue("D:/consenso.csv");
+  m.tussConsensoImportar.mockResolvedValue({ codigos: 4 });
+  abrir();
+  await userEvent.click(await screen.findByRole("button", { name: "Salvar minhas correções (votos.csv)" }));
+  await waitFor(() => expect(m.tussTexto).toHaveBeenCalledWith("votos"));
+  await userEvent.click(screen.getByRole("button", { name: "Carregar consenso da comunidade" }));
+  await waitFor(() => expect(m.tussConsensoImportar).toHaveBeenCalledWith("D:/consenso.csv"));
+  expect(await screen.findByText(/Consenso carregado: 4 código/)).toBeInTheDocument();
+});

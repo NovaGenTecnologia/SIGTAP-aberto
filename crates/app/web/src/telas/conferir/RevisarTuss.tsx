@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   salvarRelatorio, tussAceitar, tussBuscarSigtap, tussCandidatos, tussEstado, tussFila,
-  tussRemoverPar, tussSemEquivalente, tussTexto,
+  tussConsensoImportar, escolherConsensoTuss, tussRemoverPar, tussSemEquivalente, tussTexto,
 } from "../../api/comandos";
 import type { CandidatoTuss, EstadoTuss, FilaTuss, LinhaTuss, SituacaoTuss } from "../../api/tipos";
 import { useAvisos } from "../../componentes/base/Avisos";
@@ -91,6 +91,16 @@ function Revisao({ linha, temSigtap, aoMudar }: { linha: LinhaTuss; temSigtap: b
           </ul>
         </section>
       )}
+      {linha.comunidade && (
+        <section aria-label="Sugestão da comunidade">
+          <p role="status">
+            A comunidade sugere outro: <span className="conf__id num">{linha.comunidade.sigtap}</span>{linha.comunidade.nome ? ` ${linha.comunidade.nome}` : ""} ({linha.comunidade.usuarios} usuários{linha.comunidade.estado === "divergente-ans" ? ", diverge da ANS" : ""}).
+          </p>
+          <Botao isDisabled={ocupado} onPress={() => void aceitar({ sigtap: linha.comunidade!.sigtap, nome: linha.comunidade!.nome ?? "", pontuacao: 0 })}>
+            Aceitar {linha.comunidade.sigtap}
+          </Botao>
+        </section>
+      )}
       {linha.marca && <p role="status">Marcado como sem equivalente ({nomeOrigem(linha.marca[0])}, {linha.marca[1]}).</p>}
 
       {!temSigtap ? (
@@ -169,11 +179,24 @@ export function RevisarTuss() {
     return () => { vivo = false; };
   }, [instalada, situacao, buscaAplicada, desloc, versao]);
 
-  async function exportar(qual: "mapa" | "sem") {
+  async function exportar(qual: "mapa" | "sem" | "votos") {
     try {
       const t = await tussTexto(qual);
-      const destino = await salvarRelatorio(qual === "mapa" ? "tuss_sigtap_revisado.csv" : "tuss_sem_equivalente.csv", t);
+      const nome = qual === "mapa" ? "tuss_sigtap_revisado.csv" : qual === "sem" ? "tuss_sem_equivalente.csv" : "votos.csv";
+      const destino = await salvarRelatorio(nome, t);
       if (destino) avisar(`Arquivo salvo em ${destino}`, "ok");
+    } catch (e) {
+      avisar(texto(e), "erro");
+    }
+  }
+
+  async function carregarConsenso() {
+    try {
+      const c = await escolherConsensoTuss();
+      if (!c) return;
+      const r = await tussConsensoImportar(c);
+      avisar(`Consenso carregado: ${r.codigos} código(s).`, "ok");
+      aposMudanca();
     } catch (e) {
       avisar(texto(e), "erro");
     }
@@ -248,6 +271,10 @@ export function RevisarTuss() {
           <div className="conf__acoes">
             <Botao onPress={() => void exportar("mapa")}>Salvar mapa revisado (.csv)</Botao>
             <Botao onPress={() => void exportar("sem")}>Salvar lista "sem equivalente" (.csv)</Botao>
+          </div>
+          <div className="conf__acoes">
+            <Botao onPress={() => void exportar("votos")}>Salvar minhas correções (votos.csv)</Botao>
+            <Botao onPress={() => void carregarConsenso()}>Carregar consenso da comunidade</Botao>
           </div>
           <AvisoDeLimite>
             O mapa de trabalho fica ao lado do programa. Para contribuir com o projeto, salve o arquivo e envie ao repositório; o mapa não contém texto da TUSS, só códigos, grau, origem e data.
