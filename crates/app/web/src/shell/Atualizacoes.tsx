@@ -152,27 +152,27 @@ export function PainelDeAtualizacoes({ aberto, aoFechar }: { aberto: boolean; ao
         {a.novosDados && (
           <Linha titulo="Tabela de procedimentos (SIGTAP)"
             detalhe={`${a.novosDados.novos.map((n) => `${rotuloCompetencia(n.competencia)} ${n.motivo === "nova" ? "nova" : "republicada"}`).join(", ")}; cerca de ${tamanho(a.novosDados.bytes)}`}>
-            <Botao isDisabled={sigtap.ativa} onPress={() => void iniciar(() => baixar({ sigtap: a.novosDados!.escopo as EscopoSigtap, territorio: false }), sigtap)}>Baixar</Botao>
+            <Botao isDisabled={sigtap.ativa} onPress={() => void iniciar(() => baixar({ sigtap: a.novosDados!.escopo as EscopoSigtap, territorio: false }), sigtap)}>Download</Botao>
           </Linha>
         )}
         {a.novasCnes.map((n) => (
           <Linha key={n.uf} titulo={`CNES de ${n.uf}`} detalhe={`${rotuloCompetencia(n.atual)} para ${rotuloCompetencia(n.nova)}; ${tamanho(n.bytes)}`}>
-            <Botao isDisabled={cnes.ativa} aria-label={`Baixar o CNES de ${n.uf}`} onPress={() => void iniciar(() => cnesBaixar(n.uf, { competencia: n.nova }), cnes)}>Baixar</Botao>
+            <Botao isDisabled={cnes.ativa} aria-label={`Baixar o CNES de ${n.uf}`} onPress={() => void iniciar(() => cnesBaixar(n.uf, { competencia: n.nova }), cnes)}>Download</Botao>
           </Linha>
         ))}
         {a.novasProducao.map((n) => (
           <Linha key={n.uf} titulo={`SIA e SIH de ${n.uf}`} detalhe={`até ${rotuloCompetencia(n.nova)}, ${n.meses} ${n.meses === 1 ? "mês" : "meses"}; ${tamanho(n.bytes)}`}>
-            <Botao isDisabled={producao.ativa} aria-label={`Baixar o SIA e o SIH de ${n.uf}`} onPress={() => void iniciar(() => producaoBaixar({ uf: n.uf, meses: n.meses, confirmado: true }), producao)}>Baixar</Botao>
+            <Botao isDisabled={producao.ativa} aria-label={`Baixar o SIA e o SIH de ${n.uf}`} onPress={() => void iniciar(() => producaoBaixar({ uf: n.uf, meses: n.meses, confirmado: true }), producao)}>Download</Botao>
           </Linha>
         ))}
         {a.novaTuss && (
           <Linha titulo="TUSS 22 (ANS)" detalhe={`${a.novaTuss.atual ? `${rotuloCompetencia(a.novaTuss.atual)} para ` : ""}${rotuloCompetencia(a.novaTuss.nova)}`}>
-            <Botao aria-label="Baixar a TUSS 22" onPress={() => void baixarTuss()}>Baixar</Botao>
+            <Botao aria-label="Baixar a TUSS 22" onPress={() => void baixarTuss()}>Download</Botao>
           </Linha>
         )}
         {a.novoTiss && (
           <Linha titulo="XSD do TISS (ANS)" detalhe={`${a.novoTiss.atual ? `${rotuloCompetencia(a.novoTiss.atual)} para ` : ""}${rotuloCompetencia(a.novoTiss.nova)}`}>
-            <Botao aria-label="Baixar os XSD do TISS" onPress={() => void baixarTiss()}>Baixar</Botao>
+            <Botao aria-label="Baixar os XSD do TISS" onPress={() => void baixarTiss()}>Download</Botao>
           </Linha>
         )}
         {nova && a.novoPrograma && (
