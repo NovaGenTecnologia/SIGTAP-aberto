@@ -63,7 +63,11 @@ pub fn corpo(chave: &str, prova: Option<&str>, votos: &[VotoArquivo]) -> Result<
         return Err(format!("Cada envio leva de 1 a {LOTE} votos."));
     }
     if let Some(p) = prova
-        && (p.is_empty() || p.len() > 16 || !p.bytes().all(|b| b.is_ascii_digit() || b.is_ascii_lowercase()))
+        && (p.is_empty()
+            || p.len() > 16
+            || !p
+                .bytes()
+                .all(|b| b.is_ascii_digit() || b.is_ascii_lowercase()))
     {
         return Err("Prova inválida.".into());
     }
@@ -170,7 +174,9 @@ mod testes {
         assert!(corpo(CH, None, &[]).is_err());
         assert!(corpo(CH, Some("a\"b"), &[voto("10101012", "0101010010", true)]).is_err());
         assert!(corpo(CH, None, &[voto("1010101", "0101010010", true)]).is_err());
-        let muitos: Vec<_> = (0..51).map(|_| voto("10101012", "0101010010", true)).collect();
+        let muitos: Vec<_> = (0..51)
+            .map(|_| voto("10101012", "0101010010", true))
+            .collect();
         assert!(corpo(CH, None, &muitos).is_err());
     }
 

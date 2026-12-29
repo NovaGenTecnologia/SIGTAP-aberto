@@ -6,10 +6,10 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod colaborar;
 mod janela;
 mod servico;
 mod tarefas;
-mod colaborar;
 mod tuss;
 mod unidade;
 mod ver;
@@ -1876,7 +1876,10 @@ async fn tuss_consenso_importar(
 }
 
 #[tauri::command]
-async fn tuss_participar_estado(s: Estado<'_>, g: EstadoTuss<'_>) -> Result<serde_json::Value, String> {
+async fn tuss_participar_estado(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+) -> Result<serde_json::Value, String> {
     let (p, g) = (s.pastas.clone(), g.inner().clone());
     tuss_em_fundo(move || Ok(colaborar::estado(&p, &g))).await
 }
@@ -1888,13 +1891,28 @@ async fn tuss_participar_ligar(s: Estado<'_>, ligar: bool) -> Result<serde_json:
 }
 
 #[tauri::command]
-async fn tuss_participar_fila(s: Estado<'_>, g: EstadoTuss<'_>) -> Result<serde_json::Value, String> {
+async fn tuss_participar_fila(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+) -> Result<serde_json::Value, String> {
     let (p, g) = (s.pastas.clone(), g.inner().clone());
     tuss_em_fundo(move || colaborar::fila(&p, &g)).await
 }
 
 #[tauri::command]
-async fn tuss_participar_enviar(s: Estado<'_>, g: EstadoTuss<'_>) -> Result<serde_json::Value, String> {
+async fn tuss_consenso_baixar(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || colaborar::baixar_consenso(&p, &g)).await
+}
+
+#[tauri::command]
+async fn tuss_participar_enviar(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+) -> Result<serde_json::Value, String> {
     let (p, g) = (s.pastas.clone(), g.inner().clone());
     tuss_em_fundo(move || colaborar::enviar(&p, &g)).await
 }
@@ -2388,6 +2406,7 @@ fn main() {
             tuss_participar_ligar,
             tuss_participar_fila,
             tuss_participar_enviar,
+            tuss_consenso_baixar,
             escolher_consenso_tuss,
             salvar_relatorio,
             arvore,

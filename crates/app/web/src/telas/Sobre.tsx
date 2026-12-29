@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { abrirSite, consultarAtualizacao, diagnosticoSuporte, infoPrograma } from "../api/comandos";
+import { abrirSite, consultarAtualizacao, diagnosticoSuporte, infoPrograma, tussParticiparEstado } from "../api/comandos";
 import { useAvisos } from "../componentes/base/Avisos";
 import { Botao } from "../componentes/base/Botao";
 import { Dialogo } from "../componentes/base/Dialogo";
@@ -17,6 +17,7 @@ const PROMESSAS = [
 
 export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => void }) {
   const info = useQuery({ queryKey: ["info_programa"], queryFn: infoPrograma, enabled: aberto });
+  const colab = useQuery({ queryKey: ["tuss_participar_estado"], queryFn: tussParticiparEstado, enabled: aberto, retry: false });
   const { avisar } = useAvisos();
   const [resultado, setResultado] = useState<string | null>(null);
   const [procurando, setProcurando] = useState(false);
@@ -59,6 +60,17 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
           <Botao carregando={procurando} onPress={() => void procurar()}>Procurar atualizações</Botao>
         </div>
         <p role="status" className="sobre__resultado">{resultado}</p>
+        {colab.data?.disponivel && (
+          <section aria-labelledby="sobre-colab">
+            <h3 id="sobre-colab">Base colaborativa (desligada por padrão)</h3>
+            <p>
+              Se você ligar em Dados, aba TUSS, o programa envia, quando você corrige ou confirma um par TUSS × SIGTAP: o código TUSS,
+              o código SIGTAP, sua opinião (certo ou errado), o dia e um identificador anônimo gerado neste computador. Serve para
+              calcular, com a opinião de vários usuários, a relação mais provável entre os dois códigos.
+            </p>
+            <p>Nada de paciente, unidade, arquivos ou outros dados do programa é enviado. O serviço recebe o endereço de rede da conexão, usado para limitar envios em excesso.</p>
+          </section>
+        )}
         <section className="sobre__apoio" aria-labelledby="sobre-apoio">
           <h3 id="sobre-apoio">Apoie o projeto</h3>
           <p>Se o programa ajuda, contribua pelo Pix com o valor que quiser.</p>

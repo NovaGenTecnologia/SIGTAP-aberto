@@ -482,10 +482,16 @@ mod testes {
         std::fs::write(d.join("tuss/participar.txt"), "sim\n").unwrap();
         let (url, corpos) = servidor(vec![503, 200, 200]);
         let r1 = enviar_com(&p, &g, &url, 4).unwrap();
-        assert_eq!((r1["enviados"].clone(), r1["restantes"].clone()), (json!(0), json!(1)));
+        assert_eq!(
+            (r1["enviados"].clone(), r1["restantes"].clone()),
+            (json!(0), json!(1))
+        );
         assert!(r1["aviso"].is_string());
         let r2 = enviar_com(&p, &g, &url, 4).unwrap();
-        assert_eq!((r2["enviados"].clone(), r2["restantes"].clone()), (json!(1), json!(0)));
+        assert_eq!(
+            (r2["enviados"].clone(), r2["restantes"].clone()),
+            (json!(1), json!(0))
+        );
         let r3 = enviar_com(&p, &g, &url, 4).unwrap();
         assert_eq!(r3["enviados"], json!(0));
         let c = corpos.lock().unwrap();

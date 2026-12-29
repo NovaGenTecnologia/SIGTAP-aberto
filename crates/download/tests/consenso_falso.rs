@@ -8,7 +8,9 @@ use std::net::TcpListener;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-fn servidor(codigos: Vec<u16>) -> (String, Arc<Mutex<Vec<(String, String, String)>>>) {
+type Visto = (String, String, String);
+
+fn servidor(codigos: Vec<u16>) -> (String, Arc<Mutex<Vec<Visto>>>) {
     let l = TcpListener::bind("127.0.0.1:0").unwrap();
     let porta = l.local_addr().unwrap().port();
     let vistos = Arc::new(Mutex::new(Vec::new()));
@@ -42,7 +44,10 @@ fn servidor(codigos: Vec<u16>) -> (String, Arc<Mutex<Vec<(String, String, String
                 String::from_utf8(corpo).unwrap(),
             ));
             let c = codigos.get(i).copied().unwrap_or(500);
-            let _ = write!(s, "HTTP/1.1 {c} X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            let _ = write!(
+                s,
+                "HTTP/1.1 {c} X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            );
         }
     });
     (format!("http://127.0.0.1:{porta}/v1/votos"), vistos)

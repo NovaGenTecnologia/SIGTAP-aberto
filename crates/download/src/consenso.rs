@@ -37,6 +37,23 @@ pub fn enviar(http: &Http, url: &str, corpo: &str) -> Resposta {
     }
 }
 
+/// Tamanho máximo do arquivo de consenso (só pares de códigos e contagens).
+pub const LIMITE_CONSENSO: u64 = 8 * 1024 * 1024;
+
+/// Baixa o arquivo de consenso. A assinatura é conferida por quem instala, não aqui.
+pub fn baixar(
+    http: &Http,
+    url: &str,
+    cancelar: &std::sync::atomic::AtomicBool,
+) -> Result<Vec<u8>, String> {
+    if !url.starts_with("https://") && !url.starts_with("http://127.0.0.1") {
+        return Err("Endereço do consenso inválido.".into());
+    }
+    http.obter(url, cancelar, &mut |_| {}).map_err(|e| {
+        format!("Não consegui baixar o consenso da comunidade ({e}). Tente de novo mais tarde.")
+    })
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;

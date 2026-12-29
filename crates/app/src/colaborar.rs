@@ -32,10 +32,25 @@ fn fila_atual(p: &Pastas, g: &Gestor) -> Result<Vec<VotoArquivo>, String> {
     Ok(envio::pendentes(&atuais, &enviados(&tuss::pasta(p))).concat())
 }
 
+/// Baixa o consenso assinado publicado pelo projeto e instala se a assinatura e a série conferirem.
+pub fn baixar_consenso(p: &Pastas, g: &Gestor) -> Result<Value, String> {
+    let url = consenso::ENDERECO_CONSENSO
+        .ok_or_else(|| "O consenso da comunidade ainda não foi publicado.".to_string())?;
+    baixar_consenso_de(p, g, url)
+}
+
+pub(crate) fn baixar_consenso_de(p: &Pastas, g: &Gestor, url: &str) -> Result<Value, String> {
+    let http = Http::novo(Cortesia::default()).com_limite(consenso::LIMITE_CONSENSO);
+    let parar = std::sync::atomic::AtomicBool::new(false);
+    let bytes = consenso::baixar(&http, url, &parar)?;
+    tuss::importar_consenso(p, g, &bytes)
+}
+
 pub fn estado(p: &Pastas, g: &Gestor) -> Value {
     let dir = tuss::pasta(p);
     let disponivel = consenso::ENDERECO_SERVICO.is_some();
     json!({
+        "consenso_publicado": consenso::ENDERECO_CONSENSO.is_some(),
         "disponivel": disponivel,
         "ligado": disponivel && ligado(&dir),
         "pendentes": if disponivel { fila_atual(p, g).map(|f| f.len()).unwrap_or(0) } else { 0 },
@@ -51,8 +66,9 @@ pub fn ligar(p: &Pastas, ligar: bool) -> Result<Value, String> {
         std::fs::create_dir_all(&dir).map_err(|e| format!("Não consegui criar a pasta ({e})."))?;
         tuss::gravar(&dir.join(LIGADO), "sim\n")?;
     } else if dir.join(LIGADO).exists() {
-        std::fs::remove_file(dir.join(LIGADO))
-            .map_err(|e| format!("Não consegui desligar ({e}). Feche outros programas e tente de novo."))?;
+        std::fs::remove_file(dir.join(LIGADO)).map_err(|e| {
+            format!("Não consegui desligar ({e}). Feche outros programas e tente de novo.")
+        })?;
     }
     Ok(json!({ "ligado": ligar }))
 }
@@ -148,7 +164,10 @@ pub(crate) mod testes {
                 r.read_exact(&mut b).unwrap();
                 c2.lock().unwrap().push(String::from_utf8(b).unwrap());
                 let c = codigos.get(i).copied().unwrap_or(500);
-                let _ = write!(s, "HTTP/1.1 {c} X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+                let _ = write!(
+                    s,
+                    "HTTP/1.1 {c} X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                );
             }
         });
         (format!("http://127.0.0.1:{porta}/v1/votos"), corpos)
@@ -179,6 +198,18 @@ pub(crate) mod testes {
         let f = fila(&p, &g).unwrap();
         assert_eq!(f["votos"], json!([]));
         assert_eq!(f["chave"].as_str().unwrap().len(), 32);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn consenso_sem_assinatura_valida_nao_instala() {
+        let d = tmp("consenso");
+        let p = Pastas { dados: d.clone() };
+        let g = Gestor::default();
+        let (url, _) = servidor(vec![200]);
+        assert!(baixar_consenso_de(&p, &g, &url).is_err());
+        assert!(!d.join("tuss/consenso.csv").exists());
+        assert!(baixar_consenso(&p, &g).is_err(), "sem endereço publicado");
         let _ = std::fs::remove_dir_all(&d);
     }
 }

@@ -596,3 +596,8 @@ export interface Simulacao {
   /** Totais SH + SP por financiamento (vazio na remessa ambulatorial). `por_financiamento` é só o SA. */
   por_financiamento_hospitalar?: Record<string, number>;
 }
+
+/** Participação na base colaborativa TUSS × SIGTAP (só existe quando o programa traz o endereço do serviço). */
+export interface EstadoParticipacao { consenso_publicado: boolean; disponivel: boolean; ligado: boolean; pendentes: number }
+export interface FilaParticipacao { chave: string; votos: { tuss: string; sigtap: string; certo: boolean }[] }
+export interface ResultadoEnvio { enviados: number; restantes: number; aviso: string | null }
