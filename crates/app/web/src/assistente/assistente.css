@@ -1,6 +1,6 @@
 .assistente { min-height: 100vh; background: var(--cor-pagina); display: flex; flex-direction: column; }
 .assistente__topo { padding: var(--esp-4) var(--esp-6); }
-.assistente__miolo { width: min(640px, 100% - 2 * var(--esp-5)); margin: var(--esp-5) auto 0; display: flex; flex-direction: column; gap: var(--esp-4); }
+.assistente__miolo { width: min(800px, 100% - 2 * var(--esp-5)); margin: var(--esp-6) auto 0; display: flex; flex-direction: column; gap: var(--esp-4); }
 
 .etapas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--esp-2) 0; margin: 0 0 var(--esp-3); padding: 0; list-style: none; }
 .etapas__item { display: flex; align-items: center; gap: var(--esp-2); color: var(--cor-texto-2); font-size: var(--texto-14); }

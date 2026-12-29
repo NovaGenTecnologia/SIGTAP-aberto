@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Cell, Column, Row, Table, TableBody, TableHeader, TableLayout, Virtualizer, type SortDescriptor } from "react-aria-components";
 import "./dados.css";
 
@@ -29,9 +30,35 @@ export interface TabelaDeDadosProps<L extends { id: string }> {
   alturaDaLinha?: number;
   /** Linhas de altura conforme o conteúdo (texto que quebra): estimativa em px, a altura real é medida. */
   alturaVariavel?: number;
+  /** Papel: a tabela virtualizada só desenha as linhas à vista; com isto, ao imprimir ela é trocada por uma tabela simples com todas as linhas (sem as colunas listadas). */
+  impressaoCompleta?: { omitir?: string[] };
 }
 
-export function TabelaDeDados<L extends { id: string }>({ rotulo, colunas, linhas, altura = 420, ordenacao, aoOrdenar, aoAbrir, alturaDaLinha = 36, alturaVariavel }: TabelaDeDadosProps<L>) {
+/** Verdadeiro entre o início e o fim da impressão (o navegador avisa antes de montar a página). */
+function useImprimindo(ativo: boolean): boolean {
+  const [imprimindo, setImprimindo] = useState(false);
+  useEffect(() => {
+    if (!ativo) return;
+    const antes = () => flushSync(() => setImprimindo(true));
+    const depois = () => setImprimindo(false);
+    window.addEventListener("beforeprint", antes);
+    window.addEventListener("afterprint", depois);
+    return () => { window.removeEventListener("beforeprint", antes); window.removeEventListener("afterprint", depois); };
+  }, [ativo]);
+  return imprimindo;
+}
+
+export function TabelaDeDados<L extends { id: string }>({ rotulo, colunas, linhas, altura = 420, ordenacao, aoOrdenar, aoAbrir, alturaDaLinha = 36, alturaVariavel, impressaoCompleta }: TabelaDeDadosProps<L>) {
+  const imprimindo = useImprimindo(!!impressaoCompleta);
+  if (impressaoCompleta && imprimindo) {
+    const cols = colunas.filter((c) => !impressaoCompleta.omitir?.includes(c.id));
+    return (
+      <table className="tabela-impressa" aria-label={rotulo}>
+        <thead><tr>{cols.map((c) => <th key={c.id} className={c.numerica ? "num" : undefined}>{c.rotulo}</th>)}</tr></thead>
+        <tbody>{linhas.map((l) => <tr key={l.id}>{cols.map((c) => <td key={c.id} className={c.numerica ? "num" : undefined}>{c.celula(l)}</td>)}</tr>)}</tbody>
+      </table>
+    );
+  }
   return (
     <div className="tabela" style={{ height: altura }}>
       <Virtualizer layout={TableLayout} layoutOptions={alturaVariavel ? { estimatedRowHeight: alturaVariavel, headingHeight: 36 } : { rowHeight: alturaDaLinha, headingHeight: 36 }}>

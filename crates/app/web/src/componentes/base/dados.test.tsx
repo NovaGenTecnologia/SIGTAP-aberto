@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TabelaDeDados, type Coluna } from "./TabelaDeDados";
 import { Arvore } from "./Arvore";
@@ -15,6 +15,16 @@ test("TabelaDeDados expõe papel grid, cabeçalhos e linhas", () => {
   const tabela = screen.getByRole("grid", { name: "Procedimentos" });
   expect(within(tabela).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Código", "Valor"]);
   expect(within(tabela).getAllByRole("row").length).toBeGreaterThanOrEqual(3);
+});
+
+test("ao imprimir, a tabela vira uma tabela simples com todas as linhas e sem as colunas omitidas", () => {
+  render(<TabelaDeDados rotulo="Procedimentos" colunas={colunas} linhas={linhas} impressaoCompleta={{ omitir: ["valor"] }} />);
+  act(() => { window.dispatchEvent(new Event("beforeprint")); });
+  const t = screen.getByRole("table", { name: "Procedimentos" });
+  expect(within(t).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Código"]);
+  expect(within(t).getAllByRole("row")).toHaveLength(3);
+  act(() => { window.dispatchEvent(new Event("afterprint")); });
+  expect(screen.getByRole("grid", { name: "Procedimentos" })).toBeTruthy();
 });
 
 test("ordenar por teclado chama aoOrdenar com a coluna", async () => {

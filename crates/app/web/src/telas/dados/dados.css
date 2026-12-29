@@ -18,9 +18,4 @@
 .dados .tabela__celula, .dados .tabela__coluna { box-sizing: border-box; height: 100%; display: flex; align-items: center; }
 .dados .tabela__celula--num, .dados .tabela__coluna--num { justify-content: flex-end; }
 
-/* Janela estreita: os botões de ação quebram em duas linhas em vez de a grade rolar de lado. */
-@media (max-width: 1499px) {
-  .dados__linha-acoes { flex-wrap: wrap; }
-}
-
 @media print { .dados__barra, .dados__linha-acoes { display: none !important; } }
