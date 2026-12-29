@@ -9,6 +9,7 @@
 mod janela;
 mod servico;
 mod tarefas;
+mod colaborar;
 mod tuss;
 mod unidade;
 mod ver;
@@ -1874,6 +1875,30 @@ async fn tuss_consenso_importar(
     .await
 }
 
+#[tauri::command]
+async fn tuss_participar_estado(s: Estado<'_>, g: EstadoTuss<'_>) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || Ok(colaborar::estado(&p, &g))).await
+}
+
+#[tauri::command]
+async fn tuss_participar_ligar(s: Estado<'_>, ligar: bool) -> Result<serde_json::Value, String> {
+    let p = s.pastas.clone();
+    tuss_em_fundo(move || colaborar::ligar(&p, ligar)).await
+}
+
+#[tauri::command]
+async fn tuss_participar_fila(s: Estado<'_>, g: EstadoTuss<'_>) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || colaborar::fila(&p, &g)).await
+}
+
+#[tauri::command]
+async fn tuss_participar_enviar(s: Estado<'_>, g: EstadoTuss<'_>) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || colaborar::enviar(&p, &g)).await
+}
+
 /// Janela para escolher o consenso da comunidade.
 #[tauri::command]
 async fn escolher_consenso_tuss(app: AppHandle) -> Option<String> {
@@ -2359,6 +2384,10 @@ fn main() {
             tuss_importar,
             escolher_planilha_tuss,
             tuss_consenso_importar,
+            tuss_participar_estado,
+            tuss_participar_ligar,
+            tuss_participar_fila,
+            tuss_participar_enviar,
             escolher_consenso_tuss,
             salvar_relatorio,
             arvore,
