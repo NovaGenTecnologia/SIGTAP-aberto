@@ -1,3 +1,4 @@
+import { CabecalhoDePagina } from "../../componentes/dominio/CabecalhoDePagina";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { tussConsultar } from "../../api/comandos";
@@ -16,10 +17,7 @@ export function ConsultarTuss({ busca }: { busca: string }) {
   const enviar = () => ir("consultar", "tuss", ...(texto.trim() ? [texto.trim()] : []));
   return (
     <div className="consultar consultar-tuss">
-      <header className="consultar__titulo">
-        <h1>Consultar item TUSS</h1>
-        <Botao variante="discreto" onPress={() => ir("consultar")}>Voltar para Consultar</Botao>
-      </header>
+      <CabecalhoDePagina titulo="Consultar item TUSS" acoes={<Botao variante="discreto" onPress={() => ir("consultar")}>Voltar para Consultar</Botao>} />
       <form role="search" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
         <label htmlFor="busca-tuss">Código TUSS (8 dígitos) ou palavras do termo</label>
         <input id="busca-tuss" className="campo__entrada" value={texto} onChange={(e) => setTexto(e.target.value)} autoFocus />

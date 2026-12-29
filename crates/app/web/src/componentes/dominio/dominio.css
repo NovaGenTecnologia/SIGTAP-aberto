@@ -79,3 +79,14 @@
 .tarefa .progresso { flex: 1; min-width: 120px; }
 /* Caminhos longos (ZIP recusado, pasta) quebram dentro do cartão em vez de passar da borda. */
 .estado--erro .estado__texto { overflow-wrap: anywhere; }
+
+/* Cabeçalho de página: título 22 px, contexto 12 px a 4 px do título, ações à direita. */
+.pagina-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--esp-4); flex-wrap: wrap; }
+.pagina-cab__texto { min-width: 0; }
+.pagina-cab__contexto { margin-top: var(--esp-1); color: var(--cor-texto-2); font-size: var(--texto-12); }
+.pagina-cab__acoes { display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; }
+@media print { .pagina-cab__acoes { display: none !important; } }
+
+/* Faixa de aviso: duas gravidades (informação e atenção), mesmo respiro, raio e fonte em todas as telas. */
+.painel__aviso, .un__aviso, .rede__aviso, .hist__aviso { padding: var(--esp-2) var(--esp-3); border-radius: var(--raio-controle); background: var(--cor-info-fundo); color: var(--cor-info-texto); font-size: var(--texto-14); }
+.un__veio, .ficha__aviso { padding: var(--esp-2) var(--esp-3); border-radius: var(--raio-controle); background: var(--cor-atencao-fundo); color: var(--cor-atencao-texto); font-size: var(--texto-14); }

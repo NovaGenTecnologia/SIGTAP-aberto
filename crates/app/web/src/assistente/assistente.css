@@ -27,7 +27,7 @@
 .passo__resumo { margin: 0; }
 .passo__vazio { margin: 0; color: var(--cor-texto-2); }
 .unidades { display: flex; flex-direction: column; gap: var(--esp-2); max-height: 320px; overflow: auto; padding: var(--esp-1); margin: calc(-1 * var(--esp-1)); outline: none; }
-.unidade { display: flex; flex-direction: column; gap: 2px; padding: var(--esp-2) var(--esp-3); background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-controle); cursor: pointer; }
+.unidade { display: flex; flex-direction: column; gap: var(--esp-1); padding: var(--esp-2) var(--esp-3); background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-controle); cursor: pointer; }
 .unidade__nome { font-weight: 600; font-size: var(--texto-14); }
 .unidade__detalhe { color: var(--cor-texto-2); font-size: var(--texto-12); }
 .unidade[data-hovered] { background: var(--cor-pagina); }

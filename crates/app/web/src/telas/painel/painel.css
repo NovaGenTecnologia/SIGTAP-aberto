@@ -1,7 +1,6 @@
 /* Painel: pendências por valor. Tokens da fundação; sem movimento próprio (o balão e o esqueleto já seguem prefers-reduced-motion). */
 .painel { display: flex; flex-direction: column; gap: var(--esp-4); max-width: var(--largura-pagina); }
 .painel__cabeca { display: flex; flex-direction: column; gap: var(--esp-1); }
-.painel__sub { color: var(--cor-texto-2); font-size: var(--texto-12); }
 .painel__cartao { background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); }
 .painel__ligacao, .painel__codigo { color: var(--cor-acao); font-weight: 600; text-underline-offset: 2px; }
 .painel__origem { white-space: nowrap; background: none; border: 0; padding: 0 var(--esp-1); min-height: 24px; color: var(--cor-acao); font: inherit; font-size: var(--texto-12); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
@@ -27,7 +26,7 @@
 
 /* Resumo */
 .resumo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); }
-.resumo__coluna { display: flex; flex-direction: column; gap: 2px; padding: var(--esp-3) var(--esp-4); min-width: 0; }
+.resumo__coluna { display: flex; flex-direction: column; gap: var(--esp-1); padding: var(--esp-3) var(--esp-4); min-width: 0; }
 .resumo__coluna + .resumo__coluna { border-left: 1px solid var(--cor-linha); }
 .resumo__rotulo { font-size: var(--texto-12); font-weight: 600; color: var(--cor-texto-2); }
 .resumo__valor { font-size: var(--texto-22); font-weight: 700; color: var(--cor-casco); line-height: 1.2; overflow-wrap: anywhere; }
@@ -35,7 +34,7 @@
 .resumo__sub--baixa { color: var(--cor-atencao-texto); font-weight: 600; }
 .resumo__sub--alta { color: var(--cor-ok-texto); font-weight: 600; }
 
-.painel__aviso { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-3); padding: var(--esp-2) var(--esp-3); background: var(--cor-info-fundo); color: var(--cor-info-texto); border-radius: var(--raio-controle); font-size: var(--texto-14); font-weight: 600; }
+.painel__aviso { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-3); font-weight: 600; }
 .painel__aviso .painel__ligacao { white-space: nowrap; }
 
 /* Áreas da unidade */
@@ -113,5 +112,4 @@
   .falta__linha { grid-template-columns: 72px minmax(0, 1fr) 150px; }
   .falta__texto { grid-column: 2 / 4; }
 }
-.painel > h1 + .painel__sub { margin-top: calc(var(--esp-3) * -1); }
 

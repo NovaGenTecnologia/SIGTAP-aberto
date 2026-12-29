@@ -1,3 +1,4 @@
+import { CabecalhoDePagina } from "../componentes/dominio/CabecalhoDePagina";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { simular } from "../api/comandos";
@@ -32,15 +33,10 @@ export function Simulador() {
 
   return (
     <div className="sim">
-      <header className="sim__cabeca">
-        <h1>Simulador de produção</h1>
-        {s && (
-          <div className="sim__acoes">
-            <Botao onPress={() => window.print()}>Imprimir</Botao>
-            <Exportar montar={() => planilhaDaSimulacao(s)} nome="simulacao" mensagemOk={(p) => `${inteiro(p.abas[0]?.linhas.length ?? 0)} procedimentos exportados.`} />
-          </div>
-        )}
-      </header>
+      <CabecalhoDePagina titulo="Simulador de produção" acoes={s && (<>
+        <Botao onPress={() => window.print()}>Imprimir</Botao>
+        <Exportar montar={() => planilhaDaSimulacao(s)} nome="simulacao" mensagemOk={(p) => `${inteiro(p.abas[0]?.linhas.length ?? 0)} procedimentos exportados.`} />
+      </>)} />
       <section className="sim__entrada" aria-label="Procedimentos a simular">
         <label className="campo__rotulo" htmlFor="sim-texto">Procedimentos e quantidades</label>
         <textarea id="sim-texto" className="campo__entrada sim__texto" rows={8} value={texto} placeholder={EXEMPLO} aria-describedby="sim-ajuda"

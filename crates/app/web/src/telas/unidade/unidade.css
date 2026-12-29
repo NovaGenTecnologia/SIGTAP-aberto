@@ -17,7 +17,7 @@ a.un__irmao:hover { background: var(--cor-pagina); }
 a.un__irmao[aria-current="page"], .un__irmao[aria-current="page"] { color: var(--cor-acao-escura); border-bottom-color: var(--cor-acao); }
 a.un__irmao:focus-visible { outline: var(--anel-foco) solid var(--cor-foco); outline-offset: -3px; }
 .un__pend { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; margin-left: var(--esp-2); padding: 0 6px; border-radius: 10px; background: var(--cor-atencao-fundo); color: var(--cor-atencao-texto); font-size: var(--texto-12); font-weight: 700; }
-.un__veio { display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-2) var(--esp-3); background: var(--cor-atencao-fundo); color: var(--cor-atencao-texto); border-radius: var(--raio-controle); font-size: var(--texto-14); }
+.un__veio { display: flex; align-items: center; gap: var(--esp-3); }
 .un__veio-fechar { margin-left: auto; min-width: 28px; min-height: 28px; border: 0; background: none; color: inherit; font: inherit; font-size: var(--texto-18); cursor: pointer; border-radius: var(--raio-controle); }
 .un__veio-fechar:focus-visible { outline: var(--anel-foco) solid var(--cor-foco); outline-offset: 1px; }
 .un__irmao--breve { color: var(--cor-texto-3); font-weight: 400; }
@@ -58,12 +58,12 @@ a.un__irmao:focus-visible { outline: var(--anel-foco) solid var(--cor-foco); out
 .un__lista { list-style: none; margin: 0; padding: 0; }
 .un__item { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); padding: var(--esp-2) var(--esp-4); border-top: 1px solid var(--cor-linha); }
 .un__item:first-child { border-top: 0; }
-.un__aviso { display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-2) var(--esp-3); background: var(--cor-info-fundo); color: var(--cor-info-texto); border-radius: var(--raio-controle); }
+.un__aviso { display: flex; align-items: center; gap: var(--esp-3); }
 .un__erro { color: var(--cor-rejeicao-texto); font-weight: 600; }
 
 /* Aptidão: faixa de prioridade */
 .un__faixa { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-3); }
-.un__faixa-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--esp-3) var(--esp-4); background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); color: var(--cor-texto); text-decoration: none; }
+.un__faixa-item { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; padding: var(--esp-3) var(--esp-4); background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); color: var(--cor-texto); text-decoration: none; }
 a.un__faixa-item:hover { background: var(--cor-pagina); }
 a.un__faixa-item[aria-current="page"] { border: 2px solid var(--cor-acao); padding: calc(var(--esp-3) - 1px) calc(var(--esp-4) - 1px); }
 a.un__faixa-item:focus-visible { outline: var(--anel-foco) solid var(--cor-foco); outline-offset: 2px; }
@@ -84,7 +84,7 @@ a.un__faixa-item:focus-visible { outline: var(--anel-foco) solid var(--cor-foco)
 .un__chip { display: inline-flex; align-items: center; min-height: 24px; padding: 0 var(--esp-2); border: 1px solid var(--cor-linha-controle); border-radius: var(--raio-controle); font-size: var(--texto-12); font-weight: 600; color: var(--cor-acao); text-decoration: none; white-space: nowrap; }
 .un__chip:hover { background: var(--cor-pagina); }
 .un__chip:focus-visible { outline: var(--anel-foco) solid var(--cor-foco); outline-offset: 2px; }
-.un__filtro { display: inline-flex; align-items: center; gap: var(--esp-1); min-height: 28px; padding: 0 var(--esp-3); margin-bottom: 2px; border: 1px solid var(--cor-linha-controle); border-radius: 14px; background: var(--cor-info-fundo); color: var(--cor-info-texto); font: inherit; font-size: var(--texto-12); font-weight: 600; cursor: pointer; }
+.un__filtro { display: inline-flex; align-items: center; gap: var(--esp-1); min-height: 28px; padding: 0 var(--esp-3); margin-bottom: var(--esp-1); border: 1px solid var(--cor-linha-controle); border-radius: 14px; background: var(--cor-info-fundo); color: var(--cor-info-texto); font: inherit; font-size: var(--texto-12); font-weight: 600; cursor: pointer; }
 .un__filtro:focus-visible { outline: var(--anel-foco) solid var(--cor-foco); outline-offset: 2px; }
 .un__limites { display: flex; align-items: center; flex-wrap: wrap; gap: var(--esp-3); font-size: var(--texto-12); color: var(--cor-texto-2); }
 .un__nowrap { white-space: nowrap; }

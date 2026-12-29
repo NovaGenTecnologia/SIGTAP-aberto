@@ -26,7 +26,7 @@
 .topo .menu__botao { background: var(--cor-casco-escuro); border-color: var(--cor-casco-texto); color: var(--cor-casco-texto); }
 .topo .menu__botao[data-hovered] { background: var(--cor-casco); }
 .trilho { grid-area: trilho; background: var(--cor-superficie); border-right: 1px solid var(--cor-linha); padding: var(--esp-3) 0; overflow: auto; }
-.trilho__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.trilho__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--esp-1); }
 .trilho__item { display: flex; align-items: center; min-height: 40px; padding: 0 var(--esp-4); color: var(--cor-texto-2); text-decoration: none; font-weight: 600; border-left: 4px solid transparent; }
 .trilho__item:hover { background: var(--cor-pagina); }
 .trilho__item[aria-current="page"] { background: var(--cor-item-ativo); border-left-color: var(--cor-acao); color: var(--cor-acao-escura); font-weight: 700; }
