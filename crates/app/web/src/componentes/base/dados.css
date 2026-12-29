@@ -22,3 +22,10 @@
 .arvore__seta { display: inline-block; width: 14px; color: var(--cor-texto-2); }
 .arvore__item[aria-level="2"] .arvore__linha { padding-left: var(--esp-5); }
 .arvore__item[aria-level="3"] .arvore__linha { padding-left: calc(var(--esp-5) * 2); }
+
+/* Papel: tabela simples com todas as linhas (trocada pela virtualizada ao imprimir). */
+.tabela-impressa { width: 100%; border-collapse: collapse; font-size: 11px; color: #000; }
+.tabela-impressa th, .tabela-impressa td { padding: 4px 6px; border-bottom: 1px solid #999; text-align: left; vertical-align: top; }
+.tabela-impressa th.num, .tabela-impressa td.num { text-align: right; }
+.tabela-impressa thead { display: table-header-group; }
+.tabela-impressa tr { break-inside: avoid; }

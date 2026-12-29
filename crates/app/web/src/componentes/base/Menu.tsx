@@ -6,13 +6,14 @@ export interface MenuProps {
   rotulo: string;
   itens: { id: string; rotulo: string; separado?: boolean; perigo?: boolean }[];
   aoEscolher: (id: string) => void;
+  desabilitado?: boolean;
   children: ReactNode;
 }
 
-export function Menu({ rotulo, itens, aoEscolher, children }: MenuProps) {
+export function Menu({ rotulo, itens, aoEscolher, desabilitado, children }: MenuProps) {
   return (
     <MenuTrigger>
-      <Button className="menu__botao" aria-label={rotulo}>
+      <Button className="menu__botao" aria-label={rotulo} isDisabled={desabilitado}>
         {children}<span aria-hidden="true">▾</span>
       </Button>
       <Popover className="balao">

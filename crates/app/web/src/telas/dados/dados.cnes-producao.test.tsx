@@ -257,9 +257,9 @@ describe("aba Produção", () => {
   });
 
   test.each([
-    ["Reconstruir a produção de SP", "Reconstruir", () => m.producaoReconstruir],
-    ["Apagar arquivos guardados de SP", "Apagar", () => m.producaoApagarGuardados],
-    ["Apagar a produção de SP", "Apagar", () => m.producaoApagar],
+    ["Reconstruir", "Reconstruir", () => m.producaoReconstruir],
+    ["Apagar guardados", "Apagar", () => m.producaoApagarGuardados],
+    ["Apagar produção", "Apagar", () => m.producaoApagar],
   ])("%s pede confirmação antes de agir", async (botao, confirmar, comando) => {
     const u = userEvent.setup();
     m.producaoReconstruir.mockResolvedValue(undefined);
@@ -267,7 +267,8 @@ describe("aba Produção", () => {
     m.producaoApagar.mockResolvedValue("ok");
     montar();
     await abrirAba(u, "Produção");
-    await u.click(await screen.findByRole("button", { name: botao }));
+    await u.click(await screen.findByRole("button", { name: "Mais ações da produção de SP" }));
+    await u.click(await screen.findByRole("menuitem", { name: botao }));
     const dialogo = await screen.findByRole("alertdialog");
     expect(comando()).not.toHaveBeenCalled();
     await u.click(within(dialogo).getByRole("button", { name: confirmar }));

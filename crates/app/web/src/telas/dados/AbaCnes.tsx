@@ -116,7 +116,7 @@ export function AbaCnes({ tarefa }: { tarefa: Tarefa }) {
       )}
 
       {isError ? <EstadoErro mensagem={(error as Error).message} aoTentar={() => void refetch()} />
-        : linhas.length > 0 ? <TabelaDeDados rotulo="CNES carregado por estado" colunas={colunas} linhas={linhas} altura={Math.min(alturaMaxima, 36 * (linhas.length + 1) + 2)} />
+        : linhas.length > 0 ? <TabelaDeDados rotulo="CNES carregado por estado" colunas={colunas} linhas={linhas} altura={Math.min(alturaMaxima, 36 * (linhas.length + 1) + 2)} impressaoCompleta={{ omitir: ["acoes"] }} />
         : cnes ? <EstadoVazio titulo="Nenhum estado carregado" descricao="Escolha o estado e baixe o CNES." /> : null}
 
       <ConfirmarApagar
