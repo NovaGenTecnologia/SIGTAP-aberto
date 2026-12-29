@@ -16,9 +16,12 @@ export function etapaAtual(
   c: SituacaoCnesCompleta | undefined,
   ufEscolhida: string | null,
   pulouUnidade: boolean,
+  // Quem escolhe seguir enquanto o SIGTAP baixa (o estado e o CNES não dependem dele).
+  seguiuSemSigtap = false,
 ): Etapa {
-  if (s.competencias.length === 0 || !s.territorio) return "sigtap";
+  if ((s.competencias.length === 0 || !s.territorio) && !seguiuSemSigtap) return "sigtap";
   const cnesCarregado = !!c?.ufs.some((u) => (u.resumo?.arquivos.length ?? 0) > 0);
+  if (pulouUnidade && (ufEscolhida || cnesCarregado)) return "pronto";
   if (cnesCarregado) return c?.minha || pulouUnidade ? "pronto" : "unidade";
   return ufEscolhida ? "cnes" : "uf";
 }

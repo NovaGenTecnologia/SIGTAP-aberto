@@ -70,7 +70,7 @@ test("as cinco etapas, só com o teclado, sem violações de acessibilidade", as
   await expect(pronto).toBeFocused();
   await expect(page.getByText(/Unidade:/)).toBeVisible();
   await semViolacoes(page);
-  await page.getByRole("button", { name: "Finalizar sem produção" }).focus();
+  await page.getByRole("button", { name: "Finalizar" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("navigation", { name: "Principal" })).toBeVisible();
   await expect(page).toHaveURL(/#\/painel$/);

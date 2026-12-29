@@ -10,7 +10,7 @@ import { DialogoDeMeses, type MesesAnteriores } from "./DialogoDeMeses";
 
 const VIGENTE: PedidoDownload = { sigtap: "vigente", territorio: true };
 
-export function PassoSigtap({ tarefa }: { tarefa: Tarefa }) {
+export function PassoSigtap({ tarefa, aoSeguir }: { tarefa: Tarefa; aoSeguir: () => void }) {
   const { erro, escolhendo, executar, daPasta, falhou } = useAcaoDeTarefa(tarefa);
   const [perguntando, setPerguntando] = useState(false);
   const situacao = useSituacao().data;
@@ -38,6 +38,9 @@ export function PassoSigtap({ tarefa }: { tarefa: Tarefa }) {
         </p>
       )}
       {tarefa.ativa && <PainelDeTarefa tarefa={tarefa} aoCancelar={cancelar} />}
+      {tarefa.ativa && (
+        <div className="passo__acoes"><Botao variante="primario" onPress={aoSeguir}>Continuar enquanto baixa</Botao></div>
+      )}
       {!tarefa.ativa && falhou && <PainelDeTarefa tarefa={tarefa} aoCancelar={cancelar} aoTentarDeNovo={outraVez} />}
       {!tarefa.ativa && erro && <EstadoErro mensagem={erro} aoTentar={outraVez} />}
       {!tarefa.ativa && (

@@ -5,6 +5,7 @@ import { useAvisos } from "../componentes/base/Avisos";
 import { Botao } from "../componentes/base/Botao";
 import { CampoBusca } from "../componentes/base/CampoBusca";
 import { Dialogo } from "../componentes/base/Dialogo";
+import { useTarefaAtiva } from "../dados/tarefas";
 import { textoDoErro } from "../util/erros";
 import { useDebounce } from "./useDebounce";
 
@@ -16,6 +17,7 @@ export const pedirEscolhaDeUnidade = () => window.dispatchEvent(new Event(EVENTO
 export function EscolherUnidade({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => void }) {
   const cliente = useQueryClient();
   const { avisar } = useAvisos();
+  const cnesBaixando = useTarefaAtiva("cnes").ativa;
   const [texto, setTexto] = useState("");
   const busca = useDebounce(texto.trim(), 250);
   const achados = useQuery({ queryKey: ["unidades-buscar", busca], queryFn: () => unidadesBuscar(busca), enabled: aberto && busca.length >= 2 });
@@ -33,6 +35,7 @@ export function EscolherUnidade({ aberto, aoFechar }: { aberto: boolean; aoFecha
     <Dialogo titulo="Qual é a sua unidade?" aberto={aberto} aoFechar={aoFechar}>
       <div className="atualizacoes">
         <p>Busque pelo nome ou pelo número do CNES. Sem resultado? Baixe o CNES da sua UF em Dados.</p>
+        {cnesBaixando && <p role="status">O CNES ainda está baixando. A busca acha as unidades quando terminar.</p>}
         <CampoBusca rotulo="Buscar estabelecimento por nome ou CNES" value={texto} onChange={setTexto} />
         {busca.length >= 2 && achados.data && (achados.data.length === 0
           ? <p>Nenhum estabelecimento encontrado para «{busca}»</p>

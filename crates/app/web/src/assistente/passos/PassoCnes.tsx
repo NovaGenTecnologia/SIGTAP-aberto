@@ -5,7 +5,7 @@ import { EstadoErro } from "../../componentes/dominio/Estados";
 import { PainelDeTarefa } from "../../componentes/dominio/PainelDeTarefa";
 import { useAcaoDeTarefa, type Tarefa } from "../../dados/acaoDeTarefa";
 
-export function PassoCnes({ tarefa, uf, escopo, aoIniciarBusca }: { tarefa: Tarefa; uf: string; escopo?: string; aoIniciarBusca: () => void }) {
+export function PassoCnes({ tarefa, uf, escopo, aoIniciarBusca, aoDepois }: { tarefa: Tarefa; uf: string; escopo?: string; aoIniciarBusca: () => void; aoDepois: () => void }) {
   const { erro, escolhendo, executar, daPasta, falhou } = useAcaoDeTarefa(tarefa);
   // Só o suficiente para escolher a unidade; o restante do CNES entra na fila depois (ver Assistente).
   const baixar = () => { aoIniciarBusca(); void executar(() => cnesBaixar(uf, { fase: "busca", escopo })); };
@@ -25,6 +25,11 @@ export function PassoCnes({ tarefa, uf, escopo, aoIniciarBusca }: { tarefa: Tare
   return (
     <div className="passo">
       {tarefa.ativa && <PainelDeTarefa tarefa={tarefa} aoCancelar={cancelar} />}
+      {tarefa.ativa && (
+        <div className="passo__acoes">
+          <Botao onPress={aoDepois}>Escolher a unidade depois</Botao>
+        </div>
+      )}
       {parado && falhou && <PainelDeTarefa tarefa={tarefa} aoCancelar={cancelar} aoTentarDeNovo={baixar} />}
       {parado && erro && <EstadoErro mensagem={erro} aoTentar={baixar} />}
       {cancelada && !erro && (
