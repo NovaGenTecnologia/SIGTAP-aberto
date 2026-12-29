@@ -9,7 +9,7 @@
 .ficha__barra {
   position: absolute; top: 0; left: calc(var(--esp-5) * -1); right: calc(var(--esp-5) * -1);
   padding: var(--esp-2) var(--esp-5); background: var(--cor-pagina); box-shadow: 0 1px 0 var(--cor-linha);
-  display: flex; align-items: center; gap: var(--esp-3); min-height: 40px;
+  box-sizing: border-box; display: flex; align-items: center; gap: var(--esp-3); min-height: 48px;
   visibility: hidden; pointer-events: none;
 }
 .ficha__barra--visivel { visibility: visible; pointer-events: auto; }
