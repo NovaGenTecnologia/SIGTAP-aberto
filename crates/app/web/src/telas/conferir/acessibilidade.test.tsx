@@ -89,7 +89,7 @@ test("Conferir XML TISS: sem XSD e com relatório, sem violações", async () =>
   const u = userEvent.setup();
   const { container } = tela();
   await u.click(screen.getByRole("tab", { name: "Conferir XML TISS" }));
-  await screen.findByText(/Não instalados/);
+  await screen.findByText(/Baixe em Dados > TISS/);
   expect(await violacoes(container)).toEqual([]);
 
   m.escolherArquivoTiss.mockResolvedValue("D:/lote.xml");

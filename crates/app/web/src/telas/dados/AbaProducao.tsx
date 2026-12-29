@@ -20,6 +20,8 @@ import { UFS } from "../../util/ufs";
 import { useAlturaMaxima } from "./useAlturaMaxima";
 import { useJanelaEstreita } from "./useJanelaEstreita";
 
+const LIMITE_SEM_AVISO = 200 * 1024 * 1024;
+
 const MESES = [1, 2, 3, 6, 12, 24].map((n) => ({ id: String(n), rotulo: n === 1 ? "1 mês" : `${n} meses` }));
 
 type Pendente = { tipo: "reconstruir" | "guardados" | "apagar"; uf: string } | null;
@@ -59,7 +61,11 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
   async function verPlano() {
     if (!uf) return;
     setCalculando(true);
-    try { setPlano(await producaoPlano(uf, meses)); }
+    try {
+      const p = await producaoPlano(uf, meses);
+      if (p.total_bytes > LIMITE_SEM_AVISO) setPlano(p);
+      else rodar(() => producaoBaixar({ uf: p.uf, meses, confirmado: true }));
+    }
     catch (e) { falhar(e); }
     finally { setCalculando(false); }
   }
@@ -117,7 +123,7 @@ export function AbaProducao({ tarefa }: { tarefa: Tarefa }) {
       <div className="dados__barra">
         <div className="dados__escopo dados__escopo--curto"><Selecao rotulo="Estado" itens={UFS} selectedKey={uf} placeholder="Escolha" isDisabled={ocupado} onSelectionChange={(k) => setUfEscolhida(String(k))} /></div>
         <div className="dados__escopo"><Selecao rotulo="Período" itens={MESES} selectedKey={String(meses)} isDisabled={ocupado} onSelectionChange={(k) => setMeses(Number(k))} /></div>
-        <Botao variante="primario" isDisabled={ocupado || !uf} carregando={calculando} onPress={() => void verPlano()}>Ver o que será baixado</Botao>
+        <Botao variante="primario" isDisabled={ocupado || !uf} carregando={calculando} onPress={() => void verPlano()}>Download</Botao>
         <Botao isDisabled={ocupado || escolhendo || !uf} onPress={() => uf && void daPasta((pasta) => producaoImportar(pasta, uf))}>Importar de pasta</Botao>
         {ocupado && <span className="dados__ocupado">{mensagemOcupado("producao")}</span>}
       </div>

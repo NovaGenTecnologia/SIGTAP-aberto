@@ -25,50 +25,11 @@ function abrir() {
 }
 beforeEach(() => { vi.resetAllMocks(); m.tissXsdEstado.mockResolvedValue(SEM_XSD); });
 
-test("sem XSD, explica a alternativa manual e não confere nada", async () => {
+test("sem XSD, manda baixar em Dados e não confere nada", async () => {
   abrir();
-  expect(await screen.findByText(/Não instalados/)).toBeInTheDocument();
-  expect(screen.getByText(/portal da ANS recusar o download automático/)).toBeInTheDocument();
+  expect(await screen.findByText(/Baixe em Dados > TISS/)).toBeInTheDocument();
   expect(screen.getByText(/Nenhum XML conferido ainda/)).toBeInTheDocument();
   expect(m.conferirTiss).not.toHaveBeenCalled();
-});
-
-test("baixar da ANS instala e mostra a versão", async () => {
-  m.tissXsdBaixar.mockResolvedValue(COM_XSD);
-  abrir();
-  await userEvent.click(await screen.findByRole("button", { name: "Baixar da ANS" }));
-  expect(await screen.findByText(/padrão 4.03.00/)).toBeInTheDocument();
-  expect(m.tissXsdBaixar).toHaveBeenCalledWith();
-});
-
-test("portal bloqueado mostra o erro com a orientação e deixa importar o ZIP", async () => {
-  m.tissXsdBaixar.mockRejectedValue("O portal da ANS recusou o acesso automático (HTTP 403). Alternativa: baixe o ZIP.");
-  m.escolherZipXsd.mockResolvedValue("D:/Downloads/comunicacao.zip");
-  m.tissXsdImportar.mockResolvedValue(COM_XSD);
-  abrir();
-  await userEvent.click(await screen.findByRole("button", { name: "Baixar da ANS" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("recusou o acesso automático");
-  await userEvent.click(screen.getByRole("button", { name: "Importar ZIP…" }));
-  expect(await screen.findByText(/padrão 4.03.00/)).toBeInTheDocument();
-  expect(m.tissXsdImportar).toHaveBeenCalledWith("D:/Downloads/comunicacao.zip");
-  expect(screen.queryByRole("alert")).toBeNull();
-});
-
-test("desistir da janela do ZIP não importa nem mostra erro", async () => {
-  m.escolherZipXsd.mockResolvedValue(null);
-  abrir();
-  await userEvent.click(await screen.findByRole("button", { name: "Importar ZIP…" }));
-  await waitFor(() => expect(m.escolherZipXsd).toHaveBeenCalled());
-  expect(m.tissXsdImportar).not.toHaveBeenCalled();
-  expect(screen.queryByRole("alert")).toBeNull();
-});
-
-test("importar pasta usa o caminho escolhido", async () => {
-  m.escolherPastaXsd.mockResolvedValue("D:/xsd");
-  m.tissXsdImportar.mockResolvedValue(COM_XSD);
-  abrir();
-  await userEvent.click(await screen.findByRole("button", { name: "Importar pasta…" }));
-  await waitFor(() => expect(m.tissXsdImportar).toHaveBeenCalledWith("D:/xsd"));
 });
 
 test("mostra o relatório do XML com regra não confirmada e salva o texto do motor", async () => {

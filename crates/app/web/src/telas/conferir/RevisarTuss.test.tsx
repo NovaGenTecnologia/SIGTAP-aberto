@@ -26,35 +26,12 @@ beforeEach(() => {
   m.tussBuscarSigtap.mockResolvedValue([]);
 });
 
-test("sem a planilha, oferece baixar e importar e não lista nada", async () => {
+test("sem a planilha, manda baixar em Dados e não lista nada", async () => {
   m.tussEstado.mockResolvedValue(SEM_PLANILHA);
   abrir();
-  expect(await screen.findByText(/Não instalada/)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Baixar da ANS" })).toBeInTheDocument();
+  expect(await screen.findByText("Tabela TUSS não instalada")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Baixar da ANS" })).toBeNull();
   expect(m.tussFila).not.toHaveBeenCalled();
-});
-
-test("baixar da ANS instala, atualiza o estado e carrega a fila", async () => {
-  m.tussEstado.mockResolvedValueOnce(SEM_PLANILHA).mockResolvedValue(COM_PLANILHA);
-  m.tussBaixar.mockResolvedValue({ codigos: 3, vigentes: 3 });
-  abrir();
-  await userEvent.click(await screen.findByRole("button", { name: "Baixar da ANS" }));
-  expect(await screen.findByText(/3 códigos vigentes: 1 com par/)).toBeInTheDocument();
-  expect(m.tussBaixar).toHaveBeenCalledWith(undefined);
-  expect(await screen.findByText("Radiografia de tórax")).toBeInTheDocument();
-});
-
-test("portal bloqueado mostra a orientação e deixa importar a planilha", async () => {
-  m.tussEstado.mockResolvedValueOnce(SEM_PLANILHA).mockResolvedValue(COM_PLANILHA);
-  m.tussBaixar.mockRejectedValue("O portal da ANS recusou o acesso automático (HTTP 403). Alternativa: baixe o ZIP.");
-  m.escolherPlanilhaTuss.mockResolvedValue("D:/Downloads/tuss22.xlsx");
-  m.tussImportar.mockResolvedValue({ codigos: 3, vigentes: 3 });
-  abrir();
-  await userEvent.click(await screen.findByRole("button", { name: "Baixar da ANS" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("recusou o acesso automático");
-  await userEvent.click(screen.getByRole("button", { name: "Importar planilha…" }));
-  await waitFor(() => expect(m.tussImportar).toHaveBeenCalledWith("D:/Downloads/tuss22.xlsx"));
-  expect(await screen.findByText("Radiografia de tórax")).toBeInTheDocument();
 });
 
 test("aceitar um candidato envia o grau escolhido e recarrega a fila", async () => {
