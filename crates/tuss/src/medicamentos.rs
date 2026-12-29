@@ -273,6 +273,19 @@ fn tem_comprimido_ou_capsula(a: &str) -> bool {
     p.iter().any(|x| ["COM", "CAP", "CPR", "COMP"].contains(x))
 }
 
+fn especial_sigtap(n: &str) -> bool {
+    ["DISPERS", "MASTIG", "SUSPENS", "ORODISP"]
+        .iter()
+        .any(|w| n.contains(w))
+}
+
+fn especial_tuss(a: &str) -> bool {
+    let p = palavras(a);
+    p.iter()
+        .any(|x| ["SUS", "DISP", "MAST", "ORODISP"].contains(x))
+        || p.windows(2).any(|w| w[0] == "COM" && w[1] == "OR")
+}
+
 fn liberacao_sigtap(n: &str) -> bool {
     ["PROLONGADA", "MODIFICADA", "RETARDADA", "CONTROLADA"]
         .iter()
@@ -389,6 +402,8 @@ pub struct Item {
     pub dose: Dose,
     pub forma: Option<Forma>,
     pub liberacao_modificada: bool,
+    /// Comprimido dispersível, mastigável ou orodispersível: só liga a apresentação do mesmo tipo.
+    pub forma_especial: bool,
     pub pacote: Option<(f64, &'static str)>,
 }
 
@@ -439,6 +454,7 @@ pub fn ler_item(nome: &str) -> Leitura {
         dose,
         forma: forma_sigtap(&n),
         liberacao_modificada: liberacao_sigtap(&n),
+        forma_especial: especial_sigtap(&n),
         pacote: pacote_sigtap(&n, dose.pos),
     })
 }
@@ -453,6 +469,7 @@ pub struct Preparada {
     dose: Option<Dose>,
     pacote: Option<(f64, &'static str)>,
     liberacao: bool,
+    especial: bool,
     associacao: bool,
 }
 
@@ -487,6 +504,7 @@ pub fn preparar(
                 dose: achar_dose(&ap),
                 pacote: pacote_tuss(&ap),
                 liberacao: liberacao_tuss(&ap),
+                especial: especial_tuss(&ap),
                 associacao,
                 apres: ap,
             }
@@ -549,7 +567,14 @@ pub fn ligar(item: &Item, preparadas: &[Preparada]) -> Vec<usize> {
                 None if tem_comprimido_ou_capsula(&p.apres) => return false,
                 _ => {}
             }
-            if item.liberacao_modificada != p.liberacao {
+            if item.liberacao_modificada != p.liberacao || item.forma_especial != p.especial {
+                return false;
+            }
+            // "40 MG/0,4 ML": a seringa também tem de ter o volume do SIGTAP
+            if item.dose.concentracao
+                && (item.dose.ml - 1.0).abs() > 1e-9
+                && p.pacote != Some((item.dose.ml, "ML"))
+            {
                 return false;
             }
             if let Some((v, u)) = item.pacote {
@@ -800,6 +825,30 @@ mod testes {
         assert_eq!(
             quantos("TACROLIMO 1 MG/G POMADA DERMATOLÓGICA (30 G)", &pom, &[]),
             1
+        );
+    }
+
+    #[test]
+    fn volume_da_seringa_e_forma_especial_precisam_bater() {
+        let base = vec![
+            ap("ENOXALOW", "100 MG/ML SOL INJ CX 1 SER VD INC X 0,4 ML", ""),
+            ap("ENOXALOW", "100 MG/ML SOL INJ CX 1 SER VD INC X 0,8 ML", ""),
+        ];
+        let nome = "ENOXAPARINA SÓDICA 40 MG/0,4 ML SOLUÇÃO INJETÁVEL (POR SERINGA PREENCHIDA)";
+        let m: HashMap<String, String> = HashMap::new();
+        let mut b = base.clone();
+        b.iter_mut()
+            .for_each(|a| a.termo = "ENOXAPARINA SODICA".into());
+        assert_eq!(ligar(&item(nome), &preparar(&b, &m)).len(), 1);
+        let lam = vec![
+            ap("LAMOTRIGINA", "25 MG COM CT BL AL X 30", ""),
+            ap("LAMOTRIGINA", "25 MG COM SUS CT BL AL X 7", ""),
+            ap("LAMOTRIGINA", "25 MG COM MAST DISP CT BL X 30", ""),
+        ];
+        assert_eq!(quantos("LAMOTRIGINA 25 MG (POR COMPRIMIDO)", &lam, &[]), 1);
+        assert_eq!(
+            quantos("LAMOTRIGINA 25 MG DISPERSÍVEL (POR COMPRIMIDO)", &lam, &[]),
+            2
         );
     }
 
