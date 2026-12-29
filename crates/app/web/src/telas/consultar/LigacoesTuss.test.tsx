@@ -67,10 +67,10 @@ import { ordenarPorProximidade, textoDoGrau } from "./modelo/tuss";
 
 test("pares em ordem de proximidade; parecido sem grau vira relacionado de outro tipo", () => {
   const o = ordenarPorProximidade([
-    { grau: null, origem: "similaridade-v1" }, { grau: 4, origem: "ans-2017" }, { grau: null, origem: "parecido-v1" },
+    { grau: null, origem: "similaridade-v1" }, { grau: 4, origem: "ans-2017" }, { grau: null, origem: "similaridade-parecido-v1" },
     { grau: 1, origem: "similaridade-v2" }, { grau: 1, origem: "ans-2017" },
   ]);
-  expect(o.map((p) => `${p.grau}/${p.origem}`)).toEqual(["1/ans-2017", "1/similaridade-v2", "4/ans-2017", "null/parecido-v1", "null/similaridade-v1"]);
-  expect(textoDoGrau(null, "parecido-v1")).toBe("relacionado, de outro tipo");
+  expect(o.map((p) => `${p.grau}/${p.origem}`)).toEqual(["1/ans-2017", "1/similaridade-v2", "4/ans-2017", "null/similaridade-parecido-v1", "null/similaridade-v1"]);
+  expect(textoDoGrau(null, "similaridade-parecido-v1")).toBe("relacionado, de outro tipo");
   expect(textoDoGrau(2)).toBe("equivalente, com sinonímia");
 });

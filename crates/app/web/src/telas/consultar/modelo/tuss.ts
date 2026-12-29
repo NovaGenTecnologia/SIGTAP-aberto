@@ -4,8 +4,8 @@ export type TipoDePar = "ans" | "revisado" | "similaridade" | "parecido" | "outr
 export function tipoDoPar(origem: string): TipoDePar {
   if (origem.startsWith("ans-")) return "ans";
   if (origem === "revisao-manual") return "revisado";
+  if (origem.includes("parecido")) return "parecido";
   if (origem.startsWith("similaridade")) return "similaridade";
-  if (origem.startsWith("parecido")) return "parecido";
   return "outro";
 }
 
