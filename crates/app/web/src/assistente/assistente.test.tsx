@@ -415,6 +415,21 @@ describe("passo pronto", () => {
     await waitFor(() => expect(m.cnesBaixar).toHaveBeenCalledWith("SP", { fase: "restante" }));
   });
 
+  test("a TUSS é opcional: o Download instala a tabela e não trava o painel", async () => {
+    const u = userEvent.setup();
+    m.situacao.mockResolvedValue(CARREGADA);
+    m.cnesSituacao.mockResolvedValue(CNES_COMPLETO);
+    m.tussEstado.mockResolvedValue({ planilha_instalada: false } as any);
+    m.tussBaixar.mockResolvedValue({ codigos: 6000, vigentes: 5990 });
+    montar();
+    await screen.findByRole("heading", { level: 1, name: "Tudo pronto" });
+    const secao = screen.getByRole("region", { name: "Tabela TUSS (opcional)" });
+    expect(screen.getByRole("button", { name: "Finalizar sem produção" })).toBeEnabled();
+    await u.click(within(secao).getByRole("button", { name: "Baixar a TUSS" }));
+    await waitFor(() => expect(m.tussBaixar).toHaveBeenCalledTimes(1));
+    expect(await within(secao).findByText("TUSS 22 instalada.")).toBeInTheDocument();
+  });
+
   test("a produção é opcional: o download pequeno começa na hora, e nada disso trava o painel", async () => {
     const u = userEvent.setup();
     m.situacao.mockResolvedValue(CARREGADA);

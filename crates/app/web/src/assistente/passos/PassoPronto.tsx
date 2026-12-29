@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { producaoBaixar, producaoPlano } from "../../api/comandos";
+import { useEffect, useState } from "react";
+import { producaoBaixar, producaoPlano, tussBaixar, tussEstado } from "../../api/comandos";
 import type { PlanoProducao } from "../../api/tipos";
 import { useAvisos } from "../../componentes/base/Avisos";
 import { Botao } from "../../componentes/base/Botao";
@@ -37,6 +37,38 @@ function LinhaDePendencia({ p, aoTentar }: { p: Pendencia; aoTentar: (p: Pendenc
         ? <Botao onPress={() => aoTentar(p)}>Tentar de novo</Botao>
         : <Progresso rotulo={p.rotulo} valor={determinado ? Math.round(progresso.fracao * 100) : undefined} />}
     </li>
+  );
+}
+
+function TussOpcional() {
+  const { avisar } = useAvisos();
+  const [instalada, setInstalada] = useState(false);
+  const [baixando, setBaixando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  useEffect(() => {
+    void (async () => { try { setInstalada(!!(await tussEstado())?.planilha_instalada); } catch { /* sem estado: oferece o download */ } })();
+  }, []);
+
+  async function baixar() {
+    setBaixando(true); setErro(null);
+    try {
+      const r = await tussBaixar();
+      setInstalada(true);
+      avisar(`Tabela TUSS 22 instalada: ${r.vigentes} códigos vigentes.`, "ok");
+    } catch (e) { setErro(e instanceof Error ? e.message : String(e)); }
+    finally { setBaixando(false); }
+  }
+
+  return (
+    <section className="producao-opcional" aria-labelledby="tuss-opcional-titulo">
+      <h2 id="tuss-opcional-titulo" className="producao-opcional__titulo">Tabela TUSS (opcional)</h2>
+      {instalada ? <p className="passo__resumo">TUSS 22 instalada.</p> : (
+        <div className="passo__acoes passo__acoes--base">
+          <Botao variante="primario" carregando={baixando} isDisabled={baixando} onPress={() => void baixar()}>Baixar a TUSS</Botao>
+        </div>
+      )}
+      {erro && <p role="alert" className="passo__erro">{erro}</p>}
+    </section>
   );
 }
 
@@ -83,6 +115,8 @@ export function PassoPronto({ unidade, uf, pendencias, aoTentar, aoAbrir }: Pass
           {erro && <p role="alert" className="passo__erro">{erro}</p>}
         </section>
       )}
+
+      <TussOpcional />
 
       <div className="passo__acoes"><Botao isDisabled={pendente} onPress={aoAbrir}>Finalizar sem produção</Botao></div>
 
