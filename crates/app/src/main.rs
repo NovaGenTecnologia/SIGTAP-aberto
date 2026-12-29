@@ -1864,7 +1864,7 @@ async fn tuss_consenso_importar(
         let meta = std::fs::metadata(&c)
             .map_err(|e| format!("Não consegui abrir o arquivo ({e}). Escolha de novo."))?;
         if !meta.is_file() || meta.len() > MAX_CONSENSO_TUSS {
-            return Err("Escolha o arquivo consenso.csv.".into());
+            return Err("O arquivo é grande demais ou não é um arquivo. Escolha o consenso.csv publicado pelo projeto.".into());
         }
         let bytes = std::fs::read(&c).map_err(|e| {
             format!("Não consegui ler o arquivo ({e}). Feche-o em outro programa e tente de novo.")
