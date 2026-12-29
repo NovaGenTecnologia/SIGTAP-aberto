@@ -5,6 +5,7 @@
 /* Cabeçalho comum */
 .un__cabeca { display: flex; flex-direction: column; gap: var(--esp-2); }
 .un__topo { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--esp-3); }
+.un__titulo { display: flex; align-items: baseline; gap: var(--esp-2); }
 .un__caminho { font-size: var(--texto-12); font-weight: 600; }
 .un__caminho a { color: var(--cor-acao); text-underline-offset: 2px; }
 .un__caminho a:focus-visible { outline: var(--anel-foco) solid var(--cor-foco); outline-offset: 2px; }

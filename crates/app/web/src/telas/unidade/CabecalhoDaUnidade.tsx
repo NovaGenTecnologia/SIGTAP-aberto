@@ -59,7 +59,7 @@ export function CabecalhoDaUnidade({ tela, unidade, acoes }: { tela: TelaIrma; u
   return (
     <header className="un__cabeca">
       <div className="un__topo">
-        <div>
+        <div className="un__titulo">
           <nav aria-label="Caminho" className="un__caminho">
             <a href="#/painel" onClick={(e) => { e.preventDefault(); ir("painel"); }}>Painel</a>
             <span aria-hidden="true"> ›</span>
