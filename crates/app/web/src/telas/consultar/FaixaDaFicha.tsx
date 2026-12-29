@@ -40,21 +40,31 @@ export function FaixaDaFicha({ ficha, resumo, refTitulo, aoImprimir }: { ficha: 
   const [anotando, setAnotando] = useState(false);
   // A faixa fica fixa no alto: o que recebe foco ou rolagem precisa saber quanto dela cobre a tela.
   const topo = useRef<HTMLDivElement>(null);
+  const barra = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const no = topo.current;
+    const no = barra.current;
     if (!no || typeof ResizeObserver === "undefined") return;
-    const medir = () => no.parentElement?.style.setProperty("--altura-topo", `${no.offsetHeight}px`);
+    // Também na área rolável: o foco por teclado não fica atrás da barra (scroll-padding-top).
+    const area = no.closest<HTMLElement>(".shell__conteudo");
+    const medir = () => {
+      no.parentElement?.parentElement?.style.setProperty("--altura-topo", `${no.offsetHeight}px`);
+      area?.style.setProperty("--altura-topo", `${no.offsetHeight}px`);
+    };
     medir();
     const o = new ResizeObserver(medir);
     o.observe(no);
-    return () => o.disconnect();
+    return () => { o.disconnect(); area?.style.removeProperty("--altura-topo"); };
   }, []);
-  // Ao rolar, a faixa encolhe (nome, código, valor e ações); com histerese, para a altura não oscilar.
+  // A faixa completa rola junto com a página (altura nunca muda); quando sai da tela, entra uma barra fixa
+  // e compacta por cima, sem ocupar espaço no fluxo, para a rolagem não oscilar.
   const [compacta, setCompacta] = useState(false);
   useEffect(() => {
     const area = topo.current?.closest<HTMLElement>(".shell__conteudo");
     if (!area) return;
-    const ver = () => setCompacta((c) => (c ? area.scrollTop > 24 : area.scrollTop > 140));
+    const ver = () => {
+      const saiu = Math.max(60, (topo.current?.offsetHeight ?? 0) - 40);
+      setCompacta((c) => (c ? area.scrollTop > saiu - 24 : area.scrollTop > saiu));
+    };
     ver();
     area.addEventListener("scroll", ver, { passive: true });
     return () => area.removeEventListener("scroll", ver);
@@ -65,7 +75,19 @@ export function FaixaDaFicha({ ficha, resumo, refTitulo, aoImprimir }: { ficha: 
     ["Modalidade", resumo.modalidade], ["Financiamento", resumo.financiamentoCurto],
   ];
   return (
-    <div className={`ficha__topo${compacta ? " ficha__topo--compacta" : ""}`} ref={topo}>
+    <>
+    <div className="ficha__fixa">
+      <div className={`ficha__barra${compacta ? " ficha__barra--visivel" : ""}`} ref={barra} aria-hidden={!compacta}>
+        {compacta && (<>
+          {voltar}
+          <span className="ficha__barra-nome">{resumo.nome}</span>
+          <span className="ficha__mini num">{mascararProcedimento(ficha.codigo)}<span className="ficha__mini-total">{resumo.valoresCurto}</span></span>
+          <AcoesDaFicha codigo={ficha.codigo} anotando={anotando} aoAnotar={() => setAnotando((a) => !a)} />
+          <span className="ficha__imprimir"><Botao onPress={aoImprimir}>Imprimir</Botao></span>
+        </>)}
+      </div>
+    </div>
+    <div className="ficha__topo" ref={topo}>
       <div className="ficha__navegacao">
       {voltar}
       <nav aria-label="Onde está" className="ficha__trilha">
@@ -78,7 +100,6 @@ export function FaixaDaFicha({ ficha, resumo, refTitulo, aoImprimir }: { ficha: 
       </nav>
       </div>
       <div className="ficha__identidade">
-        {compacta && voltar}
         <button type="button" className="ficha__copiavel ficha__codigo" aria-label={`Copiar o código ${ficha.codigo}; com Ctrl, com pontos`}
           title="Clique: copia sem pontos. Ctrl + clique: copia com pontos."
           onClick={(e) => copiar(e.ctrlKey || e.metaKey ? mascararProcedimento(ficha.codigo) : ficha.codigo, "Código copiado")}>
@@ -89,7 +110,6 @@ export function FaixaDaFicha({ ficha, resumo, refTitulo, aoImprimir }: { ficha: 
             <button type="button" className="ficha__copiavel" title="Clique para copiar o nome completo" onClick={() => copiar(resumo.nome, "Nome copiado")}>{resumo.nome}</button>
           </h1>
         </div>
-        {compacta && <span className="ficha__mini num">{mascararProcedimento(ficha.codigo)}<span className="ficha__mini-total">{resumo.valoresCurto}</span></span>}
         <span role="status" className="ficha__copiado">{aviso}</span>
         <AcoesDaFicha codigo={ficha.codigo} anotando={anotando} aoAnotar={() => setAnotando((a) => !a)} />
         <span className="ficha__exportar"><Exportar nome={`Ficha ${ficha.codigo}`} rotulo="Exportar planilha" montar={() => planilhaDaFicha(ficha)}
@@ -108,5 +128,6 @@ export function FaixaDaFicha({ ficha, resumo, refTitulo, aoImprimir }: { ficha: 
         ))}
       </div>
     </div>
+    </>
   );
 }

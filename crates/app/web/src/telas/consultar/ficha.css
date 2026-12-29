@@ -1,11 +1,19 @@
 .ficha { display: flex; flex-direction: column; gap: var(--esp-3); }
 
-/* Faixa de topo: fica à vista enquanto a ficha rola */
+/* Faixa completa: rola com a página. A barra compacta fica fixa por cima, fora do fluxo (altura 0). */
 .ficha__topo {
-  position: sticky; top: calc(var(--esp-5) * -1); z-index: 2;
-  margin: calc(var(--esp-5) * -1) calc(var(--esp-5) * -1) 0; padding: var(--esp-3) var(--esp-5);
-  background: var(--cor-pagina); display: flex; flex-direction: column; gap: var(--esp-2);
+  margin-top: calc(var(--esp-5) * -1); padding: var(--esp-3) 0;
+  display: flex; flex-direction: column; gap: var(--esp-2);
 }
+.ficha__fixa { position: sticky; top: calc(var(--esp-5) * -1); z-index: 3; height: 0; margin-bottom: calc(var(--esp-3) * -1); }
+.ficha__barra {
+  position: absolute; top: 0; left: calc(var(--esp-5) * -1); right: calc(var(--esp-5) * -1);
+  padding: var(--esp-2) var(--esp-5); background: var(--cor-pagina); box-shadow: 0 1px 0 var(--cor-linha);
+  box-sizing: border-box; display: flex; align-items: center; gap: var(--esp-3); min-height: 48px;
+  visibility: hidden; pointer-events: none;
+}
+.ficha__barra--visivel { visibility: visible; pointer-events: auto; }
+.ficha__barra-nome { font-size: var(--texto-18); font-weight: 700; min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ficha__trilha { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--esp-2); min-width: 0; }
 .ficha__trilha-item { display: inline-flex; align-items: center; gap: var(--esp-2); min-width: 0; }
 .ficha__trilha .botao { min-height: 24px; padding: 0; font-size: var(--texto-12); color: var(--cor-acao); max-width: 48ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -33,12 +41,9 @@
 .ficha__principal dd { margin: 0; font-size: var(--texto-16); font-weight: 700; overflow-wrap: anywhere; }
 .ficha__principal--total dd { font-size: var(--texto-22); color: var(--cor-acao-escura); }
 
-/* Faixa compacta (ficha rolada): fica nome, código, valor total e ações */
+/* Barra compacta (ficha rolada): nome, código, valor total e ações */
 .ficha__mini { display: inline-flex; align-items: baseline; gap: var(--esp-3); font-weight: 600; color: var(--cor-texto-2); white-space: nowrap; }
 .ficha__mini-total { color: var(--cor-acao-escura); font-weight: 700; }
-.ficha__topo--compacta { padding-top: var(--esp-2); padding-bottom: var(--esp-2); box-shadow: 0 1px 0 var(--cor-linha); }
-.ficha__topo--compacta .ficha__navegacao, .ficha__topo--compacta .ficha__caixas, .ficha__topo--compacta .ficha__principais { display: none; }
-.ficha__topo--compacta .ficha__nome h1 { font-size: var(--texto-18); }
 
 /* As abas acompanham a faixa fixa */
 .ficha .abas__lista { position: sticky; top: calc(var(--altura-topo, 0px) - var(--esp-5)); z-index: 1; background: var(--cor-pagina); }
@@ -229,7 +234,7 @@
   .topo, .trilho, .rodape, .ficha__navegacao, .ficha__voltar, .marcas__acoes, .ficha__imprimir, [role="tablist"], .exigencias__exportar, .exportar, .ficha__exportar { display: none !important; }
   .shell { display: block !important; height: auto !important; }
   .shell__conteudo { overflow: visible !important; height: auto !important; }
-  .ficha__topo { position: static !important; box-shadow: none !important; }
+  .ficha__fixa { display: none !important; }
   .ficha__fonte-impressa { display: block; font-size: 11px; margin: 4px 0 8px; }
   /* Com a ficha pedida para imprimir, a folha leva todas as partes e esconde as abas. */
   .ficha__impressao { display: block; }
@@ -282,3 +287,6 @@
 @container pagina (max-width: 1250px) {
   .ficha__nome { flex-basis: 100%; }
 }
+
+/* Foco e rolagem por âncora não ficam atrás da barra fixa nem das abas */
+.shell__conteudo:has(.ficha__fixa) { scroll-padding-top: calc(var(--altura-topo, 0px) + 48px); }
