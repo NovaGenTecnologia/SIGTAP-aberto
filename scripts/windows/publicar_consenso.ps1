@@ -1,4 +1,4 @@
-<#
+﻿<#
   Publica o serviço da base colaborativa na sua conta da Cloudflare. Rode uma vez; pode rodar de novo sem duplicar nada.
 
   Uso:  powershell -ExecutionPolicy Bypass -File scripts\windows\publicar_consenso.ps1 [-Cli CAMINHO\sigtap-aberto-cli.exe]
