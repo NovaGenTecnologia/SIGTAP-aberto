@@ -49,7 +49,6 @@ export function CabecalhoDaUnidade({ tela, unidade, acoes }: { tela: TelaIrma; u
   const gestao = unidade ? gestaoDe(unidade) : null;
   const dados = unidade
     ? [
-        unidade.nome.trim() || `CNES ${unidade.cnes}`,
         `CNES ${unidade.cnes}`,
         `${unidade.municipio_nome || unidade.municipio} (${unidade.uf})`,
         `CNES de ${rotuloCompetencia(unidade.competencia_cnes)}`,

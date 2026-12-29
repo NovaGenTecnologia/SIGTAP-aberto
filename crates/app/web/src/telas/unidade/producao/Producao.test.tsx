@@ -57,7 +57,7 @@ test("a rota escolhe a aba ao abrir e uma aba inválida cai na Visão geral", as
 test("o cabeçalho e o nome da unidade não mudam ao trocar de aba", async () => {
   abrir("#/painel/producao/procedimentos");
   expect(await screen.findByRole("heading", { level: 1, name: "Produção" })).toBeInTheDocument();
-  expect(await screen.findByText(/UNIDADE DE EXEMPLO DE SAUDE/)).toBeInTheDocument();
+  expect(await screen.findByText(/^CNES \d+ · /)).toBeInTheDocument();
 });
 
 test("sem produção baixada a Produção avisa e leva a Dados", async () => {

@@ -15,7 +15,7 @@
 .topo__marca { display: flex; align-items: center; align-self: stretch; white-space: nowrap; }
 .topo__marca svg { display: block; }
 .topo__espaco { flex: 1; }
-.topo__unidade-nome { font-size: 13px; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topo__unidade-nome { font-size: 13px; max-width: 44ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topo__unidade--vazia { display: inline-flex; align-items: center; min-height: var(--altura-controle); color: var(--cor-casco-texto); font-weight: 600; background: transparent; border: 1px solid currentColor; border-radius: 4px; padding: 0 var(--esp-3); cursor: pointer; }
 .topo__atalho { font: inherit; font-size: var(--texto-12); color: var(--cor-texto-2); padding: 0 var(--esp-1); border: 1px solid var(--cor-linha-controle); border-radius: 3px; }
 .topo :focus-visible, .topo [data-focus-visible] { outline: var(--anel-foco) solid var(--cor-foco-sobre-casco); outline-offset: 2px; }

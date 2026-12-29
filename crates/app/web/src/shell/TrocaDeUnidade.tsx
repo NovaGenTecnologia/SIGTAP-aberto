@@ -61,7 +61,7 @@ export function TrocaDeUnidade({ desativado }: { desativado: boolean }) {
   return (
     <>
       <Menu rotulo={`Trocar unidade. Atual: ${ativa ? nomeDe(ativa) : "nenhuma"}`} itens={itens} aoEscolher={escolher}>
-        <span className="topo__unidade-nome">{ativa ? nomeDe(ativa) : "Escolher unidade"}</span>
+        <span className="topo__unidade-nome" title={ativa ? `${nomeDe(ativa)} · CNES ${ativa.cnes}` : undefined}>{ativa ? nomeDe(ativa) : "Escolher unidade"}</span>
       </Menu>
       <ConfirmarAcao
         aberto={removendo !== null} titulo={`Remover ${removendo ? nomeDe(removendo) : ""} da lista?`}
