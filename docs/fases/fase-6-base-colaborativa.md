@@ -22,9 +22,14 @@ Parte de o projeto completo (opções, custos, licença). Princípio: **o reposi
 | Voto para derrubar de propósito um par bom | Estado "conflito" e par oficial exigem 8 usuários + limite maior; revisão humana antes de assinar. |
 | Reversão | Voto novo da chave substitui; o mantenedor pode publicar consenso anterior; o programa guarda o último arquivo válido. |
 
+## Chave de assinatura e revisão leve (orientação de 29/12)
+- **Guarda**: a chave privada nunca vai ao repositório nem ao servidor. Fica em arquivo cifrado com senha, com duas cópias fora do computador de trabalho (por exemplo gerenciador de senhas e pendrive guardado), e a assinatura roda só na máquina do Gustavo.
+- **Troca e perda**: o programa já nasce com **duas chaves públicas** aceitas: a atual e uma reserva, gerada junto e guardada à parte, fora do uso. Se a atual vazar ou se perder, passa-se a assinar com a reserva, sem esperar versão nova do programa; depois uma versão nova revoga a antiga e inclui outra reserva. Cada arquivo traz o número da chave que o assinou e um número de série crescente; o programa recusa série menor que a já aceita (impede voltar a um consenso antigo).
+- **Revisão leve** (comando único, sem tela nova no v1): `sa-cli consenso-revisar` baixa os votos, calcula e mostra **só** (a) quantos pares mudam, (b) a lista curta dos que divergem da ANS ou mudam de par, com usuários e limite, e (c) o que sai do arquivo atual. Depois `sa-cli consenso-assinar --aceitar` gera e assina o `consenso.csv`. Sem divergência da ANS, a publicação é um passo só.
+
 ## Texto da tela Sobre (só o que é coletado e para quê)
 "Participar da base colaborativa (desligado por padrão). Se ligar, o programa envia, quando você corrige ou confirma um par TUSS × SIGTAP: o código TUSS, o código SIGTAP, sua opinião (certo ou errado), o dia, e um identificador anônimo gerado neste computador. Serve para calcular, com a opinião de vários usuários, a relação mais provável entre os dois códigos. Nada de paciente, unidade, arquivos ou outros dados do programa é enviado."
-Ressalva a conferir: o servidor recebe o IP da conexão por natureza; o texto da Sobre deve dizer só "O endereço de rede da conexão é visto pelo servidor" se o Gustavo quiser a lista fiel até esse nível (recomendo incluir, uma linha).
+Acrescentar uma linha (confirmado pelo Gustavo, 29/12): "O servidor recebe o endereço de rede da conexão, usado para limitar envios em excesso."
 
 ## PRs pequenos
 1. Cálculo do consenso em Rust (`sa-tuss::consenso`) com os testes do protótipo.
