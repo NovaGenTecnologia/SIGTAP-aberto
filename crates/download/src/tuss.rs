@@ -256,10 +256,22 @@ pub fn planilha_do_zip(url: &str, cancelar: &AtomicBool) -> Result<Baixado, Stri
     }
 }
 
-/// Baixa a planilha da TUSS 22 da versão mais nova que o portal publica: testa os endereços do ZIP
-/// mês a mês (do atual para trás) e usa o primeiro que existe. Sem achar, orienta a baixar à mão.
-pub fn baixar_planilha_mais_nova(hoje: &str, cancelar: &AtomicBool) -> Result<Baixado, String> {
-    let manual = " Baixe o ZIP \"Representação de Conceitos em Saúde\" no portal da ANS (www.ans.gov.br, Padrão TISS), extraia a planilha \"TUSS 22 - Procedimentos e eventos em saúde\" e use \"Importar planilha\"; ou cole aqui o link direto do ZIP.";
+/// Competência (AAAAMM) no fim do nome de um ZIP do portal: `..._202611.zip`.
+pub fn competencia_do_zip(url: &str) -> Option<String> {
+    let nome = url.split(['?', '#']).next()?.rsplit('/').next()?;
+    let base = nome
+        .strip_suffix(".zip")
+        .or_else(|| nome.strip_suffix(".ZIP"))?;
+    let c = base.rsplit('_').next()?;
+    (c.len() == 6 && c.bytes().all(|b| b.is_ascii_digit())).then(|| c.to_string())
+}
+
+const MANUAL_MAIS_NOVA: &str = " Baixe o ZIP \"Representação de Conceitos em Saúde\" no portal da ANS (www.ans.gov.br, Padrão TISS), extraia a planilha \"TUSS 22 - Procedimentos e eventos em saúde\" e use \"Importar planilha\"; ou cole aqui o link direto do ZIP.";
+
+/// Endereço do ZIP mais novo que o portal publica: testa os endereços mês a mês (do atual para trás)
+/// e usa o primeiro que existe. Só pede 1 byte de cada; não baixa nada.
+pub fn zip_mais_novo(hoje: &str, cancelar: &AtomicBool) -> Result<String, String> {
+    let manual = MANUAL_MAIS_NOVA;
     let candidatos = candidatos_zip_ans(hoje, MESES_DE_BUSCA);
     if candidatos.is_empty() {
         return Err(format!(
@@ -269,7 +281,7 @@ pub fn baixar_planilha_mais_nova(hoje: &str, cancelar: &AtomicBool) -> Result<Ba
     let http = Http::novo(Cortesia::default()).com_limite(BLOCO + 1024);
     for url in &candidatos {
         match http.obter_faixa(url, 0, 0, cancelar, &mut |_| {}) {
-            Ok(_) => return planilha_do_zip(url, cancelar).map_err(|e| format!("{e}.{manual}")),
+            Ok(_) => return Ok(url.clone()),
             Err(ErroHttp::Status { codigo: 404, .. }) => continue,
             Err(e) => return Err(format!("{e}.{manual}")),
         }
@@ -277,6 +289,27 @@ pub fn baixar_planilha_mais_nova(hoje: &str, cancelar: &AtomicBool) -> Result<Ba
     Err(format!(
         "Não achei no portal da ANS um ZIP da TUSS dos últimos {MESES_DE_BUSCA} meses.{manual}"
     ))
+}
+
+/// O portal tem versão mais nova que a instalada? `origem_instalada` é o endereço do ZIP de onde a
+/// planilha veio; planilha importada à mão (sem competência no nome) não tem como comparar: `None`.
+/// Devolve a competência nova (AAAAMM) quando é maior que a instalada.
+pub fn versao_nova(
+    hoje: &str,
+    origem_instalada: &str,
+    cancelar: &AtomicBool,
+) -> Result<Option<String>, String> {
+    let Some(atual) = competencia_do_zip(origem_instalada) else {
+        return Ok(None);
+    };
+    let nova = competencia_do_zip(&zip_mais_novo(hoje, cancelar)?);
+    Ok(nova.filter(|n| *n > atual))
+}
+
+/// Baixa a planilha da TUSS 22 da versão mais nova que o portal publica.
+pub fn baixar_planilha_mais_nova(hoje: &str, cancelar: &AtomicBool) -> Result<Baixado, String> {
+    let url = zip_mais_novo(hoje, cancelar)?;
+    planilha_do_zip(&url, cancelar).map_err(|e| format!("{e}.{MANUAL_MAIS_NOVA}"))
 }
 
 /// Baixa a planilha da TUSS 22. `endereco` pode ser o link direto do ZIP ou a página da ANS.
@@ -424,5 +457,31 @@ mod testes {
         let parar = AtomicBool::new(false);
         let e = planilha_do_zip(&url, &parar).unwrap_err();
         assert!(!e.is_empty());
+    }
+
+    #[test]
+    fn competencia_no_fim_do_nome_do_zip() {
+        assert_eq!(
+            competencia_do_zip(
+                "https://x/Padrao_TISS_Representacao_de_Conceitos_em_Saude_202611.zip"
+            )
+            .as_deref(),
+            Some("202611")
+        );
+        assert_eq!(
+            competencia_do_zip("https://x/a_202611.zip?v=1").as_deref(),
+            Some("202611")
+        );
+        assert_eq!(competencia_do_zip("D:/Downloads/tuss22.xlsx"), None);
+        assert_eq!(competencia_do_zip("https://x/tuss.zip"), None);
+    }
+
+    #[test]
+    fn planilha_importada_a_mao_nao_compara() {
+        let parar = AtomicBool::new(false);
+        assert_eq!(
+            versao_nova("2026-12-29", "importada de D:/x.xlsx", &parar),
+            Ok(None)
+        );
     }
 }

@@ -66,6 +66,7 @@ export interface NovidadesSigtap { novos: { competencia: string; motivo: "nova" 
 /** Resposta de `producao_verificar`: UFs com produção (SIA e SIH) mais nova no servidor; `meses` = quantos baixar. */
 export interface NovidadesProducao { novas?: { uf: string; nova: string; meses: number; bytes: number; tipos: string[] }[]; erro?: string | null }
 /** Resposta de `cnes_verificar`: UFs carregadas que têm CNES mais novo no servidor. */
+export interface NovidadesTuss { nova?: string; atual?: string | null; erro?: string | null }
 export interface NovidadesCnes { novas?: { uf: string; atual: string; nova: string; bytes: number }[]; erro?: string | null }
 
 // ---- Dados e primeira execução (formas conferidas contra o backend em 07/10/2026) ----

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { abrirSite, atualizarPrograma, baixar, cnesBaixar, producaoBaixar } from "../api/comandos";
+import { abrirSite, atualizarPrograma, baixar, cnesBaixar, producaoBaixar, tussBaixar } from "../api/comandos";
 import type { EscopoSigtap, Quando } from "../api/tipos";
 import { useAvisos } from "../componentes/base/Avisos";
 import { Botao } from "../componentes/base/Botao";
@@ -57,14 +57,15 @@ export function PopupDeAtualizacoes({ aoAbrirPainel }: { aoAbrirPainel: () => vo
   // Cada novidade tem a sua chave (fonte + o que há de novo): "Agora não" e "Atualizar" valem por item, então um
   // download que termina não faz o aviso voltar com os itens que sobraram, e um mês novo pergunta de novo.
   const itens = useMemo(() => {
-    const l: { chave: string; texto: string; fonte: "sigtap" | "cnes" | "producao" }[] = [];
+    const l: { chave: string; texto: string; fonte: "sigtap" | "cnes" | "producao" | "tuss" }[] = [];
     if (a.novosDados) l.push({ chave: `sigtap:${a.novosDados.novos.map((n) => `${n.competencia}${n.motivo}`).join(",")}`, fonte: "sigtap",
       texto: `SIGTAP: ${a.novosDados.novos.map((n) => `${rotuloCompetencia(n.competencia)} ${n.motivo === "nova" ? "nova" : "republicada"}`).join(", ")} (${MB(a.novosDados.bytes)})` });
     for (const n of a.novasCnes) l.push({ chave: `cnes:${n.uf}:${n.nova}`, fonte: "cnes", texto: `CNES de ${n.uf}: ${rotuloCompetencia(n.nova)} (${MB(n.bytes)})` });
     for (const n of a.novasProducao) l.push({ chave: `producao:${n.uf}:${n.nova}`, fonte: "producao", texto: `SIA e SIH de ${n.uf}: até ${rotuloCompetencia(n.nova)}, ${n.meses} ${n.meses === 1 ? "mês" : "meses"} (${MB(n.bytes)})` });
+    if (a.novaTuss) l.push({ chave: `tuss:${a.novaTuss.nova}`, fonte: "tuss", texto: `TUSS 22: versão ${rotuloCompetencia(a.novaTuss.nova)}` });
     return l;
-  }, [a.novosDados, a.novasCnes, a.novasProducao]);
-  const emAndamento = { sigtap: sigtap.ativa, cnes: cnes.ativa, producao: producao.ativa };
+  }, [a.novosDados, a.novasCnes, a.novasProducao, a.novaTuss]);
+  const emAndamento = { sigtap: sigtap.ativa, cnes: cnes.ativa, producao: producao.ativa, tuss: false };
   const visiveis = itens.filter((i) => !dispensados.includes(i.chave) && !emAndamento[i.fonte]);
   const assinaturaPrograma = a.novoPrograma?.nova ? `programa:${a.novoPrograma.nova.versao}` : "";
   const programa = !!assinaturaPrograma && !dispensados.includes(assinaturaPrograma);
@@ -82,6 +83,8 @@ export function PopupDeAtualizacoes({ aoAbrirPainel }: { aoAbrirPainel: () => vo
     tarefas.push(enfileirar(cnes, a.novasCnes.filter((n) => tem(`cnes:${n.uf}:`)).map((n) => (q: Quando) => cnesBaixar(n.uf, { competencia: n.nova, quando: q === "agora" ? undefined : q }))));
     // O clique em "Atualizar" depois de ver o tamanho no aviso é a confirmação do download grande.
     tarefas.push(enfileirar(producao, a.novasProducao.filter((n) => tem(`producao:${n.uf}:`)).map((n) => (q: Quando) => producaoBaixar({ uf: n.uf, meses: n.meses, confirmado: true }, q === "agora" ? undefined : q))));
+    // A TUSS é um arquivo pequeno e não tem fila: baixa direto.
+    if (tem("tuss:")) tarefas.push(tussBaixar().then(() => a.tuss.refetch()));
     for (const t of await Promise.allSettled(tarefas)) {
       if (t.status === "rejected") avisar(textoDoErro(t.reason, "Não foi possível começar esta atualização agora."), "erro");
     }
@@ -127,9 +130,14 @@ export function PainelDeAtualizacoes({ aberto, aoFechar }: { aberto: boolean; ao
     try { await tarefa.iniciar(fazer); aoFechar(); } catch (e) { setErro(textoDoErro(e, "Não foi possível começar esta atualização agora.")); }
   }
 
+  async function baixarTuss() {
+    setErro(null);
+    try { await tussBaixar(); await a.tuss.refetch(); } catch (e) { setErro(textoDoErro(e, "Não foi possível baixar a TUSS agora.")); }
+  }
+
   const nova = a.novoPrograma?.nova;
-  const consultando = a.dados.isFetching || a.cnes.isFetching || a.producao.isFetching || a.programa.isFetching;
-  const falhas = [a.dados.error && "tabela de procedimentos (SIGTAP)", a.cnes.data?.erro || a.cnes.error ? "CNES" : null, a.producao.data?.erro || a.producao.error ? "produção (SIA e SIH)" : null, a.programa.error && "versão do programa"].filter(Boolean);
+  const consultando = a.dados.isFetching || a.tuss.isFetching || a.cnes.isFetching || a.producao.isFetching || a.programa.isFetching;
+  const falhas = [a.dados.error && "tabela de procedimentos (SIGTAP)", a.cnes.data?.erro || a.cnes.error ? "CNES" : null, a.producao.data?.erro || a.producao.error ? "produção (SIA e SIH)" : null, a.programa.error && "versão do programa", a.tuss.data?.erro || a.tuss.error ? "TUSS" : null].filter(Boolean);
 
   return (
     <Dialogo titulo="Atualizações" aberto={aberto} aoFechar={() => { setConfirmando(false); aoFechar(); }}>
@@ -150,6 +158,11 @@ export function PainelDeAtualizacoes({ aberto, aoFechar }: { aberto: boolean; ao
             <Botao isDisabled={producao.ativa} aria-label={`Baixar o SIA e o SIH de ${n.uf}`} onPress={() => void iniciar(() => producaoBaixar({ uf: n.uf, meses: n.meses, confirmado: true }), producao)}>Baixar</Botao>
           </Linha>
         ))}
+        {a.novaTuss && (
+          <Linha titulo="TUSS 22 (ANS)" detalhe={`${a.novaTuss.atual ? `${rotuloCompetencia(a.novaTuss.atual)} para ` : ""}${rotuloCompetencia(a.novaTuss.nova)}`}>
+            <Botao aria-label="Baixar a TUSS 22" onPress={() => void baixarTuss()}>Baixar</Botao>
+          </Linha>
+        )}
         {nova && a.novoPrograma && (
           <Linha titulo={`Programa, versão ${nova.versao}`} detalhe={`você usa a ${a.novoPrograma.atual}`}>
             {a.novoPrograma.automatica
