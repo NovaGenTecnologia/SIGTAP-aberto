@@ -72,6 +72,10 @@ Comandos:
   tuss-termos <TUSS 22 ... .xlsx> [--mapa M] [--saida termos.csv]
                                   lê a planilha oficial da TUSS 22 (baixada da ANS), conta os termos
                                   vigentes sem par no mapa e, com --saida, grava codigo;termo
+  tuss-medicamentos <TUSS 20 ... .xlsx> [CMED.csv] [--banco sigtap.db] [--saida ligacoes.csv]
+                                  liga os medicamentos do SIGTAP (grupo 06) às apresentações da TUSS 20
+                                  por substância, dose e forma (não confirmado) e mostra quantos ligaram;
+                                  com a lista da CMED, a marca ganha a substância pelo registro ANVISA
   tuss-revisar <TUSS 22.xlsx ou termos.csv> [--mapa M] [--banco sigtap.db] [--quantos 5]
                                   revisão no terminal: mostra cada TUSS sem par com candidatos e
                                   grava no mapa o que você aceitar (origem revisao-manual)
@@ -1141,6 +1145,63 @@ fn cmd_tuss_termos(o: &Opcoes) -> Result<(), String> {
         std::fs::write(p, sa_tuss::termos_vigentes_csv(&t))
             .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?;
         println!("Termos vigentes gravados em {}.", p.display());
+    }
+    Ok(())
+}
+
+/// Mede a ligação dos medicamentos do SIGTAP às apresentações da TUSS 20.
+fn cmd_tuss_medicamentos(o: &Opcoes) -> Result<(), String> {
+    let (xlsx, cmed) = match o.livres.as_slice() {
+        [x] => (x, None),
+        [x, c] => (x, Some(c)),
+        _ => {
+            return Err(
+                "use: tuss-medicamentos <TUSS 20 ... .xlsx> [CMED.csv] [--banco sigtap.db] [--saida ligacoes.csv]"
+                    .into(),
+            );
+        }
+    };
+    let base = sa_tuss::medicamentos::ler_tuss20_xlsx(xlsx)?;
+    let subst = match cmed {
+        Some(c) => sa_tuss::medicamentos::ler_cmed_substancias(&ler_texto(c, "a lista da CMED")?)?,
+        None => Default::default(),
+    };
+    let procs = sa_tuss::procedimentos_vigentes(&o.banco)?;
+    let prep = sa_tuss::medicamentos::preparar(&base, &subst);
+    let r = sa_tuss::medicamentos::ligar_grupo06(&procs, &prep);
+    let com = r.iter().filter(|x| !x.2.is_empty()).count();
+    let codigos: usize = r.iter().map(|x| x.2.len()).sum();
+    println!(
+        "TUSS 20: {} apresentações ({} com a substância pela CMED). SIGTAP grupo 06: {} itens, {com} ligados ({codigos} apresentações), {} sem ligação.",
+        base.len(),
+        base.iter()
+            .filter(|a| subst.contains_key(a.registro.trim()))
+            .count(),
+        r.len(),
+        r.len() - com
+    );
+    if let Some(p) = &o.saida {
+        let mut s = String::from("co_sigtap;nome;co_tuss;termo;apresentacao\n");
+        for (c, n, l) in &r {
+            if l.is_empty() {
+                s.push_str(&format!("{c};{};;;\n", n.replace(';', ",")));
+            }
+            for &i in l {
+                let a = &base[i];
+                s.push_str(&format!(
+                    "{c};{};{};{};{}\n",
+                    n.replace(';', ","),
+                    a.codigo,
+                    a.termo.replace(';', ","),
+                    a.apresentacao.replace(';', ",")
+                ));
+            }
+        }
+        std::fs::write(p, s).map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?;
+        println!(
+            "Ligações gravadas em {} (arquivo de trabalho; não vai ao repositório).",
+            p.display()
+        );
     }
     Ok(())
 }
@@ -2582,6 +2643,7 @@ fn main() -> ExitCode {
         "vigilancia-cruzar-partos" => cmd_vigilancia_cruzar_partos(&o),
         "tuss-mapa" => cmd_tuss_mapa(&o),
         "tuss-termos" => cmd_tuss_termos(&o),
+        "tuss-medicamentos" => cmd_tuss_medicamentos(&o),
         "tuss-revisar" => cmd_tuss_revisar(&o),
         "tuss-candidatos" => cmd_tuss_candidatos(&o),
         "tuss-aceitar" => cmd_tuss_aceitar(&o),

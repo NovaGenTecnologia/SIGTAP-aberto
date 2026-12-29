@@ -13,6 +13,7 @@
 pub mod assinatura;
 pub mod consenso;
 pub mod ligacoes;
+pub mod medicamentos;
 pub mod revisao;
 pub mod votos;
 
@@ -153,7 +154,7 @@ pub fn ler_termos(texto: &str) -> Result<Vec<(String, String)>, String> {
     Ok(v)
 }
 
-fn sem_acento(c: char) -> char {
+pub(crate) fn sem_acento(c: char) -> char {
     match c {
         'á' | 'à' | 'â' | 'ã' | 'ä' | 'Á' | 'À' | 'Â' | 'Ã' | 'Ä' => 'a',
         'é' | 'è' | 'ê' | 'ë' | 'É' | 'È' | 'Ê' | 'Ë' => 'e',
@@ -391,19 +392,22 @@ fn coluna_de(ref_celula: &str) -> &str {
     &ref_celula[..fim]
 }
 
-/// Lê a planilha oficial da TUSS 22 (xlsx baixado da ANS): acha a aba cujo cabeçalho começa em
-/// "Código do Termo" e devolve os termos. Colunas: A código, B termo, D início, E fim de vigência
-/// (datas como número serial do Excel).
-pub fn ler_tuss22_xlsx(caminho: &Path) -> Result<Vec<TermoTuss>, String> {
+/// Linhas de dados (depois do cabeçalho) da aba de um XLSX cuja coluna A do cabeçalho é
+/// `cabecalho`. Cada linha é coluna → texto; datas ficam como número serial do Excel.
+pub(crate) fn linhas_da_aba(
+    caminho: &Path,
+    cabecalho: &str,
+    rotulo: &str,
+) -> Result<Vec<HashMap<String, String>>, String> {
     let arq = std::fs::File::open(caminho).map_err(|e| {
         format!(
-            "não consegui abrir {}: {e}. Confira o caminho da planilha TUSS 22.",
+            "não consegui abrir {}: {e}. Confira o caminho da planilha {rotulo}.",
             caminho.display()
         )
     })?;
     let mut z = zip::ZipArchive::new(arq).map_err(|e| {
         format!(
-            "{} não é um XLSX válido ({e}). Baixe de novo a planilha TUSS 22 da ANS.",
+            "{} não é um XLSX válido ({e}). Baixe de novo a planilha {rotulo} da ANS.",
             caminho.display()
         )
     })?;
@@ -433,7 +437,7 @@ pub fn ler_tuss22_xlsx(caminho: &Path) -> Result<Vec<TermoTuss>, String> {
         let mut achou_cabecalho = false;
         let mut out = Vec::new();
         for linha in doc.descendants().filter(|n| n.has_tag_name("row")) {
-            let mut cel: HashMap<&str, String> = HashMap::new();
+            let mut cel: HashMap<String, String> = HashMap::new();
             for c in linha.children().filter(|n| n.has_tag_name("c")) {
                 let col = coluna_de(c.attribute("r").unwrap_or(""));
                 let v = c
@@ -454,34 +458,50 @@ pub fn ler_tuss22_xlsx(caminho: &Path) -> Result<Vec<TermoTuss>, String> {
                 } else {
                     v.to_string()
                 };
-                cel.insert(col, val);
+                cel.insert(col.to_string(), val);
             }
-            let a = cel.get("A").map(|s| s.trim()).unwrap_or("");
             if !achou_cabecalho {
-                achou_cabecalho = a.eq_ignore_ascii_case("Código do Termo");
+                achou_cabecalho = cel
+                    .get("A")
+                    .is_some_and(|a| a.trim().eq_ignore_ascii_case(cabecalho));
                 continue;
             }
-            if !so_digitos(a, 8) {
-                continue;
-            }
-            let fim = cel
-                .get("E")
-                .and_then(|s| s.trim().parse::<f64>().ok())
-                .map(|n| serial_para_data(n as i64));
-            out.push(TermoTuss {
-                codigo: a.to_string(),
-                termo: cel
-                    .get("B")
-                    .map(|s| s.trim().replace(';', ","))
-                    .unwrap_or_default(),
-                fim_vigencia: fim,
-            });
+            out.push(cel);
         }
         if achou_cabecalho {
             return Ok(out);
         }
     }
-    Err("não achei, na planilha, a aba da TUSS 22 (cabeçalho \"Código do Termo\"). Confira se é o arquivo \"TUSS 22 - PROCEDIMENTOS E EVENTOS EM SAÚDE\" da ANS.".into())
+    Err(format!(
+        "não achei, na planilha, a aba da {rotulo} (cabeçalho \"{cabecalho}\"). Confira se é o arquivo certo da ANS."
+    ))
+}
+
+/// Lê a planilha oficial da TUSS 22 (xlsx baixado da ANS): acha a aba cujo cabeçalho começa em
+/// "Código do Termo" e devolve os termos. Colunas: A código, B termo, D início, E fim de vigência
+/// (datas como número serial do Excel).
+pub fn ler_tuss22_xlsx(caminho: &Path) -> Result<Vec<TermoTuss>, String> {
+    let linhas = linhas_da_aba(caminho, "Código do Termo", "TUSS 22")?;
+    let mut out = Vec::new();
+    for cel in linhas {
+        let a = cel.get("A").map(|s| s.trim()).unwrap_or("");
+        if !so_digitos(a, 8) {
+            continue;
+        }
+        let fim = cel
+            .get("E")
+            .and_then(|s| s.trim().parse::<f64>().ok())
+            .map(|n| serial_para_data(n as i64));
+        out.push(TermoTuss {
+            codigo: a.to_string(),
+            termo: cel
+                .get("B")
+                .map(|s| s.trim().replace(';', ","))
+                .unwrap_or_default(),
+            fim_vigencia: fim,
+        });
+    }
+    Ok(out)
 }
 
 /// Texto `codigo;termo` dos termos vigentes, no formato que `ler_termos` e `tuss-candidatos` aceitam.
