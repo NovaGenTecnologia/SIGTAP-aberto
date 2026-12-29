@@ -44,6 +44,9 @@ pub struct Preco {
     /// Coluna "ALC" (área de livre comércio).
     pub alc: bool,
     pub centavos: i64,
+    /// O arquivo marca o valor com asterisco (`7663,54*`, nota "(*)" da própria lista). O programa
+    /// guarda a marca e não interpreta o significado, que o arquivo não explica.
+    pub marcado: bool,
 }
 
 fn texto(bytes: &[u8]) -> String {
@@ -116,22 +119,26 @@ fn coluna_de_preco(cab: &str) -> Option<(String, String, bool)> {
     Some((g.to_string(), aliquota, alc))
 }
 
-/// "1682,97" → 168297. Vazio ou traço → `None`; qualquer outra coisa é erro.
-fn centavos(v: &str) -> Result<Option<i64>, String> {
+/// "1682,97" → (168297, false); "7663,54*" → (766354, true). Vazio ou traço → `None`;
+/// qualquer outra coisa é erro.
+fn centavos(v: &str) -> Result<Option<(i64, bool)>, String> {
     let v = v.trim();
     if v.is_empty() || v == "-" {
         return Ok(None);
     }
+    let (v, marcado) = match v.strip_suffix('*') {
+        Some(r) => (r.trim_end(), true),
+        None => (v, false),
+    };
     let (i, f) = v.split_once(',').unwrap_or((v, "0"));
     let ok = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit());
     if !ok(i) || !ok(f) || f.len() > 2 {
         return Err(format!("valor inválido: {v}"));
     }
     let f = format!("{f:0<2}");
-    Ok(Some(
-        i.parse::<i64>().map_err(|e| e.to_string())? * 100
-            + f.parse::<i64>().map_err(|e| e.to_string())?,
-    ))
+    let c = i.parse::<i64>().map_err(|e| e.to_string())? * 100
+        + f.parse::<i64>().map_err(|e| e.to_string())?;
+    Ok(Some((c, marcado)))
 }
 
 fn campo_ou_vazio(v: &str) -> String {
@@ -217,12 +224,15 @@ pub fn ler(bytes: &[u8]) -> Result<Vec<Item>, String> {
             ..Item::default()
         };
         for (i, (g, a, alc)) in &precos {
-            if let Some(c) = centavos(&r[*i]).map_err(|e| format!("linha {linha}: {e}"))? {
+            if let Some((c, marcado)) =
+                centavos(&r[*i]).map_err(|e| format!("linha {linha}: {e}"))?
+            {
                 it.precos.push(Preco {
                     grandeza: g.clone(),
                     aliquota: a.clone(),
                     alc: *alc,
                     centavos: c,
+                    marcado,
                 });
             }
         }
@@ -270,9 +280,9 @@ impl Banco {
                apresentacao TEXT, classe TEXT, tipo TEXT, regime TEXT);
              CREATE TABLE IF NOT EXISTS preco (ggrem TEXT NOT NULL, grandeza TEXT NOT NULL,
                aliquota TEXT NOT NULL, alc INTEGER NOT NULL, centavos INTEGER NOT NULL,
-               PRIMARY KEY (ggrem, grandeza, aliquota, alc));
+               marcado INTEGER NOT NULL, PRIMARY KEY (ggrem, grandeza, aliquota, alc)) WITHOUT ROWID;
              CREATE TABLE IF NOT EXISTS atributo (ggrem TEXT NOT NULL, nome TEXT NOT NULL, valor TEXT NOT NULL,
-               PRIMARY KEY (ggrem, nome));
+               PRIMARY KEY (ggrem, nome)) WITHOUT ROWID;
              CREATE TABLE IF NOT EXISTS origem (chave TEXT PRIMARY KEY, valor TEXT NOT NULL);
              CREATE INDEX IF NOT EXISTS item_registro ON item(registro);
              CREATE INDEX IF NOT EXISTS item_ean1 ON item(ean1);",
@@ -293,7 +303,7 @@ impl Banco {
                 .prepare("INSERT INTO item VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)")
                 .map_err(|e| e.to_string())?;
             let mut p = t
-                .prepare("INSERT INTO preco VALUES (?1,?2,?3,?4,?5)")
+                .prepare("INSERT INTO preco VALUES (?1,?2,?3,?4,?5,?6)")
                 .map_err(|e| e.to_string())?;
             let mut a = t
                 .prepare("INSERT INTO atributo VALUES (?1,?2,?3)")
@@ -316,8 +326,10 @@ impl Banco {
                 ])
                 .map_err(|e| e.to_string())?;
                 for r in &x.precos {
-                    p.execute(params![x.ggrem, r.grandeza, r.aliquota, r.alc, r.centavos])
-                        .map_err(|e| e.to_string())?;
+                    p.execute(params![
+                        x.ggrem, r.grandeza, r.aliquota, r.alc, r.centavos, r.marcado
+                    ])
+                    .map_err(|e| e.to_string())?;
                 }
                 for (n, v) in &x.atributos {
                     a.execute(params![x.ggrem, n, v])
@@ -420,7 +432,7 @@ impl Banco {
             .map_err(|e| e.to_string())?;
         let mut s = self
             .c
-            .prepare("SELECT grandeza, aliquota, alc, centavos FROM preco WHERE ggrem=?1 ORDER BY grandeza, rowid")
+            .prepare("SELECT grandeza, aliquota, alc, centavos, marcado FROM preco WHERE ggrem=?1 ORDER BY grandeza, aliquota, alc")
             .map_err(|e| e.to_string())?;
         x.precos = s
             .query_map([ggrem], |r| {
@@ -429,6 +441,7 @@ impl Banco {
                     aliquota: r.get(1)?,
                     alc: r.get::<_, i64>(2)? != 0,
                     centavos: r.get(3)?,
+                    marcado: r.get::<_, i64>(4)? != 0,
                 })
             })
             .map_err(|e| e.to_string())?
@@ -436,7 +449,7 @@ impl Banco {
             .map_err(|e| e.to_string())?;
         let mut s = self
             .c
-            .prepare("SELECT nome, valor FROM atributo WHERE ggrem=?1 ORDER BY rowid")
+            .prepare("SELECT nome, valor FROM atributo WHERE ggrem=?1 ORDER BY nome")
             .map_err(|e| e.to_string())?;
         x.atributos = s
             .query_map([ggrem], |r| Ok((r.get(0)?, r.get(1)?)))
@@ -543,6 +556,14 @@ mod testes {
         assert_eq!(b.buscar("BETA", 10).unwrap().len(), 1);
         assert!(b.buscar("100%", 10).unwrap().is_empty());
         assert_eq!(b.buscar("lab x", 10).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn valor_com_asterisco_guarda_a_marca() {
+        assert_eq!(centavos("7663,54*").unwrap(), Some((766354, true)));
+        assert_eq!(centavos("12,00").unwrap(), Some((1200, false)));
+        assert!(centavos("*").is_err());
+        assert!(centavos("1*2").is_err());
     }
 
     #[test]
