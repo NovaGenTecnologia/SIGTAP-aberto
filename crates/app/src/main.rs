@@ -1783,6 +1783,15 @@ async fn tuss_texto(s: Estado<'_>, g: EstadoTuss<'_>, qual: String) -> Result<St
     tuss_em_fundo(move || tuss::texto(&p, &g, &qual)).await
 }
 
+/// Há TUSS 22 mais nova no portal da ANS? Só avisa: não baixa.
+#[tauri::command]
+async fn tuss_verificar(s: Estado<'_>) -> Result<serde_json::Value, String> {
+    let p = s.pastas.clone();
+    tauri::async_runtime::spawn_blocking(move || tuss::verificar(&p))
+        .await
+        .map_err(|e| format!("falha interna ao consultar o servidor ({e})"))
+}
+
 /// Baixa a planilha da TUSS 22 do portal da ANS lendo só o trecho necessário do ZIP.
 #[tauri::command]
 async fn tuss_baixar(
@@ -2283,6 +2292,7 @@ fn main() {
             tuss_consultar,
             tuss_texto,
             tuss_baixar,
+            tuss_verificar,
             tuss_importar,
             escolher_planilha_tuss,
             salvar_relatorio,

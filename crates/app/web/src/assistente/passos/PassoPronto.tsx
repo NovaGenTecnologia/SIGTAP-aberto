@@ -3,6 +3,7 @@ import { producaoBaixar, producaoPlano, tussBaixar, tussEstado } from "../../api
 import type { PlanoProducao } from "../../api/tipos";
 import { useAvisos } from "../../componentes/base/Avisos";
 import { Botao } from "../../componentes/base/Botao";
+import { PainelDeTarefa } from "../../componentes/dominio/PainelDeTarefa";
 import { Progresso } from "../../componentes/base/Progresso";
 import { Selecao } from "../../componentes/base/Selecao";
 import { ConfirmarAcao } from "../../componentes/dominio/ConfirmarAcao";
@@ -105,7 +106,7 @@ export function PassoPronto({ unidade, uf, pendencias, aoTentar, aoAbrir }: Pass
         <section className="producao-opcional" aria-labelledby="producao-opcional-titulo">
           <h2 id="producao-opcional-titulo" className="producao-opcional__titulo">Produção (opcional)</h2>
           {producao.ativa ? (
-            <p className="passo__resumo">Baixando em segundo plano.</p>
+            <PainelDeTarefa tarefa={producao} aoCancelar={() => void producao.cancelar()} />
           ) : (
             <div className="passo__acoes passo__acoes--base">
               <Selecao rotulo="Período" itens={PERIODOS} selectedKey={String(meses)} onSelectionChange={(k) => setMeses(Number(k))} />
