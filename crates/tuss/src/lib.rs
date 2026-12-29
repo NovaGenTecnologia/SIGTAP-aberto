@@ -13,6 +13,7 @@
 pub mod consenso;
 pub mod ligacoes;
 pub mod revisao;
+pub mod votos;
 
 use std::collections::{HashMap, HashSet};
 use std::path::Path;

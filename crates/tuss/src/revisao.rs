@@ -5,6 +5,7 @@
 //! correspondente) ou **pendente**. Só a pessoa transforma sugestão em par; a sugestão
 //! automática (texto + grupo) é ponto de partida.
 
+use crate::votos::{EstadoConsenso, LinhaConsenso};
 use crate::{
     Candidato, Indice, Par, TermoTuss, ler_mapa, palavras, so_digitos, subgrupos_do_grupo,
 };
@@ -116,6 +117,18 @@ pub struct Linha {
     /// Com a TUSS baixada: o código não está vigente nela (saiu da tabela ou foi encerrado). O par
     /// continua no mapa; a tela só avisa. Sem a TUSS baixada, sempre `false` (não dá para saber).
     pub fora_da_versao: bool,
+    /// A comunidade escolheu outro procedimento que os do mapa de trabalho. Só aviso: o mapa da
+    /// pessoa não muda sozinho.
+    pub comunidade: Option<Sugestao>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct Sugestao {
+    pub sigtap: String,
+    pub nome: Option<String>,
+    /// "comunidade" ou "divergente-ans".
+    pub estado: String,
+    pub usuarios: usize,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -133,6 +146,7 @@ pub struct Revisao {
     sem: Vec<SemEquivalente>,
     nomes: HashMap<String, String>,
     indice: Option<Indice>,
+    consenso: HashMap<String, LinhaConsenso>,
 }
 
 impl Revisao {
@@ -148,7 +162,14 @@ impl Revisao {
             sem,
             nomes: HashMap::new(),
             indice: None,
+            consenso: HashMap::new(),
         }
+    }
+
+    /// Consenso da comunidade (arquivo já conferido): habilita "a comunidade sugere outro".
+    pub fn com_consenso(mut self, c: Vec<LinhaConsenso>) -> Self {
+        self.consenso = c.into_iter().map(|l| (l.tuss.clone(), l)).collect();
+        self
     }
 
     /// Procedimentos vigentes do SIGTAP (código, nome): habilita candidatos e a conferência dos códigos aceitos.
@@ -206,6 +227,24 @@ impl Revisao {
         !self.termos.is_empty() && !self.termos.iter().any(|t| t.codigo == cod)
     }
 
+    fn sugestao(&self, codigo: &str) -> Option<Sugestao> {
+        let c = self.consenso.get(codigo)?;
+        if c.estado == EstadoConsenso::Confirmado
+            || self
+                .mapa
+                .iter()
+                .any(|p| p.tuss == codigo && p.sigtap == c.sigtap)
+        {
+            return None;
+        }
+        Some(Sugestao {
+            sigtap: c.sigtap.clone(),
+            nome: self.nomes.get(&c.sigtap).cloned(),
+            estado: c.estado.rotulo().into(),
+            usuarios: c.usuarios,
+        })
+    }
+
     fn linha(&self, t: &TermoTuss) -> Linha {
         self.linha_de(&t.codigo, &t.termo)
     }
@@ -228,6 +267,7 @@ impl Revisao {
             termo: termo.to_string(),
             situacao: self.situacao(codigo),
             fora_da_versao: self.fora_da_versao(codigo),
+            comunidade: self.sugestao(codigo),
             pares,
             marca: self
                 .sem
@@ -506,6 +546,33 @@ mod testes {
             ),
             ("0204030153".into(), "RADIOGRAFIA DE TORAX (PA)".into()),
         ])
+    }
+
+    #[test]
+    fn comunidade_sugere_outro_sem_mexer_no_mapa() {
+        let c = |sig: &str, e| LinhaConsenso {
+            tuss: "10101012".into(),
+            sigtap: sig.into(),
+            estado: e,
+            usuarios: 9,
+        };
+        // consenso diferente do par do mapa: aparece como sugestão
+        let r = rev().com_consenso(vec![c("0301060029", EstadoConsenso::Comunidade)]);
+        let l = &r.consultar("10101012", 5).1[0];
+        let s = l.comunidade.as_ref().unwrap();
+        assert_eq!(
+            (s.sigtap.as_str(), s.estado.as_str(), s.usuarios),
+            ("0301060029", "comunidade", 9)
+        );
+        assert!(s.nome.as_deref().unwrap().contains("URGENCIA"));
+        assert_eq!(l.pares[0].sigtap, "0301010072", "o mapa continua igual");
+        // consenso igual ao par do mapa, ou só "confirmado": nada a mostrar
+        let r = rev().com_consenso(vec![c("0301010072", EstadoConsenso::Comunidade)]);
+        assert!(r.consultar("10101012", 5).1[0].comunidade.is_none());
+        let r = rev().com_consenso(vec![c("0301060029", EstadoConsenso::Confirmado)]);
+        assert!(r.consultar("10101012", 5).1[0].comunidade.is_none());
+        // sem consenso: nada
+        assert!(rev().consultar("10101012", 5).1[0].comunidade.is_none());
     }
 
     #[test]

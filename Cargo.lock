@@ -3227,6 +3227,7 @@ dependencies = [
 name = "sa-tuss"
 version = "0.3.8"
 dependencies = [
+ "getrandom 0.4.3",
  "roxmltree 0.21.3",
  "rusqlite",
  "serde",

@@ -80,6 +80,12 @@ Comandos:
                                   baixada da ANS), sugere procedimentos do SIGTAP vigente para revisão
   tuss-aceitar <tuss> <sigtap> [--grau 1-5] [--mapa M]
                                   grava no mapa um par revisado por você (origem revisao-manual)
+  tuss-votos-exportar [--mapa M] [--saida votos.csv]
+                                  grava suas correções do mapa TUSS x SIGTAP em relação ao catálogo (votos.csv:
+                                  códigos, voto, dia e um identificador anônimo sorteado aqui); nada é enviado
+  tuss-consenso <votos.csv>... [--saida consenso.csv]
+                                  mantenedor: junta arquivos de votos, calcula o consenso e mostra o que muda
+                                  e o que diverge da ANS
   rotina [--remessas bpa|apac|raas|ciha:PASTA]... [--formato texto|json] [--saida ARQ] [--dados PASTA]
                                   alertas por rotina, para o agendador: confere os arquivos das pastas e lê os
                                   alertas do painel da unidade; só avisa o que é novo desde a rodada anterior;
@@ -1269,6 +1275,76 @@ fn cmd_tuss_aceitar(o: &Opcoes) -> Result<(), String> {
     Ok(())
 }
 
+fn cmd_tuss_votos_exportar(o: &Opcoes) -> Result<(), String> {
+    let mapa = sa_tuss::ler_mapa(&ler_texto(&o.mapa, "o mapa")?)?;
+    let catalogo = sa_tuss::ler_mapa(sa_tuss::ligacoes::MAPA_EMBUTIDO)?;
+    let arq_chave = o
+        .mapa
+        .parent()
+        .unwrap_or(Path::new("."))
+        .join("chave-anonima.txt");
+    let chave = match std::fs::read_to_string(&arq_chave) {
+        Ok(c) if sa_tuss::votos::chave_valida(c.trim()) => c.trim().to_string(),
+        _ => {
+            let c = sa_tuss::votos::nova_chave()?;
+            std::fs::write(&arq_chave, &c)
+                .map_err(|e| format!("não consegui gravar {}: {e}", arq_chave.display()))?;
+            c
+        }
+    };
+    let texto = sa_tuss::votos::exportar(&mapa, &[], &catalogo, &chave, &sa_tuss::hoje())?;
+    let n = texto.lines().count() - 1;
+    match &o.saida {
+        Some(p) => std::fs::write(p, texto)
+            .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
+        None => print!("{texto}"),
+    }
+    eprintln!("{n} voto(s). Códigos marcados \"sem equivalente\" ainda não entram no arquivo.");
+    Ok(())
+}
+
+fn cmd_tuss_consenso(o: &Opcoes) -> Result<(), String> {
+    if o.livres.is_empty() {
+        return Err("use: tuss-consenso <votos.csv>... [--saida consenso.csv]".into());
+    }
+    let mut arquivos = Vec::new();
+    for p in &o.livres {
+        arquivos.push(
+            sa_tuss::votos::ler_votos(&ler_texto(p, "os votos")?)
+                .map_err(|e| format!("{}: {e}", p.display()))?,
+        );
+    }
+    let catalogo = sa_tuss::ler_mapa(sa_tuss::ligacoes::MAPA_EMBUTIDO)?;
+    let atual = sa_tuss::votos::catalogo_atual(&catalogo);
+    let r = sa_tuss::consenso::calcular(&sa_tuss::votos::para_consenso(&arquivos), &atual);
+    use sa_tuss::consenso::Estado;
+    let conta = |e: Estado| r.iter().filter(|x| x.estado == e).count();
+    println!(
+        "{} confirmado(s), {} mudança(s) da comunidade, {} divergente(s) da ANS, {} com poucos votos, {} em conflito.",
+        conta(Estado::Confirmado),
+        conta(Estado::Comunidade),
+        conta(Estado::DivergenteAns),
+        conta(Estado::PoucosVotos),
+        conta(Estado::Conflito),
+    );
+    for x in r.iter().filter(|x| x.estado == Estado::DivergenteAns) {
+        println!(
+            "Divergente da ANS: TUSS {} -> {} ({} usuários, limite {:.2}). Revise antes de publicar.",
+            x.tuss,
+            x.sigtap.as_deref().unwrap_or("-"),
+            x.usuarios,
+            x.limite_inferior
+        );
+    }
+    let texto = sa_tuss::votos::texto_consenso(&r);
+    match &o.saida {
+        Some(p) => std::fs::write(p, texto)
+            .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
+        None => print!("{texto}"),
+    }
+    Ok(())
+}
+
 /// Ligações TUSS × SIGTAP dos procedimentos citados no XML. Mapa: o de `--mapa` ou o embutido;
 /// nomes do SIGTAP: do banco, se já carregado (sem ele, só os códigos).
 fn ligacoes_tuss(o: &Opcoes, dados: &[u8]) -> Result<Vec<sa_tuss::ligacoes::Ligacao>, String> {
@@ -2363,6 +2439,8 @@ fn main() -> ExitCode {
         "tuss-revisar" => cmd_tuss_revisar(&o),
         "tuss-candidatos" => cmd_tuss_candidatos(&o),
         "tuss-aceitar" => cmd_tuss_aceitar(&o),
+        "tuss-votos-exportar" => cmd_tuss_votos_exportar(&o),
+        "tuss-consenso" => cmd_tuss_consenso(&o),
         "diagnostico" => cmd_diagnostico(&o),
         "regras" => cmd_regras(&o),
         "rotina" => cmd_rotina(&o),
