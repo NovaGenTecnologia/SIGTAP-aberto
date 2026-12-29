@@ -6,9 +6,15 @@
 use crate::http::Http;
 
 /// Endereço do serviço de votos (`https://.../v1/votos`). Vazio até o serviço existir.
+#[cfg(not(feature = "servico-local"))]
 pub const ENDERECO_SERVICO: Option<&str> = None;
+#[cfg(feature = "servico-local")]
+pub const ENDERECO_SERVICO: Option<&str> = Some("http://127.0.0.1:8799/v1/votos");
 /// Endereço do arquivo de consenso assinado. Vazio até a primeira publicação.
+#[cfg(not(feature = "servico-local"))]
 pub const ENDERECO_CONSENSO: Option<&str> = None;
+#[cfg(feature = "servico-local")]
+pub const ENDERECO_CONSENSO: Option<&str> = Some("http://127.0.0.1:8798/consenso.csv");
 
 /// Resultado de um envio.
 #[derive(Debug, PartialEq, Eq)]
@@ -58,6 +64,7 @@ pub fn baixar(
 mod testes {
     use super::*;
 
+    #[cfg(not(feature = "servico-local"))]
     #[test]
     fn sem_endereco_o_recurso_nao_existe() {
         assert!(ENDERECO_SERVICO.is_none());
