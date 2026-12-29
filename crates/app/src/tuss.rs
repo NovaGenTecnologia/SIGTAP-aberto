@@ -103,12 +103,13 @@ fn carregar(p: &Pastas) -> Result<Revisao, String> {
         Err(_) => Vec::new(),
     };
     let mut r = Revisao::novo(termos, mapa, sem);
-    // Consenso da comunidade já conferido na importação; arquivo estragado depois é ignorado.
+    // Consenso da comunidade: a assinatura é conferida de novo a cada leitura; arquivo alterado
+    // depois da importação é ignorado.
     if let Some(c) = std::fs::read_to_string(dir.join("consenso.csv"))
         .ok()
-        .and_then(|t| sa_tuss::votos::ler_consenso(&t).ok())
+        .and_then(|t| ler_consenso_assinado(&t, &chaves_embutidas(), 0).ok())
     {
-        r = r.com_consenso(c);
+        r = r.com_consenso(c.1);
     }
     let banco = p.sigtap_db();
     if banco.exists() && sa_tuss::tem_procedimentos(&banco)? {
@@ -328,15 +329,43 @@ fn chave_anonima(dir: &Path) -> Result<String, String> {
     Ok(c)
 }
 
-/// Instala o consenso da comunidade (`consenso.csv`) depois de conferi-lo. Só vira aviso na revisão.
+fn chaves_embutidas() -> Vec<[u8; 32]> {
+    sa_tuss::assinatura::ler_chaves(sa_tuss::assinatura::CHAVES_EMBUTIDAS).unwrap_or_default()
+}
+
+fn ler_consenso_assinado(
+    texto: &str,
+    chaves: &[[u8; 32]],
+    serie_aceita: u64,
+) -> Result<(u64, Vec<sa_tuss::votos::LinhaConsenso>), String> {
+    let (serie, corpo) = sa_tuss::assinatura::verificar(texto, chaves, serie_aceita)?;
+    Ok((serie, sa_tuss::votos::ler_consenso(corpo)?))
+}
+
+/// Instala o consenso da comunidade (`consenso.csv`) só se a assinatura do projeto conferir e a série
+/// não for menor que a já instalada. Só vira aviso na revisão.
 pub fn importar_consenso(p: &Pastas, g: &Gestor, bytes: &[u8]) -> Result<Value, String> {
+    importar_consenso_com(p, g, bytes, &chaves_embutidas())
+}
+
+fn importar_consenso_com(
+    p: &Pastas,
+    g: &Gestor,
+    bytes: &[u8],
+    chaves: &[[u8; 32]],
+) -> Result<Value, String> {
     let texto = std::str::from_utf8(bytes)
-        .map_err(|_| "O arquivo não é um consenso da comunidade (texto CSV).".to_string())?;
-    let c = sa_tuss::votos::ler_consenso(texto)?;
+        .map_err(|_| "O arquivo não é um consenso da comunidade.".to_string())?;
     let dir = pasta(p);
+    let aceita = std::fs::read_to_string(dir.join("consenso.serie"))
+        .ok()
+        .and_then(|t| t.trim().parse::<u64>().ok())
+        .unwrap_or(0);
+    let (serie, c) = ler_consenso_assinado(texto, chaves, aceita)?;
     std::fs::create_dir_all(&dir)
         .map_err(|e| format!("Não consegui criar a pasta da TUSS ({e})."))?;
     gravar(&dir.join("consenso.csv"), texto)?;
+    gravar(&dir.join("consenso.serie"), &format!("{serie}\n"))?;
     *g.revisao.lock().unwrap_or_else(|e| e.into_inner()) = None;
     Ok(json!({ "codigos": c.len() }))
 }
@@ -465,12 +494,20 @@ mod testes {
         assert_eq!(v1.lines().count(), 1);
         let k1 = std::fs::read_to_string(d.join("tuss/chave-anonima.txt")).unwrap();
         assert!(sa_tuss::votos::chave_valida(&k1));
-        // consenso inválido não é instalado; válido é
-        assert!(importar_consenso(&p, &g, b"qualquer coisa").is_err());
+        // sem assinatura (ou sem chave no programa) não instala
+        let corpo = "co_tuss;co_sigtap;estado;usuarios\n10101012;0301010072;comunidade;9\n";
+        assert!(importar_consenso(&p, &g, corpo.as_bytes()).is_err());
+        let (priv_, pub_) = sa_tuss::assinatura::gerar_par().unwrap();
+        let chaves = sa_tuss::assinatura::ler_chaves(&pub_).unwrap();
+        let assinado = |serie| sa_tuss::assinatura::assinar(&priv_, 0, serie, corpo).unwrap();
+        assert!(importar_consenso_com(&p, &g, corpo.as_bytes(), &chaves).is_err());
         assert!(!d.join("tuss/consenso.csv").exists());
-        let ok = b"co_tuss;co_sigtap;estado;usuarios\n10101012;0301010072;comunidade;9\n";
-        assert_eq!(importar_consenso(&p, &g, ok).unwrap()["codigos"], json!(1));
+        let r = importar_consenso_com(&p, &g, assinado(5).as_bytes(), &chaves).unwrap();
+        assert_eq!(r["codigos"], json!(1));
         assert_eq!(estado(&p, &g).unwrap()["consenso"], json!(true));
+        // série menor é recusada e o arquivo instalado não muda
+        assert!(importar_consenso_com(&p, &g, assinado(4).as_bytes(), &chaves).is_err());
+        assert!(importar_consenso_com(&p, &g, assinado(6).as_bytes(), &chaves).is_ok());
         let _ = std::fs::remove_dir_all(&d);
     }
 }

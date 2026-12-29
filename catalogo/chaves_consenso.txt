@@ -1,0 +1,2 @@
+# Chaves públicas do consenso da comunidade (Ed25519): atual na 1ª linha, reserva na 2ª.
+# Ainda sem chaves: o programa recusa qualquer consenso até o mantenedor gerar e incluir as suas.

@@ -86,6 +86,12 @@ Comandos:
   tuss-consenso <votos.csv>... [--saida consenso.csv]
                                   mantenedor: junta arquivos de votos, calcula o consenso e mostra o que muda
                                   e o que diverge da ANS
+  consenso-gerar-chaves --saida PASTA
+                                  mantenedor: gera as chaves privadas (atual e reserva) em PASTA, que deve ficar
+                                  fora do repositório, e mostra as chaves públicas para catalogo/chaves_consenso.txt
+  tuss-consenso-assinar <votos.csv>... --chave-privada ARQ --serie N [--indice-chave 0|1] [--aceitar-divergencia-ans] --saida consenso.csv
+                                  mantenedor: calcula o consenso e grava o arquivo assinado; com divergência da
+                                  ANS só assina com --aceitar-divergencia-ans, depois de revisar a lista
   rotina [--remessas bpa|apac|raas|ciha:PASTA]... [--formato texto|json] [--saida ARQ] [--dados PASTA]
                                   alertas por rotina, para o agendador: confere os arquivos das pastas e lê os
                                   alertas do painel da unidade; só avisa o que é novo desde a rodada anterior;
@@ -222,6 +228,10 @@ struct Opcoes {
     mapa_dado: bool,
     saida_ligacoes: Option<PathBuf>,
     grau: Option<u8>,
+    chave_privada: Option<PathBuf>,
+    indice_chave: u8,
+    serie: Option<u64>,
+    aceitar_ans: bool,
     quantos: usize,
     json: bool,
     /// `--formato texto` dado de propósito (os comandos que antes só saíam em JSON seguem em JSON sem ele).
@@ -273,6 +283,10 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
         mapa_dado: false,
         saida_ligacoes: None,
         grau: None,
+        chave_privada: None,
+        indice_chave: 0,
+        serie: None,
+        aceitar_ans: false,
         quantos: 5,
         json: false,
         texto_pedido: false,
@@ -410,6 +424,25 @@ fn ler_opcoes(args: &[String]) -> Result<Opcoes, String> {
                 o.saida_ligacoes = Some(PathBuf::from(valor(i, "--saida-ligacoes")?));
                 i += 1;
             }
+            "--chave-privada" => {
+                o.chave_privada = Some(PathBuf::from(valor(i, "--chave-privada")?));
+                i += 1;
+            }
+            "--indice-chave" => {
+                o.indice_chave = valor(i, "--indice-chave")?
+                    .parse()
+                    .map_err(|_| "--indice-chave espera 0 (atual) ou 1 (reserva)".to_string())?;
+                i += 1;
+            }
+            "--serie" => {
+                o.serie = Some(
+                    valor(i, "--serie")?
+                        .parse()
+                        .map_err(|_| "--serie espera um número inteiro".to_string())?,
+                );
+                i += 1;
+            }
+            "--aceitar-divergencia-ans" => o.aceitar_ans = true,
             "--grau" => {
                 o.grau = Some(
                     valor(i, "--grau")?
@@ -1303,7 +1336,7 @@ fn cmd_tuss_votos_exportar(o: &Opcoes) -> Result<(), String> {
     Ok(())
 }
 
-fn cmd_tuss_consenso(o: &Opcoes) -> Result<(), String> {
+fn consenso_dos_votos(o: &Opcoes) -> Result<Vec<sa_tuss::consenso::Resultado>, String> {
     if o.livres.is_empty() {
         return Err("use: tuss-consenso <votos.csv>... [--saida consenso.csv]".into());
     }
@@ -1316,7 +1349,14 @@ fn cmd_tuss_consenso(o: &Opcoes) -> Result<(), String> {
     }
     let catalogo = sa_tuss::ler_mapa(sa_tuss::ligacoes::MAPA_EMBUTIDO)?;
     let atual = sa_tuss::votos::catalogo_atual(&catalogo);
-    let r = sa_tuss::consenso::calcular(&sa_tuss::votos::para_consenso(&arquivos), &atual);
+    Ok(sa_tuss::consenso::calcular(
+        &sa_tuss::votos::para_consenso(&arquivos),
+        &atual,
+    ))
+}
+
+fn cmd_tuss_consenso(o: &Opcoes) -> Result<(), String> {
+    let r = consenso_dos_votos(o)?;
     use sa_tuss::consenso::Estado;
     let conta = |e: Estado| r.iter().filter(|x| x.estado == e).count();
     println!(
@@ -1342,6 +1382,83 @@ fn cmd_tuss_consenso(o: &Opcoes) -> Result<(), String> {
             .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?,
         None => print!("{texto}"),
     }
+    Ok(())
+}
+
+/// Confere que o caminho não está dentro de um repositório git (chave privada nunca vai ao repositório).
+fn fora_de_repositorio(p: &Path) -> Result<(), String> {
+    let abs = std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    if abs.ancestors().any(|a| a.join(".git").exists()) {
+        return Err(format!(
+            "{} está dentro de um repositório git. Guarde a chave privada fora dele.",
+            p.display()
+        ));
+    }
+    Ok(())
+}
+
+fn cmd_consenso_gerar_chaves(o: &Opcoes) -> Result<(), String> {
+    let pasta = o
+        .saida
+        .clone()
+        .ok_or("informe --saida PASTA (fora do repositório)")?;
+    std::fs::create_dir_all(&pasta)
+        .map_err(|e| format!("não consegui criar {}: {e}", pasta.display()))?;
+    fora_de_repositorio(&pasta)?;
+    let mut publicas = String::new();
+    for nome in ["atual", "reserva"] {
+        let arq = pasta.join(format!("{nome}.privada"));
+        if arq.exists() {
+            return Err(format!(
+                "{} já existe; não sobrescrevo uma chave.",
+                arq.display()
+            ));
+        }
+        let (privada, publica) = sa_tuss::assinatura::gerar_par()?;
+        std::fs::write(&arq, format!("{privada}\n"))
+            .map_err(|e| format!("não consegui gravar {}: {e}", arq.display()))?;
+        publicas.push_str(&format!("{publica}  # {nome}\n"));
+    }
+    println!(
+        "Chaves privadas gravadas em {}. Faça cópia fora deste computador e nunca as envie a ninguém.",
+        pasta.display()
+    );
+    println!("Cole em catalogo/chaves_consenso.txt (atual primeiro, reserva depois):\n{publicas}");
+    Ok(())
+}
+
+fn cmd_tuss_consenso_assinar(o: &Opcoes) -> Result<(), String> {
+    let (Some(chave), Some(serie), Some(saida)) = (&o.chave_privada, o.serie, &o.saida) else {
+        return Err("informe --chave-privada ARQ, --serie N e --saida consenso.csv".into());
+    };
+    let r = consenso_dos_votos(o)?;
+    let diverge: Vec<_> = r
+        .iter()
+        .filter(|x| x.estado == sa_tuss::consenso::Estado::DivergenteAns)
+        .collect();
+    if !diverge.is_empty() && !o.aceitar_ans {
+        for x in &diverge {
+            println!(
+                "Divergente da ANS: TUSS {} -> {}",
+                x.tuss,
+                x.sigtap.as_deref().unwrap_or("-")
+            );
+        }
+        return Err(format!(
+            "{} divergência(s) da ANS. Revise com tuss-consenso e assine com --aceitar-divergencia-ans.",
+            diverge.len()
+        ));
+    }
+    let privada = ler_texto(chave, "a chave privada")?;
+    let assinado = sa_tuss::assinatura::assinar(
+        &privada,
+        o.indice_chave,
+        serie,
+        &sa_tuss::votos::texto_consenso(&r),
+    )?;
+    std::fs::write(saida, assinado)
+        .map_err(|e| format!("não consegui gravar {}: {e}", saida.display()))?;
+    println!("Consenso assinado (série {serie}) em {}.", saida.display());
     Ok(())
 }
 
@@ -2441,6 +2558,8 @@ fn main() -> ExitCode {
         "tuss-aceitar" => cmd_tuss_aceitar(&o),
         "tuss-votos-exportar" => cmd_tuss_votos_exportar(&o),
         "tuss-consenso" => cmd_tuss_consenso(&o),
+        "tuss-consenso-assinar" => cmd_tuss_consenso_assinar(&o),
+        "consenso-gerar-chaves" => cmd_consenso_gerar_chaves(&o),
         "diagnostico" => cmd_diagnostico(&o),
         "regras" => cmd_regras(&o),
         "rotina" => cmd_rotina(&o),
