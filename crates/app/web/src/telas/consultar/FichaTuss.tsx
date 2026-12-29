@@ -10,7 +10,7 @@ import { AVISO_FORA_DA_VERSAO } from "./modelo/tuss";
 export const textoSemTermo = (planilhaInstalada: boolean): string =>
   planilhaInstalada
     ? "termo indisponível: o código não está na versão da TUSS carregada"
-    : "termo indisponível: baixe a TUSS em Conferir › Revisar TUSS × SIGTAP";
+    : "termo indisponível: baixe a TUSS em Dados › TUSS";
 
 /** Ficha do procedimento: códigos TUSS ligados a ele (sentido SIGTAP → TUSS), com origem, grau e data. */
 export function FichaTuss({ codigo }: { codigo: string }) {

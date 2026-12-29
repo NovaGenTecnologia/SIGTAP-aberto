@@ -60,5 +60,5 @@ test("sem termo, o texto muda conforme a TUSS esteja baixada ou não", async () 
   a.unmount();
   m.tussDoSigtap.mockResolvedValue({ planilha_instalada: false, pares: [{ ...par, fora_da_versao: false }] });
   com(<FichaTuss codigo="0301010072" />);
-  expect(await screen.findByText(/baixe a TUSS em Conferir/)).toBeInTheDocument();
+  expect(await screen.findByText(/baixe a TUSS em Dados/)).toBeInTheDocument();
 });
