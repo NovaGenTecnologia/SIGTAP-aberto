@@ -24,7 +24,7 @@
 .ficha__nome { display: flex; align-items: baseline; gap: var(--esp-3); flex-wrap: wrap; flex: 1 1 28ch; min-width: 0; }
 .ficha__nome h1 { font-size: var(--texto-22); line-height: 1.2; outline: none; overflow-wrap: anywhere; }
 .ficha__nome h1 .ficha__copiavel { display: inline; }
-.ficha__aviso { margin: 0; padding: var(--esp-2) var(--esp-3); border-radius: var(--raio-controle); background: var(--cor-atencao-fundo); color: var(--cor-atencao-texto); font-weight: 600; }
+.ficha__aviso { margin: 0; font-weight: 600; }
 
 .ficha__principais { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); background: var(--cor-superficie); }
 .ficha__principal { margin: 0; padding: var(--esp-3) var(--esp-4); display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; }
@@ -137,7 +137,7 @@
 .hist { display: flex; flex-direction: column; gap: var(--esp-4); }
 .hist__cabecalho p { margin: 0; }
 .hist__resumo, .hist__vazio, .hist__aviso { color: var(--cor-texto-2); margin: 0; }
-.hist__aviso { padding: var(--esp-3); background: var(--cor-info-fundo); border-radius: var(--raio-bloco); color: inherit; }
+.hist__aviso { color: inherit; }
 .hist__tira { list-style: none; margin: 0; padding: var(--esp-2) 0; display: flex; gap: var(--esp-2); overflow-x: auto; }
 .hist__marcador { flex: 0 0 auto; }
 .hist__ponto { display: flex; flex-direction: column; align-items: center; gap: var(--esp-1); min-width: 96px; padding: var(--esp-2); border: 1px solid var(--cor-linha); border-radius: var(--raio-controle); background: var(--cor-superficie); font: inherit; color: var(--cor-texto-2); }
@@ -214,7 +214,7 @@
 
 /* Quem faz na rede */
 .rede { display: flex; flex-direction: column; gap: var(--esp-3); }
-.rede__aviso { margin: 0; padding: var(--esp-2) var(--esp-3); background: var(--cor-info-fundo); color: var(--cor-info-texto); border-radius: var(--raio-controle); }
+.rede__aviso { margin: 0; }
 .rede__nota { margin: 0; color: var(--cor-texto-suave, inherit); font-size: var(--texto-12); }
 .rede__contagens { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--esp-3); margin: 0; padding: 0; list-style: none; }
 .rede__contagem { display: flex; flex-direction: column; gap: var(--esp-1); padding: var(--esp-3) var(--esp-4); background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); }

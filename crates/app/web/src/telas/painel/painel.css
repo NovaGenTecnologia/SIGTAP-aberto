@@ -34,7 +34,7 @@
 .resumo__sub--baixa { color: var(--cor-atencao-texto); font-weight: 600; }
 .resumo__sub--alta { color: var(--cor-ok-texto); font-weight: 600; }
 
-.painel__aviso { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-3); padding: var(--esp-2) var(--esp-3); background: var(--cor-info-fundo); color: var(--cor-info-texto); border-radius: var(--raio-controle); font-size: var(--texto-14); font-weight: 600; }
+.painel__aviso { display: flex; justify-content: space-between; align-items: center; gap: var(--esp-3); font-weight: 600; }
 .painel__aviso .painel__ligacao { white-space: nowrap; }
 
 /* Áreas da unidade */
