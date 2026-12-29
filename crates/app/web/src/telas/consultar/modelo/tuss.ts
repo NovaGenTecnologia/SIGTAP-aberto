@@ -33,11 +33,11 @@ export function textoDoGrau(grau: number | null, origem = ""): string {
   return tipoDoPar(origem) === "parecido" ? "relacionado, de outro tipo" : "tipo não definido";
 }
 
-/** Do mais próximo ao mais distante: confirmados antes dos não confirmados no mesmo tipo; sem tipo por último. */
+/** Confirmados primeiro (o tipo dos não confirmados é só estimado); em cada grupo, do mais próximo ao mais distante, sem tipo por último. */
 export function ordenarPorProximidade<T extends { grau: number | null; origem: string }>(pares: T[]): T[] {
   const peso = (p: T) => (p.grau && p.grau < 5 ? p.grau : p.grau === 5 ? 6 : tipoDoPar(p.origem) === "parecido" ? 5 : 7);
   const nao = (p: T) => (["similaridade", "parecido"].includes(tipoDoPar(p.origem)) ? 1 : 0);
-  return [...pares].sort((a, b) => peso(a) - peso(b) || nao(a) - nao(b));
+  return [...pares].sort((a, b) => nao(a) - nao(b) || peso(a) - peso(b));
 }
 
 export const AVISO_FORA_DA_VERSAO = "fora da versão da TUSS carregada (o par fica no mapa)";
