@@ -27,8 +27,8 @@ test("a ficha lista os códigos TUSS com origem, grau e data", async () => {
   ] });
   com(<FichaTuss codigo="0301010072" />);
   expect(await screen.findByText("10101012")).toBeInTheDocument();
-  expect(screen.getByText(/ANS 2017 · grau 3 · 2017-04-01/)).toBeInTheDocument();
-  expect(screen.getByText(/similaridade|por semelhança de nome \(não confirmado\) · sem grau · 2026-12-23/)).toBeInTheDocument();
+  expect(screen.getByText(/TUSS menos específica · ANS 2017 · 2017-04-01/)).toBeInTheDocument();
+  expect(screen.getByText(/tipo não definido · por semelhança de nome \(não confirmado\) · 2026-12-23/)).toBeInTheDocument();
   expect(screen.getByText(/termo indisponível/)).toBeInTheDocument();
   expect(screen.getAllByText(/fora da versão da TUSS carregada/)).toHaveLength(1);
 });
@@ -61,4 +61,16 @@ test("sem termo, o texto muda conforme a TUSS esteja baixada ou não", async () 
   m.tussDoSigtap.mockResolvedValue({ planilha_instalada: false, pares: [{ ...par, fora_da_versao: false }] });
   com(<FichaTuss codigo="0301010072" />);
   expect(await screen.findByText(/baixe a TUSS em Dados/)).toBeInTheDocument();
+});
+
+import { ordenarPorProximidade, textoDoGrau } from "./modelo/tuss";
+
+test("pares em ordem de proximidade; parecido sem grau vira relacionado de outro tipo", () => {
+  const o = ordenarPorProximidade([
+    { grau: null, origem: "similaridade-v1" }, { grau: 4, origem: "ans-2017" }, { grau: null, origem: "parecido-v1" },
+    { grau: 1, origem: "similaridade-v2" }, { grau: 1, origem: "ans-2017" },
+  ]);
+  expect(o.map((p) => `${p.grau}/${p.origem}`)).toEqual(["1/ans-2017", "1/similaridade-v2", "4/ans-2017", "null/parecido-v1", "null/similaridade-v1"]);
+  expect(textoDoGrau(null, "parecido-v1")).toBe("relacionado, de outro tipo");
+  expect(textoDoGrau(2)).toBe("equivalente, com sinonímia");
 });

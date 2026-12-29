@@ -4,7 +4,7 @@ import { Botao } from "../../componentes/base/Botao";
 import { Carregando } from "../../componentes/dominio/Estados";
 import { ir } from "../../shell/rotas";
 import { DetalheDoPar } from "./ParesTuss";
-import { AVISO_FORA_DA_VERSAO } from "./modelo/tuss";
+import { AVISO_FORA_DA_VERSAO, ordenarPorProximidade } from "./modelo/tuss";
 
 /** Sem termo: com a TUSS baixada o código não está na versão carregada; sem ela, falta baixar. */
 export const textoSemTermo = (planilhaInstalada: boolean): string =>
@@ -25,7 +25,7 @@ export function FichaTuss({ codigo }: { codigo: string }) {
           <p>Nenhum código TUSS ligado a este procedimento no mapa, que ainda está incompleto.</p>
         ) : (
           <ul aria-label="Códigos TUSS ligados">
-            {q.data.pares.map((p) => (
+            {ordenarPorProximidade(q.data.pares).map((p) => (
               <li key={p.tuss} className="tuss-par">
                 <span className="num">{p.tuss}</span>
                 <span>{p.termo ?? <span className="ficha-itens__sem">{textoSemTermo(q.data.planilha_instalada)}</span>}</span>

@@ -26,7 +26,7 @@ export function LigacoesDoTiss({ ligacoes }: { ligacoes: LigacoesTussDoTiss }) {
             {i.situacao === "sem_equivalente" && <span> · sem procedimento SIGTAP equivalente (revisão registrada)</span>}
             {i.pares.slice(0, MAXIMO_POR_CODIGO).map((p) => (
               <div key={p.sigtap} className={`tuss-par__detalhe${p.nao_confirmado ? " tuss-par__detalhe--nao-confirmado" : ""}`}>
-                SIGTAP {p.sigtap} {p.nome ?? "(nome indisponível)"} · {rotuloDoPar(p.origem)} · {textoDoGrau(p.grau)}
+                SIGTAP {p.sigtap} {p.nome ?? "(nome indisponível)"} · {textoDoGrau(p.grau, p.origem)} · {rotuloDoPar(p.origem)}
               </div>
             ))}
             {i.pares.length > MAXIMO_POR_CODIGO && <div>… e mais {i.pares.length - MAXIMO_POR_CODIGO} procedimento(s) SIGTAP.</div>}
