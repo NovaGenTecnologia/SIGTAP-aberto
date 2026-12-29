@@ -522,7 +522,7 @@ fn zips_em(caminhos: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
 fn cmd_cmed(o: &Opcoes) -> Result<(), String> {
     use sha2::{Digest, Sha256};
     let base = o.banco.parent().map(Path::to_path_buf).unwrap_or_default();
-    let (bytes, sha, url) = match &o.origem {
+    let (bytes, sha, url, modificado_em) = match &o.origem {
         None => {
             println!("Baixando a lista de preços da CMED (Anvisa)...");
             let http = sa_download::http::Http::novo(Cortesia::default());
@@ -533,7 +533,12 @@ fn cmd_cmed(o: &Opcoes) -> Result<(), String> {
                 &mut |_| {},
             )
             .map_err(|e| e.to_string())?;
-            (b.bytes, b.sha256, sa_cmed::URL_GOV.to_string())
+            (
+                b.bytes,
+                b.sha256,
+                sa_cmed::URL_GOV.to_string(),
+                b.modificado_em,
+            )
         }
         Some(p) => {
             let b = std::fs::read(p)
@@ -542,7 +547,7 @@ fn cmd_cmed(o: &Opcoes) -> Result<(), String> {
                 .iter()
                 .map(|x| format!("{x:02x}"))
                 .collect();
-            (b, h, format!("arquivo {}", p.display()))
+            (b, h, format!("arquivo {}", p.display()), String::new())
         }
     };
     let itens = sa_cmed::ler(&bytes)?;
@@ -555,7 +560,7 @@ fn cmd_cmed(o: &Opcoes) -> Result<(), String> {
             url,
             obtido_em: sa_core::tempo::agora_iso_utc(),
             sha256: sha,
-            modificado_em: String::new(),
+            modificado_em,
         },
     )?;
     println!(

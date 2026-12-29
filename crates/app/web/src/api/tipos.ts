@@ -67,6 +67,8 @@ export interface NovidadesSigtap { novos: { competencia: string; motivo: "nova" 
 export interface NovidadesProducao { novas?: { uf: string; nova: string; meses: number; bytes: number; tipos: string[] }[]; erro?: string | null }
 /** Resposta de `cnes_verificar`: UFs carregadas que têm CNES mais novo no servidor. */
 export interface NovidadesTuss { nova?: string; atual?: string | null; erro?: string | null }
+export interface NovidadesCmed { nova?: string; atual?: string | null; erro?: string | null }
+export interface EstadoCmed { instalada: boolean; apresentacoes?: number; obtido_em?: string; modificado_em?: string; erro?: string | null }
 export interface NovidadesCnes { novas?: { uf: string; atual: string; nova: string; bytes: number }[]; erro?: string | null }
 
 // ---- Dados e primeira execução (formas conferidas contra o backend em 07/10/2026) ----

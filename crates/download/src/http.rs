@@ -80,6 +80,14 @@ impl std::error::Error for ErroHttp {}
 /// Corpo e, quando o servidor informa, o tamanho total do arquivo.
 type Corpo = (Vec<u8>, Option<u64>);
 
+/// O que o servidor diz sobre um arquivo sem entregá-lo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Cabecalhos {
+    /// Cabeçalho `Last-Modified`, como veio.
+    pub modificado_em: Option<String>,
+    pub tamanho: Option<u64>,
+}
+
 /// Cliente HTTP do programa.
 pub struct Http {
     agente: ureq::Agent,
@@ -178,6 +186,31 @@ impl Http {
             }),
             Err(e) => Ok(Err(e.to_string())),
         }
+    }
+
+    /// HEAD (sem baixar o arquivo): data de modificação e tamanho informados pelo servidor.
+    pub fn cabecalhos(&self, url: &str) -> Result<Cabecalhos, ErroHttp> {
+        let resp = self.agente.head(url).call().map_err(|e| ErroHttp::Rede {
+            url: url.to_string(),
+            detalhe: e.to_string(),
+        })?;
+        let codigo = resp.status().as_u16();
+        if codigo != 200 {
+            return Err(ErroHttp::Status {
+                url: url.to_string(),
+                codigo,
+            });
+        }
+        let h = |n: &str| {
+            resp.headers()
+                .get(n)
+                .and_then(|v| v.to_str().ok())
+                .map(|v| v.trim().to_string())
+        };
+        Ok(Cabecalhos {
+            modificado_em: h("last-modified"),
+            tamanho: h("content-length").and_then(|v| v.parse().ok()),
+        })
     }
 
     /// GET com novas tentativas e espera crescente.

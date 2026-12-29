@@ -51,11 +51,11 @@ beforeEach(() => {
   ev.ouvirFimTarefa.mockImplementation(async (cb) => { aoFim = cb; return () => {}; });
 });
 
-test("o cabeçalho mostra o armazenamento e as cinco abas", async () => {
+test("o cabeçalho mostra o armazenamento e as seis abas", async () => {
   montar();
   expect(await screen.findByRole("heading", { level: 1, name: "Dados" })).toBeInTheDocument();
   expect(await screen.findByText(/podem ser liberados 640 MB/)).toBeInTheDocument();
-  expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["SIGTAP", "CNES", "Produção", "TUSS", "TISS"]);
+  expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["SIGTAP", "CNES", "Produção", "TUSS", "Medicamentos", "TISS"]);
 });
 
 test("Procurar atualizações consulta o servidor de novo, uma vez por clique", async () => {
@@ -168,12 +168,12 @@ test("falha ao consultar o servidor mostra a causa e deixa importar de pasta", a
   await waitFor(() => expect(m.importar).toHaveBeenCalledWith("D:/zips"));
 });
 
-test("acessibilidade: as cinco abas de Dados não têm violação do axe", async () => {
+test("acessibilidade: as seis abas de Dados não têm violação do axe", async () => {
   const u = userEvent.setup();
   const { container } = montar();
   await screen.findByRole("grid", { name: /competências/i });
   expect(await violacoesAxe(container)).toEqual([]);
-  for (const aba of ["CNES", "Produção", "TUSS", "TISS"]) {
+  for (const aba of ["CNES", "Produção", "TUSS", "Medicamentos", "TISS"]) {
     await u.click(screen.getByRole("tab", { name: aba }));
     expect(await violacoesAxe(container)).toEqual([]);
   }

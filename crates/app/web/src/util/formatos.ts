@@ -1,6 +1,11 @@
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const numero = new Intl.NumberFormat("pt-BR");
 
+/** Data de um cabeçalho HTTP (`Tue, 29 Dec 2026 13:37:43 GMT`) ou ISO como dia/mês/ano; o texto original se não der para ler. */
+export function dataDoServidor(t: string): string {
+  const d = new Date(t);
+  return Number.isNaN(d.getTime()) ? t : d.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+}
 export const reais = (centavos: number): string => moeda.format(centavos / 100);
 export const inteiro = (n: number): string => numero.format(n);
 export function rotuloCompetencia(c: string): string {

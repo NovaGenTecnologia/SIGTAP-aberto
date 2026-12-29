@@ -12,6 +12,13 @@ use std::sync::atomic::AtomicBool;
 pub struct Baixado {
     pub bytes: Vec<u8>,
     pub sha256: String,
+    /// `Last-Modified` do servidor lido antes do download (vazio se o servidor não informou).
+    pub modificado_em: String,
+}
+
+/// Data de modificação da lista no servidor, sem baixar (serve à verificação de atualizações).
+pub fn modificado_no_servidor(http: &Http, url: &str) -> Result<Option<String>, ErroHttp> {
+    Ok(http.cabecalhos(url)?.modificado_em)
 }
 
 /// Baixa a lista de `url` (use `sa_cmed::URL_GOV`).
@@ -26,6 +33,11 @@ pub fn baixar(
         total: 0,
         retomando_de: 0,
     });
+    let modificado_em = http
+        .cabecalhos(url)
+        .ok()
+        .and_then(|c| c.modificado_em)
+        .unwrap_or_default();
     let bytes = http.obter(url, cancelar, aviso)?;
     aviso(Evento::Concluido {
         arquivo: "lista da CMED".into(),
@@ -34,5 +46,9 @@ pub fn baixar(
         .iter()
         .map(|b| format!("{b:02x}"))
         .collect();
-    Ok(Baixado { bytes, sha256 })
+    Ok(Baixado {
+        bytes,
+        sha256,
+        modificado_em,
+    })
 }

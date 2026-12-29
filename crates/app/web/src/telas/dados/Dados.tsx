@@ -1,5 +1,6 @@
 import { Abas } from "../../componentes/base/Abas";
 import { useTarefaAtiva } from "../../dados/tarefas";
+import { AbaCmed } from "./AbaCmed";
 import { AbaCnes } from "./AbaCnes";
 import { AbaProducao } from "./AbaProducao";
 import { AbaSigtap } from "./AbaSigtap";
@@ -24,6 +25,7 @@ export function Dados() {
           { id: "cnes", rotulo: "CNES", conteudo: <AbaCnes tarefa={cnes} /> },
           { id: "producao", rotulo: "Produção", conteudo: <AbaProducao tarefa={producao} /> },
           { id: "tuss", rotulo: "TUSS", conteudo: <AbaTuss /> },
+          { id: "cmed", rotulo: "Medicamentos", conteudo: <AbaCmed /> },
           { id: "tiss", rotulo: "TISS", conteudo: <AbaTiss /> },
         ]}
       />
