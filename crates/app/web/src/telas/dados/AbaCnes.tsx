@@ -97,7 +97,7 @@ export function AbaCnes({ tarefa }: { tarefa: Tarefa }) {
 
       <div className="dados__barra">
         <div className="dados__escopo"><Selecao rotulo="Estado" itens={UFS} selectedKey={uf} placeholder="Escolha" isDisabled={ocupado} onSelectionChange={(k) => { setUfEscolhida(String(k)); setOferta(null); }} /></div>
-        <Botao variante="primario" isDisabled={ocupado || !uf} onPress={() => uf && baixar(uf)}>Baixar CNES</Botao>
+        <Botao variante="primario" isDisabled={ocupado || !uf} onPress={() => uf && baixar(uf)}>Download</Botao>
         <Botao isDisabled={ocupado || escolhendo || !uf} onPress={() => uf && void daPasta((pasta) => cnesImportar(pasta, uf))}>Importar de pasta</Botao>
         <Botao isDisabled={ocupado || !uf} onPress={() => void listarCompetencias()}>Outra competência</Botao>
         <Botao onPress={() => void verificar()}>Verificar atualizações</Botao>

@@ -42,7 +42,7 @@ export function PassoSigtap({ tarefa }: { tarefa: Tarefa }) {
       {!tarefa.ativa && erro && <EstadoErro mensagem={erro} aoTentar={outraVez} />}
       {!tarefa.ativa && (
         <div className="passo__acoes">
-          {!falhou && !erro && <Botao variante="primario" onPress={() => setPerguntando(true)}>Baixar</Botao>}
+          {!falhou && !erro && <Botao variante="primario" onPress={() => setPerguntando(true)}>Download</Botao>}
           <Botao onPress={() => void daPasta(importar)} isDisabled={escolhendo}>Escolher pasta com os arquivos</Botao>
         </div>
       )}

@@ -66,7 +66,7 @@ describe("aba CNES", () => {
     m.cnesSituacao.mockResolvedValue({ ...CNES, minha: null, ufs: [] });
     montar();
     await abrirAba(u, "CNES");
-    expect(await screen.findByRole("button", { name: "Baixar CNES" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Download" })).toBeDisabled();
   });
 
   test("uma linha por estado, com o tamanho, e a unidade ativa marcada", async () => {
@@ -79,7 +79,7 @@ describe("aba CNES", () => {
     expect(within(tabela).getByRole("row", { name: /MS/ })).not.toHaveTextContent("Sua unidade");
   });
 
-  test("Baixar CNES e Atualizar chamam cnesBaixar com o estado", async () => {
+  test("Download e Atualizar chamam cnesBaixar com o estado", async () => {
     const u = userEvent.setup();
     montar();
     await abrirAba(u, "CNES");

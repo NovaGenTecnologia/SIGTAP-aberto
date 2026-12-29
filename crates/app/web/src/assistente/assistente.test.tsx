@@ -87,7 +87,7 @@ test("o indicador de etapas marca a etapa atual", async () => {
 });
 
 async function baixarSoOUltimo(u: ReturnType<typeof userEvent.setup>) {
-  await u.click(await screen.findByRole("button", { name: "Baixar" }));
+  await u.click(await screen.findByRole("button", { name: "Download" }));
   await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Continuar" }));
 }
 
@@ -96,7 +96,7 @@ const VIGENTE = { sigtap: "vigente", territorio: true };
 test("Baixar abre a pergunta dos meses anteriores; Só o último mês pede o vigente com o território, uma vez só", async () => {
   const u = userEvent.setup();
   montar();
-  await u.click(await screen.findByRole("button", { name: "Baixar" }));
+  await u.click(await screen.findByRole("button", { name: "Download" }));
   const d = await screen.findByRole("dialog", { name: "Baixar também os meses anteriores?" });
   expect(within(d).getByRole("radio", { name: "Só o último mês" })).toBeChecked();
   await u.dblClick(within(d).getByRole("button", { name: "Continuar" }));
@@ -107,7 +107,7 @@ test("Baixar abre a pergunta dos meses anteriores; Só o último mês pede o vig
 test("Baixar mais meses pede o vigente agora e os outros meses em segundo plano, na mesma ação", async () => {
   const u = userEvent.setup();
   montar();
-  await u.click(await screen.findByRole("button", { name: "Baixar" }));
+  await u.click(await screen.findByRole("button", { name: "Download" }));
   const d = await screen.findByRole("dialog", { name: "Baixar também os meses anteriores?" });
   await u.click(within(d).getByRole("radio", { name: "Baixar mais meses" }));
   await u.dblClick(within(d).getByRole("button", { name: "Continuar" }));
@@ -119,7 +119,7 @@ test("Baixar mais meses pede o vigente agora e os outros meses em segundo plano,
 test("fechar a pergunta dos meses não baixa nada", async () => {
   const u = userEvent.setup();
   montar();
-  await u.click(await screen.findByRole("button", { name: "Baixar" }));
+  await u.click(await screen.findByRole("button", { name: "Download" }));
   await screen.findByRole("dialog", { name: "Baixar também os meses anteriores?" });
   await u.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -160,7 +160,7 @@ test("depois de cancelar com competências já carregadas, diz quantas ficaram e
   await baixarSoOUltimo(u);
   act(() => aoFim({ fonte: "sigtap", tarefa: 1, ok: false, cancelada: true, mensagem: "cancelado" }));
   expect(await screen.findByText(/Cancelado\. 2 competências carregadas; falta o território\./)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Baixar" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Download" })).toBeInTheDocument();
 });
 
 test("cancelar o 1º download sem nada carregado avisa que foi cancelado", async () => {
@@ -169,7 +169,7 @@ test("cancelar o 1º download sem nada carregado avisa que foi cancelado", async
   await baixarSoOUltimo(u);
   act(() => aoFim({ fonte: "sigtap", tarefa: 1, ok: false, cancelada: true, mensagem: "cancelado" }));
   expect(await screen.findByText(/Download cancelado\./)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Baixar" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Download" })).toBeInTheDocument();
 });
 
 test("falha no download mostra a causa, oferece tentar de novo e mantém a escolha da pasta", async () => {
@@ -187,7 +187,7 @@ test("SIGTAP já carregado abre direto na escolha do estado", async () => {
   m.situacao.mockResolvedValue(CARREGADA);
   montar();
   expect(await screen.findByRole("heading", { level: 1, name: "Seu estado" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Baixar" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
 });
 
 async function escolherSp(u: ReturnType<typeof userEvent.setup>) {

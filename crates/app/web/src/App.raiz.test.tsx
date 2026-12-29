@@ -38,7 +38,7 @@ test("o assistente continua na tela quando o SIGTAP carrega e a situação deixa
   const u = userEvent.setup();
   m.situacao.mockResolvedValue({ ...BASE, primeira_execucao: true, competencias: [], territorio: null });
   render(<App />);
-  await u.click(await screen.findByRole("button", { name: "Baixar" }));
+  await u.click(await screen.findByRole("button", { name: "Download" }));
   m.situacao.mockResolvedValue(BASE);
   act(() => aoFim({ ok: true, cancelada: false, mensagem: "Concluído" }));
   expect(await screen.findByRole("heading", { level: 1, name: "Seu estado" })).toBeInTheDocument();

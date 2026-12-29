@@ -79,7 +79,7 @@ test("a tabela diz se cada competência está carregada, guardada ou só no serv
 test("Baixar pede as últimas 12 competências sem apagar os ZIPs", async () => {
   const u = userEvent.setup();
   montar();
-  await u.click(await screen.findByRole("button", { name: "Baixar" }));
+  await u.click(await screen.findByRole("button", { name: "Download" }));
   await waitFor(() => expect(m.baixar).toHaveBeenCalledTimes(1));
   expect(m.baixar).toHaveBeenCalledWith(expect.objectContaining({ sigtap: "12" }));
 });
@@ -106,7 +106,7 @@ test("com tarefa em andamento as ações ficam desativadas e uma linha explica o
   m.situacao.mockResolvedValue({ ...SITUACAO, ocupado: true, tarefas: [{ fonte: "sigtap", tarefa: 1, rotulo: "SIGTAP", na_fila: false }] });
   montar();
   await screen.findByRole("grid", { name: /competências/i });
-  for (const nome of ["Baixar", "Importar de pasta", "Apagar ZIPs já carregados", "Procurar atualizações"]) {
+  for (const nome of ["Download", "Importar de pasta", "Apagar ZIPs já carregados", "Procurar atualizações"]) {
     expect(screen.getByRole("button", { name: nome })).toBeDisabled();
   }
   expect(screen.getAllByText("Já há uma tarefa de SIGTAP em andamento.")).toHaveLength(1);
@@ -116,7 +116,7 @@ test("com o CNES baixando, os botões do SIGTAP continuam habilitados", async ()
   m.situacao.mockResolvedValue({ ...SITUACAO, ocupado: true, tarefas: [{ fonte: "cnes", tarefa: 1, rotulo: "CNES de MS", na_fila: false }] });
   montar();
   await screen.findByRole("grid", { name: /competências/i });
-  for (const nome of ["Baixar", "Importar de pasta", "Procurar atualizações"]) {
+  for (const nome of ["Download", "Importar de pasta", "Procurar atualizações"]) {
     expect(screen.getByRole("button", { name: nome })).toBeEnabled();
   }
   expect(screen.queryByText(/Já há uma tarefa/)).toBeNull();
@@ -125,7 +125,7 @@ test("com o CNES baixando, os botões do SIGTAP continuam habilitados", async ()
 test("durante o download aparece o progresso com Cancelar", async () => {
   const u = userEvent.setup();
   montar();
-  await u.click(await screen.findByRole("button", { name: "Baixar" }));
+  await u.click(await screen.findByRole("button", { name: "Download" }));
   act(() => aoProgresso({ fonte: "sigtap", tarefa: 1, rotulo: "SIGTAP", fase: "baixando", resumo: "Fazendo download 3 de 12", mensagem: "TabelaUnificada_202607.zip", fracao: 0.3, indeterminado: false }));
   expect(await screen.findByText("Fazendo download 3 de 12")).toBeInTheDocument();
   await u.click(screen.getByRole("button", { name: "Cancelar" }));

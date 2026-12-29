@@ -30,7 +30,7 @@ test("sem a planilha, manda baixar em Dados e não lista nada", async () => {
   m.tussEstado.mockResolvedValue(SEM_PLANILHA);
   abrir();
   expect(await screen.findByText("Tabela TUSS não instalada")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Baixar da ANS" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Download" })).toBeNull();
   expect(m.tussFila).not.toHaveBeenCalled();
 });
 

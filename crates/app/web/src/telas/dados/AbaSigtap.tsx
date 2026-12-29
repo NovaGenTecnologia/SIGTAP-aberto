@@ -67,7 +67,7 @@ export function AbaSigtap({ tarefa }: { tarefa: Tarefa }) {
         <div className="dados__escopo">
           <Selecao rotulo="Quantas competências baixar" itens={ESCOPOS} selectedKey={escopo} isDisabled={ocupado} onSelectionChange={(k) => setEscopo(String(k) as EscopoSigtap)} />
         </div>
-        <Botao variante="primario" isDisabled={ocupado} onPress={baixarEscopo}>Baixar</Botao>
+        <Botao variante="primario" isDisabled={ocupado} onPress={baixarEscopo}>Download</Botao>
         <Botao isDisabled={ocupado || escolhendo} onPress={() => void daPasta(importar)}>Importar de pasta</Botao>
         <Botao isDisabled={ocupado} onPress={() => setConfirmando(true)}>Apagar ZIPs já carregados</Botao>
         {ocupado && <span className="dados__ocupado">{mensagemOcupado("sigtap")}</span>}

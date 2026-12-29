@@ -19,14 +19,14 @@ test("sem a planilha, oferece baixar e importar", async () => {
   m.tussEstado.mockResolvedValue(SEM_PLANILHA);
   abrir();
   expect(await screen.findByText(/Não instalada/)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Baixar da ANS" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Download" })).toBeInTheDocument();
 });
 
 test("baixar da ANS instala e atualiza o estado", async () => {
   m.tussEstado.mockResolvedValueOnce(SEM_PLANILHA).mockResolvedValue(COM_PLANILHA);
   m.tussBaixar.mockResolvedValue({ codigos: 3, vigentes: 3 });
   abrir();
-  await userEvent.click(await screen.findByRole("button", { name: "Baixar da ANS" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Download" }));
   expect(await screen.findByText(/3 códigos vigentes: 1 com par/)).toBeInTheDocument();
   expect(m.tussBaixar).toHaveBeenCalledWith(undefined);
 });
@@ -37,7 +37,7 @@ test("portal bloqueado mostra a orientação e deixa importar a planilha", async
   m.escolherPlanilhaTuss.mockResolvedValue("D:/Downloads/tuss22.xlsx");
   m.tussImportar.mockResolvedValue({ codigos: 3, vigentes: 3 });
   abrir();
-  await userEvent.click(await screen.findByRole("button", { name: "Baixar da ANS" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Download" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("recusou o acesso automático");
   await userEvent.click(screen.getByRole("button", { name: "Importar planilha…" }));
   await waitFor(() => expect(m.tussImportar).toHaveBeenCalledWith("D:/Downloads/tuss22.xlsx"));
