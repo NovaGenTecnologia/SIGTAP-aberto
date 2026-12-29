@@ -1,3 +1,4 @@
+import { CabecalhoDePagina } from "../componentes/dominio/CabecalhoDePagina";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Botao } from "../componentes/base/Botao";
 import { EstadoVazio } from "../componentes/dominio/Estados";
@@ -104,7 +105,7 @@ export function Consultar() {
 
   return (
     <div className={`consultar${rota.tela === "resultados" ? " consultar--resultados" : ""}`}>
-      <header className="consultar__titulo"><h1>Consultar</h1><Botao variante="discreto" onPress={() => ir("consultar", "tuss")}>Consultar item TUSS</Botao></header>
+      <CabecalhoDePagina titulo="Consultar" acoes={<Botao variante="discreto" onPress={() => ir("consultar", "tuss")}>Consultar item TUSS</Botao>} />
       <Pesquisa rota={rota} />
     </div>
   );

@@ -1,3 +1,4 @@
+import { CabecalhoDePagina } from "../componentes/dominio/CabecalhoDePagina";
 import { Abas } from "../componentes/base/Abas";
 import { ConferirRemessa } from "./conferir/ConferirRemessa";
 import { CompararRemessas } from "./conferir/CompararRemessas";
@@ -9,7 +10,7 @@ import "./telas.css";
 export function Conferir() {
   return (
     <div className="tela">
-      <h1>Conferir arquivo</h1>
+      <CabecalhoDePagina titulo="Conferir arquivo" />
       <Abas rotulo="Conferir arquivo" abas={[
         { id: "ver", rotulo: "Ver arquivo DBF/DBC", conteudo: <VerArquivo /> },
         { id: "conferir", rotulo: "Conferir BPA e APAC", conteudo: <ConferirRemessa /> },

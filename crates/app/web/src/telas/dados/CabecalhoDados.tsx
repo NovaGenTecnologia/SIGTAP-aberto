@@ -1,3 +1,4 @@
+import { CabecalhoDePagina } from "../../componentes/dominio/CabecalhoDePagina";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { ofertas } from "../../api/comandos";
@@ -29,15 +30,9 @@ export function CabecalhoDados({ ocupado, acoes }: { ocupado: boolean; acoes?: R
   const procurar = () => void cliente.fetchQuery({ queryKey: ["ofertas"], queryFn: () => ofertas(true), staleTime: 0 }).catch(() => {});
 
   return (
-    <header className="dados__cabecalho">
-      <div className="dados__titulo">
-        <h1>Dados</h1>
-        {partes.length > 0 && <p className="dados__armazenamento">{partes.join(" · ")}</p>}
-      </div>
-      <div className="dados__acoes-topo">
+    <CabecalhoDePagina titulo="Dados" contexto={partes.length > 0 ? partes.join(" · ") : undefined} acoes={<>
         {acoes}
         <Botao onPress={procurar} isDisabled={ocupado} carregando={isFetching && !ocupado}>Procurar atualizações</Botao>
-      </div>
-    </header>
+      </>} />
   );
 }

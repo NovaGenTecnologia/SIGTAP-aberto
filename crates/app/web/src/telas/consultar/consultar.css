@@ -1,5 +1,4 @@
 .consultar { display: flex; flex-direction: column; gap: var(--esp-3); }
-.consultar__titulo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-4); }
 
 .consultar__buscar { display: flex; flex-direction: column; gap: var(--esp-4); padding-top: var(--esp-4); }
 .consultar__linha-campo { display: flex; align-items: center; gap: var(--esp-4); }

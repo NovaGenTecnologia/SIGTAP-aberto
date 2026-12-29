@@ -1,3 +1,4 @@
+import { CabecalhoDePagina } from "../componentes/dominio/CabecalhoDePagina";
 import { useState } from "react";
 import { mudou } from "../api/comandos";
 import type { AbaDePlanilha, ItemDeMudanca, Planilha, TabelaDeMudanca, ValorAlterado } from "../api/tipos";
@@ -70,7 +71,7 @@ export function Mudancas() {
   const impacto = useImpacto(de ?? undefined, para ?? undefined, pronto);
   const mud = useMudancas(de ?? undefined, para ?? undefined, soAfeta, pronto);
 
-  const cabeca = <h1>Mudanças</h1>;
+  const cabeca = <CabecalhoDePagina titulo="Mudanças" />;
   if (situacao.isPending) return <div className="mud">{cabeca}<Carregando rotulo="Lendo as competências carregadas" /></div>;
   if (situacao.isError) return <div className="mud">{cabeca}<EstadoErro mensagem={texto(situacao.error)} aoTentar={() => void situacao.refetch()} /></div>;
   if (!pronto) {
@@ -114,12 +115,7 @@ export function Mudancas() {
 
   return (
     <div className="mud">
-      <header className="mud__cabeca">
-        {cabeca}
-        <div className="mud__exportar">
-          <Exportar montar={montarPlanilha} nome="mudancas" mensagemOk={(p) => `${inteiro(p.abas.reduce((s, a) => s + a.linhas.length, 0))} linhas exportadas.`} />
-        </div>
-      </header>
+      <CabecalhoDePagina titulo="Mudanças" acoes={<Exportar montar={montarPlanilha} nome="mudancas" mensagemOk={(p) => `${inteiro(p.abas.reduce((s, a) => s + a.linhas.length, 0))} linhas exportadas.`} />} />
       <Filtros competencias={competencias} de={de} para={para} soAfeta={soAfeta} temUnidade={temUnidade} resumo={resumo} aumento={aumento} aoMudarAumento={setAumento} aoMudar={mudarFiltros} />
 
       {temUnidade && mud.data?.unidade_com_cadastro === false && <p className="mud__aviso">Sem o cadastro do CNES desta unidade, o filtro considera só o que ela produz.</p>}

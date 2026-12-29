@@ -1,7 +1,4 @@
 .dados { display: flex; flex-direction: column; gap: var(--esp-3); max-width: var(--largura-pagina); }
-.dados__cabecalho { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--esp-4); flex-wrap: wrap; }
-.dados__armazenamento { margin: var(--esp-1) 0 0; color: var(--cor-texto-2); }
-.dados__acoes-topo { display: flex; gap: var(--esp-3); flex-wrap: wrap; }
 
 .dados__aba { display: flex; flex-direction: column; gap: var(--esp-4); padding-top: var(--esp-4); }
 .dados__barra { display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; }

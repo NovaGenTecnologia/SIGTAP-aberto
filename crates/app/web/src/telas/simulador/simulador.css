@@ -1,7 +1,5 @@
 /* Simulador de produção: conta com os valores da tabela SIGTAP; sem movimento próprio. */
 .sim { display: flex; flex-direction: column; gap: var(--esp-4); max-width: var(--largura-pagina); }
-.sim__cabeca { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--esp-3); }
-.sim__acoes { display: flex; flex-direction: column; align-items: flex-end; gap: var(--esp-1); }
 .sim__entrada { display: flex; flex-direction: column; gap: var(--esp-2); background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); padding: var(--esp-4); }
 .sim__texto { width: 100%; font-family: ui-monospace, Consolas, monospace; resize: vertical; }
 .sim__ajuda, .sim__fonte { font-size: var(--texto-12); color: var(--cor-texto-2); }
@@ -29,7 +27,7 @@
 .sim__lista li { display: flex; justify-content: space-between; max-width: 28rem; }
 
 @media print {
-  .topo, .trilho, .rodape, .sim__entrada, .sim__acoes, [role="tablist"] { display: none !important; }
+  .topo, .trilho, .rodape, .sim__entrada, [role="tablist"] { display: none !important; }
   .shell { display: block !important; height: auto !important; }
   .shell__conteudo { overflow: visible !important; height: auto !important; }
   .sim { color: #000; background: #fff; }

@@ -1,3 +1,4 @@
+import { CabecalhoDePagina } from "../componentes/dominio/CabecalhoDePagina";
 import { useEffect } from "react";
 import { EstadoErro, EstadoVazio, CarregandoComEspera } from "../componentes/dominio/Estados";
 import { useUnidades } from "../dados/consultas";
@@ -40,7 +41,15 @@ function PainelInicial() {
   const nomeDaUnidade = minha ? `${minha.nome.trim() || `CNES ${minha.cnes}`} (${minha.uf})` : null;
   return (
     <div className="painel">
-      <h1>Painel</h1>
+      <CabecalhoDePagina titulo="Painel" contexto={semUnidade ? undefined : dados ? <>
+          {nomeDaUnidade && <span>{nomeDaUnidade} · </span>}
+          Produção completa até SIA {rotuloCompetencia(dados.fontes.producao_sia_ate ?? "")} · SIH {rotuloCompetencia(dados.fontes.producao_sih_ate ?? "")}{" "}
+          <DeOndeVem titulo="Produção do painel" linhas={[
+            { rotulo: "Produção", texto: "SIA e SIH da unidade, só meses completos" },
+            { rotulo: "Tabela", texto: `SIGTAP ${rotuloCompetencia(dados.fontes.sigtap)}` },
+            { rotulo: "Cadastro", texto: "CNES da unidade" },
+          ]} />
+        </> : nomeDaUnidade ?? undefined} />
       {semUnidade && (
         <>
           <div className="painel__cartao">
@@ -50,18 +59,6 @@ function PainelInicial() {
           <FaltaParaOPainel />
         </>
       )}
-      {!semUnidade && dados && (
-        <p className="painel__sub">
-          {nomeDaUnidade && <span>{nomeDaUnidade} · </span>}
-          Produção completa até SIA {rotuloCompetencia(dados.fontes.producao_sia_ate ?? "")} · SIH {rotuloCompetencia(dados.fontes.producao_sih_ate ?? "")}{" "}
-          <DeOndeVem titulo="Produção do painel" linhas={[
-            { rotulo: "Produção", texto: "SIA e SIH da unidade, só meses completos" },
-            { rotulo: "Tabela", texto: `SIGTAP ${rotuloCompetencia(dados.fontes.sigtap)}` },
-            { rotulo: "Cadastro", texto: "CNES da unidade" },
-          ]} />
-        </p>
-      )}
-      {!semUnidade && !dados && nomeDaUnidade && <p className="painel__sub">{nomeDaUnidade}</p>}
 
       {!semUnidade && painel.isPending && <CarregandoComEspera rotulo="Calculando o painel da unidade. A primeira abertura demora." />}
       {!semUnidade && painel.isError && <EstadoErro mensagem={texto(painel.error)} aoTentar={() => void painel.refetch()} />}

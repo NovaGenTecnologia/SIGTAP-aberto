@@ -1,7 +1,6 @@
 /* Painel: pendências por valor. Tokens da fundação; sem movimento próprio (o balão e o esqueleto já seguem prefers-reduced-motion). */
 .painel { display: flex; flex-direction: column; gap: var(--esp-4); max-width: var(--largura-pagina); }
 .painel__cabeca { display: flex; flex-direction: column; gap: var(--esp-1); }
-.painel__sub { color: var(--cor-texto-2); font-size: var(--texto-12); }
 .painel__cartao { background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); }
 .painel__ligacao, .painel__codigo { color: var(--cor-acao); font-weight: 600; text-underline-offset: 2px; }
 .painel__origem { white-space: nowrap; background: none; border: 0; padding: 0 var(--esp-1); min-height: 24px; color: var(--cor-acao); font: inherit; font-size: var(--texto-12); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
@@ -113,5 +112,4 @@
   .falta__linha { grid-template-columns: 72px minmax(0, 1fr) 150px; }
   .falta__texto { grid-column: 2 / 4; }
 }
-.painel > h1 + .painel__sub { margin-top: calc(var(--esp-3) * -1); }
 
