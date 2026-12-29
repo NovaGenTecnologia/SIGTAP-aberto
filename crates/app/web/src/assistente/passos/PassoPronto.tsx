@@ -7,6 +7,7 @@ import { PainelDeTarefa } from "../../componentes/dominio/PainelDeTarefa";
 import { Progresso } from "../../componentes/base/Progresso";
 import { Selecao } from "../../componentes/base/Selecao";
 import { ConfirmarAcao } from "../../componentes/dominio/ConfirmarAcao";
+import { useProducao } from "../../dados/consultas";
 import { useAcaoDeTarefa } from "../../dados/acaoDeTarefa";
 import { useTarefaAtiva } from "../../dados/tarefas";
 import type { Pendencia } from "../pendencias";
@@ -41,31 +42,31 @@ function LinhaDePendencia({ p, aoTentar }: { p: Pendencia; aoTentar: (p: Pendenc
   );
 }
 
-function TussOpcional() {
+interface EstadoTussPasso { instalada: boolean; baixando: boolean }
+
+function TussOpcional({ estado, aoMudar }: { estado: EstadoTussPasso; aoMudar: (e: EstadoTussPasso) => void }) {
   const { avisar } = useAvisos();
-  const [instalada, setInstalada] = useState(false);
-  const [baixando, setBaixando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   useEffect(() => {
-    void (async () => { try { setInstalada(!!(await tussEstado())?.planilha_instalada); } catch { /* sem estado: oferece o download */ } })();
+    void (async () => { try { if ((await tussEstado())?.planilha_instalada) aoMudar({ instalada: true, baixando: false }); } catch { /* sem estado: oferece o download */ } })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function baixar() {
-    setBaixando(true); setErro(null);
+    aoMudar({ instalada: false, baixando: true }); setErro(null);
     try {
       const r = await tussBaixar();
-      setInstalada(true);
+      aoMudar({ instalada: true, baixando: false });
       avisar(`Tabela TUSS 22 instalada: ${r.vigentes} códigos vigentes.`, "ok");
-    } catch (e) { setErro(e instanceof Error ? e.message : String(e)); }
-    finally { setBaixando(false); }
+    } catch (e) { aoMudar({ instalada: false, baixando: false }); setErro(e instanceof Error ? e.message : String(e)); }
   }
 
   return (
     <section className="producao-opcional" aria-labelledby="tuss-opcional-titulo">
       <h2 id="tuss-opcional-titulo" className="producao-opcional__titulo">Tabela TUSS (opcional)</h2>
-      {instalada ? <p className="passo__resumo">TUSS 22 instalada.</p> : (
+      {estado.instalada ? <p className="passo__resumo">TUSS 22 instalada.</p> : (
         <div className="passo__acoes passo__acoes--base">
-          <Botao variante="primario" carregando={baixando} isDisabled={baixando} onPress={() => void baixar()}>Download da TUSS</Botao>
+          <Botao variante="primario" carregando={estado.baixando} isDisabled={estado.baixando} onPress={() => void baixar()}>Download da TUSS</Botao>
         </div>
       )}
       {erro && <p role="alert" className="passo__erro">{erro}</p>}
@@ -81,6 +82,13 @@ export function PassoPronto({ unidade, uf, pendencias, aoTentar, aoAbrir }: Pass
   const [plano, setPlano] = useState<PlanoProducao | null>(null);
   const [calculando, setCalculando] = useState(false);
   const pendente = pendencias.length > 0;
+  const [tuss, setTuss] = useState<EstadoTussPasso>({ instalada: false, baixando: false });
+  const [iniciouProducao, setIniciouProducao] = useState(false);
+  const jaTemProducao = (useProducao().data?.ufs.length ?? 0) > 0;
+  // Azul quando tudo o que foi oferecido já começou (ou já está pronto); o que falta pode terminar depois, em segundo plano.
+  const todosIniciados = pendencias.every((p) => p.tarefa.ativa || p.tarefa.naFila > 0)
+    && (!uf || producao.ativa || iniciouProducao || jaTemProducao)
+    && (tuss.instalada || tuss.baixando);
 
   async function verPlano() {
     if (!uf) return;
@@ -88,7 +96,7 @@ export function PassoPronto({ unidade, uf, pendencias, aoTentar, aoAbrir }: Pass
     try {
       const p = await producaoPlano(uf, meses);
       if (p.total_bytes > LIMITE_SEM_AVISO) setPlano(p);
-      else void executar(() => producaoBaixar({ uf: p.uf, meses, confirmado: true }, "agora"));
+      else { setIniciouProducao(true); void executar(() => producaoBaixar({ uf: p.uf, meses, confirmado: true }, "agora")); }
     }
     catch (e) { avisar(e instanceof Error ? e.message : String(e), "erro"); }
     finally { setCalculando(false); }
@@ -117,9 +125,9 @@ export function PassoPronto({ unidade, uf, pendencias, aoTentar, aoAbrir }: Pass
         </section>
       )}
 
-      <TussOpcional />
+      <TussOpcional estado={tuss} aoMudar={setTuss} />
 
-      <div className="passo__acoes"><Botao isDisabled={pendente} onPress={aoAbrir}>Finalizar sem produção</Botao></div>
+      <div className="passo__acoes"><Botao variante={todosIniciados ? "primario" : "secundario"} onPress={aoAbrir}>Finalizar</Botao></div>
 
       {plano && (
         <ConfirmarAcao
@@ -127,7 +135,7 @@ export function PassoPronto({ unidade, uf, pendencias, aoTentar, aoAbrir }: Pass
           detalhe={`${plano.itens.length} ${plano.itens.length === 1 ? "arquivo" : "arquivos"} · últimos ${meses} ${meses === 1 ? "mês" : "meses"}`}
           tamanhoBytes={plano.total_bytes} aviso="O download pode demorar." rotuloConfirmar="Baixar"
           aoCancelar={() => setPlano(null)}
-          aoConfirmar={() => { const p = plano; setPlano(null); void executar(() => producaoBaixar({ uf: p.uf, meses, confirmado: true }, "agora")); }}
+          aoConfirmar={() => { const p = plano; setPlano(null); setIniciouProducao(true); void executar(() => producaoBaixar({ uf: p.uf, meses, confirmado: true }, "agora")); }}
         />
       )}
     </div>

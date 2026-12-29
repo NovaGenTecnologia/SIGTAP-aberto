@@ -45,6 +45,7 @@ export function Assistente({ aoConcluir }: { aoConcluir?: () => void }) {
   const [ufEscolhida, setUfEscolhida] = useState<string | null>(null);
   const [escopo, setEscopo] = useState("uf");
   const [pulouUnidade, setPulouUnidade] = useState(false);
+  const [seguiuSemSigtap, setSeguiuSemSigtap] = useState(false);
   const { tarefas } = useTarefas();
   // Estado em que a busca do CNES foi pedida por este assistente: quando ela termina bem, o restante entra na fila.
   const buscaPedida = useRef<string | null>(null);
@@ -53,8 +54,8 @@ export function Assistente({ aoConcluir }: { aoConcluir?: () => void }) {
 
   const s = situacao.data;
   const sigtapPronto = !!s && s.competencias.length > 0 && !!s.territorio;
-  const pronta = !!s && (!sigtapPronto || !cnes.isPending);
-  const etapa = pronta ? etapaAtual(s, cnes.data, ufEscolhida, pulouUnidade) : null;
+  const pronta = !!s && (!sigtapPronto || !cnes.isPending || seguiuSemSigtap);
+  const etapa = pronta ? etapaAtual(s, cnes.data, ufEscolhida, pulouUnidade, seguiuSemSigtap) : null;
   const uf = ufEscolhida ?? cnes.data?.ufs.find((u) => (u.resumo?.arquivos.length ?? 0) > 0)?.uf ?? null;
 
   useEffect(() => {
@@ -75,6 +76,13 @@ export function Assistente({ aoConcluir }: { aoConcluir?: () => void }) {
     else if (p.fonte === "sigtap") void tarefaSigtap.iniciar(() => baixar({ sigtap: "vigente", territorio: true })).catch(() => {});
   };
 
+  // A unidade só se escolhe com o CNES carregado: segue sem ela, e o restante do CNES entra na fila agora.
+  function adiarUnidade(ufDaBusca: string) {
+    buscaPedida.current = null;
+    void cnesBaixar(ufDaBusca, { fase: "restante", quando: "depois" }).catch(() => {});
+    setPulouUnidade(true);
+  }
+
   const texto = etapa ? TEXTOS[etapa](uf) : null;
   const tituloDaEtapa = etapa === "pronto" && pendentes.length > 0 ? "Quase pronto" : texto?.titulo;
   const apoio = etapa === "pronto" && pendentes.length > 0 ? "" : texto?.apoio;
@@ -92,9 +100,9 @@ export function Assistente({ aoConcluir }: { aoConcluir?: () => void }) {
             <>
               <h1 ref={titulo} tabIndex={-1} className="assistente__titulo">{tituloDaEtapa}</h1>
               {apoio && <p className="assistente__apoio">{apoio}</p>}
-              {etapa === "sigtap" && <PassoSigtap tarefa={tarefaSigtap} />}
+              {etapa === "sigtap" && <PassoSigtap tarefa={tarefaSigtap} aoSeguir={() => setSeguiuSemSigtap(true)} />}
               {etapa === "uf" && <PassoUf aoEscolher={(u, e) => { setEscopo(e); setUfEscolhida(u); }} />}
-              {etapa === "cnes" && uf && <PassoCnes tarefa={tarefaCnes} uf={uf} escopo={escopo} aoIniciarBusca={() => { buscaPedida.current = uf; }} />}
+              {etapa === "cnes" && uf && <PassoCnes tarefa={tarefaCnes} uf={uf} escopo={escopo} aoIniciarBusca={() => { buscaPedida.current = uf; }} aoDepois={() => adiarUnidade(uf)} />}
               {etapa === "unidade" && uf && <PassoUnidade uf={uf} aoPular={() => setPulouUnidade(true)} />}
               {etapa === "pronto" && <PassoPronto unidade={cnes.data?.minha?.nome ?? null} uf={uf} pendencias={pendentes} aoTentar={tentar} aoAbrir={() => { ir("painel"); aoConcluir?.(); }} />}
             </>

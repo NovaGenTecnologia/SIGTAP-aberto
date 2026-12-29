@@ -126,6 +126,15 @@ test("fechar a pergunta dos meses não baixa nada", async () => {
   expect(m.baixar).not.toHaveBeenCalled();
 });
 
+test("no SIGTAP é possível seguir sem esperar o download terminar", async () => {
+  const u = userEvent.setup();
+  montar();
+  await baixarSoOUltimo(u);
+  act(() => aoProgresso({ fonte: "sigtap", tarefa: 1, rotulo: "SIGTAP", fase: "baixando", resumo: "Fazendo download 1 de 2", mensagem: "TAB_SIGTAP.zip", fracao: 0.4, indeterminado: false }));
+  await u.click(await screen.findByRole("button", { name: "Continuar enquanto baixa" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Seu estado" })).toBeInTheDocument();
+});
+
 test("durante o download aparece o progresso e o botão de cancelar", async () => {
   const u = userEvent.setup();
   montar();
@@ -258,6 +267,16 @@ test("busca do CNES cancelada ou com erro não enfileira o restante", async () =
   expect(m.cnesBaixar).toHaveBeenCalledTimes(1);
 });
 
+test("na etapa do CNES, escolher a unidade depois enfileira o restante e vai ao fim", async () => {
+  const u = userEvent.setup();
+  await irParaCnes(u);
+  await waitFor(() => expect(m.cnesBaixar).toHaveBeenCalledTimes(1));
+  act(() => aoProgresso({ fonte: "cnes", tarefa: 1, rotulo: "CNES", fase: "baixando", resumo: "Baixando o CNES de SP", mensagem: "STSP2608.dbc", fracao: 0.12, indeterminado: false }));
+  await u.click(await screen.findByRole("button", { name: "Escolher a unidade depois" }));
+  expect(m.cnesBaixar).toHaveBeenLastCalledWith("SP", { fase: "restante", quando: "depois" });
+  expect(await screen.findByRole("button", { name: "Finalizar" })).toBeEnabled();
+});
+
 test("cancelar na etapa do CNES mostra o aviso e deixa baixar de novo", async () => {
   const u = userEvent.setup();
   await irParaCnes(u);
@@ -363,7 +382,7 @@ describe("passo da unidade", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Tudo pronto" })).toBeInTheDocument();
     expect(m.unidadeDefinir).not.toHaveBeenCalled();
     expect(screen.getByText(/sem unidade/i)).toBeInTheDocument();
-    await u.click(screen.getByRole("button", { name: "Finalizar sem produção" }));
+    await u.click(screen.getByRole("button", { name: "Finalizar" }));
     expect(window.location.hash).toBe("#/painel");
     expect(aoConcluir).toHaveBeenCalledTimes(1);
   });
@@ -389,7 +408,8 @@ describe("passo pronto", () => {
     act(() => aoProgresso(rodandoCnes));
     expect(await screen.findByText("Falta terminar: CNES")).toBeInTheDocument();
     expect(screen.getByRole("progressbar", { name: "CNES" })).toHaveAttribute("aria-valuenow", "40");
-    expect(screen.getByRole("button", { name: "Finalizar sem produção" })).toBeDisabled();
+    // Finalizar não espera: o download segue em segundo plano.
+    expect(screen.getByRole("button", { name: "Finalizar" })).toBeEnabled();
   });
 
   test("ao terminar a pendência o botão habilita sozinho", async () => {
@@ -400,7 +420,7 @@ describe("passo pronto", () => {
     m.cnesSituacao.mockResolvedValue(CNES_COMPLETO);
     act(() => aoFim({ fonte: "cnes", tarefa: 3, ok: true, cancelada: false, mensagem: "ok" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Tudo pronto" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Finalizar sem produção" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Finalizar" })).toBeEnabled();
   });
 
   test("pendência com falha mostra a causa e Tentar de novo pede o restante do CNES", async () => {
@@ -415,6 +435,25 @@ describe("passo pronto", () => {
     await waitFor(() => expect(m.cnesBaixar).toHaveBeenCalledWith("SP", { fase: "restante" }));
   });
 
+  test("Finalizar é branco enquanto falta iniciar algum download e azul quando todos começaram", async () => {
+    const u = userEvent.setup();
+    m.situacao.mockResolvedValue(CARREGADA);
+    m.cnesSituacao.mockResolvedValue(CNES_COMPLETO);
+    m.tussEstado.mockResolvedValue({ planilha_instalada: false } as any);
+    m.tussBaixar.mockResolvedValue({ codigos: 1, vigentes: 1 });
+    m.producaoPlano.mockResolvedValue({ uf: "SP", itens: [], total_bytes: 10, precisa_confirmar: false });
+    m.producaoBaixar.mockResolvedValue(undefined);
+    montar();
+    await screen.findByRole("heading", { level: 1, name: "Tudo pronto" });
+    const finalizar = () => screen.getByRole("button", { name: "Finalizar" });
+    expect(finalizar().className).toContain("botao--secundario");
+    await u.click(screen.getByRole("button", { name: "Download" }));
+    await waitFor(() => expect(m.producaoBaixar).toHaveBeenCalled());
+    expect(finalizar().className).toContain("botao--secundario");
+    await u.click(screen.getByRole("button", { name: "Download da TUSS" }));
+    await waitFor(() => expect(finalizar().className).toContain("botao--primario"));
+  });
+
   test("a TUSS é opcional: o Download instala a tabela e não trava o painel", async () => {
     const u = userEvent.setup();
     m.situacao.mockResolvedValue(CARREGADA);
@@ -424,7 +463,7 @@ describe("passo pronto", () => {
     montar();
     await screen.findByRole("heading", { level: 1, name: "Tudo pronto" });
     const secao = screen.getByRole("region", { name: "Tabela TUSS (opcional)" });
-    expect(screen.getByRole("button", { name: "Finalizar sem produção" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Finalizar" })).toBeEnabled();
     await u.click(within(secao).getByRole("button", { name: "Download da TUSS" }));
     await waitFor(() => expect(m.tussBaixar).toHaveBeenCalledTimes(1));
     expect(await within(secao).findByText("TUSS 22 instalada.")).toBeInTheDocument();
@@ -438,11 +477,11 @@ describe("passo pronto", () => {
     m.producaoBaixar.mockResolvedValue(undefined);
     montar();
     await screen.findByRole("heading", { level: 1, name: "Tudo pronto" });
-    expect(screen.getByRole("button", { name: "Finalizar sem produção" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Finalizar" })).toBeEnabled();
     await u.click(screen.getByRole("button", { name: "Download" }));
     expect(m.producaoPlano).toHaveBeenCalledWith("SP", 3);
     await waitFor(() => expect(m.producaoBaixar).toHaveBeenCalledWith({ uf: "SP", meses: 3, confirmado: true }, "agora"));
-    expect(screen.getByRole("button", { name: "Finalizar sem produção" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Finalizar" })).toBeEnabled();
   });
 });
 
