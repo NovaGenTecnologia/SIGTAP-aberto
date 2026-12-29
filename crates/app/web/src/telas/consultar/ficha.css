@@ -55,7 +55,7 @@
 .ficha-bloco { background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); padding: var(--esp-4); min-width: 0; }
 .ficha-bloco h2 { font-size: var(--texto-16); font-weight: 700; margin-bottom: var(--esp-2); }
 .ficha-bloco dl { margin: 0; }
-.ficha-linha { display: grid; grid-template-columns: minmax(120px, 11rem) 1fr; gap: var(--esp-3); align-items: baseline; padding: 3px 0; }
+.ficha-linha { display: grid; grid-template-columns: minmax(120px, 11rem) 1fr; gap: var(--esp-3); align-items: baseline; padding: var(--esp-1) 0; }
 .ficha-linha dt { color: var(--cor-texto-2); }
 .ficha-linha dd { margin: 0; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .ficha-linha--total dt, .ficha-linha--total dd { font-weight: 700; }
@@ -90,7 +90,7 @@
 .ficha-itens h3 { font-size: var(--texto-14); font-weight: 700; display: flex; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-1); }
 .ficha-itens__contagem { font-size: var(--texto-12); font-weight: 600; color: var(--cor-texto-2); }
 .ficha-itens ul { list-style: none; margin: 0; padding: 0; }
-.ficha-itens li { display: grid; grid-template-columns: 4.5rem 1fr auto; gap: var(--esp-3); align-items: baseline; padding: 3px 0; }
+.ficha-itens li { display: grid; grid-template-columns: 4.5rem 1fr auto; gap: var(--esp-3); align-items: baseline; padding: var(--esp-1) 0; }
 .ficha-itens__codigo { font-weight: 600; }
 .ficha-itens__sem { color: var(--cor-texto-2); }
 .ficha-itens details { grid-column: 2 / -1; }

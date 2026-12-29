@@ -94,7 +94,7 @@ export function FaixaDaFicha({ ficha, resumo, refTitulo, aoImprimir }: { ficha: 
         <AcoesDaFicha codigo={ficha.codigo} anotando={anotando} aoAnotar={() => setAnotando((a) => !a)} />
         <span className="ficha__exportar"><Exportar nome={`Ficha ${ficha.codigo}`} rotulo="Exportar planilha" montar={() => planilhaDaFicha(ficha)}
           mensagemOk={(p) => `Planilha salva com ${p.abas.length} abas.`} /></span>
-        <span className="ficha__imprimir"><Botao variante="discreto" onPress={aoImprimir}>Imprimir</Botao></span>
+        <span className="ficha__imprimir"><Botao onPress={aoImprimir}>Imprimir</Botao></span>
       </div>
       <NotaDaFicha codigo={ficha.codigo} aberta={anotando} aoAbrir={() => setAnotando(true)} aoFechar={() => setAnotando(false)} />
       {resumo.linhasDuplicadas > 0 && <p role="note" className="ficha__aviso">{resumo.linhasDuplicadas} linhas para este código no arquivo oficial.</p>}
