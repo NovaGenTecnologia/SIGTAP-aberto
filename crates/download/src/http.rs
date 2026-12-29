@@ -131,6 +131,20 @@ impl Http {
         self
     }
 
+    /// Um POST de JSON, sem repetição (quem chama decide quando tentar de novo). Devolve só o
+    /// código da resposta; o corpo da resposta não é lido nem repassado.
+    pub fn postar_json(&self, url: &str, corpo: &str) -> Result<u16, String> {
+        match self
+            .agente
+            .post(url)
+            .header("Content-Type", "application/json")
+            .send(corpo.as_bytes())
+        {
+            Ok(r) => Ok(r.status().as_u16()),
+            Err(e) => Err(e.to_string()),
+        }
+    }
+
     /// Uma tentativa de GET. `Ok(Err(motivo))` = falha que vale repetir.
     fn tentar(
         &self,

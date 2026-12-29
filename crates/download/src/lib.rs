@@ -6,6 +6,7 @@
 
 pub mod atualizador;
 pub mod cnes;
+pub mod consenso;
 pub mod cortesia;
 pub mod ftp;
 pub mod http;
