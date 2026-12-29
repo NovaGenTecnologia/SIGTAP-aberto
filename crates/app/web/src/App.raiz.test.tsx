@@ -45,12 +45,12 @@ test("o assistente continua na tela quando o SIGTAP carrega e a situação deixa
   expect(screen.queryByRole("navigation", { name: "Principal" })).toBeNull();
 });
 
-test("Finalizar sem produção encerra o assistente e mostra o programa", async () => {
+test("Finalizar encerra o assistente e mostra o programa", async () => {
   const u = userEvent.setup();
   m.situacao.mockResolvedValue({ ...BASE, primeira_execucao: true });
   m.cnesSituacao.mockResolvedValue({ minha: { uf: "SP", cnes: "2077396", nome: "UNIDADE" }, unidades: [], ufs_disponiveis: ["SP"], ufs: [{ uf: "SP", resumo: { arquivos: [ARQ, { ...ARQ, tipo: "HB" }] } }] });
   render(<App />);
-  await u.click(await screen.findByRole("button", { name: "Finalizar sem produção" }));
+  await u.click(await screen.findByRole("button", { name: "Finalizar" }));
   expect(await screen.findByRole("navigation", { name: "Principal" })).toBeInTheDocument();
   expect(screen.queryByRole("list", { name: "Etapas" })).toBeNull();
 });
