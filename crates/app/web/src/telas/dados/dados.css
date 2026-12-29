@@ -22,3 +22,5 @@
 @media (max-width: 1499px) {
   .dados__linha-acoes { flex-wrap: wrap; }
 }
+
+@media print { .dados__barra, .dados__linha-acoes { display: none !important; } }
