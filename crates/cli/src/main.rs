@@ -83,7 +83,7 @@ Comandos:
   tuss-votos-exportar [--mapa M] [--saida votos.csv]
                                   grava suas correções do mapa TUSS x SIGTAP em relação ao catálogo (votos.csv:
                                   códigos, voto, dia e um identificador anônimo sorteado aqui); nada é enviado
-  tuss-votos-baixar <https://endereço-do-serviço> --saida votos.csv   (token na variável SA_TOKEN_EXPORTAR; no Windows use scripts\windows\baixar_votos.ps1)
+  tuss-votos-baixar <https://endereço-do-serviço> --saida votos.csv   (token na variável SA_TOKEN_EXPORTAR; no Windows use scripts/windows/baixar_votos.ps1)
   tuss-consenso <votos.csv>... [--saida consenso.csv]
                                   mantenedor: junta arquivos de votos, calcula o consenso e mostra o que muda
                                   e o que diverge da ANS
