@@ -7,7 +7,7 @@
 .sim__atencao { color: var(--cor-atencao-texto); font-size: var(--texto-14); }
 .sim__resultado { display: flex; flex-direction: column; gap: var(--esp-3); }
 .sim__totais { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); }
-.sim__totais > div { display: flex; flex-direction: column; gap: 2px; padding: var(--esp-3) var(--esp-4); }
+.sim__totais > div { display: flex; flex-direction: column; gap: var(--esp-1); padding: var(--esp-3) var(--esp-4); }
 .sim__totais > div + div { border-left: 1px solid var(--cor-linha); }
 .sim__rotulo { font-size: var(--texto-12); font-weight: 600; color: var(--cor-texto-2); }
 .sim__numero { font-size: var(--texto-22); font-weight: 700; color: var(--cor-casco); }

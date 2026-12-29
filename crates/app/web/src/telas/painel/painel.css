@@ -26,7 +26,7 @@
 
 /* Resumo */
 .resumo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--cor-superficie); border: 1px solid var(--cor-linha); border-radius: var(--raio-bloco); }
-.resumo__coluna { display: flex; flex-direction: column; gap: 2px; padding: var(--esp-3) var(--esp-4); min-width: 0; }
+.resumo__coluna { display: flex; flex-direction: column; gap: var(--esp-1); padding: var(--esp-3) var(--esp-4); min-width: 0; }
 .resumo__coluna + .resumo__coluna { border-left: 1px solid var(--cor-linha); }
 .resumo__rotulo { font-size: var(--texto-12); font-weight: 600; color: var(--cor-texto-2); }
 .resumo__valor { font-size: var(--texto-22); font-weight: 700; color: var(--cor-casco); line-height: 1.2; overflow-wrap: anywhere; }
