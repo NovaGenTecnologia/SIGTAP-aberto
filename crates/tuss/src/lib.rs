@@ -707,7 +707,10 @@ mod testes {
             .filter(|p| p.origem == "similaridade-parecido-v1")
             .collect();
         assert_eq!(parecidos.len(), 57);
-        let v5 = m.iter().filter(|p| p.origem == "similaridade-v5-descricao").count();
+        let v5 = m
+            .iter()
+            .filter(|p| p.origem == "similaridade-v5-descricao")
+            .count();
         assert_eq!(v5, 367);
         assert!(parecidos.iter().all(|p| p.grau.is_none()));
         // Todo par por semelhança continua marcado como não confirmado.
