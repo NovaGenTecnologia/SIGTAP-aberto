@@ -213,6 +213,21 @@ test("com foco automático a lista só abre ao clicar no campo", async () => {
   expect(screen.getByRole("listbox")).toBeInTheDocument();
 });
 
+test("com foco automático, digitar e apagar tudo abre a lista", async () => {
+  const u = userEvent.setup();
+  guardarPesquisa("rm");
+  usarMarcados([]);
+  function Pai() {
+    const [v, setV] = useState("");
+    return <CampoDeConsulta valor={v} aoMudar={setV} aoEscolherRecente={() => {}} aoAbrirFavorito={() => {}} autoFoco />;
+  }
+  render(<Pai />);
+  await u.keyboard("a");
+  expect(screen.queryByRole("listbox")).toBeNull();
+  await u.keyboard("{Backspace}");
+  expect(screen.getByRole("listbox")).toBeInTheDocument();
+});
+
 test("fichas abertas aparecem como Fichas recentes, sem repetir o favorito, e abrem a ficha", async () => {
   const u = userEvent.setup();
   guardarFicha("0301010072", "CONSULTA MEDICA EM ATENÇÃO ESPECIALIZADA");
