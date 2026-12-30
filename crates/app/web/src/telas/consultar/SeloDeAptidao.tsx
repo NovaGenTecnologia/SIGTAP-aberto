@@ -3,7 +3,7 @@ import type { MarcadorDeAptidao } from "../../api/comandos";
 const TEXTOS: Record<MarcadorDeAptidao, { curto: string; longo: string; classe: string }> = {
   apta: { curto: "Apta", longo: "A sua unidade tem as exigências deste procedimento", classe: "consultar__chip--producao" },
   ressalva: { curto: "Com ressalva", longo: "A sua unidade atende parte das exigências deste procedimento", classe: "consultar__chip--atencao" },
-  nao: { curto: "Não habilitada", longo: "A sua unidade não tem as exigências deste procedimento", classe: "consultar__chip--nao" },
+  nao: { curto: "Não atende", longo: "A sua unidade não tem as exigências deste procedimento", classe: "consultar__chip--nao" },
   terceiro: { curto: "Por terceiro", longo: "Apta por um terceiro contratado", classe: "consultar__chip--producao" },
 };
 
