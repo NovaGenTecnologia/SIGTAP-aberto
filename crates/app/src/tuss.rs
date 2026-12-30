@@ -22,7 +22,7 @@ pub struct Medicamentos {
     prep: Vec<sa_tuss::medicamentos::Preparada>,
     com_substancia_da_cmed: usize,
     /// Sentido inverso (índice da apresentação → itens do grupo 06 do SIGTAP), refeito se o banco do SIGTAP mudar.
-    inverso: Mutex<Option<(String, Arc<HashMap<usize, Vec<(String, String)>>>)>>,
+    inverso: Mutex<Option<(String, Inverso)>>,
 }
 
 #[derive(Default)]
@@ -369,10 +369,8 @@ fn inverso_dos_medicamentos(p: &Pastas, m: &Medicamentos) -> Result<Inverso, Str
         .map(|x| format!("{}:{:?}", x.len(), x.modified().ok()))
         .unwrap_or_default();
     let mut g = m.inverso.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((k, v)) = g.as_ref() {
-        if *k == chave {
-            return Ok(v.clone());
-        }
+    if let Some((_, v)) = g.as_ref().filter(|(k, _)| *k == chave) {
+        return Ok(v.clone());
     }
     let mut mapa: HashMap<usize, Vec<(String, String)>> = HashMap::new();
     if banco.exists() && sa_tuss::tem_procedimentos(&banco)? {
