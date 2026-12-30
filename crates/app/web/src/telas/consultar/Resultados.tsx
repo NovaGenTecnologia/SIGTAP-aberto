@@ -13,6 +13,7 @@ import { useSessao } from "../../shell/sessao";
 import { FILTROS_NA_ROTA_VAZIOS, type FiltrosNaRota } from "../../shell/rotas";
 import { inteiro, reais, rotuloCompetencia } from "../../util/formatos";
 import { ApoioRecolhido } from "./ApoioRecolhido";
+import { TussRecolhido, useConsultaTuss } from "./ConsultarTuss";
 import { ChipsDeFiltro, FiltrosDaBusca } from "./FiltrosDaBusca";
 import { Exportar } from "./Exportar";
 import { ImprimirLista } from "./ListaParaImpressao";
@@ -265,6 +266,7 @@ export function Resultados({ texto, filtros, pagina, aoMudarFiltros, aoIrParaPag
   const doBackend = useMemo(() => paraFiltrosDaBusca(filtros, favoritos), [filtros, favoritos]);
   const busca = useBuscaPaginada(texto, doBackend, pagina);
   const dados = busca.data;
+  const tuss = useConsultaTuss(texto);
 
   // Voltando da ficha: o foco volta à linha aberta (a lista virtualizada leva alguns quadros para montar as linhas).
   const pronto = !!dados && !busca.isPlaceholderData;
@@ -346,7 +348,9 @@ export function Resultados({ texto, filtros, pagina, aoMudarFiltros, aoIrParaPag
   let centro;
   if (apoio) {
     centro = <Ligados item={apoio} aoVoltar={() => setApoio(null)} aoAbrir={aoAbrir} />;
-  } else if (dados.total === 0 && dados.apoio.length === 0) {
+  } else if (dados.total === 0 && dados.apoio.length === 0 && tuss.carregando) {
+    centro = <Carregando rotulo="Buscando" />;
+  } else if (dados.total === 0 && dados.apoio.length === 0 && tuss.total === 0) {
     centro = (
       <section className="consultar__vazio">
         <h2>Nada encontrado para “{dados.consulta}” em {rotuloCompetencia(dados.competencia)}.</h2>
@@ -361,6 +365,7 @@ export function Resultados({ texto, filtros, pagina, aoMudarFiltros, aoIrParaPag
           <TabelaDeDados rotulo="Apoio" colunas={COLUNAS_APOIO} linhas={[...dados.apoio].sort((x, y) => y.procedimentos - x.procedimentos).map((a) => ({ ...a, id: idDeApoio(a) }))}
             altura={alturaDa(dados.apoio.length)} aoAbrir={(l) => setApoio(l)} />
         </ApoioRecolhido>
+        <TussRecolhido busca={texto} inicialmenteAberto={dados.procedimentos.length === 0 && dados.apoio.length === 0} />
         {incluiProcedimentos && dados.total > 0 && (
           <section className="consultar__secao resultados__lista">
             {cabecalho}
@@ -382,7 +387,7 @@ export function Resultados({ texto, filtros, pagina, aoMudarFiltros, aoIrParaPag
   }
 
   // Nada achado (nem apoio) e sem filtro aplicado: não há o que filtrar.
-  if (dados.total === 0 && dados.apoio.length === 0 && !comFiltro) return <div className="resultados__principal">{centro}</div>;
+  if (dados.total === 0 && dados.apoio.length === 0 && tuss.total === 0 && !comFiltro) return <div className="resultados__principal">{centro}</div>;
 
   return (
     <div className="resultados">

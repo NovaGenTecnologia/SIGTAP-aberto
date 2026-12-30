@@ -2,7 +2,7 @@
 
 ## Ligações TUSS × SIGTAP
 
-Na ficha de um procedimento, o bloco **Ligações com a TUSS** lista os códigos TUSS ligados a ele. Em **Consultar > Consultar item TUSS** acontece o inverso: o item TUSS mostra os procedimentos SIGTAP ligados. Cada ligação traz **origem**, **grau** e **data**.
+Na ficha de um procedimento, o bloco **Ligações com a TUSS** lista os códigos TUSS ligados a ele. No campo de **Consultar**, digitar um código TUSS ou parte do termo mostra a barra **TUSS**, com os procedimentos SIGTAP ligados a cada item. Cada ligação traz **origem**, **grau** e **data**.
 
 - A relação oficial dentro do SIGTAP vem vazia; o mapa do programa junta os pares publicados pela ANS, os que você revisou e pares por **semelhança de texto**.
 - Par por semelhança vem marcado **não confirmado**: é pista para revisar na aba **Revisar TUSS × SIGTAP**, não equivalência.

@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import * as comandos from "../../api/comandos";
-import { ConsultarTuss } from "./ConsultarTuss";
+import { ConsultarTuss, TussRecolhido } from "./ConsultarTuss";
 import { FichaTuss } from "./FichaTuss";
 import { rotuloDoPar, tipoDoPar } from "./modelo/tuss";
 
@@ -86,4 +86,20 @@ test("o medicamento da TUSS 20 mostra os itens do SIGTAP ligados a ele", async (
   expect(screen.getByText(/Nenhum item do SIGTAP ligado/)).toBeInTheDocument();
   expect(screen.getByText(/não confirmadas/)).toBeInTheDocument();
   expect(screen.queryByText(/Nada encontrado/)).toBeNull();
+});
+
+test("a barra TUSS da busca mostra a contagem e abre os itens ao clicar; sem achado, não aparece", async () => {
+  m.tussConsultar.mockResolvedValue({ planilha_instalada: true, sigtap_carregado: true, total: 1, linhas: [
+    { codigo: "10101012", termo: "Consulta", situacao: "pendente", marca: null, pares: [] },
+  ] });
+  const { unmount } = com(<TussRecolhido busca="10101012" />);
+  const barra = await screen.findByRole("button", { name: /TUSS · 1 item/ });
+  expect(screen.queryByText("Sem par no mapa (pendente de revisão).")).toBeNull();
+  fireEvent.click(barra);
+  expect(await screen.findByText(/Sem par no mapa/)).toBeInTheDocument();
+  unmount();
+  m.tussConsultar.mockResolvedValue({ planilha_instalada: true, sigtap_carregado: true, total: 0, linhas: [] });
+  com(<TussRecolhido busca="zzzz" />);
+  await screen.findByRole("generic", {}, { timeout: 50 }).catch(() => null);
+  expect(screen.queryByRole("button", { name: /TUSS/ })).toBeNull();
 });
