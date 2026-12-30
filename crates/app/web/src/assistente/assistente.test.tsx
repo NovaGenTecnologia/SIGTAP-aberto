@@ -126,23 +126,12 @@ test("fechar a pergunta dos meses não baixa nada", async () => {
   expect(m.baixar).not.toHaveBeenCalled();
 });
 
-test("no SIGTAP é possível seguir sem esperar o download terminar", async () => {
+test("ao iniciar o download do SIGTAP o assistente avança sozinho para o estado", async () => {
   const u = userEvent.setup();
   montar();
   await baixarSoOUltimo(u);
-  act(() => aoProgresso({ fonte: "sigtap", tarefa: 1, rotulo: "SIGTAP", fase: "baixando", resumo: "Fazendo download 1 de 2", mensagem: "TAB_SIGTAP.zip", fracao: 0.4, indeterminado: false }));
-  await u.click(await screen.findByRole("button", { name: "Continuar enquanto baixa" }));
   expect(await screen.findByRole("heading", { level: 1, name: "Seu estado" })).toBeInTheDocument();
-});
-
-test("durante o download aparece o progresso e o botão de cancelar", async () => {
-  const u = userEvent.setup();
-  montar();
-  await baixarSoOUltimo(u);
-  act(() => aoProgresso({ fonte: "sigtap", tarefa: 1, rotulo: "SIGTAP", fase: "baixando", resumo: "Fazendo download 1 de 2", mensagem: "TAB_SIGTAP.zip", fracao: 0.4, indeterminado: false }));
-  expect(await screen.findByText("Fazendo download 1 de 2")).toBeInTheDocument();
-  await u.click(screen.getByRole("button", { name: "Cancelar" }));
-  expect(m.cancelar).toHaveBeenCalledTimes(1);
+  expect(m.baixar).toHaveBeenCalledWith(VIGENTE);
 });
 
 test("Escolher pasta com os arquivos escolhe a pasta e importa", async () => {
@@ -160,36 +149,6 @@ test("cancelar a escolha da pasta não importa nada", async () => {
   await u.click(await screen.findByRole("button", { name: "Escolher pasta com os arquivos" }));
   await waitFor(() => expect(m.escolherPasta).toHaveBeenCalledTimes(1));
   expect(m.importar).not.toHaveBeenCalled();
-});
-
-test("depois de cancelar com competências já carregadas, diz quantas ficaram e o que falta", async () => {
-  m.situacao.mockResolvedValue({ ...VAZIA, competencias: [COMP, { ...COMP, competencia: "202608", rotulo: "08/2026" }] });
-  const u = userEvent.setup();
-  montar();
-  await baixarSoOUltimo(u);
-  act(() => aoFim({ fonte: "sigtap", tarefa: 1, ok: false, cancelada: true, mensagem: "cancelado" }));
-  expect(await screen.findByText(/Cancelado\. 2 competências carregadas; falta o território\./)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Download" })).toBeInTheDocument();
-});
-
-test("cancelar o 1º download sem nada carregado avisa que foi cancelado", async () => {
-  const u = userEvent.setup();
-  montar();
-  await baixarSoOUltimo(u);
-  act(() => aoFim({ fonte: "sigtap", tarefa: 1, ok: false, cancelada: true, mensagem: "cancelado" }));
-  expect(await screen.findByText(/Download cancelado\./)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Download" })).toBeInTheDocument();
-});
-
-test("falha no download mostra a causa, oferece tentar de novo e mantém a escolha da pasta", async () => {
-  const u = userEvent.setup();
-  montar();
-  await baixarSoOUltimo(u);
-  act(() => aoFim({ fonte: "sigtap", tarefa: 1, ok: false, cancelada: false, mensagem: "Sem conexão com o servidor" }));
-  const alerta = await screen.findByRole("alert");
-  expect(alerta).toHaveTextContent("Sem conexão com o servidor");
-  expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Escolher pasta com os arquivos" })).toBeInTheDocument();
 });
 
 test("SIGTAP já carregado abre direto na escolha do estado", async () => {
