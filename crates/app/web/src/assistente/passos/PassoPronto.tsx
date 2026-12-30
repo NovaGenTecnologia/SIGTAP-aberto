@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { producaoBaixar, producaoPlano, tussBaixar, tussEstado } from "../../api/comandos";
+import { abrirSite, producaoBaixar, producaoPlano, tussBaixar, tussEstado } from "../../api/comandos";
 import type { PlanoProducao } from "../../api/tipos";
 import { useAvisos } from "../../componentes/base/Avisos";
 import { Botao } from "../../componentes/base/Botao";
@@ -12,6 +12,7 @@ import { useAcaoDeTarefa } from "../../dados/acaoDeTarefa";
 import { useTarefaAtiva } from "../../dados/tarefas";
 import type { Pendencia } from "../pendencias";
 
+const SITE_OFICIAL = "http://sigtap.datasus.gov.br/tabela-unificada/app/download.jsp";
 const LIMITE_SEM_AVISO = 200 * 1024 * 1024;
 
 const PERIODOS = [1, 3, 6, 12].map((n) => ({ id: String(n), rotulo: n === 1 ? "1 mês" : `${n} meses` }));
@@ -21,14 +22,16 @@ export interface PassoProntoProps {
   uf: string | null;
   pendencias: Pendencia[];
   aoTentar: (p: Pendencia) => void;
+  aoCancelar: (p: Pendencia) => void;
   aoAbrir: () => void;
 }
 
-function LinhaDePendencia({ p, aoTentar }: { p: Pendencia; aoTentar: (p: Pendencia) => void }) {
+function LinhaDePendencia({ p, aoTentar, aoCancelar }: { p: Pendencia; aoTentar: (p: Pendencia) => void; aoCancelar: (p: Pendencia) => void }) {
   const { progresso, fim, ativa, naFila } = p.tarefa;
-  const falhou = !ativa && !!fim && !fim.ok && !fim.cancelada;
+  const cancelada = !ativa && !!fim && !fim.ok && fim.cancelada;
+  const falhou = (!ativa && !!fim && !fim.ok && !fim.cancelada) || cancelada;
   const determinado = ativa && !!progresso && !progresso.indeterminado;
-  const detalhe = falhou ? [fim.mensagem, p.nota].filter(Boolean).join(" ") : ativa ? progresso?.resumo || progresso?.mensagem || "Em andamento" : naFila > 0 ? "Na fila" : "Aguardando";
+  const detalhe = cancelada ? "Cancelado." : falhou ? [fim.mensagem, p.nota].filter(Boolean).join(" ") : ativa ? progresso?.resumo || progresso?.mensagem || "Em andamento" : naFila > 0 ? "Na fila" : "Aguardando";
   return (
     <li className="pendencia">
       <div className="pendencia__texto">
@@ -36,8 +39,18 @@ function LinhaDePendencia({ p, aoTentar }: { p: Pendencia; aoTentar: (p: Pendenc
         <span className="pendencia__detalhe">{detalhe}</span>
       </div>
       {falhou
-        ? <Botao onPress={() => aoTentar(p)}>Tentar de novo</Botao>
-        : <Progresso rotulo={p.rotulo} valor={determinado ? Math.round(progresso.fracao * 100) : undefined} />}
+        ? (
+          <>
+            <Botao onPress={() => aoTentar(p)}>Tentar de novo</Botao>
+            {p.fonte === "sigtap" && <Botao onPress={() => void abrirSite(SITE_OFICIAL)}>Abrir o site oficial</Botao>}
+          </>
+        )
+        : (
+          <>
+            <Progresso rotulo={p.rotulo} valor={determinado ? Math.round(progresso.fracao * 100) : undefined} />
+            {ativa && <Botao onPress={() => aoCancelar(p)}>Cancelar</Botao>}
+          </>
+        )}
     </li>
   );
 }
@@ -74,7 +87,7 @@ function TussOpcional({ estado, aoMudar }: { estado: EstadoTussPasso; aoMudar: (
   );
 }
 
-export function PassoPronto({ unidade, uf, pendencias, aoTentar, aoAbrir }: PassoProntoProps) {
+export function PassoPronto({ unidade, uf, pendencias, aoTentar, aoCancelar, aoAbrir }: PassoProntoProps) {
   const { avisar } = useAvisos();
   const producao = useTarefaAtiva("producao");
   const { executar, erro } = useAcaoDeTarefa(producao);
@@ -108,7 +121,7 @@ export function PassoPronto({ unidade, uf, pendencias, aoTentar, aoAbrir }: Pass
       <p role="status" className={pendente ? "passo__falta" : "sr-only"}>
         {pendente ? `Falta terminar: ${pendencias.map((p) => p.rotulo).join(", ")}` : "Tudo pronto"}
       </p>
-      {pendente && <ul className="pendencias">{pendencias.map((p) => <LinhaDePendencia key={p.id} p={p} aoTentar={aoTentar} />)}</ul>}
+      {pendente && <ul className="pendencias">{pendencias.map((p) => <LinhaDePendencia key={p.id} p={p} aoTentar={aoTentar} aoCancelar={aoCancelar} />)}</ul>}
 
       {uf && (
         <section className="producao-opcional" aria-labelledby="producao-opcional-titulo">

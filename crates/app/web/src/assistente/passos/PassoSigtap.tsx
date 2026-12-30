@@ -8,7 +8,7 @@ import { PainelDeTarefa } from "../../componentes/dominio/PainelDeTarefa";
 import { useAcaoDeTarefa, type Tarefa } from "../../dados/acaoDeTarefa";
 import { DialogoDeMeses, type MesesAnteriores } from "./DialogoDeMeses";
 
-const SITE_OFICIAL = "http://sigtap.datasus.gov.br/tabela-unificada/app/sec/inicio.jsp";
+const SITE_OFICIAL = "http://sigtap.datasus.gov.br/tabela-unificada/app/download.jsp";
 const VIGENTE: PedidoDownload = { sigtap: "vigente", territorio: true };
 
 export function PassoSigtap({ tarefa, aoSeguir }: { tarefa: Tarefa; aoSeguir: () => void }) {

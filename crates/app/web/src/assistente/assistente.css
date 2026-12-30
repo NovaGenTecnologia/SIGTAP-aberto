@@ -37,8 +37,8 @@
 
 .passo__falta { margin: 0; color: var(--cor-texto-2); }
 .pendencias { display: flex; flex-direction: column; gap: var(--esp-3); margin: 0; padding: 0; list-style: none; }
-.pendencia { display: flex; align-items: center; gap: var(--esp-4); }
-.pendencia__texto { display: flex; flex-direction: column; min-width: 0; flex: 0 1 28ch; }
+.pendencias > .pendencia { flex-direction: row; align-items: center; gap: var(--esp-4); padding: 0; background: none; border: 0; border-radius: 0; }
+.pendencia__texto { display: flex; flex-direction: column; min-width: 0; flex: 1 1 28ch; }
 .pendencia__detalhe { color: var(--cor-texto-2); font-size: var(--texto-12); overflow-wrap: anywhere; }
 .pendencia .progresso { flex: 1; min-width: 120px; }
 .producao-opcional { display: flex; flex-direction: column; gap: var(--esp-3); padding-top: var(--esp-4); border-top: 1px solid var(--cor-linha); }
