@@ -12,7 +12,7 @@ name = "sigtap-aberto-cli"
 path = "src/main.rs"
 
 [dependencies]
-rpassword = "7"
+rpassword = "8"
 sa-core = { path = "../core" }
 sa-sources = { path = "../sources" }
 sa-packs = { path = "../packs" }
