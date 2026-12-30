@@ -103,7 +103,7 @@ function colunasDe(marcas: Map<string, MarcasDoItem>, aptidao: Record<string, Ma
   }
   if (aptidao && Object.keys(aptidao).length > 0) {
     colunas.splice(colunas.length - 1, 0, {
-      id: "aptidao", rotulo: "Sua unidade", ...col(112, 96, 112),
+      id: "aptidao", rotulo: "Sua unidade", ...col(124, 112, 124),
       celula: (l) => <SeloDeAptidao marcador={aptidao[l.codigo]} />,
     });
   }
