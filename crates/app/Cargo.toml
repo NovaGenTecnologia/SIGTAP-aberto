@@ -42,6 +42,8 @@ custom-protocol = ["tauri/custom-protocol"]
 depuracao-remota = []
 # Só desenvolvimento (nunca nos pacotes): "Manter arquivos baixados" vem ligado por padrão, para as provas não baixarem de novo.
 desenvolvimento = ["sa-unidade/manter-por-padrao"]
+# Só prova (nunca nos pacotes): base colaborativa apontada para 127.0.0.1 (serviço em :8799, consenso em :8798).
+servico-local = ["sa-download/servico-local"]
 
 [lints]
 workspace = true

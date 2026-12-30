@@ -33,6 +33,14 @@ pub fn chave_valida(c: &str) -> bool {
     c.len() == 32 && c.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
+/// Identificador público da chave: é o que o serviço guarda e o que vai nos arquivos e na tela. A chave
+/// sorteada em si fica só neste computador (quem a tem vota em nome da instalação).
+pub fn id_publico(chave: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let h = Sha256::digest(format!("chave:{chave}"));
+    h.iter().take(16).map(|b| format!("{b:02x}")).collect()
+}
+
 /// Sorteia uma chave anônima nova (identifica só este computador; não revela nada sobre a pessoa).
 pub fn nova_chave() -> Result<String, String> {
     let mut b = [0u8; 16];
@@ -316,6 +324,18 @@ pub fn ler_consenso(texto: &str) -> Result<Vec<LinhaConsenso>, String> {
 
 #[cfg(test)]
 mod testes {
+    #[test]
+    fn id_publico_bate_com_o_que_o_servico_guarda() {
+        // sha256("chave:<chave>") nos 32 primeiros hex; o serviço calcula o mesmo (servico/consenso).
+        assert_eq!(
+            id_publico("0123456789abcdef0123456789abcdef"),
+            "542e24f340c973bd9c852afe21fda451"
+        );
+        assert!(chave_valida(&id_publico(
+            "0123456789abcdef0123456789abcdef"
+        )));
+    }
+
     use super::*;
     use crate::consenso::calcular;
 

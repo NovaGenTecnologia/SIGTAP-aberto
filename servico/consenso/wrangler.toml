@@ -1,0 +1,37 @@
+# Modelo. O database_id e a rota são preenchidos na conta da NovaGen (passo a passo à parte).
+name = "consenso-tuss"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "consenso.novagentecnologia.com.br", custom_domain = true }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "consenso"
+database_id = "PREENCHER"
+
+# Sem registros de invocação: o endereço de rede não fica em log do serviço.
+[observability]
+enabled = false
+
+[observability.logs]
+enabled = false
+invocation_logs = false
+
+[vars]
+POW_BITS = "20"
+MAX_LOTE = "50"
+MAX_VOTOS_CHAVE_DIA = "100"
+MAX_LINHAS_CHAVE = "3000"
+MAX_CHAVES_NOVAS_DIA = "2000"
+MAX_VOTOS_DIA = "20000"
+MAX_VOTOS_NOVAS_DIA = "5000"
+
+# Limite por conexão, sem guardar endereço (contagem em memória da Cloudflare).
+[[unsafe.bindings]]
+name = "LIMITE_IP"
+type = "ratelimit"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }
+
+# Segredo do mantenedor para exportar: `wrangler secret put TOKEN_EXPORTAR` (nunca no repositório).

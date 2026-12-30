@@ -8,7 +8,7 @@ import type {
   ResultadoDaComparacao, ResultadoDaConferencia,
   ResultadoDaConferenciaTiss,
   EstadoDosXsd,
-  EstadoTuss, FilaTuss, LigacoesDoSigtap, MedicamentosDoSigtap, Tuss20Estado, ConsultaTuss, CandidatoTuss, ResumoTuss, SituacaoTuss,
+  EstadoTuss, EstadoParticipacao, FilaParticipacao, ResultadoEnvio, FilaTuss, LigacoesDoSigtap, MedicamentosDoSigtap, Tuss20Estado, ConsultaTuss, CandidatoTuss, ResumoTuss, SituacaoTuss,
   Simulacao, EntradaDeSimulacao, UnidadeCompleta, AptidaoUnidade, GrupoDeAptidao, UnidadeComNome, FaturamentoUnidade, FaturamentoIndisponivel, ProcedimentosDaUnidade,
 } from "./tipos";
 
@@ -194,6 +194,12 @@ export const tuss20Baixar = () => chamar<{ apresentacoes: number }>("tuss20_baix
 export const tuss20DoSigtap = (codigo: string) => chamar<MedicamentosDoSigtap>("tuss20_do_sigtap", { codigo });
 export const tussImportar = (caminho: string) => chamar<{ codigos: number; vigentes: number }>("tuss_importar", { caminho });
 export const tussConsensoImportar = (caminho: string) => chamar<{ codigos: number }>("tuss_consenso_importar", { caminho });
+export const tussParticiparEstado = () => chamar<EstadoParticipacao>("tuss_participar_estado");
+export const tussParticiparLigar = (ligar: boolean) => chamar<{ ligado: boolean }>("tuss_participar_ligar", { ligar });
+export const tussParticiparFila = () => chamar<FilaParticipacao>("tuss_participar_fila");
+export const tussConsensoVerificar = () => chamar<NovidadesTuss>("tuss_consenso_verificar");
+export const tussConsensoBaixar = () => chamar<{ codigos: number }>("tuss_consenso_baixar");
+export const tussParticiparEnviar = () => chamar<ResultadoEnvio>("tuss_participar_enviar");
 export const escolherConsensoTuss = () => chamar<string | null>("escolher_consenso_tuss");
 export const escolherPlanilhaTuss = () => chamar<string | null>("escolher_planilha_tuss");
 /** "Salvar como" do relatório em texto; devolve o caminho salvo ou `null`. */

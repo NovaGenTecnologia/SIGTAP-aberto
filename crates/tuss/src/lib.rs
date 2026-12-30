@@ -12,6 +12,7 @@
 
 pub mod assinatura;
 pub mod consenso;
+pub mod envio;
 pub mod ligacoes;
 pub mod medicamentos;
 pub mod revisao;

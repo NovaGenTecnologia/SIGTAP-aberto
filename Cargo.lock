@@ -3459,6 +3459,7 @@ dependencies = [
  "roxmltree 0.21.3",
  "rusqlite",
  "serde",
+ "sha2 0.10.9",
  "zip",
 ]
 

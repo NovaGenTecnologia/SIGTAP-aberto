@@ -118,3 +118,18 @@ test("Sobre copia o diagnóstico para o suporte e chama o comando do programa", 
   expect(escrever).toHaveBeenCalledWith("Diagnóstico do SIGTAP Aberto");
   expect(m.diagnosticoSuporte).toHaveBeenCalledTimes(1);
 });
+
+test("Sobre só descreve a base colaborativa quando ela existe, e diz o que é enviado", async () => {
+  const { tussParticiparEstado } = await import("../api/comandos");
+  vi.mocked(tussParticiparEstado).mockResolvedValue({ consenso_publicado: false, disponivel: false, ligado: false, pendentes: 0 });
+  const { unmount } = com("#/painel", <Sobre aberto aoFechar={() => {}} />);
+  await screen.findByRole("dialog", { name: "Sobre" });
+  expect(screen.queryByText(/Base colaborativa/)).toBeNull();
+  unmount();
+  vi.mocked(tussParticiparEstado).mockResolvedValue({ consenso_publicado: false, disponivel: true, ligado: false, pendentes: 0 });
+  com("#/painel", <Sobre aberto aoFechar={() => {}} />);
+  expect(await screen.findByText(/Base colaborativa \(desligada por padrão\)/)).toBeInTheDocument();
+  expect(screen.getByText(/endereço de rede da conexão/)).toBeInTheDocument();
+  expect(screen.queryByText(/Sem cadastro, conta nem telemetria/)).toBeNull();
+  expect(screen.getByText(/Só sai do computador o que você ligar/)).toBeInTheDocument();
+});
