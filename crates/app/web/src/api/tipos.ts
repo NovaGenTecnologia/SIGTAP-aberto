@@ -58,6 +58,8 @@ export interface InfoPrograma { versao?: string; repositorio?: string; site_sigt
 /** Resposta de `aptidao`: a unidade escolhida diante de um procedimento; `terceiros` só vem quando a unidade não está apta. */
 export interface AptidaoDoProcedimento {
   cnes: string; procedimento: string; apta: boolean; motivos: string[]; regra_confirmada: boolean; avisos: string[];
+  habilitacao?: { exige: boolean; atende: boolean };
+  servico?: { exige: boolean; atende: boolean; pares: { servico: { codigo: string; nome: string | null }; classificacao: { codigo: string; nome: string | null }; tem: boolean }[] };
   terceiros?: { uf: string; cnes: string; nome: string; apta: boolean; motivos: string[] }[];
 }
 export interface AtualizacaoDoPrograma { atual: string; nova: { versao: string; pagina: string; notas?: string; zip_tamanho?: number } | null; automatica: boolean }

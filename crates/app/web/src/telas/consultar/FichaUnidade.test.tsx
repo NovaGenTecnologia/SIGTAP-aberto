@@ -50,3 +50,14 @@ test("sem unidade ou sem o CNES da UF, o bloco não aparece", async () => {
   await vi.waitFor(() => expect(m.aptidaoDoProcedimento).toHaveBeenCalled());
   expect(container).toBeEmptyDOMElement();
 });
+
+test("habilitação confere e só o serviço falta: 'com ressalva', dizendo qual serviço falta", async () => {
+  m.aptidaoDoProcedimento.mockResolvedValue(base({
+    apta: false, motivos: ["Serviço/classificação não achado"],
+    habilitacao: { exige: true, atende: true },
+    servico: { exige: true, atende: false, pares: [{ servico: { codigo: "141", nome: "Serviço X" }, classificacao: { codigo: "002", nome: null }, tem: false }] },
+  }));
+  montar();
+  expect(await screen.findByText("Com ressalva: falta o serviço")).toBeInTheDocument();
+  expect(screen.getByText(/141\/002 Serviço X/)).toBeInTheDocument();
+});
