@@ -303,6 +303,8 @@ export function Resultados({ texto, filtros, pagina, aoMudarFiltros, aoIrParaPag
   }
   if (!dados) return <Carregando rotulo="Buscando" />;
 
+  // A TUSS tem a sua barra; o Apoio não repete os itens dela.
+  const apoioDaBusca = dados.apoio.filter((a) => a.tabela !== "tb_tuss");
   const limparTudo = () => aoMudarFiltros(FILTROS_NA_ROTA_VAZIOS);
   const removerChip = (grupo: "tipo" | "complexidade" | "instrumento" | "grupo" | "forma" | "fav" | "ligado", valor: string) =>
     aoMudarFiltros(grupo === "fav" ? { ...filtros, fav: false } : { ...filtros, [grupo]: filtros[grupo].filter((v) => v !== valor) });
@@ -348,9 +350,9 @@ export function Resultados({ texto, filtros, pagina, aoMudarFiltros, aoIrParaPag
   let centro;
   if (apoio) {
     centro = <Ligados item={apoio} aoVoltar={() => setApoio(null)} aoAbrir={aoAbrir} />;
-  } else if (dados.total === 0 && dados.apoio.length === 0 && tuss.carregando) {
+  } else if (dados.total === 0 && apoioDaBusca.length === 0 && tuss.carregando) {
     centro = <Carregando rotulo="Buscando" />;
-  } else if (dados.total === 0 && dados.apoio.length === 0 && tuss.total === 0) {
+  } else if (dados.total === 0 && apoioDaBusca.length === 0 && tuss.total === 0) {
     centro = (
       <section className="consultar__vazio">
         <h2>Nada encontrado para “{dados.consulta}” em {rotuloCompetencia(dados.competencia)}.</h2>
@@ -361,11 +363,11 @@ export function Resultados({ texto, filtros, pagina, aoMudarFiltros, aoIrParaPag
   } else {
     centro = (
       <>
-        <ApoioRecolhido itens={[...dados.apoio].sort((x, y) => y.procedimentos - x.procedimentos)} inicialmenteAberto={dados.procedimentos.length === 0}>
-          <TabelaDeDados rotulo="Apoio" colunas={COLUNAS_APOIO} linhas={[...dados.apoio].sort((x, y) => y.procedimentos - x.procedimentos).map((a) => ({ ...a, id: idDeApoio(a) }))}
-            altura={alturaDa(dados.apoio.length)} aoAbrir={(l) => setApoio(l)} />
+        <ApoioRecolhido itens={[...apoioDaBusca].sort((x, y) => y.procedimentos - x.procedimentos)} inicialmenteAberto={dados.procedimentos.length === 0}>
+          <TabelaDeDados rotulo="Apoio" colunas={COLUNAS_APOIO} linhas={[...apoioDaBusca].sort((x, y) => y.procedimentos - x.procedimentos).map((a) => ({ ...a, id: idDeApoio(a) }))}
+            altura={alturaDa(apoioDaBusca.length)} aoAbrir={(l) => setApoio(l)} />
         </ApoioRecolhido>
-        <TussRecolhido busca={texto} inicialmenteAberto={dados.procedimentos.length === 0 && dados.apoio.length === 0} />
+        <TussRecolhido busca={texto} inicialmenteAberto={dados.procedimentos.length === 0 && apoioDaBusca.length === 0} />
         {incluiProcedimentos && dados.total > 0 && (
           <section className="consultar__secao resultados__lista">
             {cabecalho}
@@ -387,7 +389,7 @@ export function Resultados({ texto, filtros, pagina, aoMudarFiltros, aoIrParaPag
   }
 
   // Nada achado (nem apoio) e sem filtro aplicado: não há o que filtrar.
-  if (dados.total === 0 && dados.apoio.length === 0 && tuss.total === 0 && !comFiltro) return <div className="resultados__principal">{centro}</div>;
+  if (dados.total === 0 && apoioDaBusca.length === 0 && tuss.total === 0 && !comFiltro) return <div className="resultados__principal">{centro}</div>;
 
   return (
     <div className="resultados">
