@@ -24,7 +24,10 @@ fn servidor() -> &'static str {
 }
 #[cfg(feature = "servidor-local")]
 fn cortesia_da_prova(c: &Cortesia) -> Cortesia {
-    Cortesia { porta: 1, ..c.clone() }
+    Cortesia {
+        porta: 1,
+        ..c.clone()
+    }
 }
 #[cfg(not(feature = "servidor-local"))]
 fn cortesia_da_prova(c: &Cortesia) -> Cortesia {
@@ -126,7 +129,15 @@ pub fn baixar(
     cancelar: &std::sync::atomic::AtomicBool,
     progresso: impl FnMut(crate::cortesia::Evento),
 ) -> Result<Vec<PathBuf>, ErroDownload> {
-    baixar_de(servidor(), PASTA, plano, pasta, &cortesia_da_prova(cortesia), cancelar, progresso)
+    baixar_de(
+        servidor(),
+        PASTA,
+        plano,
+        pasta,
+        &cortesia_da_prova(cortesia),
+        cancelar,
+        progresso,
+    )
 }
 
 /// Como [`baixar`], de um servidor e pasta remota dados.
