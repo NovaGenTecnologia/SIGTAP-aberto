@@ -45,6 +45,8 @@ export function CampoDeConsulta({ valor, aoMudar, aoEscolherRecente, aoAbrirFavo
   const idLista = `${idBase}-lista`;
   const campo = useRef<HTMLInputElement>(null);
   const [aberta, setAberta] = useState(false);
+  // Foco automático ao abrir a aba não abre a lista: só clique ou tecla.
+  const focoInicial = useRef(autoFoco === true);
   const [ativa, setAtiva] = useState(0);
   const { itens: recentes, limpar } = usePesquisasRecentes();
   const favoritos = (useMarcados("procedimento").data ?? []).filter((i) => i.favorito && i.existe).slice(0, MAX_FAVORITOS);
@@ -100,7 +102,7 @@ export function CampoDeConsulta({ valor, aoMudar, aoEscolherRecente, aoAbrirFavo
           className="campo__entrada consulta-campo__entrada" placeholder="Código, nome do procedimento ou CID" autoComplete="off" spellCheck={false}
           autoFocus={autoFoco} value={valor}
           onChange={(e) => { aoMudar(e.target.value); setAtiva(0); setAberta(e.target.value === ""); }}
-          onFocus={(e) => { if (e.target.value === "") abrir(); }}
+          onFocus={(e) => { if (focoInicial.current) { focoInicial.current = false; return; } if (e.target.value === "") abrir(); }}
           onClick={(e) => { if ((e.target as HTMLInputElement).value === "" && !mostrar) abrir(); }}
           onBlur={() => setAberta(false)}
           onKeyDown={aoTeclar} />
