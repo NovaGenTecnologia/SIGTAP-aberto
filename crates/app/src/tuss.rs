@@ -309,7 +309,7 @@ pub fn texto(p: &Pastas, g: &Gestor, qual: &str) -> Result<String, String> {
         "votos" => {
             let catalogo = sa_tuss::ler_mapa(MAPA_BASE)?;
             let sem: Vec<String> = r.sem_equivalente().iter().map(|s| s.tuss.clone()).collect();
-            let chave = chave_anonima(&pasta(p))?;
+            let chave = sa_tuss::votos::id_publico(&chave_anonima(&pasta(p))?);
             sa_tuss::votos::exportar(r.mapa(), &sem, &catalogo, &chave, &sa_tuss::hoje())
         }
         _ => Err("Escolha qual lista salvar: \"mapa\", \"sem\" ou \"votos\".".into()),

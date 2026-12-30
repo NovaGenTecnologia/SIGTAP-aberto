@@ -2181,10 +2181,16 @@ async fn salvar_relatorio(
         })
         .take(80)
         .collect();
+    let csv = limpo.to_lowercase().ends_with(".csv");
+    let (nome_arq, filtro, ext) = if csv {
+        (limpo.clone(), "Planilha (.csv)", "csv")
+    } else {
+        (format!("{limpo}.txt"), "Texto (.txt)", "txt")
+    };
     let Some(destino) = dialogo_de_arquivo(&app)
         .set_title("Salvar relatório")
-        .set_file_name(format!("{limpo}.txt"))
-        .add_filter("Texto (.txt)", &["txt"])
+        .set_file_name(nome_arq)
+        .add_filter(filtro, &[ext])
         .blocking_save_file()
         .and_then(|p| p.into_path().ok())
     else {

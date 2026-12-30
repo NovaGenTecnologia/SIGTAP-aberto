@@ -107,7 +107,7 @@ pub fn ligar(p: &Pastas, ligar: bool) -> Result<Value, String> {
 
 /// O que seria enviado agora, exatamente: o identificador anônimo e cada voto.
 pub fn fila(p: &Pastas, g: &Gestor) -> Result<Value, String> {
-    let chave = tuss::chave_anonima(&tuss::pasta(p))?;
+    let chave = sa_tuss::votos::id_publico(&tuss::chave_anonima(&tuss::pasta(p))?);
     let votos: Vec<Value> = fila_atual(p, g)?
         .iter()
         .map(|v| json!({ "tuss": v.tuss, "sigtap": v.sigtap, "certo": v.a_favor }))

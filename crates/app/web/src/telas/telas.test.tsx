@@ -130,4 +130,6 @@ test("Sobre só descreve a base colaborativa quando ela existe, e diz o que é e
   com("#/painel", <Sobre aberto aoFechar={() => {}} />);
   expect(await screen.findByText(/Base colaborativa \(desligada por padrão\)/)).toBeInTheDocument();
   expect(screen.getByText(/endereço de rede da conexão/)).toBeInTheDocument();
+  expect(screen.queryByText(/Sem cadastro, conta nem telemetria/)).toBeNull();
+  expect(screen.getByText(/Só sai do computador o que você ligar/)).toBeInTheDocument();
 });

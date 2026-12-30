@@ -65,7 +65,13 @@ if ($Prova) {
     Set-Content -Path $Local -Value $modelo -Encoding UTF8
     Rodar "criar as tabelas locais" { W d1 execute consenso --local --file=schema.sql -c wrangler.local.toml } | Out-Null
     Write-Host "Tabelas criadas no banco local."
-  } finally { Pop-Location }
+  } finally {
+    Pop-Location
+    # A prova não deixa nada para trás: o arquivo de configuração fictício e o banco local.
+    Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath $Local
+    $locais = Join-Path $Servico ".wrangler"
+    if (Test-Path $locais) { Remove-Item -Recurse -Force -ErrorAction SilentlyContinue -LiteralPath $locais }
+  }
 } else {
   Push-Location $Servico
   try {

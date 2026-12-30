@@ -50,7 +50,7 @@ export function Sobre({ aberto, aoFechar }: { aberto: boolean; aoFechar: () => v
         <p>Obrigado por usar. Projeto da NovaGen Tecnologia e seus contribuidores.</p>
         <p>Para quem fatura no SUS: consulta à Tabela SIGTAP com histórico por competência e conferência antes do envio, para evitar glosas.</p>
         <dl className="sobre__promessas">
-          {PROMESSAS.map(([t, d]) => (<div key={t}><dt>{t}</dt><dd>{d}</dd></div>))}
+          {PROMESSAS.map(([t, d]) => (<div key={t}><dt>{t}</dt><dd>{t === "Fica no seu computador" && colab.data?.disponivel ? "Sem cadastro nem conta. Só sai do computador o que você ligar na base colaborativa, descrita abaixo." : d}</dd></div>))}
         </dl>
         <div className="sobre__acoes">
           <Botao isDisabled={!repo} onPress={() => repo && void abrir(repo)}>Código-fonte no GitHub</Botao>
