@@ -1,7 +1,7 @@
 import { CabecalhoDePagina } from "../../componentes/dominio/CabecalhoDePagina";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { tussConsultar } from "../../api/comandos";
+import { tuss20Consultar, tussConsultar } from "../../api/comandos";
 import { Botao } from "../../componentes/base/Botao";
 import { Carregando, EstadoErro } from "../../componentes/dominio/Estados";
 import { ir } from "../../shell/rotas";
@@ -15,6 +15,7 @@ export function ConsultarTuss({ busca }: { busca: string }) {
   useEffect(() => setTexto(busca), [busca]);
   const alvo = busca.trim();
   const q = useQuery({ queryKey: ["tuss_consultar", alvo], queryFn: () => tussConsultar(alvo), enabled: alvo !== "" });
+  const med = useQuery({ queryKey: ["tuss20_consultar", alvo], queryFn: () => tuss20Consultar(alvo), enabled: alvo !== "" });
   const enviar = () => ir("consultar", "tuss", ...(texto.trim() ? [texto.trim()] : []));
   return (
     <div className="consultar consultar-tuss">
@@ -64,6 +65,36 @@ export function ConsultarTuss({ busca }: { busca: string }) {
             </>
           )}
         </>
+      )}
+      {med.data?.linhas && med.data.linhas.length > 0 && (
+        <section aria-labelledby="tuss20-itens">
+          <h2 id="tuss20-itens">Medicamentos da TUSS 20</h2>
+          <p>
+            {med.data.total} {med.data.total === 1 ? "apresentação" : "apresentações"}
+            {(med.data.total ?? 0) > med.data.linhas.length ? `; mostrando as ${med.data.linhas.length} primeiras. Refine a busca.` : "."}{" "}
+            Ligações com o SIGTAP não confirmadas.
+          </p>
+          <ul aria-label="Apresentações da TUSS 20">
+            {med.data.linhas.map((l) => (
+              <li key={l.codigo} className="tuss-item">
+                <h3><span className="num">{l.codigo}</span> {l.termo} <span>{l.apresentacao}</span> <span>{l.laboratorio}</span></h3>
+                {l.sigtap.length > 0 ? (
+                  <ul aria-label={`Procedimentos SIGTAP ligados a ${l.codigo}`}>
+                    {l.sigtap.map((p) => (
+                      <li key={p.sigtap} className="tuss-par">
+                        <span className="num">{mascararProcedimento(p.sigtap)}</span>
+                        <span>{p.nome}</span>
+                        <Botao variante="discreto" aria-label={`Abrir a ficha ${p.sigtap}`} onPress={() => ir("consultar", p.sigtap)}>ficha</Botao>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>{med.data.sigtap_carregado ? "Nenhum item do SIGTAP ligado." : "SIGTAP não carregado."}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

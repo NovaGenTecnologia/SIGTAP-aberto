@@ -1877,6 +1877,17 @@ async fn tuss20_do_sigtap(
     tuss_em_fundo(move || tuss::medicamentos_do_sigtap(&p, &g, &codigo)).await
 }
 
+/// Sentido inverso: apresentações da TUSS 20 e os itens do grupo 06 do SIGTAP ligados a elas.
+#[tauri::command]
+async fn tuss20_consultar(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+    busca: String,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || tuss::medicamentos_consultar(&p, &g, &busca)).await
+}
+
 /// Instala a planilha da TUSS 22 que a pessoa baixou no navegador.
 #[tauri::command]
 async fn tuss_importar(
@@ -2421,6 +2432,7 @@ fn main() {
             tuss20_baixar,
             tuss20_estado,
             tuss20_do_sigtap,
+            tuss20_consultar,
             tuss_verificar,
             cmed_estado,
             cmed_verificar,

@@ -592,6 +592,13 @@ export interface MedicamentosDoSigtap {
   substancia_pela_cmed?: boolean;
   preco_da_cmed?: boolean;
 }
+/** Sentido TUSS 20 → SIGTAP: apresentações achadas e os itens do grupo 06 ligados a cada uma. */
+export interface ConsultaMedicamentosTuss {
+  planilha_instalada: boolean;
+  sigtap_carregado?: boolean;
+  total?: number;
+  linhas?: (Omit<ApresentacaoTuss20, "pf" | "pmvg"> & { sigtap: { sigtap: string; nome: string }[] })[];
+}
 export interface CandidatoTuss { sigtap: string; nome: string; pontuacao: number }
 
 // ---- Simulador de produção (forma conferida contra crates/query/src/simulador.rs) ----

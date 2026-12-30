@@ -8,6 +8,7 @@
 use crate::servico::Pastas;
 use sa_tuss::revisao::{Revisao, Situacao, ler_sem_equivalente, texto_mapa, texto_sem_equivalente};
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -20,6 +21,8 @@ pub struct Medicamentos {
     base: Vec<sa_tuss::medicamentos::Apresentacao>,
     prep: Vec<sa_tuss::medicamentos::Preparada>,
     com_substancia_da_cmed: usize,
+    /// Sentido inverso (índice da apresentação → itens do grupo 06 do SIGTAP), refeito se o banco do SIGTAP mudar.
+    inverso: Mutex<Option<(String, Arc<HashMap<usize, Vec<(String, String)>>>)>>,
 }
 
 #[derive(Default)]
@@ -294,6 +297,7 @@ fn carregar_medicamentos(p: &Pastas, g: &Gestor) -> Result<Option<Arc<Medicament
         base,
         prep,
         com_substancia_da_cmed: com,
+        inverso: Mutex::new(None),
     });
     *guarda = Some(m.clone());
     Ok(Some(m))
@@ -354,6 +358,81 @@ pub fn medicamentos_do_sigtap(p: &Pastas, g: &Gestor, codigo: &str) -> Result<Va
         "linhas": linhas,
         "substancia_pela_cmed": m.com_substancia_da_cmed > 0,
         "preco_da_cmed": banco_cmed(p).exists(),
+    }))
+}
+
+type Inverso = Arc<HashMap<usize, Vec<(String, String)>>>;
+
+fn inverso_dos_medicamentos(p: &Pastas, m: &Medicamentos) -> Result<Inverso, String> {
+    let banco = p.sigtap_db();
+    let chave = std::fs::metadata(&banco)
+        .map(|x| format!("{}:{:?}", x.len(), x.modified().ok()))
+        .unwrap_or_default();
+    let mut g = m.inverso.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((k, v)) = g.as_ref() {
+        if *k == chave {
+            return Ok(v.clone());
+        }
+    }
+    let mut mapa: HashMap<usize, Vec<(String, String)>> = HashMap::new();
+    if banco.exists() && sa_tuss::tem_procedimentos(&banco)? {
+        let procs = sa_tuss::procedimentos_vigentes(&banco)?;
+        for (c, n, l) in sa_tuss::medicamentos::ligar_grupo06(&procs, &m.prep) {
+            for i in l {
+                mapa.entry(i).or_default().push((c.clone(), n.clone()));
+            }
+        }
+    }
+    let v = Arc::new(mapa);
+    *g = Some((chave, v.clone()));
+    Ok(v)
+}
+
+/// Sentido TUSS 20 → SIGTAP: apresentações de medicamento (código por prefixo ou palavras do termo)
+/// com os itens do grupo 06 do SIGTAP que a regra liga a elas. Sempre sugestão, nunca confirmada.
+pub fn medicamentos_consultar(p: &Pastas, g: &Gestor, busca: &str) -> Result<Value, String> {
+    let Some(m) = carregar_medicamentos(p, g)? else {
+        return Ok(json!({ "planilha_instalada": false }));
+    };
+    let inv = inverso_dos_medicamentos(p, &m)?;
+    let q = sa_tuss::medicamentos::normalizar(busca);
+    let palavras: Vec<&str> = q.split_whitespace().collect();
+    let digitos = !q.is_empty() && q.chars().all(|c| c.is_ascii_digit());
+    let acha = |a: &sa_tuss::medicamentos::Apresentacao| {
+        if palavras.is_empty() {
+            false
+        } else if digitos {
+            a.codigo.starts_with(q.as_str())
+        } else {
+            let t = sa_tuss::medicamentos::normalizar(&format!("{} {}", a.termo, a.apresentacao));
+            palavras.iter().all(|w| t.contains(w))
+        }
+    };
+    let achados: Vec<usize> = (0..m.base.len()).filter(|&i| acha(&m.base[i])).collect();
+    let linhas: Vec<Value> = achados
+        .iter()
+        .take(LIMITE_CONSULTA)
+        .map(|&i| {
+            let a = &m.base[i];
+            let sig: Vec<Value> = inv
+                .get(&i)
+                .map(|v| {
+                    v.iter()
+                        .map(|(c, n)| json!({ "sigtap": c, "nome": n }))
+                        .collect()
+                })
+                .unwrap_or_default();
+            json!({
+                "codigo": a.codigo, "termo": a.termo, "apresentacao": a.apresentacao,
+                "laboratorio": a.laboratorio, "sigtap": sig,
+            })
+        })
+        .collect();
+    Ok(json!({
+        "planilha_instalada": true,
+        "sigtap_carregado": p.sigtap_db().exists(),
+        "total": achados.len(),
+        "linhas": linhas,
     }))
 }
 
@@ -705,6 +784,24 @@ mod testes {
         // sem a lista da CMED instalada, não há preço
         assert_eq!(v["preco_da_cmed"], json!(false));
         assert!(v["linhas"][0]["pf"].is_null());
+        // sentido inverso: o item da TUSS 20 mostra o SIGTAP ligado; o outro, nenhum
+        let v = medicamentos_consultar(&p, &g, "9000000").unwrap();
+        assert_eq!(v["total"], json!(2));
+        let por_codigo = |c: &str| {
+            v["linhas"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|l| l["codigo"] == json!(c))
+                .unwrap()["sigtap"]
+                .clone()
+        };
+        assert_eq!(por_codigo("90000001")[0]["sigtap"], json!("0604500041"));
+        assert_eq!(por_codigo("90000002").as_array().unwrap().len(), 0);
+        assert_eq!(
+            medicamentos_consultar(&p, &g, "").unwrap()["total"],
+            json!(0)
+        );
         let v = medicamentos_do_sigtap(&p, &g, "0604040059").unwrap();
         assert_eq!(v["situacao"], json!("associacao"));
         let v = medicamentos_do_sigtap(&p, &g, "0604500050").unwrap();

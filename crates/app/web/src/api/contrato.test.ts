@@ -54,6 +54,7 @@ const casos: [string, () => Promise<unknown>, string, Record<string, unknown>?][
   ["TUSS: texto do mapa", () => c.tussTexto("mapa"), "tuss_texto", { qual: "mapa" }],
   ["TUSS 20: estado", () => c.tuss20Estado(), "tuss20_estado", undefined],
   ["TUSS 20: baixar", () => c.tuss20Baixar(), "tuss20_baixar", undefined],
+  ["TUSS 20: consultar", () => c.tuss20Consultar("lamotrigina"), "tuss20_consultar", { busca: "lamotrigina" }],
   ["TUSS 20: do SIGTAP", () => c.tuss20DoSigtap("0604500114"), "tuss20_do_sigtap", { codigo: "0604500114" }],
   ["TUSS: baixar sem endereço", () => c.tussBaixar(), "tuss_baixar", { endereco: null }],
   ["TUSS: baixar com endereço", () => c.tussBaixar("https://www.ans.gov.br/x.zip"), "tuss_baixar", { endereco: "https://www.ans.gov.br/x.zip" }],
