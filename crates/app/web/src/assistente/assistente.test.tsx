@@ -407,6 +407,16 @@ describe("passo pronto", () => {
     expect(screen.getByRole("button", { name: "Finalizar" })).toBeEnabled();
   });
 
+  test("a pendência em andamento tem Cancelar", async () => {
+    const u = userEvent.setup();
+    pendente();
+    montar();
+    await screen.findByRole("heading", { level: 1, name: "Quase pronto" });
+    act(() => aoProgresso(rodandoCnes));
+    await u.click(await screen.findByRole("button", { name: "Cancelar" }));
+    expect(m.cancelar).toHaveBeenCalledTimes(1);
+  });
+
   test("ao terminar a pendência o botão habilita sozinho", async () => {
     pendente();
     montar();

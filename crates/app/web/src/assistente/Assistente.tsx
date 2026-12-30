@@ -49,7 +49,7 @@ export function Assistente({ aoConcluir }: { aoConcluir?: () => void }) {
   const [escopo, setEscopo] = useState("uf");
   const [pulouUnidade, setPulouUnidade] = useState(false);
   const [seguiuSemSigtap, setSeguiuSemSigtap] = useState(false);
-  const { tarefas, repetir } = useTarefas();
+  const { tarefas, repetir, cancelar } = useTarefas();
   const repetirRef = useRef(repetir);
   repetirRef.current = repetir;
   const [automaticas, setAutomaticas] = useState(0);
@@ -92,7 +92,7 @@ export function Assistente({ aoConcluir }: { aoConcluir?: () => void }) {
   }, [sigtapFalhou, faltaSigtap, restamTentativas, automaticas, tarefaSigtap.fim]);
   const notaSigtap = !sigtapFalhou ? undefined
     : restamTentativas ? `Nova tentativa automática em ${(ESPERAS_AUTOMATICAS_MS[automaticas] ?? 0) / 60_000} min.`
-      : "Tente de novo mais tarde ou baixe pelo site oficial e importe a pasta em Dados.";
+      : "Tente de novo mais tarde.";
 
   const pendentes0 = s && etapa === "pronto" ? calcularPendencias(s, cnes.data, tarefas, { ufEscolhida: uf, pulouUnidade }) : [];
   const pendentes = pendentes0.map((p) => (p.fonte === "sigtap" && notaSigtap ? { ...p, nota: notaSigtap } : p));
@@ -129,7 +129,7 @@ export function Assistente({ aoConcluir }: { aoConcluir?: () => void }) {
               {etapa === "uf" && <PassoUf aoEscolher={(u, e) => { setEscopo(e); setUfEscolhida(u); }} />}
               {etapa === "cnes" && uf && <PassoCnes tarefa={tarefaCnes} uf={uf} escopo={escopo} aoIniciarBusca={() => { buscaPedida.current = uf; }} aoDepois={() => adiarUnidade(uf)} />}
               {etapa === "unidade" && uf && <PassoUnidade uf={uf} aoPular={() => setPulouUnidade(true)} />}
-              {etapa === "pronto" && <PassoPronto unidade={cnes.data?.minha?.nome ?? null} uf={uf} pendencias={pendentes} aoTentar={tentar} aoAbrir={() => { ir("painel"); aoConcluir?.(); }} />}
+              {etapa === "pronto" && <PassoPronto unidade={cnes.data?.minha?.nome ?? null} uf={uf} pendencias={pendentes} aoTentar={tentar} aoCancelar={(p) => void cancelar(p.fonte)} aoAbrir={() => { ir("painel"); aoConcluir?.(); }} />}
             </>
           )}
         </section>
