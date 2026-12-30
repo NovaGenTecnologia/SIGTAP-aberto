@@ -21,6 +21,8 @@ export function useConsultaTuss(busca: string) {
   const total = (q.data?.total ?? 0) + (med.data?.total ?? 0);
   return { alvo, q, med, total, carregando: ligado && (q.isPending || med.isPending) };
 }
+/** Procedimentos que não existem na competência escolhida vão para o fim (o par continua no mapa). */
+const vigentesPrimeiro = <T extends { nome?: string | null }>(pares: T[]): T[] => [...pares.filter((p) => p.nome != null), ...pares.filter((p) => p.nome == null)];
 type ConsultaTussEstado = ReturnType<typeof useConsultaTuss>;
 
 /** Itens TUSS com os procedimentos SIGTAP ligados (sentido TUSS → SIGTAP), mais os medicamentos da TUSS 20. */
@@ -46,12 +48,12 @@ export function CorpoTuss({ alvo, q, med }: Pick<ConsultaTussEstado, "alvo" | "q
                     {l.fora_da_versao && <p className="tuss-par__aviso">Este código está {AVISO_FORA_DA_VERSAO}.</p>}
                     {l.pares.length > 0 ? (
                       <ul aria-label={`Procedimentos SIGTAP ligados a ${l.codigo}`}>
-                        {ordenarPorProximidade(l.pares).map((p) => (
+                        {vigentesPrimeiro(ordenarPorProximidade(l.pares)).map((p) => (
                           <li key={p.sigtap} className="tuss-par">
                             <span className="num">{mascararProcedimento(p.sigtap)}</span>
-                            <span>{p.nome ?? <span className="ficha-itens__sem">sem nome vigente no SIGTAP carregado</span>}</span>
+                            <span>{p.nome ?? <span className="ficha-itens__sem">não existe nesta competência (o par vale em outras)</span>}</span>
                             <DetalheDoPar origem={p.origem} grau={p.grau} data={p.data} />
-                            <Botao variante="discreto" aria-label={`Abrir a ficha ${p.sigtap}`} onPress={() => ir("consultar", p.sigtap)}>ficha</Botao>
+                            {p.nome != null && <Botao variante="discreto" aria-label={`Abrir a ficha ${p.sigtap}`} onPress={() => ir("consultar", p.sigtap)}>ficha</Botao>}
                           </li>
                         ))}
                       </ul>
