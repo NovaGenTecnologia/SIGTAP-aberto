@@ -201,6 +201,33 @@ test("foca sozinho quando pedido", () => {
   expect(screen.getByRole("combobox", { name: "Buscar" })).toHaveFocus();
 });
 
+test("com foco automático a lista só abre ao clicar no campo", async () => {
+  const u = userEvent.setup();
+  guardarPesquisa("rm");
+  usarMarcados([]);
+  render(<CampoDeConsulta valor="" aoMudar={() => {}} aoEscolherRecente={() => {}} aoAbrirFavorito={() => {}} autoFoco />);
+  const c = screen.getByRole("combobox", { name: "Buscar" });
+  expect(c).toHaveFocus();
+  expect(screen.queryByRole("listbox")).toBeNull();
+  await u.click(c);
+  expect(screen.getByRole("listbox")).toBeInTheDocument();
+});
+
+test("com foco automático, digitar e apagar tudo abre a lista", async () => {
+  const u = userEvent.setup();
+  guardarPesquisa("rm");
+  usarMarcados([]);
+  function Pai() {
+    const [v, setV] = useState("");
+    return <CampoDeConsulta valor={v} aoMudar={setV} aoEscolherRecente={() => {}} aoAbrirFavorito={() => {}} autoFoco />;
+  }
+  render(<Pai />);
+  await u.keyboard("a");
+  expect(screen.queryByRole("listbox")).toBeNull();
+  await u.keyboard("{Backspace}");
+  expect(screen.getByRole("listbox")).toBeInTheDocument();
+});
+
 test("fichas abertas aparecem como Fichas recentes, sem repetir o favorito, e abrem a ficha", async () => {
   const u = userEvent.setup();
   guardarFicha("0301010072", "CONSULTA MEDICA EM ATENÇÃO ESPECIALIZADA");
