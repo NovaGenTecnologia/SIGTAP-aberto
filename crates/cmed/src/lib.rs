@@ -410,6 +410,28 @@ impl Banco {
         ids.iter().map(|g| self.item(g)).collect()
     }
 
+    /// Registro ANVISA → substância (primeira apresentação de cada registro), para ligar a lista a
+    /// outras tabelas. Só registros numéricos de 9 dígitos ou mais.
+    pub fn substancias_por_registro(
+        &self,
+    ) -> Result<std::collections::HashMap<String, String>, String> {
+        let mut s = self
+            .c
+            .prepare("SELECT registro, substancia FROM item WHERE substancia <> '' ORDER BY ggrem")
+            .map_err(|e| e.to_string())?;
+        let mut m = std::collections::HashMap::new();
+        for r in s
+            .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+            .map_err(|e| e.to_string())?
+        {
+            let (reg, sub) = r.map_err(|e| e.to_string())?;
+            if reg.len() >= 9 && reg.bytes().all(|b| b.is_ascii_digit()) {
+                m.entry(reg).or_insert(sub);
+            }
+        }
+        Ok(m)
+    }
+
     pub fn item(&self, ggrem: &str) -> Result<Item, String> {
         let mut x = self
             .c
@@ -556,6 +578,9 @@ mod testes {
         assert_eq!(b.buscar("BETA", 10).unwrap().len(), 1);
         assert!(b.buscar("100%", 10).unwrap().is_empty());
         assert_eq!(b.buscar("lab x", 10).unwrap().len(), 1);
+        let m = b.substancias_por_registro().unwrap();
+        assert_eq!(m["1234567890123"], "ALFA;BETA");
+        assert_eq!(m["1234567890999"], "GAMA");
     }
 
     #[test]
