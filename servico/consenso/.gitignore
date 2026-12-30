@@ -1,0 +1,5 @@
+node_modules/
+.wrangler/
+.dev.vars
+wrangler.local.toml
+consenso-token.tmp

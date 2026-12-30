@@ -5,6 +5,7 @@ import { useAvisos } from "../../componentes/base/Avisos";
 import { Botao } from "../../componentes/base/Botao";
 import { CampoTexto } from "../../componentes/base/CampoTexto";
 import { AvisoDeLimite } from "../../componentes/dominio/AvisoDeLimite";
+import { Colaborar } from "./Colaborar";
 import { textoDoErro } from "../../util/erros";
 import { Tuss20 } from "./Tuss20";
 import "../telas.css";
@@ -66,6 +67,7 @@ export function AbaTuss() {
         </AvisoDeLimite>
         {erro && <div className="estado estado--erro" role="alert"><p className="estado__texto">{erro}</p></div>}
       </section>
+      <Colaborar />
       <Tuss20 />
     </div>
   );

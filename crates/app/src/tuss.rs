@@ -31,11 +31,11 @@ pub struct Gestor {
     medicamentos: Mutex<Option<Arc<Medicamentos>>>,
 }
 
-fn pasta(p: &Pastas) -> PathBuf {
+pub(crate) fn pasta(p: &Pastas) -> PathBuf {
     p.dados.join("tuss")
 }
 
-fn gravar(caminho: &Path, texto: &str) -> Result<(), String> {
+pub(crate) fn gravar(caminho: &Path, texto: &str) -> Result<(), String> {
     let tmp = caminho.with_extension("tmp");
     std::fs::write(&tmp, texto)
         .map_err(|e| format!("Não consegui gravar {} ({e}).", caminho.display()))?;
@@ -561,7 +561,7 @@ pub fn texto(p: &Pastas, g: &Gestor, qual: &str) -> Result<String, String> {
         "votos" => {
             let catalogo = sa_tuss::ler_mapa(MAPA_BASE)?;
             let sem: Vec<String> = r.sem_equivalente().iter().map(|s| s.tuss.clone()).collect();
-            let chave = chave_anonima(&pasta(p))?;
+            let chave = sa_tuss::votos::id_publico(&chave_anonima(&pasta(p))?);
             sa_tuss::votos::exportar(r.mapa(), &sem, &catalogo, &chave, &sa_tuss::hoje())
         }
         _ => Err("Escolha qual lista salvar: \"mapa\", \"sem\" ou \"votos\".".into()),
@@ -569,7 +569,7 @@ pub fn texto(p: &Pastas, g: &Gestor, qual: &str) -> Result<String, String> {
 }
 
 /// Identificador anônimo deste computador: sorteado na primeira vez e guardado em `dados\tuss`.
-fn chave_anonima(dir: &Path) -> Result<String, String> {
+pub(crate) fn chave_anonima(dir: &Path) -> Result<String, String> {
     let arq = dir.join("chave-anonima.txt");
     if let Ok(c) = std::fs::read_to_string(&arq)
         && sa_tuss::votos::chave_valida(c.trim())
@@ -720,6 +720,55 @@ mod testes {
         // reinstalar a planilha não perde a revisão
         instalar_planilha(&p, &g2, &xlsx(), "teste").unwrap();
         assert_eq!(estado(&p, &g2).unwrap()["resumo"]["pendentes"], json!(0));
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn envio_so_do_que_falta_e_a_fila_sobrevive_a_queda() {
+        use crate::colaborar::{enviar_com, testes::servidor};
+        let d = tmp("envio");
+        let p = Pastas { dados: d.clone() };
+        let g = Gestor::default();
+        instalar_planilha(&p, &g, &xlsx(), "teste").unwrap();
+        aceitar(&p, &g, "99990001", "0301010072", Some(3)).unwrap();
+        std::fs::write(d.join("tuss/participar.txt"), "sim\n").unwrap();
+        let (url, corpos) = servidor(vec![503, 200, 200]);
+        let r1 = enviar_com(&p, &g, &url, 4).unwrap();
+        assert_eq!(
+            (r1["enviados"].clone(), r1["restantes"].clone()),
+            (json!(0), json!(1))
+        );
+        assert!(r1["aviso"].is_string());
+        let r2 = enviar_com(&p, &g, &url, 4).unwrap();
+        assert_eq!(
+            (r2["enviados"].clone(), r2["restantes"].clone()),
+            (json!(1), json!(0))
+        );
+        let r3 = enviar_com(&p, &g, &url, 4).unwrap();
+        assert_eq!(r3["enviados"], json!(0));
+        let c = corpos.lock().unwrap();
+        assert_eq!(c.len(), 2, "o que já foi aceito não vai de novo");
+        assert!(c[1].contains("\"t\":\"99990001\"") && c[1].contains("\"pow\""));
+        assert!(!c[1].contains("revisao"), "só códigos, voto e chave");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Prova manual contra o Worker local (`wrangler dev`): SA_URL_SERVICO_TESTE=http://127.0.0.1:8799/v1/votos
+    #[test]
+    #[ignore = "precisa do Worker local rodando"]
+    fn envio_contra_o_worker_local() {
+        use crate::colaborar::enviar_com;
+        let Ok(url) = std::env::var("SA_URL_SERVICO_TESTE") else {
+            return;
+        };
+        let d = tmp("worker");
+        let p = Pastas { dados: d.clone() };
+        let g = Gestor::default();
+        instalar_planilha(&p, &g, &xlsx(), "teste").unwrap();
+        aceitar(&p, &g, "99990001", "0301010072", Some(3)).unwrap();
+        std::fs::write(d.join("tuss/participar.txt"), "sim\n").unwrap();
+        let r = enviar_com(&p, &g, &url, sa_tuss::envio::BITS_PROVA).unwrap();
+        assert_eq!(r["enviados"], json!(1), "{r}");
         let _ = std::fs::remove_dir_all(&d);
     }
 

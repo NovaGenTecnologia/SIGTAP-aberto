@@ -7,6 +7,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod cmed;
+mod colaborar;
 mod janela;
 mod servico;
 mod tarefas;
@@ -1948,6 +1949,57 @@ async fn tuss_consenso_importar(
     .await
 }
 
+#[tauri::command]
+async fn tuss_participar_estado(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || Ok(colaborar::estado(&p, &g))).await
+}
+
+#[tauri::command]
+async fn tuss_participar_ligar(s: Estado<'_>, ligar: bool) -> Result<serde_json::Value, String> {
+    let p = s.pastas.clone();
+    tuss_em_fundo(move || colaborar::ligar(&p, ligar)).await
+}
+
+#[tauri::command]
+async fn tuss_participar_fila(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || colaborar::fila(&p, &g)).await
+}
+
+#[tauri::command]
+async fn tuss_consenso_baixar(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || colaborar::baixar_consenso(&p, &g)).await
+}
+
+/// Há consenso da comunidade mais novo publicado? Só avisa: não instala.
+#[tauri::command]
+async fn tuss_consenso_verificar(s: Estado<'_>) -> Result<serde_json::Value, String> {
+    let p = s.pastas.clone();
+    tauri::async_runtime::spawn_blocking(move || colaborar::verificar_consenso(&p))
+        .await
+        .map_err(|e| format!("falha interna ao consultar o servidor ({e})"))
+}
+
+#[tauri::command]
+async fn tuss_participar_enviar(
+    s: Estado<'_>,
+    g: EstadoTuss<'_>,
+) -> Result<serde_json::Value, String> {
+    let (p, g) = (s.pastas.clone(), g.inner().clone());
+    tuss_em_fundo(move || colaborar::enviar(&p, &g)).await
+}
+
 /// Janela para escolher o consenso da comunidade.
 #[tauri::command]
 async fn escolher_consenso_tuss(app: AppHandle) -> Option<String> {
@@ -2203,10 +2255,16 @@ async fn salvar_relatorio(
         })
         .take(80)
         .collect();
+    let csv = limpo.to_lowercase().ends_with(".csv");
+    let (nome_arq, filtro, ext) = if csv {
+        (limpo.clone(), "Planilha (.csv)", "csv")
+    } else {
+        (format!("{limpo}.txt"), "Texto (.txt)", "txt")
+    };
     let Some(destino) = dialogo_de_arquivo(&app)
         .set_title("Salvar relatório")
-        .set_file_name(format!("{limpo}.txt"))
-        .add_filter("Texto (.txt)", &["txt"])
+        .set_file_name(nome_arq)
+        .add_filter(filtro, &[ext])
         .blocking_save_file()
         .and_then(|p| p.into_path().ok())
     else {
@@ -2440,6 +2498,12 @@ fn main() {
             tuss_importar,
             escolher_planilha_tuss,
             tuss_consenso_importar,
+            tuss_participar_estado,
+            tuss_participar_ligar,
+            tuss_participar_fila,
+            tuss_participar_enviar,
+            tuss_consenso_baixar,
+            tuss_consenso_verificar,
             escolher_consenso_tuss,
             salvar_relatorio,
             arvore,

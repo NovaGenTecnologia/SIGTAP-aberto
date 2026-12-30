@@ -93,3 +93,16 @@ jobs:
         run: npm test
       - name: Licenças das dependências
         run: npm run licencas
+
+  servico-consenso:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: servico/consenso
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Testes do serviço (sem dependências)
+        run: npm test

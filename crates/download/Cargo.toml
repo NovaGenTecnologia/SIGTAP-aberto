@@ -13,6 +13,8 @@ workspace = true
 [features]
 # Servidor FTP local para testes de integração (não entra no programa).
 servidor-falso = []
+# Só prova (nunca nos pacotes): aponta a base colaborativa para um serviço local em 127.0.0.1.
+servico-local = []
 
 [dependencies]
 sa-core = { path = "../core" }
