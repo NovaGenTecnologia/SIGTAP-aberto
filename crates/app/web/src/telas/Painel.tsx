@@ -1,5 +1,8 @@
 import { CabecalhoDePagina } from "../componentes/dominio/CabecalhoDePagina";
-import { useEffect } from "react";
+import { useContext, useEffect } from "react";
+import { Progresso } from "../componentes/base/Progresso";
+import { porcentagemDe } from "../componentes/dominio/PainelDeTarefa";
+import { ContextoDeTarefas } from "../dados/tarefas";
 import { EstadoErro, EstadoVazio, CarregandoComEspera } from "../componentes/dominio/Estados";
 import { useUnidades } from "../dados/consultas";
 import { useImpacto, usePainel } from "../dados/painel";
@@ -28,6 +31,7 @@ export function Painel() {
 }
 
 function PainelInicial() {
+  const producaoBaixando = useContext(ContextoDeTarefas)?.tarefas.producao;
   const { competencia } = useSessao();
   const unidades = useUnidades();
   const minha = unidades.data?.minha ?? null;
@@ -65,8 +69,16 @@ function PainelInicial() {
       {!semUnidade && painel.data && !painel.data.disponivel && (
         <>
           <div className="painel__cartao">
-            <EstadoVazio titulo="Sem produção, não há valores nem pendências" descricao={painel.data.mensagem}
-              acao={{ rotulo: "Baixar produção", aoAcionar: () => ir("dados") }} />
+            {producaoBaixando?.ativa ? (
+              <div role="status" aria-label="Download da produção em andamento">
+                <h2>Baixando a produção</h2>
+                <Progresso rotulo="Download da produção" valor={porcentagemDe(producaoBaixando.progresso)} />
+                <p>{[producaoBaixando.progresso?.resumo, porcentagemDe(producaoBaixando.progresso) !== undefined ? `${porcentagemDe(producaoBaixando.progresso)}%` : ""].filter(Boolean).join(" · ") || "Preparando o download."}</p>
+              </div>
+            ) : (
+              <EstadoVazio titulo="Sem produção, não há valores nem pendências" descricao={painel.data.mensagem}
+                acao={{ rotulo: "Baixar produção", aoAcionar: () => ir("dados") }} />
+            )}
           </div>
         </>
       )}

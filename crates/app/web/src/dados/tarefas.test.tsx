@@ -91,7 +91,7 @@ test("o fim limpa só a fonte do evento, guarda o resultado e invalida as consul
   expect(result.current.cnes.fim).toMatchObject({ ok: true, mensagem: "Concluído" });
   expect(result.current.sigtap.ativa).toBe(true);
   const chaves = invalidar.mock.calls.map((c) => (c[0] as { queryKey: string[] }).queryKey[0]);
-  expect(chaves).toEqual(expect.arrayContaining(["situacao", "cnes_situacao", "producao_situacao", "ofertas"]));
+  expect(chaves).toEqual(expect.arrayContaining(["situacao", "cnes_situacao", "producao_situacao", "ofertas", "painel"]));
 });
 
 test("duas tarefas terminando juntas guardam cada fim", async () => {
