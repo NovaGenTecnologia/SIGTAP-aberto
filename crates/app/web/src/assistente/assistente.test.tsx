@@ -417,6 +417,16 @@ describe("passo pronto", () => {
     expect(m.cancelar).toHaveBeenCalledTimes(1);
   });
 
+  test("pendência cancelada mostra Cancelado e Tentar de novo, sem barra", async () => {
+    pendente();
+    montar();
+    await screen.findByRole("heading", { level: 1, name: "Quase pronto" });
+    act(() => aoFim({ fonte: "cnes", tarefa: 3, ok: false, cancelada: true, mensagem: "cancelado" }));
+    expect(await screen.findByText("Cancelado.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
   test("ao terminar a pendência o botão habilita sozinho", async () => {
     pendente();
     montar();

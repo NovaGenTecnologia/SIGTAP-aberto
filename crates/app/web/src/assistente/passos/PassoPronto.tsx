@@ -28,9 +28,10 @@ export interface PassoProntoProps {
 
 function LinhaDePendencia({ p, aoTentar, aoCancelar }: { p: Pendencia; aoTentar: (p: Pendencia) => void; aoCancelar: (p: Pendencia) => void }) {
   const { progresso, fim, ativa, naFila } = p.tarefa;
-  const falhou = !ativa && !!fim && !fim.ok && !fim.cancelada;
+  const cancelada = !ativa && !!fim && !fim.ok && fim.cancelada;
+  const falhou = (!ativa && !!fim && !fim.ok && !fim.cancelada) || cancelada;
   const determinado = ativa && !!progresso && !progresso.indeterminado;
-  const detalhe = falhou ? [fim.mensagem, p.nota].filter(Boolean).join(" ") : ativa ? progresso?.resumo || progresso?.mensagem || "Em andamento" : naFila > 0 ? "Na fila" : "Aguardando";
+  const detalhe = cancelada ? "Cancelado." : falhou ? [fim.mensagem, p.nota].filter(Boolean).join(" ") : ativa ? progresso?.resumo || progresso?.mensagem || "Em andamento" : naFila > 0 ? "Na fila" : "Aguardando";
   return (
     <li className="pendencia">
       <div className="pendencia__texto">
