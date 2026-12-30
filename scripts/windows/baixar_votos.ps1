@@ -11,7 +11,7 @@ param(
   [string]$ArqToken = (Join-Path $env:USERPROFILE "SIGTAP-chaves-consenso\token-exportar.dpapi")
 )
 $ErrorActionPreference = "Stop"
-$Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+$Repo = if (Test-Path (Join-Path $PSScriptRoot "servico\schema.sql")) { $PSScriptRoot } else { (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path }
 if (-not $Cli) {
   foreach ($c in @("$Repo\target\release\sigtap-aberto-cli.exe", $(if ($env:CARGO_TARGET_DIR) { "$env:CARGO_TARGET_DIR\release\sigtap-aberto-cli.exe" }), (Join-Path $PSScriptRoot "sigtap-aberto-cli.exe"), $(Get-Command sigtap-aberto-cli.exe -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }))) {
     if ($c -and (Test-Path $c)) { $Cli = $c; break }

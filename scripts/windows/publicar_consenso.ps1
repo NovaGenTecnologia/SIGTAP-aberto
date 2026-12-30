@@ -10,7 +10,7 @@
     4. cria as tabelas
     5. publica o serviço em consenso.novagentecnologia.com.br
     6. cria o token de exportação e o guarda no serviço e, cifrado pela sua conta do Windows (DPAPI), em %USERPROFILE%\SIGTAP-chaves-consenso\token-exportar.dpapi (nunca é mostrado)
-    7. gera as chaves de assinatura (pede uma senha sua) em %USERPROFILE%\SIGTAP-chaves-consenso e grava as PÚBLICAS em catalogo\chaves_consenso.txt
+    7. gera as chaves de assinatura (pede uma senha sua) em %USERPROFILE%\SIGTAP-chaves-consenso e grava as PÚBLICAS em chaves-publicas.txt (pasta própria) ou catalogo\chaves_consenso.txt (repositório)
   Com -Prova faz só o que não toca a conta (1, tabelas em banco local, 7 em pasta temporária): não entra na Cloudflare e não publica.
 #>
 param(
@@ -18,8 +18,17 @@ param(
   [switch]$Prova
 )
 $ErrorActionPreference = "Stop"
-$Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
-$Servico = Join-Path $Repo "servico\consenso"
+# Dois formatos: pasta própria (servico\ e o CLI ao lado do script; criada por montar_pasta_publicar.ps1) ou dentro do repositório.
+$PastaPropria = Test-Path (Join-Path $PSScriptRoot "servico\schema.sql")
+if ($PastaPropria) {
+  $Repo = $PSScriptRoot
+  $Servico = Join-Path $PSScriptRoot "servico"
+  $ArqPublicas = Join-Path $PSScriptRoot "chaves-publicas.txt"
+} else {
+  $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+  $Servico = Join-Path $Repo "servico\consenso"
+  $ArqPublicas = Join-Path $Repo "catalogo\chaves_consenso.txt"
+}
 $Local = Join-Path $Servico "wrangler.local.toml"
 $Dominio = "consenso.novagentecnologia.com.br"
 $env:WRANGLER_SEND_METRICS = "false"
@@ -38,10 +47,10 @@ function Rodar([string]$Nome, [scriptblock]$Comando, [switch]$Mostrar) {
 function W { & npx.cmd --yes wrangler@4 @args }
 
 Passo "1. Conferindo o ambiente"
-if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Falhar "Node.js não encontrado. Instale a versão LTS em https://nodejs.org e rode este script de novo." }
-if (-not (Test-Path (Join-Path $Servico "schema.sql"))) { Falhar "Não achei $Servico\schema.sql. Rode o script de dentro do repositório do SIGTAP Aberto." }
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Falhar "Node.js não encontrado. Instale a versão LTS (no PowerShell: winget install OpenJS.NodeJS.LTS; ou baixe em https://nodejs.org), feche esta janela, abra de novo e rode este script outra vez." }
+if (-not (Test-Path (Join-Path $Servico "schema.sql"))) { Falhar "Não achei $Servico\schema.sql. Rode o script da pasta publicar_consenso ou de dentro do repositório do SIGTAP Aberto." }
 if (-not $Cli) {
-  foreach ($c in @("$Repo\target\release\sigtap-aberto-cli.exe", $(if ($env:CARGO_TARGET_DIR) { "$env:CARGO_TARGET_DIR\release\sigtap-aberto-cli.exe" }), (Join-Path $PSScriptRoot "sigtap-aberto-cli.exe"), $(Get-Command sigtap-aberto-cli.exe -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }))) {
+  foreach ($c in @((Join-Path $PSScriptRoot "sigtap-aberto-cli.exe"), "$Repo\target\release\sigtap-aberto-cli.exe", $(if ($env:CARGO_TARGET_DIR) { "$env:CARGO_TARGET_DIR\release\sigtap-aberto-cli.exe" }), (Join-Path $PSScriptRoot "sigtap-aberto-cli.exe"), $(Get-Command sigtap-aberto-cli.exe -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }))) {
     if ($c -and (Test-Path $c)) { $Cli = $c; break }
   }
 }
@@ -117,12 +126,11 @@ else {
   $saida = Rodar "gerar as chaves" { & $Cli consenso-gerar-chaves --saida $PastaChaves }
   $publicas = ($saida -split "`r?`n") | Where-Object { $_ -match '^[0-9a-f]{64}\s+#\s+(atual|reserva)' }
   if ($publicas.Count -ne 2) { Falhar "Não consegui ler as chaves públicas da saída do comando." }
-  $arq = Join-Path $Repo "catalogo\chaves_consenso.txt"
   if (-not $Prova) {
-    $atual = Get-Content $arq -Raw
-    if ($atual -match '(?m)^[0-9a-f]{64}') { Write-Host "catalogo\chaves_consenso.txt já tem chaves; não mexi." }
-    else { Add-Content -Path $arq -Value ($publicas -join "`n") -Encoding UTF8; Write-Host "Chaves públicas gravadas em $arq." }
-  } else { Write-Host "(prova) chaves públicas lidas: $($publicas.Count); catalogo\chaves_consenso.txt não foi alterado." }
+    $atual = if (Test-Path $ArqPublicas) { Get-Content $ArqPublicas -Raw } else { "" }
+    if ($atual -match '(?m)^[0-9a-f]{64}') { Write-Host "$ArqPublicas já tem chaves; não mexi." }
+    else { Add-Content -Path $ArqPublicas -Value ($publicas -join "`n") -Encoding UTF8; Write-Host "Chaves públicas gravadas em $ArqPublicas (só as públicas; a Claude as leva ao catálogo)." }
+  } else { Write-Host "(prova) chaves públicas lidas: $($publicas.Count); $ArqPublicas não foi alterado." }
 }
 
 Passo "Pronto"
