@@ -1,7 +1,7 @@
 import type { Fonte, Situacao, SituacaoCnesCompleta } from "../api/tipos";
 import type { TarefaDeFonte } from "../dados/tarefas";
 
-export interface Pendencia { id: "sigtap" | "territorio" | "cnes"; rotulo: string; fonte: Fonte; tarefa: TarefaDeFonte }
+export interface Pendencia { id: "sigtap" | "territorio" | "cnes"; rotulo: string; fonte: Fonte; tarefa: TarefaDeFonte; nota?: string }
 
 /** O que ainda falta para o programa servir à unidade. Meses extras do SIGTAP e produção são opcionais e ficam de fora. */
 export function pendencias(

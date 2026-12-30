@@ -134,6 +134,42 @@ test("ao iniciar o download do SIGTAP o assistente avança sozinho para o estado
   expect(m.baixar).toHaveBeenCalledWith(VIGENTE);
 });
 
+describe("nova tentativa automática do SIGTAP", () => {
+  beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); });
+  afterEach(() => { vi.useRealTimers(); });
+  const falha = (cancelada: boolean) => act(() => aoFim({ fonte: "sigtap", tarefa: 1, ok: false, cancelada, mensagem: "Sem conexão" }));
+
+  test("depois de uma falha, repete sozinho após 1 minuto, até 3 vezes", async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    montar();
+    await baixarSoOUltimo(u);
+    expect(m.baixar).toHaveBeenCalledTimes(1);
+    falha(false);
+    await act(async () => { await vi.advanceTimersByTimeAsync(59_000); });
+    expect(m.baixar).toHaveBeenCalledTimes(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+    expect(m.baixar).toHaveBeenCalledTimes(2);
+    falha(false);
+    await act(async () => { await vi.advanceTimersByTimeAsync(301_000); });
+    expect(m.baixar).toHaveBeenCalledTimes(3);
+    falha(false);
+    await act(async () => { await vi.advanceTimersByTimeAsync(901_000); });
+    expect(m.baixar).toHaveBeenCalledTimes(4);
+    falha(false);
+    await act(async () => { await vi.advanceTimersByTimeAsync(3_600_000); });
+    expect(m.baixar).toHaveBeenCalledTimes(4);
+  });
+
+  test("download cancelado pelo usuário não é repetido", async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    montar();
+    await baixarSoOUltimo(u);
+    falha(true);
+    await act(async () => { await vi.advanceTimersByTimeAsync(3_600_000); });
+    expect(m.baixar).toHaveBeenCalledTimes(1);
+  });
+});
+
 test("Escolher pasta com os arquivos escolhe a pasta e importa", async () => {
   const u = userEvent.setup();
   m.escolherPasta.mockResolvedValue("D:/dados/sigtap");

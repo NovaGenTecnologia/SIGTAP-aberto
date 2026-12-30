@@ -28,7 +28,7 @@ function LinhaDePendencia({ p, aoTentar }: { p: Pendencia; aoTentar: (p: Pendenc
   const { progresso, fim, ativa, naFila } = p.tarefa;
   const falhou = !ativa && !!fim && !fim.ok && !fim.cancelada;
   const determinado = ativa && !!progresso && !progresso.indeterminado;
-  const detalhe = falhou ? fim.mensagem : ativa ? progresso?.resumo || progresso?.mensagem || "Em andamento" : naFila > 0 ? "Na fila" : "Aguardando";
+  const detalhe = falhou ? [fim.mensagem, p.nota].filter(Boolean).join(" ") : ativa ? progresso?.resumo || progresso?.mensagem || "Em andamento" : naFila > 0 ? "Na fila" : "Aguardando";
   return (
     <li className="pendencia">
       <div className="pendencia__texto">

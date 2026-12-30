@@ -1344,7 +1344,7 @@ fn executar_download_de(
     if let Some(n) = quantas {
         let disp = dl::listar_de(&fonte.servidor, &fonte.pasta, cortesia).map_err(|e| {
             format!(
-                "não foi possível listar {}{}. Motivo: {e}. Se a rede bloqueia FTP ou o servidor está fora do ar, use o botão \"Escolher pasta com os arquivos\".",
+                "não foi possível listar {}{}. Motivo: {e}. Se persistir, baixe pelo site oficial e use o botão \"Escolher pasta com os arquivos\".",
                 fonte.servidor, fonte.pasta
             )
         })?;

@@ -27,8 +27,8 @@ impl fmt::Display for ErroFtp {
         match self {
             ErroFtp::Conexao(h, e) => write!(
                 f,
-                "não foi possível conectar a {h}. Motivo: {e}. O servidor pode estar fora do ar: tente de novo mais tarde. \
-                 Se a rede do hospital bloqueia FTP, baixe os arquivos em outro computador e use a importação por pasta"
+                "não foi possível conectar a {h}. Motivo: {e}. Tente de novo mais tarde. \
+                 Se persistir, baixe os arquivos pelo site oficial e use a importação por pasta"
             ),
             ErroFtp::Resposta(cmd, r) => write!(f, "o servidor recusou \"{cmd}\": {r}"),
             ErroFtp::Protocolo(e) => write!(f, "resposta inesperada do servidor FTP: {e}"),
