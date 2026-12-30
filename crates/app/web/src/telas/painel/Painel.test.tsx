@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Painel } from "../Painel";
+import { ContextoDeTarefas, type ValorDasTarefas } from "../../dados/tarefas";
 import { ProvedorDaSessao } from "../../shell/sessao";
 import * as comandos from "../../api/comandos";
 import type { Impacto, Painel as DadosDoPainel } from "../../api/tipos";
@@ -89,6 +90,19 @@ test("sem produção baixada explica e leva a Dados", async () => {
   expect(screen.getByText("A produção de MS ainda não foi baixada.")).toBeInTheDocument();
   await u.click(screen.getByRole("button", { name: "Baixar produção" }));
   expect(window.location.hash).toBe("#/dados");
+});
+
+test("com download da produção em andamento mostra o progresso em vez do aviso", async () => {
+  m.faturamentoPainel.mockResolvedValue({ disponivel: false, mensagem: "A produção de MS ainda não foi baixada." });
+  const vazia = { ativa: false, progresso: null, fim: null, naFila: 0 };
+  const producao = { ...vazia, ativa: true, progresso: { fonte: "producao", tarefa: 1, rotulo: "Produção", fase: "baixando", resumo: "SIA 202606", mensagem: "", fracao: 0.42, indeterminado: false } };
+  const valor = { tarefas: { sigtap: vazia, cnes: vazia, producao } } as unknown as ValorDasTarefas;
+  window.location.hash = "#/painel";
+  const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={cliente}><ProvedorDaSessao><ContextoDeTarefas.Provider value={valor}><Painel /></ContextoDeTarefas.Provider></ProvedorDaSessao></QueryClientProvider>);
+  expect(await screen.findByText("Baixando a produção")).toBeInTheDocument();
+  expect(screen.getByText("SIA 202606 · 42%")).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Sem produção, não há valores nem pendências" })).toBeNull();
 });
 
 test("sem pendências diz que nada pede atenção", async () => {
