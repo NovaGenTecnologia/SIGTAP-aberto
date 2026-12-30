@@ -14,6 +14,23 @@ use std::path::{Path, PathBuf};
 pub const SERVIDOR: &str = "ftp2.datasus.gov.br";
 pub const PASTA: &str = "/pub/sistemas/tup/downloads";
 
+#[cfg(feature = "servidor-local")]
+fn servidor() -> &'static str {
+    "127.0.0.1"
+}
+#[cfg(not(feature = "servidor-local"))]
+fn servidor() -> &'static str {
+    SERVIDOR
+}
+#[cfg(feature = "servidor-local")]
+fn cortesia_da_prova(c: &Cortesia) -> Cortesia {
+    Cortesia { porta: 1, ..c.clone() }
+}
+#[cfg(not(feature = "servidor-local"))]
+fn cortesia_da_prova(c: &Cortesia) -> Cortesia {
+    c.clone()
+}
+
 /// ZIP disponível no servidor.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Disponivel {
@@ -85,7 +102,7 @@ pub fn planejar(
 
 /// Lista o servidor oficial.
 pub fn listar_servidor(cortesia: &Cortesia) -> Result<Vec<Disponivel>, ErroDownload> {
-    listar_de(SERVIDOR, PASTA, cortesia)
+    listar_de(servidor(), PASTA, &cortesia_da_prova(cortesia))
 }
 
 /// Lista os ZIPs do SIGTAP de um servidor FTP (o oficial, ou um falso nos testes).
@@ -109,7 +126,7 @@ pub fn baixar(
     cancelar: &std::sync::atomic::AtomicBool,
     progresso: impl FnMut(crate::cortesia::Evento),
 ) -> Result<Vec<PathBuf>, ErroDownload> {
-    baixar_de(SERVIDOR, PASTA, plano, pasta, cortesia, cancelar, progresso)
+    baixar_de(servidor(), PASTA, plano, pasta, &cortesia_da_prova(cortesia), cancelar, progresso)
 }
 
 /// Como [`baixar`], de um servidor e pasta remota dados.
