@@ -34,7 +34,7 @@ export function ConsultarTuss({ busca }: { busca: string }) {
             <p role="note">Tabela TUSS não baixada: aparecem só os códigos do mapa, sem o termo. Baixe em Conferir › Revisar TUSS × SIGTAP.</p>
           )}
           {q.data.linhas.length === 0 ? (
-            <p>Nada encontrado para “{alvo}”.</p>
+            (med.data?.linhas?.length ?? 0) > 0 ? null : <p>Nada encontrado para “{alvo}”.</p>
           ) : (
             <>
               <p>{q.data.total} {q.data.total === 1 ? "item" : "itens"}{q.data.total > q.data.linhas.length ? `; mostrando os ${q.data.linhas.length} primeiros. Refine a busca.` : "."}</p>

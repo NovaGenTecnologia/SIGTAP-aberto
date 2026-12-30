@@ -85,4 +85,5 @@ test("o medicamento da TUSS 20 mostra os itens do SIGTAP ligados a ele", async (
   expect(await screen.findByText("06.04.50.004-1")).toBeInTheDocument();
   expect(screen.getByText(/Nenhum item do SIGTAP ligado/)).toBeInTheDocument();
   expect(screen.getByText(/não confirmadas/)).toBeInTheDocument();
+  expect(screen.queryByText(/Nada encontrado/)).toBeNull();
 });

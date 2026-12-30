@@ -361,6 +361,19 @@ pub fn medicamentos_do_sigtap(p: &Pastas, g: &Gestor, codigo: &str) -> Result<Va
     }))
 }
 
+/// Palavra no texto; número só casa com número inteiro (50 não casa com 500 nem 150).
+fn contem_palavra(t: &str, w: &str) -> bool {
+    if !w.chars().all(|c| c.is_ascii_digit()) {
+        return t.contains(w);
+    }
+    t.match_indices(w).any(|(i, _)| {
+        let antes = t[..i].chars().next_back();
+        let depois = t[i + w.len()..].chars().next();
+        !antes.is_some_and(|c| c.is_ascii_digit() || c == ',' || c == '.')
+            && !depois.is_some_and(|c| c.is_ascii_digit() || c == ',')
+    })
+}
+
 type Inverso = Arc<HashMap<usize, Vec<(String, String)>>>;
 
 fn inverso_dos_medicamentos(p: &Pastas, m: &Medicamentos) -> Result<Inverso, String> {
@@ -403,7 +416,7 @@ pub fn medicamentos_consultar(p: &Pastas, g: &Gestor, busca: &str) -> Result<Val
             a.codigo.starts_with(q.as_str())
         } else {
             let t = sa_tuss::medicamentos::normalizar(&format!("{} {}", a.termo, a.apresentacao));
-            palavras.iter().all(|w| t.contains(w))
+            palavras.iter().all(|w| contem_palavra(&t, w))
         }
     };
     let achados: Vec<usize> = (0..m.base.len()).filter(|&i| acha(&m.base[i])).collect();
