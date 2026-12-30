@@ -14,6 +14,9 @@ import { PassoUnidade } from "./passos/PassoUnidade";
 import { PassoUf } from "./passos/PassoUf";
 import "./assistente.css";
 
+// Falha do SIGTAP sem nada carregado: o programa tenta de novo sozinho, com espera crescente, e para se o usuário cancelar.
+export const ESPERAS_AUTOMATICAS_MS = [60_000, 300_000, 900_000];
+
 const TEXTOS: Record<Etapa, (uf: string | null) => { titulo: string; apoio: string }> = {
   sigtap: () => ({ titulo: "Tabela SIGTAP", apoio: "Baixe a tabela vigente e o território (estados e municípios) do DATASUS." }),
   uf: () => ({ titulo: "Seu estado", apoio: "Escolha o estado da sua unidade." }),
@@ -46,7 +49,10 @@ export function Assistente({ aoConcluir }: { aoConcluir?: () => void }) {
   const [escopo, setEscopo] = useState("uf");
   const [pulouUnidade, setPulouUnidade] = useState(false);
   const [seguiuSemSigtap, setSeguiuSemSigtap] = useState(false);
-  const { tarefas } = useTarefas();
+  const { tarefas, repetir } = useTarefas();
+  const repetirRef = useRef(repetir);
+  repetirRef.current = repetir;
+  const [automaticas, setAutomaticas] = useState(0);
   // Estado em que a busca do CNES foi pedida por este assistente: quando ela termina bem, o restante entra na fila.
   const buscaPedida = useRef<string | null>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
@@ -70,7 +76,26 @@ export function Assistente({ aoConcluir }: { aoConcluir?: () => void }) {
     void tarefaCnes.iniciar(() => cnesBaixar(ufDaBusca, { fase: "restante", quando: "depois" })).catch(() => {});
   }, [tarefaCnes]);
 
-  const pendentes = s && etapa === "pronto" ? calcularPendencias(s, cnes.data, tarefas, { ufEscolhida: uf, pulouUnidade }) : [];
+  const sigtapFalhou = !tarefaSigtap.ativa && !!tarefaSigtap.fim && !tarefaSigtap.fim.ok && !tarefaSigtap.fim.cancelada;
+  const faltaSigtap = !!s && (s.competencias.length === 0 || !s.territorio);
+  const restamTentativas = automaticas < ESPERAS_AUTOMATICAS_MS.length;
+  useEffect(() => {
+    if (tarefaSigtap.fim?.ok) setAutomaticas(0);
+  }, [tarefaSigtap.fim]);
+  useEffect(() => {
+    if (!sigtapFalhou || !faltaSigtap || !restamTentativas) return;
+    const id = setTimeout(() => {
+      setAutomaticas((n) => n + 1);
+      void repetirRef.current("sigtap").catch(() => {});
+    }, ESPERAS_AUTOMATICAS_MS[automaticas]);
+    return () => clearTimeout(id);
+  }, [sigtapFalhou, faltaSigtap, restamTentativas, automaticas, tarefaSigtap.fim]);
+  const notaSigtap = !sigtapFalhou ? undefined
+    : restamTentativas ? `Nova tentativa automática em ${(ESPERAS_AUTOMATICAS_MS[automaticas] ?? 0) / 60_000} min.`
+      : "Tente de novo mais tarde ou baixe pelo site oficial e importe a pasta em Dados.";
+
+  const pendentes0 = s && etapa === "pronto" ? calcularPendencias(s, cnes.data, tarefas, { ufEscolhida: uf, pulouUnidade }) : [];
+  const pendentes = pendentes0.map((p) => (p.fonte === "sigtap" && notaSigtap ? { ...p, nota: notaSigtap } : p));
   const tentar = (p: Pendencia) => {
     if (p.fonte === "cnes" && uf) void tarefaCnes.iniciar(() => cnesBaixar(uf, { fase: "restante" })).catch(() => {});
     else if (p.fonte === "sigtap") void tarefaSigtap.iniciar(() => baixar({ sigtap: "vigente", territorio: true })).catch(() => {});

@@ -15,6 +15,8 @@ workspace = true
 servidor-falso = []
 # Só prova (nunca nos pacotes): aponta a base colaborativa para um serviço local em 127.0.0.1.
 servico-local = []
+# Só prova (nunca nos pacotes): o SIGTAP tenta 127.0.0.1:1 (recusa na hora), para provar a falha sem mexer na rede.
+servidor-local = []
 
 [dependencies]
 sa-core = { path = "../core" }

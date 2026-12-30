@@ -1017,7 +1017,7 @@ impl Servico {
                 _ => {
                     let d = dl::listar_servidor(&Cortesia::default()).map_err(|e| {
                         format!(
-                            "não foi possível listar {}{}. Motivo: {e}. Tente de novo mais tarde ou use o botão \"Escolher pasta com os arquivos\".",
+                            "não foi possível listar {}{}. Motivo: {e}.",
                             dl::SERVIDOR,
                             dl::PASTA
                         )
@@ -1308,9 +1308,9 @@ struct ServidorSigtap {
 impl ServidorSigtap {
     fn oficial() -> Self {
         Self {
-            servidor: dl::SERVIDOR.into(),
+            servidor: dl::servidor().into(),
             pasta: dl::PASTA.into(),
-            cortesia: Cortesia::default(),
+            cortesia: dl::cortesia_da_prova(&Cortesia::default()),
         }
     }
 }
@@ -1344,7 +1344,7 @@ fn executar_download_de(
     if let Some(n) = quantas {
         let disp = dl::listar_de(&fonte.servidor, &fonte.pasta, cortesia).map_err(|e| {
             format!(
-                "não foi possível listar {}{}. Motivo: {e}. Se a rede bloqueia FTP ou o servidor está fora do ar, use o botão \"Escolher pasta com os arquivos\".",
+                "não foi possível listar {}{}. Motivo: {e}.",
                 fonte.servidor, fonte.pasta
             )
         })?;
