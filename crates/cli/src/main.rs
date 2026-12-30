@@ -76,7 +76,7 @@ Comandos:
   tuss-termos <TUSS 22 ... .xlsx> [--mapa M] [--saida termos.csv]
                                   lê a planilha oficial da TUSS 22 (baixada da ANS), conta os termos
                                   vigentes sem par no mapa e, com --saida, grava codigo;termo
-  tuss-medicamentos <TUSS 20 ... .xlsx> [CMED.csv] [--banco sigtap.db] [--saida ligacoes.csv]
+  tuss-medicamentos <TUSS 20 ... .xlsx> [cmed.db ou CMED.csv] [--banco sigtap.db] [--saida ligacoes.csv]
                                   liga os medicamentos do SIGTAP (grupo 06) às apresentações da TUSS 20
                                   por substância, dose e forma (não confirmado) e mostra quantos ligaram;
                                   com a lista da CMED, a marca ganha a substância pelo registro ANVISA
@@ -1270,14 +1270,29 @@ fn cmd_tuss_medicamentos(o: &Opcoes) -> Result<(), String> {
         [x, c] => (x, Some(c)),
         _ => {
             return Err(
-                "use: tuss-medicamentos <TUSS 20 ... .xlsx> [CMED.csv] [--banco sigtap.db] [--saida ligacoes.csv]"
+                "use: tuss-medicamentos <TUSS 20 ... .xlsx> [cmed.db ou CMED.csv] [--banco sigtap.db] [--saida ligacoes.csv]"
                     .into(),
             );
         }
     };
     let base = sa_tuss::medicamentos::ler_tuss20_xlsx(xlsx)?;
     let subst = match cmed {
-        Some(c) => sa_tuss::medicamentos::ler_cmed_substancias(&ler_texto(c, "a lista da CMED")?)?,
+        Some(c) if c.extension().is_some_and(|e| e == "db") => {
+            sa_cmed::Banco::abrir(c)?.substancias_por_registro()?
+        }
+        Some(c) => {
+            let itens = sa_cmed::ler(
+                &std::fs::read(c)
+                    .map_err(|e| format!("não foi possível ler {} ({e})", c.display()))?,
+            )?;
+            itens
+                .into_iter()
+                .filter(|i| i.registro.len() >= 9 && i.registro.bytes().all(|b| b.is_ascii_digit()))
+                .fold(std::collections::HashMap::new(), |mut m, i| {
+                    m.entry(i.registro).or_insert(i.substancia);
+                    m
+                })
+        }
         None => Default::default(),
     };
     let procs = sa_tuss::procedimentos_vigentes(&o.banco)?;

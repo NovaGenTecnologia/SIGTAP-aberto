@@ -218,10 +218,10 @@ fn planilha20(p: &Pastas) -> PathBuf {
     pasta(p).join("tuss20.xlsx")
 }
 
-/// Lista de preços da CMED (ANVISA), se estiver em `dados\cmed\`: dá a substância das apresentações
+/// Lista de preços da CMED (`dados\cmed.db`), se estiver instalada: dá a substância das apresentações
 /// que a TUSS 20 lista só pela marca. Sem ela, a ligação só vê as linhas cujo termo já é a substância.
-fn arquivo_cmed(p: &Pastas) -> PathBuf {
-    p.dados.join("cmed").join("TA_PRECO_MEDICAMENTO_GOV.csv")
+fn banco_cmed(p: &Pastas) -> PathBuf {
+    p.dados.join("cmed.db")
 }
 
 /// A TUSS 20 está instalada? (a atualização da TUSS refaz a 20 junto da 22)
@@ -280,9 +280,10 @@ fn carregar_medicamentos(p: &Pastas, g: &Gestor) -> Result<Option<Arc<Medicament
     }
     let base = sa_tuss::medicamentos::ler_tuss20_xlsx(&planilha20(p))?;
     // A CMED é só um complemento: arquivo ilegível não impede a ligação pelo termo.
-    let subst = std::fs::read_to_string(arquivo_cmed(p))
-        .ok()
-        .and_then(|t| sa_tuss::medicamentos::ler_cmed_substancias(&t).ok())
+    let subst = Some(banco_cmed(p))
+        .filter(|c| c.exists())
+        .and_then(|c| sa_cmed::Banco::abrir(&c).ok())
+        .and_then(|b| b.substancias_por_registro().ok())
         .unwrap_or_default();
     let com = base
         .iter()

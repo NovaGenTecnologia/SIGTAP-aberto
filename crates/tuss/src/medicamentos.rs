@@ -589,47 +589,6 @@ pub fn ligar(item: &Item, preparadas: &[Preparada]) -> Vec<usize> {
         .collect()
 }
 
-/// Registro ANVISA → substância, lido da lista de preços da CMED (CSV da ANVISA, separador `;`,
-/// colunas "SUBSTÂNCIA" e "REGISTRO"). Linha de associação vem como "A;B" entre aspas.
-pub fn ler_cmed_substancias(texto: &str) -> Result<HashMap<String, String>, String> {
-    fn campos(l: &str) -> Vec<String> {
-        let (mut o, mut c, mut aspas) = (Vec::new(), String::new(), false);
-        for ch in l.chars() {
-            match ch {
-                '"' => aspas = !aspas,
-                ';' if !aspas => o.push(std::mem::take(&mut c)),
-                _ => c.push(ch),
-            }
-        }
-        o.push(c);
-        o
-    }
-    let mut linhas = texto.trim_start_matches('\u{feff}').lines();
-    let cab: Vec<String> = campos(linhas.next().unwrap_or(""))
-        .iter()
-        .map(|c| normalizar(c))
-        .collect();
-    let (Some(is), Some(ir)) = (
-        cab.iter().position(|c| c == "SUBSTANCIA"),
-        cab.iter().position(|c| c == "REGISTRO"),
-    ) else {
-        return Err("a lista da CMED não tem as colunas SUBSTÂNCIA e REGISTRO. Confira se é o arquivo \"TA_PRECO_MEDICAMENTO\" da ANVISA.".into());
-    };
-    let mut m = HashMap::new();
-    for l in linhas {
-        let c = campos(l);
-        let (Some(s), Some(r)) = (c.get(is), c.get(ir)) else {
-            continue;
-        };
-        let r = r.trim();
-        if r.len() >= 9 && r.bytes().all(|b| b.is_ascii_digit()) {
-            m.entry(r.to_string())
-                .or_insert_with(|| s.trim().to_string());
-        }
-    }
-    Ok(m)
-}
-
 /// Liga cada item do grupo 06 ("06...") às apresentações da TUSS 20. Devolve, na ordem dos
 /// procedimentos, `(código, nome, quantidade de apresentações)`.
 pub fn ligar_grupo06(
@@ -677,15 +636,6 @@ mod testes {
             .map(|(r, s)| (r.to_string(), s.to_string()))
             .collect();
         ligar(&item(nome), &preparar(base, &m)).len()
-    }
-
-    #[test]
-    fn le_a_cmed_com_aspas_e_bom() {
-        let t = "\u{feff}SUBSTÂNCIA;CNPJ;LABORATÓRIO;CÓDIGO GGREM;REGISTRO;EAN 1\n\"A;B\";1;L;1;1000000000001;-\nLAMOTRIGINA;1;L;2;1000000000002;-\n";
-        let m = ler_cmed_substancias(t).unwrap();
-        assert_eq!(m["1000000000001"], "A;B");
-        assert_eq!(m["1000000000002"], "LAMOTRIGINA");
-        assert!(ler_cmed_substancias("X;Y\n1;2").is_err());
     }
 
     #[test]
