@@ -60,4 +60,5 @@ test("habilitação confere e só o serviço falta: 'com ressalva', dizendo qual
   montar();
   expect(await screen.findByText("Com ressalva: falta o serviço")).toBeInTheDocument();
   expect(screen.getByText(/141\/002 Serviço X/)).toBeInTheDocument();
+  expect(screen.queryByText("Serviço/classificação não achado")).not.toBeInTheDocument(); // sem repetir o serviço
 });
