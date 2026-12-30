@@ -1,31 +1,32 @@
-import { CabecalhoDePagina } from "../../componentes/dominio/CabecalhoDePagina";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useId, useState } from "react";
 import { tuss20Consultar, tussConsultar } from "../../api/comandos";
 import { Botao } from "../../componentes/base/Botao";
 import { Carregando, EstadoErro } from "../../componentes/dominio/Estados";
 import { ir } from "../../shell/rotas";
 import { mascararProcedimento } from "../../util/campos";
+import { inteiro } from "../../util/formatos";
 import { DetalheDoPar } from "./ParesTuss";
 import { AVISO_FORA_DA_VERSAO, ordenarPorProximidade } from "./modelo/tuss";
 
-/** Consulta de itens TUSS (código ou palavras do termo) com os procedimentos SIGTAP ligados (sentido TUSS → SIGTAP). */
-export function ConsultarTuss({ busca }: { busca: string }) {
-  const [texto, setTexto] = useState(busca);
-  useEffect(() => setTexto(busca), [busca]);
+/** Menor texto que vira busca (o mesmo do campo de Consultar). */
+const MINIMO = 2;
+
+/** A busca do campo de Consultar também procura na TUSS (código ou palavras do termo) e na TUSS 20 (medicamentos). */
+export function useConsultaTuss(busca: string) {
   const alvo = busca.trim();
-  const q = useQuery({ queryKey: ["tuss_consultar", alvo], queryFn: () => tussConsultar(alvo), enabled: alvo !== "" });
-  const med = useQuery({ queryKey: ["tuss20_consultar", alvo], queryFn: () => tuss20Consultar(alvo), enabled: alvo !== "" });
-  const enviar = () => ir("consultar", "tuss", ...(texto.trim() ? [texto.trim()] : []));
+  const ligado = alvo.length >= MINIMO;
+  const q = useQuery({ queryKey: ["tuss_consultar", alvo], queryFn: () => tussConsultar(alvo), enabled: ligado });
+  const med = useQuery({ queryKey: ["tuss20_consultar", alvo], queryFn: () => tuss20Consultar(alvo), enabled: ligado });
+  const total = (q.data?.total ?? 0) + (med.data?.total ?? 0);
+  return { alvo, q, med, total, carregando: ligado && (q.isPending || med.isPending) };
+}
+type ConsultaTussEstado = ReturnType<typeof useConsultaTuss>;
+
+/** Itens TUSS com os procedimentos SIGTAP ligados (sentido TUSS → SIGTAP), mais os medicamentos da TUSS 20. */
+export function CorpoTuss({ alvo, q, med }: Pick<ConsultaTussEstado, "alvo" | "q" | "med">) {
   return (
-    <div className="consultar consultar-tuss">
-      <CabecalhoDePagina titulo="Consultar item TUSS" acoes={<Botao variante="discreto" onPress={() => ir("consultar")}>Voltar para Consultar</Botao>} />
-      <form role="search" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
-        <label htmlFor="busca-tuss">Código TUSS (8 dígitos) ou palavras do termo</label>
-        <input id="busca-tuss" className="campo__entrada" value={texto} onChange={(e) => setTexto(e.target.value)} autoFocus />
-        <Botao variante="primario" type="submit">Buscar</Botao>
-      </form>
-      {alvo === "" && <p>Digite um código ou parte do nome do procedimento da TUSS.</p>}
+    <div className="consultar-tuss">
       {q.isError && <EstadoErro mensagem={q.error instanceof Error ? q.error.message : String(q.error)} aoTentar={() => void q.refetch()} />}
       {alvo !== "" && q.isPending && <Carregando rotulo="Consultando a TUSS" />}
       {q.data && (
@@ -98,4 +99,28 @@ export function ConsultarTuss({ busca }: { busca: string }) {
       )}
     </div>
   );
+}
+
+/** Barra recolhida "TUSS · 3 itens" (mesmo desenho do Apoio); abre sozinha quando a busca não achou procedimento. */
+export function TussRecolhido({ busca, inicialmenteAberto = false }: { busca: string; inicialmenteAberto?: boolean }) {
+  const t = useConsultaTuss(busca);
+  const [aberto, setAberto] = useState(inicialmenteAberto);
+  const id = useId();
+  if (t.total === 0 && !t.q.isError) return null;
+  return (
+    <section className="apoio-recolhido" aria-label="TUSS">
+      <button type="button" className="apoio-recolhido__barra" aria-expanded={aberto} aria-controls={id} onClick={() => setAberto((a) => !a)}>
+        <span className="apoio-recolhido__titulo">TUSS</span>{" "}
+        <span>{`· ${inteiro(t.total)} ${t.total === 1 ? "item" : "itens"}`}</span>
+        <span className="apoio-recolhido__seta" aria-hidden="true">{aberto ? "▾" : "▸"}</span>
+      </button>
+      {aberto && <div id={id} className="apoio-recolhido__conteudo"><CorpoTuss alvo={t.alvo} q={t.q} med={t.med} /></div>}
+    </section>
+  );
+}
+
+/** Corpo da TUSS para a busca `busca` (usado nos testes e onde não há barra). */
+export function ConsultarTuss({ busca }: { busca: string }) {
+  const t = useConsultaTuss(busca);
+  return <CorpoTuss alvo={t.alvo} q={t.q} med={t.med} />;
 }
