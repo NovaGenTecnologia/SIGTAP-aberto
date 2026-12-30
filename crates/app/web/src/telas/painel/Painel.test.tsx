@@ -92,17 +92,30 @@ test("sem produção baixada explica e leva a Dados", async () => {
   expect(window.location.hash).toBe("#/dados");
 });
 
-test("com download da produção em andamento mostra o progresso em vez do aviso", async () => {
+test("o aviso de sem produção volta quando o download termina com falha ou é cancelado, e some quando conclui", async () => {
   m.faturamentoPainel.mockResolvedValue({ disponivel: false, mensagem: "A produção de MS ainda não foi baixada." });
   const vazia = { ativa: false, progresso: null, fim: null, naFila: 0 };
-  const producao = { ...vazia, ativa: true, progresso: { fonte: "producao", tarefa: 1, rotulo: "Produção", fase: "baixando", resumo: "SIA 202606", mensagem: "", fracao: 0.42, indeterminado: false } };
-  const valor = { tarefas: { sigtap: vazia, cnes: vazia, producao } } as unknown as ValorDasTarefas;
+  const andando = { ...vazia, ativa: true, progresso: { fonte: "producao", tarefa: 1, rotulo: "Produção", fase: "baixando", resumo: "SIA 202606", mensagem: "", fracao: 0.42, indeterminado: false } };
+  const com = (producao: unknown) => <QueryClientProvider client={cliente}><ProvedorDaSessao><ContextoDeTarefas.Provider value={{ tarefas: { sigtap: vazia, cnes: vazia, producao } } as unknown as ValorDasTarefas}><Painel /></ContextoDeTarefas.Provider></ProvedorDaSessao></QueryClientProvider>;
   window.location.hash = "#/painel";
   const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={cliente}><ProvedorDaSessao><ContextoDeTarefas.Provider value={valor}><Painel /></ContextoDeTarefas.Provider></ProvedorDaSessao></QueryClientProvider>);
+  const aviso = () => screen.queryByRole("heading", { name: "Sem produção, não há valores nem pendências" });
+  const { rerender } = render(com(andando));
   expect(await screen.findByText("Baixando a produção")).toBeInTheDocument();
   expect(screen.getByText("SIA 202606 · 42%")).toBeInTheDocument();
-  expect(screen.queryByRole("heading", { name: "Sem produção, não há valores nem pendências" })).toBeNull();
+  expect(aviso()).toBeNull();
+  for (const fim of [{ ok: false, cancelada: false, mensagem: "Falhou." }, { ok: false, cancelada: true, mensagem: "Cancelada." }]) {
+    rerender(com({ ...vazia, fim }));
+    expect(await screen.findByRole("heading", { name: "Sem produção, não há valores nem pendências" })).toBeInTheDocument();
+    expect(screen.queryByText("Baixando a produção")).toBeNull();
+    rerender(com(andando));
+    expect(await screen.findByText("Baixando a produção")).toBeInTheDocument();
+  }
+  m.faturamentoPainel.mockResolvedValue(painel);
+  await cliente.invalidateQueries({ queryKey: ["painel"] });
+  rerender(com({ ...vazia, fim: { ok: true, cancelada: false, mensagem: "" } }));
+  expect(await screen.findByRole("list", { name: "Pendências" })).toBeInTheDocument();
+  expect(aviso()).toBeNull();
 });
 
 test("sem pendências diz que nada pede atenção", async () => {
