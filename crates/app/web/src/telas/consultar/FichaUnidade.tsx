@@ -11,6 +11,7 @@ export function FichaUnidade({ codigo }: { codigo: string }) {
   // Mesma regra do marcador das listas: habilitação confere e só o serviço falta = com ressalva.
   const comRessalva = !a.apta && a.habilitacao?.atende === true && a.servico?.atende === false;
   const servicosQueFaltam = (a.servico?.pares ?? []).filter((p) => !p.tem).map((p) => `${p.servico.codigo}/${p.classificacao.codigo}${p.servico.nome ? ` ${p.servico.nome}` : ""}`);
+  const mostraServico = comRessalva && porTerceiro.length === 0 && servicosQueFaltam.length > 0;
   const situacao = a.apta
     ? "A sua unidade está habilitada"
     : porTerceiro.length > 0
@@ -25,10 +26,10 @@ export function FichaUnidade({ codigo }: { codigo: string }) {
       {!a.apta && porTerceiro.length > 0 && (
         <p>{porTerceiro.map(nomeDe).join(", ")} (confirme o contrato).</p>
       )}
-      {comRessalva && porTerceiro.length === 0 && servicosQueFaltam.length > 0 && (
+      {mostraServico && (
         <p>Serviço que falta (um deles basta): {servicosQueFaltam.join("; ")}.</p>
       )}
-      {!a.apta && a.motivos.length > 0 && (
+      {!a.apta && !mostraServico && a.motivos.length > 0 && (
         <ul aria-label="O que falta na sua unidade">{a.motivos.map((m) => <li key={m}>{m}</li>)}</ul>
       )}
       {!a.apta && (a.terceiros ?? []).length > 0 && porTerceiro.length === 0 && (
