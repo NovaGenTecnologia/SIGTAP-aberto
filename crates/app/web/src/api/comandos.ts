@@ -2,7 +2,7 @@ import { chamar } from "./tauri";
 import type {
   EscopoDaRede, RedeDoProcedimento,
   ConferenciaVer,
-  AptidaoDoProcedimento, AtualizacaoDoPrograma, NovidadesCnes, NovidadesProducao, NovidadesTuss, NovidadesSigtap, Busca, BuscaPaginada, FiltrosDaBusca, ItemMarcado, Marcado, Planilha, Ficha, Historico, ItemProcedimento, NoDeArvore, NoDeCid, Estabelecimento, Fonte, InfoPrograma, Ofertas, Quando, PedidoDownload, PedidoProducao, PlanoProducao,
+  AptidaoDoProcedimento, AtualizacaoDoPrograma, NovidadesCmed, EstadoCmed, NovidadesCnes, NovidadesProducao, NovidadesTuss, NovidadesSigtap, Busca, BuscaPaginada, FiltrosDaBusca, ItemMarcado, Marcado, Planilha, Ficha, Historico, ItemProcedimento, NoDeArvore, NoDeCid, Estabelecimento, Fonte, InfoPrograma, Ofertas, Quando, PedidoDownload, PedidoProducao, PlanoProducao,
   EstadoDaAbertura, Situacao, SituacaoCnesCompleta, SituacaoProducao, OpcoesDeEscopo, Painel, Impacto, Mudancas,
   ResumoVer, PaginaVer, VolumeNaBusca,
   ResultadoDaComparacao, ResultadoDaConferencia,
@@ -82,6 +82,9 @@ export const cnesVerificar = () => chamar<NovidadesCnes>("cnes_verificar");
 export const cnesBuscar = (uf: string, texto: string) => chamar<Estabelecimento[]>("cnes_buscar", { uf, texto });
 
 export const tussVerificar = () => chamar<NovidadesTuss>("tuss_verificar");
+export const cmedVerificar = () => chamar<NovidadesCmed>("cmed_verificar");
+export const cmedEstado = () => chamar<EstadoCmed>("cmed_estado");
+export const cmedBaixar = () => chamar<EstadoCmed>("cmed_baixar");
 export const tissXsdVerificar = () => chamar<NovidadesTuss>("tiss_xsd_verificar");
 export const producaoVerificar = () => chamar<NovidadesProducao>("producao_verificar");
 export const producaoSituacao = () => chamar<SituacaoProducao>("producao_situacao");

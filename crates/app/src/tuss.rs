@@ -320,14 +320,30 @@ pub fn medicamentos_do_sigtap(p: &Pastas, g: &Gestor, codigo: &str) -> Result<Va
             (if v.is_empty() { "nenhuma" } else { "ligado" }, v)
         }
     };
-    let linhas: Vec<Value> = idx
+    // Preço máximo regulado da CMED pelo registro ANVISA (se a lista estiver instalada).
+    let mostradas: Vec<usize> = idx.iter().copied().take(LIMITE_MEDICAMENTOS).collect();
+    let precos = Some(banco_cmed(p))
+        .filter(|c| c.exists())
+        .and_then(|c| sa_cmed::Banco::abrir(&c).ok())
+        .and_then(|b| {
+            let regs: Vec<&str> = mostradas
+                .iter()
+                .map(|&i| m.base[i].registro.trim())
+                .collect();
+            b.precos_por_registro(&regs).ok()
+        })
+        .unwrap_or_default();
+    let preco =
+        |v: Option<(i64, bool)>| v.map(|(c, marcado)| json!({ "centavos": c, "marcado": marcado }));
+    let linhas: Vec<Value> = mostradas
         .iter()
-        .take(LIMITE_MEDICAMENTOS)
         .map(|&i| {
             let a = &m.base[i];
+            let pr = precos.get(a.registro.trim()).copied().unwrap_or_default();
             json!({
                 "codigo": a.codigo, "termo": a.termo, "apresentacao": a.apresentacao,
                 "laboratorio": a.laboratorio,
+                "pf": preco(pr.pf), "pmvg": preco(pr.pmvg),
             })
         })
         .collect();
@@ -337,6 +353,7 @@ pub fn medicamentos_do_sigtap(p: &Pastas, g: &Gestor, codigo: &str) -> Result<Va
         "total": idx.len(),
         "linhas": linhas,
         "substancia_pela_cmed": m.com_substancia_da_cmed > 0,
+        "preco_da_cmed": banco_cmed(p).exists(),
     }))
 }
 
@@ -734,6 +751,9 @@ mod testes {
             (Some("ligado"), Some(1))
         );
         assert_eq!(v["linhas"][0]["codigo"], json!("90000001"));
+        // sem a lista da CMED instalada, não há preço
+        assert_eq!(v["preco_da_cmed"], json!(false));
+        assert!(v["linhas"][0]["pf"].is_null());
         let v = medicamentos_do_sigtap(&p, &g, "0604040059").unwrap();
         assert_eq!(v["situacao"], json!("associacao"));
         let v = medicamentos_do_sigtap(&p, &g, "0604500050").unwrap();

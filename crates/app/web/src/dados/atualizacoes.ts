@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { cnesVerificar, consultarAtualizacao, producaoVerificar, tissXsdVerificar, tussConsensoVerificar, tussVerificar, verificarDados } from "../api/comandos";
+import { cmedVerificar, cnesVerificar, consultarAtualizacao, producaoVerificar, tissXsdVerificar, tussConsensoVerificar, tussVerificar, verificarDados } from "../api/comandos";
 import { useProducao, useSituacao, useUnidades } from "./consultas";
 import { useTarefas } from "./tarefas";
 
@@ -31,6 +31,7 @@ export function useAtualizacoes() {
   const cnes = useQuery({ queryKey: ["atualizacoes", "cnes"], queryFn: async () => (await cnesVerificar()) ?? null, enabled: livre && comUf, ...opcoes });
   const producao = useQuery({ queryKey: ["atualizacoes", "producao"], queryFn: async () => (await producaoVerificar()) ?? null, enabled: livre && comProducao, ...opcoes });
   const tuss = useQuery({ queryKey: ["atualizacoes", "tuss"], queryFn: async () => (await tussVerificar()) ?? null, enabled: livre, ...opcoes });
+  const cmed = useQuery({ queryKey: ["atualizacoes", "cmed"], queryFn: async () => (await cmedVerificar()) ?? null, enabled: livre, ...opcoes });
   const consenso = useQuery({ queryKey: ["atualizacoes", "consenso"], queryFn: async () => (await tussConsensoVerificar()) ?? null, enabled: livre, ...opcoes });
   const tiss = useQuery({ queryKey: ["atualizacoes", "tiss"], queryFn: async () => (await tissXsdVerificar()) ?? null, enabled: livre, ...opcoes });
   const programa = useQuery({ queryKey: ["atualizacoes", "programa"], queryFn: async () => (await consultarAtualizacao()) ?? null, enabled: pronto, ...opcoes });
@@ -39,6 +40,7 @@ export function useAtualizacoes() {
   const novasCnes = cnes.data?.novas ?? [];
   const novasProducao = producao.data?.novas ?? [];
   const novaTuss = tuss.data?.nova ? { nova: tuss.data.nova, atual: tuss.data.atual ?? null } : null;
+  const novaCmed = cmed.data?.nova ? { nova: cmed.data.nova, atual: cmed.data.atual ?? null } : null;
   const novoConsenso = consenso.data?.nova ? { nova: consenso.data.nova, atual: consenso.data.atual ?? null } : null;
   const novoTiss = tiss.data?.nova ? { nova: tiss.data.nova, atual: tiss.data.atual ?? null } : null;
   const novoPrograma = programa.data?.nova ? programa.data : null;
@@ -46,8 +48,8 @@ export function useAtualizacoes() {
   const baixando = { sigtap: tarefas.sigtap.ativa, cnes: tarefas.cnes.ativa, producao: tarefas.producao.ativa };
   const contaveis = (novosDados && !baixando.sigtap ? 1 : 0) + (baixando.cnes ? 0 : novasCnes.length) + (baixando.producao ? 0 : novasProducao.length);
   return {
-    dados, cnes, producao, tuss, consenso, tiss, programa, novosDados, novaTuss, novoConsenso, novoTiss, novasCnes, novasProducao, novoPrograma,
-    quantidade: contaveis + (novaTuss ? 1 : 0) + (novoConsenso ? 1 : 0) + (novoTiss ? 1 : 0) + (novoPrograma ? 1 : 0),
+    dados, cnes, producao, tuss, consenso, cmed, tiss, programa, novosDados, novaTuss, novoConsenso, novaCmed, novoTiss, novasCnes, novasProducao, novoPrograma,
+    quantidade: contaveis + (novaTuss ? 1 : 0) + (novoConsenso ? 1 : 0) + (novaCmed ? 1 : 0) + (novoTiss ? 1 : 0) + (novoPrograma ? 1 : 0),
     ocupado,
     verificarAgora: () => cliente.invalidateQueries({ queryKey: ["atualizacoes"] }),
   };

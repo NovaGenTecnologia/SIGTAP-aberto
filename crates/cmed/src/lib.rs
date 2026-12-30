@@ -259,6 +259,13 @@ pub struct Origem {
     pub modificado_em: String,
 }
 
+/// Preços sem impostos de um registro: (centavos, marcado com asterisco).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PrecosDoRegistro {
+    pub pf: Option<(i64, bool)>,
+    pub pmvg: Option<(i64, bool)>,
+}
+
 pub struct Banco {
     c: Connection,
 }
@@ -432,6 +439,46 @@ impl Banco {
         Ok(m)
     }
 
+    /// Menor preço sem impostos (ICMS não aplicado, fora de área de livre comércio) de PF e PMVG por
+    /// registro ANVISA, em centavos, e se o valor vem marcado com asterisco no arquivo.
+    /// Registro sem preço na lista não aparece no resultado.
+    pub fn precos_por_registro(
+        &self,
+        registros: &[&str],
+    ) -> Result<std::collections::HashMap<String, PrecosDoRegistro>, String> {
+        let mut m: std::collections::HashMap<String, PrecosDoRegistro> = Default::default();
+        for lote in registros.chunks(200) {
+            let marcas = vec!["?"; lote.len()].join(",");
+            let sql = format!(
+                "SELECT i.registro, p.grandeza, MIN(p.centavos), MAX(p.marcado) FROM item i
+                 JOIN preco p ON p.ggrem = i.ggrem
+                 WHERE i.registro IN ({marcas}) AND p.aliquota = 'sem impostos' AND p.alc = 0
+                   AND p.grandeza IN ('PF', 'PMVG') GROUP BY i.registro, p.grandeza"
+            );
+            let mut s = self.c.prepare(&sql).map_err(|e| e.to_string())?;
+            let linhas = s
+                .query_map(rusqlite::params_from_iter(lote.iter()), |r| {
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        r.get::<_, String>(1)?,
+                        r.get::<_, i64>(2)?,
+                        r.get::<_, i64>(3)? != 0,
+                    ))
+                })
+                .map_err(|e| e.to_string())?;
+            for l in linhas {
+                let (reg, g, c, marcado) = l.map_err(|e| e.to_string())?;
+                let e = m.entry(reg).or_default();
+                if g == "PF" {
+                    e.pf = Some((c, marcado));
+                } else {
+                    e.pmvg = Some((c, marcado));
+                }
+            }
+        }
+        Ok(m)
+    }
+
     pub fn item(&self, ggrem: &str) -> Result<Item, String> {
         let mut x = self
             .c
@@ -578,6 +625,12 @@ mod testes {
         assert_eq!(b.buscar("BETA", 10).unwrap().len(), 1);
         assert!(b.buscar("100%", 10).unwrap().is_empty());
         assert_eq!(b.buscar("lab x", 10).unwrap().len(), 1);
+        let pr = b
+            .precos_por_registro(&["1234567890123", "0000000000000"])
+            .unwrap();
+        assert_eq!(pr["1234567890123"].pf, Some((1050, false)));
+        assert_eq!(pr["1234567890123"].pmvg, Some((840, false)));
+        assert!(!pr.contains_key("0000000000000"));
         let m = b.substancias_por_registro().unwrap();
         assert_eq!(m["1234567890123"], "ALFA;BETA");
         assert_eq!(m["1234567890999"], "GAMA");
