@@ -103,3 +103,18 @@ test("a barra TUSS da busca mostra a contagem e abre os itens ao clicar; sem ach
   await screen.findByRole("generic", {}, { timeout: 50 }).catch(() => null);
   expect(screen.queryByRole("button", { name: /TUSS/ })).toBeNull();
 });
+
+test("par cujo procedimento não existe na competência vai para o fim, marcado e sem botão de ficha", async () => {
+  m.tussConsultar.mockResolvedValue({ planilha_instalada: true, sigtap_carregado: true, total: 1, linhas: [
+    { codigo: "10101012", termo: "Consulta", situacao: "mapeado", marca: null, pares: [
+      { sigtap: "0301010013", nome: null, grau: 1, origem: "ans-2017", data: "2017-04-01" },
+      { sigtap: "0301010072", nome: "CONSULTA MEDICA", grau: 3, origem: "ans-2017", data: "2017-04-01" },
+    ] },
+  ] });
+  com(<ConsultarTuss busca="10101012" />);
+  await screen.findByText("CONSULTA MEDICA");
+  const itens = screen.getAllByRole("listitem").filter((li) => li.className === "tuss-par");
+  expect(itens[0]).toHaveTextContent("03.01.01.007-2");
+  expect(itens[1]).toHaveTextContent(/não existe nesta competência/);
+  expect(screen.getAllByRole("button", { name: /Abrir a ficha/ })).toHaveLength(1);
+});
