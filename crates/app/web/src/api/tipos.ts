@@ -575,6 +575,16 @@ export interface FilaTuss { total: number; pagina: number; linhas: LinhaTuss[] }
 export interface ParDoSigtap { tuss: string; termo: string | null; grau: number | null; origem: string; data: string; fora_da_versao: boolean }
 export interface LigacoesDoSigtap { planilha_instalada: boolean; pares: ParDoSigtap[] }
 export interface ConsultaTuss { planilha_instalada: boolean; sigtap_carregado: boolean; total: number; linhas: LinhaTuss[] }
+export interface Tuss20Estado { planilha_instalada: boolean; fonte: { origem: string; data: string } | null }
+export interface ApresentacaoTuss20 { codigo: string; termo: string; apresentacao: string; laboratorio: string }
+/** Medicamentos da TUSS 20 que correspondem a um item do grupo 06 (sempre sugestão, nunca confirmada). */
+export interface MedicamentosDoSigtap {
+  planilha_instalada: boolean;
+  situacao?: "ligado" | "nenhuma" | "associacao" | "sem_dose" | "fora_do_sigtap";
+  total?: number;
+  linhas?: ApresentacaoTuss20[];
+  substancia_pela_cmed?: boolean;
+}
 export interface CandidatoTuss { sigtap: string; nome: string; pontuacao: number }
 
 // ---- Simulador de produção (forma conferida contra crates/query/src/simulador.rs) ----

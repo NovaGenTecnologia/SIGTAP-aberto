@@ -67,11 +67,21 @@ Comandos:
                                   não traz valor do XML. No formato texto acrescenta, por procedimento TUSS
                                   do arquivo, os procedimentos SIGTAP ligados (mapa, origem; por semelhança =
                                   NÃO CONFIRMADO); é informação, não erro. --saida-ligacoes grava em CSV
+  cmed [--origem ARQUIVO.csv]     baixa a lista de preços de medicamentos da CMED/Anvisa (ou lê um CSV já baixado)
+                                  e grava cmed.db ao lado do banco; são preços máximos regulados, não o valor pago pelo SUS
+  cmed-buscar <registro|EAN|GGREM|nome>
+                                  mostra apresentações e preços (PF e PMVG) da lista guardada
   tuss-mapa [--mapa catalogo/tuss_sigtap.csv]
                                   confere o mapa de correlação TUSS x SIGTAP e mostra o resumo
   tuss-termos <TUSS 22 ... .xlsx> [--mapa M] [--saida termos.csv]
                                   lê a planilha oficial da TUSS 22 (baixada da ANS), conta os termos
                                   vigentes sem par no mapa e, com --saida, grava codigo;termo
+  tuss-medicamentos <TUSS 20 ... .xlsx> [cmed.db ou CMED.csv] [--banco sigtap.db] [--saida ligacoes.csv]
+                                  liga os medicamentos do SIGTAP (grupo 06) às apresentações da TUSS 20
+                                  por substância, dose e forma (não confirmado) e mostra quantos ligaram;
+                                  com a lista da CMED, a marca ganha a substância pelo registro ANVISA
+  tuss-baixar-20 --saida tuss20.xlsx
+                                  baixa só a planilha da TUSS 20 do ZIP mais novo da ANS (leitura por faixas)
   tuss-revisar <TUSS 22.xlsx ou termos.csv> [--mapa M] [--banco sigtap.db] [--quantos 5]
                                   revisão no terminal: mostra cada TUSS sem par com candidatos e
                                   grava no mapa o que você aceitar (origem revisao-manual)
@@ -513,6 +523,96 @@ fn zips_em(caminhos: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
         );
     }
     Ok(v)
+}
+
+/// Lista de preços da CMED: baixa (ou lê o CSV de `--origem`), confere e grava `cmed.db`.
+fn cmd_cmed(o: &Opcoes) -> Result<(), String> {
+    use sha2::{Digest, Sha256};
+    let base = o.banco.parent().map(Path::to_path_buf).unwrap_or_default();
+    let (bytes, sha, url) = match &o.origem {
+        None => {
+            println!("Baixando a lista de preços da CMED (Anvisa)...");
+            let http = sa_download::http::Http::novo(Cortesia::default());
+            let b = sa_download::cmed::baixar(
+                &http,
+                sa_cmed::URL_GOV,
+                &AtomicBool::new(false),
+                &mut |_| {},
+            )
+            .map_err(|e| e.to_string())?;
+            (b.bytes, b.sha256, sa_cmed::URL_GOV.to_string())
+        }
+        Some(p) => {
+            let b = std::fs::read(p)
+                .map_err(|e| format!("não foi possível ler {} ({e})", p.display()))?;
+            let h = Sha256::digest(&b)
+                .iter()
+                .map(|x| format!("{x:02x}"))
+                .collect();
+            (b, h, format!("arquivo {}", p.display()))
+        }
+    };
+    let itens = sa_cmed::ler(&bytes)?;
+    std::fs::create_dir_all(&base)
+        .map_err(|e| format!("não foi possível criar {} ({e})", base.display()))?;
+    let mut b = sa_cmed::Banco::abrir(&base.join("cmed.db"))?;
+    b.gravar(
+        &itens,
+        &sa_cmed::Origem {
+            url,
+            obtido_em: sa_core::tempo::agora_iso_utc(),
+            sha256: sha,
+            modificado_em: String::new(),
+        },
+    )?;
+    println!(
+        "Lista da CMED gravada: {} apresentações. São preços máximos regulados, não o valor pago pelo SUS.",
+        itens.len()
+    );
+    Ok(())
+}
+
+fn cmd_cmed_buscar(o: &Opcoes) -> Result<(), String> {
+    let base = o.banco.parent().map(Path::to_path_buf).unwrap_or_default();
+    let arq = base.join("cmed.db");
+    if !arq.exists() {
+        return Err("lista da CMED não encontrada. Rode: sigtap-aberto-cli cmed".into());
+    }
+    let termo = o
+        .livres
+        .iter()
+        .map(|p| p.to_string_lossy().into_owned())
+        .collect::<Vec<_>>()
+        .join(" ");
+    if termo.trim().is_empty() {
+        return Err("use: cmed-buscar <registro, EAN, GGREM ou nome>".into());
+    }
+    let b = sa_cmed::Banco::abrir(&arq)?;
+    let achados = b.buscar(&termo, 20)?;
+    if achados.is_empty() {
+        println!("Nada encontrado na lista da CMED.");
+    }
+    for x in &achados {
+        println!(
+            "{} | {} | {} | registro {} | EAN {}",
+            x.produto, x.apresentacao, x.laboratorio, x.registro, x.ean[0]
+        );
+        for g in ["PF", "PMVG", "PMC"] {
+            if let Some(p) = x
+                .precos
+                .iter()
+                .find(|p| p.grandeza == g && p.aliquota == "sem impostos")
+            {
+                println!("  {g} sem impostos: R$ {}", sa_cmed::reais(p.centavos));
+            }
+        }
+    }
+    let og = b.origem()?;
+    println!(
+        "Preço máximo regulado, não o valor pago pelo SUS. Lista obtida em {}.",
+        og.obtido_em
+    );
+    Ok(())
 }
 
 /// Território: download com cortesia (ou importação manual) e gravação do módulo.
@@ -1142,6 +1242,96 @@ fn cmd_tuss_termos(o: &Opcoes) -> Result<(), String> {
         std::fs::write(p, sa_tuss::termos_vigentes_csv(&t))
             .map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?;
         println!("Termos vigentes gravados em {}.", p.display());
+    }
+    Ok(())
+}
+
+/// Baixa a planilha da TUSS 20 do ZIP mais novo da ANS.
+fn cmd_tuss_baixar_20(o: &Opcoes) -> Result<(), String> {
+    let Some(saida) = &o.saida else {
+        return Err("use: tuss-baixar-20 --saida tuss20.xlsx".into());
+    };
+    let parar = std::sync::atomic::AtomicBool::new(false);
+    let b = sa_download::tuss::baixar_tuss20_mais_nova(&sa_tuss::hoje(), &parar)?;
+    std::fs::write(saida, &b.bytes)
+        .map_err(|e| format!("não consegui gravar {}: {e}", saida.display()))?;
+    println!(
+        "TUSS 20 gravada em {} ({} bytes), de {}.",
+        saida.display(),
+        b.bytes.len(),
+        b.origem
+    );
+    Ok(())
+}
+
+/// Mede a ligação dos medicamentos do SIGTAP às apresentações da TUSS 20.
+fn cmd_tuss_medicamentos(o: &Opcoes) -> Result<(), String> {
+    let (xlsx, cmed) = match o.livres.as_slice() {
+        [x] => (x, None),
+        [x, c] => (x, Some(c)),
+        _ => {
+            return Err(
+                "use: tuss-medicamentos <TUSS 20 ... .xlsx> [cmed.db ou CMED.csv] [--banco sigtap.db] [--saida ligacoes.csv]"
+                    .into(),
+            );
+        }
+    };
+    let base = sa_tuss::medicamentos::ler_tuss20_xlsx(xlsx)?;
+    let subst = match cmed {
+        Some(c) if c.extension().is_some_and(|e| e == "db") => {
+            sa_cmed::Banco::abrir(c)?.substancias_por_registro()?
+        }
+        Some(c) => {
+            let itens = sa_cmed::ler(
+                &std::fs::read(c)
+                    .map_err(|e| format!("não foi possível ler {} ({e})", c.display()))?,
+            )?;
+            itens
+                .into_iter()
+                .filter(|i| i.registro.len() >= 9 && i.registro.bytes().all(|b| b.is_ascii_digit()))
+                .fold(std::collections::HashMap::new(), |mut m, i| {
+                    m.entry(i.registro).or_insert(i.substancia);
+                    m
+                })
+        }
+        None => Default::default(),
+    };
+    let procs = sa_tuss::procedimentos_vigentes(&o.banco)?;
+    let prep = sa_tuss::medicamentos::preparar(&base, &subst);
+    let r = sa_tuss::medicamentos::ligar_grupo06(&procs, &prep);
+    let com = r.iter().filter(|x| !x.2.is_empty()).count();
+    let codigos: usize = r.iter().map(|x| x.2.len()).sum();
+    println!(
+        "TUSS 20: {} apresentações ({} com a substância pela CMED). SIGTAP grupo 06: {} itens, {com} ligados ({codigos} apresentações), {} sem ligação.",
+        base.len(),
+        base.iter()
+            .filter(|a| subst.contains_key(a.registro.trim()))
+            .count(),
+        r.len(),
+        r.len() - com
+    );
+    if let Some(p) = &o.saida {
+        let mut s = String::from("co_sigtap;nome;co_tuss;termo;apresentacao\n");
+        for (c, n, l) in &r {
+            if l.is_empty() {
+                s.push_str(&format!("{c};{};;;\n", n.replace(';', ",")));
+            }
+            for &i in l {
+                let a = &base[i];
+                s.push_str(&format!(
+                    "{c};{};{};{};{}\n",
+                    n.replace(';', ","),
+                    a.codigo,
+                    a.termo.replace(';', ","),
+                    a.apresentacao.replace(';', ",")
+                ));
+            }
+        }
+        std::fs::write(p, s).map_err(|e| format!("não consegui gravar {}: {e}", p.display()))?;
+        println!(
+            "Ligações gravadas em {} (arquivo de trabalho; não vai ao repositório).",
+            p.display()
+        );
     }
     Ok(())
 }
@@ -2621,6 +2811,8 @@ fn main() -> ExitCode {
         "vigilancia-cruzar-partos" => cmd_vigilancia_cruzar_partos(&o),
         "tuss-mapa" => cmd_tuss_mapa(&o),
         "tuss-termos" => cmd_tuss_termos(&o),
+        "tuss-medicamentos" => cmd_tuss_medicamentos(&o),
+        "tuss-baixar-20" => cmd_tuss_baixar_20(&o),
         "tuss-revisar" => cmd_tuss_revisar(&o),
         "tuss-candidatos" => cmd_tuss_candidatos(&o),
         "tuss-aceitar" => cmd_tuss_aceitar(&o),
@@ -2636,6 +2828,8 @@ fn main() -> ExitCode {
         "baixar" => cmd_baixar(&o),
         "importar" => cmd_importar(&o),
         "territorio" => cmd_territorio(&o),
+        "cmed" => cmd_cmed(&o),
+        "cmed-buscar" => cmd_cmed_buscar(&o),
         "mudou" if o.unidade => cmd_unidade("mudou", &o),
         "simular" | "ficha" | "buscar" | "buscar-todos" | "buscar-pagina" | "buscar-exportar"
         | "arvore" | "arvore-cid" | "ligados" | "historico" | "mudou" => {

@@ -8,7 +8,7 @@ import type {
   ResultadoDaComparacao, ResultadoDaConferencia,
   ResultadoDaConferenciaTiss,
   EstadoDosXsd,
-  EstadoTuss, EstadoParticipacao, FilaParticipacao, ResultadoEnvio, FilaTuss, LigacoesDoSigtap, ConsultaTuss, CandidatoTuss, ResumoTuss, SituacaoTuss,
+  EstadoTuss, EstadoParticipacao, FilaParticipacao, ResultadoEnvio, FilaTuss, LigacoesDoSigtap, MedicamentosDoSigtap, Tuss20Estado, ConsultaTuss, CandidatoTuss, ResumoTuss, SituacaoTuss,
   Simulacao, EntradaDeSimulacao, UnidadeCompleta, AptidaoUnidade, GrupoDeAptidao, UnidadeComNome, FaturamentoUnidade, FaturamentoIndisponivel, ProcedimentosDaUnidade,
 } from "./tipos";
 
@@ -185,6 +185,10 @@ export const tussSemEquivalente = (tussCodigo: string, marcar: boolean) => chama
 /** Texto do mapa de trabalho ("mapa") ou dos códigos sem equivalente ("sem"), para salvar e enviar ao projeto. */
 export const tussTexto = (qual: "mapa" | "sem" | "votos") => chamar<string>("tuss_texto", { qual });
 export const tussBaixar = (endereco?: string) => chamar<{ codigos: number; vigentes: number }>("tuss_baixar", { endereco: endereco ?? null });
+/** TUSS 20 (medicamentos): baixada do mesmo ZIP da ANS; liga os medicamentos do SIGTAP por substância, dose e forma. */
+export const tuss20Estado = () => chamar<Tuss20Estado>("tuss20_estado");
+export const tuss20Baixar = () => chamar<{ apresentacoes: number }>("tuss20_baixar");
+export const tuss20DoSigtap = (codigo: string) => chamar<MedicamentosDoSigtap>("tuss20_do_sigtap", { codigo });
 export const tussImportar = (caminho: string) => chamar<{ codigos: number; vigentes: number }>("tuss_importar", { caminho });
 export const tussConsensoImportar = (caminho: string) => chamar<{ codigos: number }>("tuss_consenso_importar", { caminho });
 export const tussParticiparEstado = () => chamar<EstadoParticipacao>("tuss_participar_estado");
