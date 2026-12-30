@@ -6,6 +6,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod cmed;
 mod janela;
 mod servico;
 mod tarefas;
@@ -1785,6 +1786,33 @@ async fn tuss_texto(s: Estado<'_>, g: EstadoTuss<'_>, qual: String) -> Result<St
     tuss_em_fundo(move || tuss::texto(&p, &g, &qual)).await
 }
 
+/// Situação da lista de preços de medicamentos da CMED (Anvisa).
+#[tauri::command]
+async fn cmed_estado(s: Estado<'_>) -> Result<serde_json::Value, String> {
+    let p = s.pastas.clone();
+    tauri::async_runtime::spawn_blocking(move || cmed::estado(&p))
+        .await
+        .map_err(|e| format!("falha interna ao ler a lista da CMED ({e})"))
+}
+
+/// Há lista da CMED mais nova no servidor da Anvisa? Só avisa: não baixa.
+#[tauri::command]
+async fn cmed_verificar(s: Estado<'_>) -> Result<serde_json::Value, String> {
+    let p = s.pastas.clone();
+    tauri::async_runtime::spawn_blocking(move || cmed::verificar(&p))
+        .await
+        .map_err(|e| format!("falha interna ao consultar o servidor ({e})"))
+}
+
+/// Baixa a lista de preços da CMED (Anvisa) e grava o banco local.
+#[tauri::command]
+async fn cmed_baixar(s: Estado<'_>) -> Result<serde_json::Value, String> {
+    let p = s.pastas.clone();
+    tauri::async_runtime::spawn_blocking(move || cmed::baixar(&p))
+        .await
+        .map_err(|e| format!("falha interna ao baixar a lista da CMED ({e})"))?
+}
+
 /// Há TUSS 22 mais nova no portal da ANS? Só avisa: não baixa.
 #[tauri::command]
 async fn tuss_verificar(s: Estado<'_>) -> Result<serde_json::Value, String> {
@@ -2394,6 +2422,9 @@ fn main() {
             tuss20_estado,
             tuss20_do_sigtap,
             tuss_verificar,
+            cmed_estado,
+            cmed_verificar,
+            cmed_baixar,
             tuss_importar,
             escolher_planilha_tuss,
             tuss_consenso_importar,

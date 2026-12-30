@@ -67,6 +67,8 @@ export interface NovidadesSigtap { novos: { competencia: string; motivo: "nova" 
 export interface NovidadesProducao { novas?: { uf: string; nova: string; meses: number; bytes: number; tipos: string[] }[]; erro?: string | null }
 /** Resposta de `cnes_verificar`: UFs carregadas que têm CNES mais novo no servidor. */
 export interface NovidadesTuss { nova?: string; atual?: string | null; erro?: string | null }
+export interface NovidadesCmed { nova?: string; atual?: string | null; erro?: string | null }
+export interface EstadoCmed { instalada: boolean; apresentacoes?: number; obtido_em?: string; modificado_em?: string; erro?: string | null }
 export interface NovidadesCnes { novas?: { uf: string; atual: string; nova: string; bytes: number }[]; erro?: string | null }
 
 // ---- Dados e primeira execução (formas conferidas contra o backend em 07/10/2026) ----
@@ -576,7 +578,11 @@ export interface ParDoSigtap { tuss: string; termo: string | null; grau: number 
 export interface LigacoesDoSigtap { planilha_instalada: boolean; pares: ParDoSigtap[] }
 export interface ConsultaTuss { planilha_instalada: boolean; sigtap_carregado: boolean; total: number; linhas: LinhaTuss[] }
 export interface Tuss20Estado { planilha_instalada: boolean; fonte: { origem: string; data: string } | null }
-export interface ApresentacaoTuss20 { codigo: string; termo: string; apresentacao: string; laboratorio: string }
+/** Preço máximo regulado (CMED), sem impostos, em centavos; `marcado` = o arquivo põe asterisco no valor. */
+export interface PrecoCmed { centavos: number; marcado: boolean }
+export interface ApresentacaoTuss20 {
+  pf?: PrecoCmed | null;
+  pmvg?: PrecoCmed | null; codigo: string; termo: string; apresentacao: string; laboratorio: string }
 /** Medicamentos da TUSS 20 que correspondem a um item do grupo 06 (sempre sugestão, nunca confirmada). */
 export interface MedicamentosDoSigtap {
   planilha_instalada: boolean;
@@ -584,6 +590,7 @@ export interface MedicamentosDoSigtap {
   total?: number;
   linhas?: ApresentacaoTuss20[];
   substancia_pela_cmed?: boolean;
+  preco_da_cmed?: boolean;
 }
 export interface CandidatoTuss { sigtap: string; nome: string; pontuacao: number }
 

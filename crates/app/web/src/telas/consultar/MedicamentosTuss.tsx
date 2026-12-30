@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { tuss20DoSigtap } from "../../api/comandos";
+import type { PrecoCmed } from "../../api/tipos";
 import { Carregando } from "../../componentes/dominio/Estados";
+import { reais } from "../../util/formatos";
 
 const SEM_LIGACAO: Record<string, string> = {
   associacao: "Associação de substâncias: sem ligação automática.",
@@ -8,6 +10,8 @@ const SEM_LIGACAO: Record<string, string> = {
   nenhuma: "Nenhuma apresentação da TUSS 20 com esta substância, dose e forma.",
   fora_do_sigtap: "Item fora da competência carregada do SIGTAP.",
 };
+
+const valor = (p?: PrecoCmed | null) => (p ? `R$ ${reais(p.centavos).replace(/^R\$\s?/, "")}${p.marcado ? "*" : ""}` : "sem preço");
 
 /** Ficha de item do grupo 06: apresentações da TUSS 20 por substância, dose e forma (não confirmado). */
 export function MedicamentosTuss({ codigo }: { codigo: string }) {
@@ -33,9 +37,15 @@ export function MedicamentosTuss({ codigo }: { codigo: string }) {
                 <span>{l.termo}</span>
                 <span>{l.apresentacao}</span>
                 <span>{l.laboratorio}</span>
+                {d.preco_da_cmed && <span>Fábrica {valor(l.pf)} · Governo {valor(l.pmvg)}</span>}
               </li>
             ))}
           </ul>
+          {d.preco_da_cmed && (
+            <p className="ficha-nota">
+              Preço máximo regulado da CMED, sem impostos; não é o valor pago pelo SUS. * Valor marcado com asterisco na lista da CMED.
+            </p>
+          )}
         </>
       )}
     </section>
