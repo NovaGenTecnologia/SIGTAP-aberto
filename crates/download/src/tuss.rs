@@ -114,6 +114,16 @@ pub fn e_planilha_tuss22(nome: &str) -> bool {
         && base.contains("procedimentos")
 }
 
+/// Nome da planilha da TUSS 20 (medicamentos) dentro do ZIP.
+pub fn e_planilha_tuss20(nome: &str) -> bool {
+    let n = sem_acento(nome);
+    let base = n.rsplit('/').next().unwrap_or(&n);
+    base.ends_with(".xlsx")
+        && !base.starts_with("~$")
+        && base.contains("tuss 20")
+        && base.contains("medicamentos")
+}
+
 /// Arquivo remoto lido por faixas, com cache de blocos. Só serve para leitura com `Seek`.
 struct Remoto<'a> {
     http: &'a Http,
@@ -222,6 +232,25 @@ pub struct Baixado {
 
 /// Lê a planilha da TUSS 22 dentro de um ZIP remoto, baixando só o índice e a planilha.
 pub fn planilha_do_zip(url: &str, cancelar: &AtomicBool) -> Result<Baixado, String> {
+    planilha_do_zip_com(
+        url,
+        cancelar,
+        e_planilha_tuss22,
+        "TUSS 22 - Procedimentos e eventos em saúde",
+    )
+}
+
+/// Lê a planilha da TUSS 20 (medicamentos) dentro de um ZIP remoto.
+pub fn planilha20_do_zip(url: &str, cancelar: &AtomicBool) -> Result<Baixado, String> {
+    planilha_do_zip_com(url, cancelar, e_planilha_tuss20, "TUSS 20 - Medicamentos")
+}
+
+fn planilha_do_zip_com(
+    url: &str,
+    cancelar: &AtomicBool,
+    e_a_planilha: fn(&str) -> bool,
+    rotulo: &str,
+) -> Result<Baixado, String> {
     let http = Http::novo(Cortesia::default()).com_limite(BLOCO + 1024);
     let mut remoto = Remoto::abrir(&http, url, cancelar).map_err(|e| e.to_string())?;
     let r = (|| {
@@ -230,15 +259,17 @@ pub fn planilha_do_zip(url: &str, cancelar: &AtomicBool) -> Result<Baixado, Stri
             .file_names()
             .filter_map(|n| n.ok().map(|c| c.into_owned()))
             .collect();
-        let Some(nome) = nomes.iter().find(|n| e_planilha_tuss22(n)).cloned() else {
+        let Some(nome) = nomes.iter().find(|n| e_a_planilha(n)).cloned() else {
             return Err(format!(
-                "o ZIP não tem a planilha \"TUSS 22 - Procedimentos e eventos em saúde\" ({} arquivos)",
+                "o ZIP não tem a planilha \"{rotulo}\" ({} arquivos)",
                 nomes.len()
             ));
         };
         let f = z.by_name(&nome).map_err(|e| e.to_string())?;
         if f.size() > LIMITE_PLANILHA {
-            return Err("a planilha da TUSS 22 passou do limite de segurança. Confira se escolheu a planilha certa; se for, avise o projeto".into());
+            return Err(format!(
+                "a planilha da {rotulo} passou do limite de segurança. Confira se escolheu a planilha certa; se for, avise o projeto"
+            ));
         }
         let mut bytes = Vec::new();
         f.take(LIMITE_PLANILHA)
@@ -312,6 +343,12 @@ pub fn baixar_planilha_mais_nova(hoje: &str, cancelar: &AtomicBool) -> Result<Ba
     planilha_do_zip(&url, cancelar).map_err(|e| format!("{e}.{MANUAL_MAIS_NOVA}"))
 }
 
+/// Baixa a planilha da TUSS 20 (medicamentos) da versão mais nova que o portal publica.
+pub fn baixar_tuss20_mais_nova(hoje: &str, cancelar: &AtomicBool) -> Result<Baixado, String> {
+    let url = zip_mais_novo(hoje, cancelar)?;
+    planilha20_do_zip(&url, cancelar).map_err(|e| format!("{e}.{MANUAL_MAIS_NOVA}"))
+}
+
 /// Baixa a planilha da TUSS 22. `endereco` pode ser o link direto do ZIP ou a página da ANS.
 pub fn baixar_planilha(
     endereco: &str,
@@ -383,6 +420,17 @@ mod testes {
         ));
         assert!(!e_planilha_tuss22("TUSS 18 - Diárias.xlsx"));
         assert!(!e_planilha_tuss22("TUSS 22 - procedimentos.pdf"));
+    }
+
+    #[test]
+    fn reconhece_a_planilha_da_tuss_20() {
+        assert!(e_planilha_tuss20(
+            "Padrao_TISS_202611/TUSS 20 - Medicamentos - VERS\u{fffd}O 202611.xlsx"
+        ));
+        assert!(!e_planilha_tuss20(
+            "TUSS 20 - Medicamentos - VERSÃO 202611.pdf"
+        ));
+        assert!(!e_planilha_tuss20("TUSS 22 - PROCEDIMENTOS.xlsx"));
     }
 
     /// Servidor HTTP mínimo com suporte a Range (só para o teste).

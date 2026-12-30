@@ -13,7 +13,10 @@ const SEM_PLANILHA: EstadoTuss = { planilha_instalada: false, fonte: null, pasta
 const COM_PLANILHA: EstadoTuss = { ...SEM_PLANILHA, planilha_instalada: true, fonte: { origem: "https://ans/x.zip", data: "2026-12-16" }, sigtap_carregado: true, resumo: RESUMO };
 
 const abrir = () => render(<ProvedorDeAvisos><AbaTuss /></ProvedorDeAvisos>);
-beforeEach(() => { vi.resetAllMocks(); });
+beforeEach(() => {
+  vi.resetAllMocks();
+  m.tuss20Estado.mockResolvedValue({ planilha_instalada: true, fonte: { origem: "https://ans/x.zip", data: "2026-12-29" } });
+});
 
 test("sem a planilha, oferece baixar e importar", async () => {
   m.tussEstado.mockResolvedValue(SEM_PLANILHA);

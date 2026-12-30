@@ -9,15 +9,23 @@ use crate::servico::Pastas;
 use sa_tuss::revisao::{Revisao, Situacao, ler_sem_equivalente, texto_mapa, texto_sem_equivalente};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 /// Cópia do mapa do catálogo do projeto, usada para criar o mapa de trabalho.
 const MAPA_BASE: &str = include_str!("../../../catalogo/tuss_sigtap.csv");
 const PAGINA: usize = 25;
 
+/// TUSS 20 lida e preparada para a ligação dos medicamentos (guardada para não reler a cada ficha).
+pub struct Medicamentos {
+    base: Vec<sa_tuss::medicamentos::Apresentacao>,
+    prep: Vec<sa_tuss::medicamentos::Preparada>,
+    com_substancia_da_cmed: usize,
+}
+
 #[derive(Default)]
 pub struct Gestor {
     revisao: Mutex<Option<Revisao>>,
+    medicamentos: Mutex<Option<Arc<Medicamentos>>>,
 }
 
 fn pasta(p: &Pastas) -> PathBuf {
@@ -38,17 +46,26 @@ fn ler_origem(p: &Path) -> Option<Value> {
     Some(json!({ "origem": l.next()?, "data": l.next().unwrap_or("") }))
 }
 
-/// Há TUSS 22 mais nova no portal da ANS? Só avisa: não baixa. Sem planilha instalada, ou instalada à mão
-/// (sem competência no endereço), não há com o que comparar e devolve `{}`.
+/// Há TUSS mais nova no portal da ANS? Só avisa: não baixa. Compara com a mais antiga das planilhas
+/// instaladas (22 e 20 vêm do mesmo pacote). Sem planilha instalada, ou instalada à mão (sem
+/// competência no endereço), não há com o que comparar e devolve `{}`.
 pub fn verificar(p: &Pastas) -> Value {
-    let Some(o) = ler_origem(&pasta(p)) else {
+    let origem_de = |arq: &str| {
+        let t = std::fs::read_to_string(pasta(p).join(arq)).ok()?;
+        Some(t.lines().next()?.to_string())
+    };
+    let mais_antiga = [origem_de("origem.txt"), origem_de("origem20.txt")]
+        .into_iter()
+        .flatten()
+        .filter_map(|o| sa_download::tuss::competencia_do_zip(&o).map(|c| (c, o)))
+        .min();
+    let Some((_, origem)) = mais_antiga else {
         return json!({});
     };
-    let origem = o["origem"].as_str().unwrap_or("");
     let parar = std::sync::atomic::AtomicBool::new(false);
-    match sa_download::tuss::versao_nova(&sa_tuss::hoje(), origem, &parar) {
+    match sa_download::tuss::versao_nova(&sa_tuss::hoje(), &origem, &parar) {
         Ok(Some(nova)) => {
-            json!({ "nova": nova, "atual": sa_download::tuss::competencia_do_zip(origem) })
+            json!({ "nova": nova, "atual": sa_download::tuss::competencia_do_zip(&origem) })
         }
         Ok(None) => json!({}),
         Err(e) => json!({ "erro": e }),
@@ -193,6 +210,134 @@ pub fn fila(
         let (total, linhas) = r.listar(situacao, busca, deslocamento, PAGINA);
         Ok(json!({ "total": total, "pagina": PAGINA, "linhas": linhas }))
     })
+}
+
+// ---- TUSS 20 (medicamentos) ----
+
+fn planilha20(p: &Pastas) -> PathBuf {
+    pasta(p).join("tuss20.xlsx")
+}
+
+/// Lista de preços da CMED (`dados\cmed.db`), se estiver instalada: dá a substância das apresentações
+/// que a TUSS 20 lista só pela marca. Sem ela, a ligação só vê as linhas cujo termo já é a substância.
+fn banco_cmed(p: &Pastas) -> PathBuf {
+    p.dados.join("cmed.db")
+}
+
+/// A TUSS 20 está instalada? (a atualização da TUSS refaz a 20 junto da 22)
+pub fn tem_tuss20(p: &Pastas) -> bool {
+    planilha20(p).exists()
+}
+
+/// Estado da TUSS 20: instalada? de onde veio? quantas apresentações?
+pub fn estado20(p: &Pastas) -> Value {
+    let instalada = planilha20(p).exists();
+    let fonte = std::fs::read_to_string(pasta(p).join("origem20.txt"))
+        .ok()
+        .and_then(|t| {
+            let mut l = t.lines();
+            Some(json!({ "origem": l.next()?, "data": l.next().unwrap_or("") }))
+        });
+    json!({ "planilha_instalada": instalada, "fonte": fonte })
+}
+
+/// Instala a planilha da TUSS 20 (bytes de um .xlsx), conferindo que é a TUSS 20 antes de substituir a anterior.
+pub fn instalar_planilha20(
+    p: &Pastas,
+    g: &Gestor,
+    bytes: &[u8],
+    origem: &str,
+) -> Result<Value, String> {
+    let dir = pasta(p);
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("Não consegui criar a pasta da TUSS ({e})."))?;
+    let novo = dir.join("tuss20_novo.xlsx");
+    std::fs::write(&novo, bytes).map_err(|e| format!("Não consegui gravar a planilha ({e})."))?;
+    let base = match sa_tuss::medicamentos::ler_tuss20_xlsx(&novo) {
+        Ok(t) => t,
+        Err(e) => {
+            let _ = std::fs::remove_file(&novo);
+            return Err(e);
+        }
+    };
+    std::fs::rename(&novo, planilha20(p))
+        .map_err(|e| format!("Não consegui gravar a planilha ({e})."))?;
+    gravar(
+        &dir.join("origem20.txt"),
+        &format!("{origem}\n{}\n", sa_tuss::hoje()),
+    )?;
+    *g.medicamentos.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    Ok(json!({ "apresentacoes": base.len() }))
+}
+
+fn carregar_medicamentos(p: &Pastas, g: &Gestor) -> Result<Option<Arc<Medicamentos>>, String> {
+    let mut guarda = g.medicamentos.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(m) = guarda.as_ref() {
+        return Ok(Some(m.clone()));
+    }
+    if !planilha20(p).exists() {
+        return Ok(None);
+    }
+    let base = sa_tuss::medicamentos::ler_tuss20_xlsx(&planilha20(p))?;
+    // A CMED é só um complemento: arquivo ilegível não impede a ligação pelo termo.
+    let subst = Some(banco_cmed(p))
+        .filter(|c| c.exists())
+        .and_then(|c| sa_cmed::Banco::abrir(&c).ok())
+        .and_then(|b| b.substancias_por_registro().ok())
+        .unwrap_or_default();
+    let com = base
+        .iter()
+        .filter(|a| subst.contains_key(a.registro.trim()))
+        .count();
+    let prep = sa_tuss::medicamentos::preparar(&base, &subst);
+    let m = Arc::new(Medicamentos {
+        base,
+        prep,
+        com_substancia_da_cmed: com,
+    });
+    *guarda = Some(m.clone());
+    Ok(Some(m))
+}
+
+/// Máximo de apresentações devolvidas por item (o total vai junto).
+const LIMITE_MEDICAMENTOS: usize = 40;
+
+/// Sentido SIGTAP → TUSS 20: apresentações de medicamento que correspondem ao item do grupo 06.
+/// Sempre sugestão, nunca confirmada; sem dose, associação ou sem correspondência, não liga.
+pub fn medicamentos_do_sigtap(p: &Pastas, g: &Gestor, codigo: &str) -> Result<Value, String> {
+    use sa_tuss::medicamentos::{Leitura, ler_item, ligar};
+    let Some(m) = carregar_medicamentos(p, g)? else {
+        return Ok(json!({ "planilha_instalada": false }));
+    };
+    let Some(nome) = sa_tuss::nome_do_procedimento(&p.sigtap_db(), codigo)? else {
+        return Ok(json!({ "planilha_instalada": true, "situacao": "fora_do_sigtap" }));
+    };
+    let (situacao, idx) = match ler_item(&nome) {
+        Leitura::Combinacao => ("associacao", Vec::new()),
+        Leitura::SemDose => ("sem_dose", Vec::new()),
+        Leitura::Item(i) => {
+            let v = ligar(&i, &m.prep);
+            (if v.is_empty() { "nenhuma" } else { "ligado" }, v)
+        }
+    };
+    let linhas: Vec<Value> = idx
+        .iter()
+        .take(LIMITE_MEDICAMENTOS)
+        .map(|&i| {
+            let a = &m.base[i];
+            json!({
+                "codigo": a.codigo, "termo": a.termo, "apresentacao": a.apresentacao,
+                "laboratorio": a.laboratorio,
+            })
+        })
+        .collect();
+    Ok(json!({
+        "planilha_instalada": true,
+        "situacao": situacao,
+        "total": idx.len(),
+        "linhas": linhas,
+        "substancia_pela_cmed": m.com_substancia_da_cmed > 0,
+    }))
 }
 
 /// Máximo de itens TUSS devolvidos por consulta.
@@ -484,6 +629,71 @@ mod testes {
         assert_eq!(est["planilha_instalada"], json!(false));
         let _ = std::fs::remove_dir_all(&d);
         let _ = std::io::stdout().flush();
+    }
+
+    /// TUSS 20 sintética (cabeçalho como o da ANS: A..H).
+    fn xlsx20() -> Vec<u8> {
+        let mut buf = std::io::Cursor::new(Vec::new());
+        let mut z = zip::ZipWriter::new(&mut buf);
+        let o = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        z.start_file("xl/sharedStrings.xml", o).unwrap();
+        z.write_all("<sst><si><t>Código do Termo</t></si><si><t>LAMOTRIGINA</t></si><si><t>50 MG COM CT BL AL X 30</t></si><si><t>100 MG COM CT BL AL X 30</t></si><si><t>LAB X</t></si></sst>".as_bytes()).unwrap();
+        z.start_file("xl/worksheets/sheet1.xml", o).unwrap();
+        z.write_all(concat!(
+            "<worksheet><sheetData>",
+            "<row r=\"1\"><c r=\"A1\" t=\"s\"><v>0</v></c></row>",
+            "<row r=\"2\"><c r=\"A2\"><v>90000001</v></c><c r=\"B2\" t=\"s\"><v>1</v></c><c r=\"C2\" t=\"s\"><v>2</v></c><c r=\"D2\" t=\"s\"><v>4</v></c></row>",
+            "<row r=\"3\"><c r=\"A3\"><v>90000002</v></c><c r=\"B3\" t=\"s\"><v>1</v></c><c r=\"C3\" t=\"s\"><v>3</v></c><c r=\"D3\" t=\"s\"><v>4</v></c></row>",
+            "</sheetData></worksheet>").as_bytes()).unwrap();
+        z.finish().unwrap();
+        buf.into_inner()
+    }
+
+    #[test]
+    fn medicamentos_da_tuss_20_ligam_pelo_programa() {
+        let d = tmp("tuss20");
+        let p = Pastas { dados: d.clone() };
+        let g = Gestor::default();
+        // sem a planilha: pede o download
+        assert_eq!(
+            medicamentos_do_sigtap(&p, &g, "0604500041").unwrap()["planilha_instalada"],
+            json!(false)
+        );
+        assert!(estado20(&p)["planilha_instalada"] == json!(false));
+        // planilha que não é a TUSS 20 não instala
+        assert!(instalar_planilha20(&p, &g, b"nao e xlsx", "x").is_err());
+        assert!(!tem_tuss20(&p));
+        let r = instalar_planilha20(&p, &g, &xlsx20(), "https://ans/x_202611.zip").unwrap();
+        assert_eq!(r["apresentacoes"], json!(2));
+        assert!(tem_tuss20(&p));
+        // banco do SIGTAP sintético com um item do grupo 06 e uma associação
+        let c = rusqlite::Connection::open(p.sigtap_db()).unwrap();
+        c.execute_batch(
+            "CREATE TABLE tb_procedimento (sa_id INTEGER, co_procedimento TEXT, no_procedimento TEXT);
+             CREATE TABLE tb_procedimento__vig (sa_id INTEGER, vig_ini INTEGER, vig_fim INTEGER);
+             INSERT INTO tb_procedimento VALUES (1,'0604500041','LAMOTRIGINA 50 MG (POR COMPRIMIDO)'),
+               (2,'0604040059','FORMOTEROL 12 MCG + BUDESONIDA 400 MCG PO INALANTE'),
+               (3,'0604500050','LAMOTRIGINA 25 MG (POR COMPRIMIDO)');
+             INSERT INTO tb_procedimento__vig VALUES (1,1,1),(2,1,1),(3,1,1);",
+        )
+        .unwrap();
+        drop(c);
+        let v = medicamentos_do_sigtap(&p, &g, "0604500041").unwrap();
+        assert_eq!(
+            (v["situacao"].as_str(), v["total"].as_u64()),
+            (Some("ligado"), Some(1))
+        );
+        assert_eq!(v["linhas"][0]["codigo"], json!("90000001"));
+        let v = medicamentos_do_sigtap(&p, &g, "0604040059").unwrap();
+        assert_eq!(v["situacao"], json!("associacao"));
+        let v = medicamentos_do_sigtap(&p, &g, "0604500050").unwrap();
+        assert_eq!(v["situacao"], json!("nenhuma"));
+        assert_eq!(
+            medicamentos_do_sigtap(&p, &g, "0699999999").unwrap()["situacao"],
+            json!("fora_do_sigtap")
+        );
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]
