@@ -23,6 +23,9 @@ import { planilhaDeProcedimentos } from "./modelo/planilha";
 import { complexidadeCurta, instrumentosCurtos } from "./modelo/procedimento";
 import { Paginacao } from "./Paginacao";
 import { SeloDeProducao } from "./SeloDeProducao";
+import { SeloDeAptidao } from "./SeloDeAptidao";
+import { useMarcadoresDaUnidade } from "../../dados/unidade";
+import type { MarcadorDeAptidao } from "../../api/comandos";
 
 const ALTURA_LINHA = 36;
 
@@ -58,7 +61,7 @@ function useJanelaLarga(): boolean {
 }
 
 /** Colunas da lista; as marcas (favorito e anotação) entram no fim da linha. Abaixo de 1600 px, Complexidade e Instrumento passam para uma linha menor sob o nome. */
-function colunasDe(marcas: Map<string, MarcasDoItem>, volume: Extract<VolumeNaBusca, { disponivel: true }> | null, folga: boolean): Coluna<LinhaProcedimento>[] {
+function colunasDe(marcas: Map<string, MarcasDoItem>, aptidao: Record<string, MarcadorDeAptidao> | null, volume: Extract<VolumeNaBusca, { disponivel: true }> | null, folga: boolean): Coluna<LinhaProcedimento>[] {
   /** Largura do conteúdo: fixa em janela larga; na estreita, o mínimo que cabe (o Nome fica com a sobra). */
   const col = (_fr: number, minimaEstreita: number, fixaLarga: number) => {
     const w = folga ? fixaLarga : minimaEstreita;
@@ -96,6 +99,12 @@ function colunasDe(marcas: Map<string, MarcasDoItem>, volume: Extract<VolumeNaBu
     colunas.splice(colunas.length - 1, 0, {
       id: "producao", rotulo: `Produzido em ${volume.uf}`, ...col(144, 112, 144),
       celula: (l) => <SeloDeProducao uf={volume.uf} volume={volume.itens[l.codigo]} meses={{ sia: volume.janelas.sia.meses, sih: volume.janelas.sih.meses }} />,
+    });
+  }
+  if (aptidao && Object.keys(aptidao).length > 0) {
+    colunas.splice(colunas.length - 1, 0, {
+      id: "aptidao", rotulo: "Sua unidade", ...col(112, 96, 112),
+      celula: (l) => <SeloDeAptidao marcador={aptidao[l.codigo]} />,
     });
   }
   return colunas;
@@ -138,8 +147,9 @@ function TabelaDeProcedimentos({ rotulo, itens, aoAbrir, altura }: TabelaProps) 
   const codigos = useMemo(() => itens.map((i) => i.codigo), [itens]);
   const produzido = useVolumeNaBusca(codigos).data;
   const volume = produzido?.disponivel ? produzido : null;
+  const aptidao = useMarcadoresDaUnidade(codigos).data ?? null;
   const folga = useJanelaLarga();
-  const colunas = useMemo(() => colunasDe(marcas, volume, folga), [marcas, volume, folga]);
+  const colunas = useMemo(() => colunasDe(marcas, aptidao, volume, folga), [marcas, aptidao, volume, folga]);
   const alturaLinha = folga ? ALTURA_LINHA_DUPLA : ALTURA_LINHA_COM_SUB;
   const [ordem, setOrdem] = useState<SortDescriptor | undefined>(undefined);
   const linhas = useMemo(() => ordenar(comId(itens), ordem), [itens, ordem]);

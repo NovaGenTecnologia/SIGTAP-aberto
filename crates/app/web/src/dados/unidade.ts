@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { aptidaoUnidade, terceiroAdicionar, terceiroRemover, unidadeVer } from "../api/comandos";
+import { aptidaoUnidade, marcadoresDaUnidade, terceiroAdicionar, terceiroRemover, unidadeVer } from "../api/comandos";
 import type { GrupoDeAptidao } from "../api/tipos";
 
 /** O cadastro completo de uma unidade (a ativa, ou a indicada). */
@@ -53,4 +53,15 @@ export function useTerceiros(uf: string, cnes: string) {
     onSuccess: recarregar,
   });
   return { adicionar, remover };
+}
+
+/** Aptidão da unidade ativa para os procedimentos de uma lista; vazio sem unidade. */
+export function useMarcadoresDaUnidade(codigos: string[]) {
+  return useQuery({
+    queryKey: ["marcadores-unidade", codigos.join(",")],
+    queryFn: () => marcadoresDaUnidade(codigos),
+    enabled: codigos.length > 0,
+    retry: false,
+    staleTime: 60_000,
+  });
 }

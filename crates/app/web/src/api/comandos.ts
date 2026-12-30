@@ -136,6 +136,10 @@ export const producaoProcedimentos = (o: OpcoesDeProcedimentos) =>
     q: o.q ?? null, classe: o.classe ?? null, ordem: o.ordem ?? null, desde: o.desde ?? null,
   });
 /** Selo "produzido na UF" e volume dos últimos 12 meses, dos códigos de uma página da busca (UF da unidade escolhida). */
+/** Marcador de aptidão da unidade ativa por código (`apta`, `ressalva`, `nao`, `terceiro`); sem unidade, mapa vazio. */
+export type MarcadorDeAptidao = "apta" | "ressalva" | "nao" | "terceiro";
+export const marcadoresDaUnidade = (codigos: string[], competencia?: string) =>
+  chamar<Record<string, MarcadorDeAptidao>>("marcadores", { competencia: competencia ?? null, codigos });
 export const producaoVolume = (codigos: string[], uf?: string) =>
   chamar<VolumeNaBusca>("producao_volume", { codigos, uf: uf ?? null });
 export const terceiroAdicionar = (uf: string, cnes: string, terceiroUf: string, terceiroCnes: string) =>
