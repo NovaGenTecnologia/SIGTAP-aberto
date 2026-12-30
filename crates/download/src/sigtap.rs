@@ -15,22 +15,22 @@ pub const SERVIDOR: &str = "ftp2.datasus.gov.br";
 pub const PASTA: &str = "/pub/sistemas/tup/downloads";
 
 #[cfg(feature = "servidor-local")]
-fn servidor() -> &'static str {
+pub fn servidor() -> &'static str {
     "127.0.0.1"
 }
 #[cfg(not(feature = "servidor-local"))]
-fn servidor() -> &'static str {
+pub fn servidor() -> &'static str {
     SERVIDOR
 }
 #[cfg(feature = "servidor-local")]
-fn cortesia_da_prova(c: &Cortesia) -> Cortesia {
+pub fn cortesia_da_prova(c: &Cortesia) -> Cortesia {
     Cortesia {
         porta: 1,
         ..c.clone()
     }
 }
 #[cfg(not(feature = "servidor-local"))]
-fn cortesia_da_prova(c: &Cortesia) -> Cortesia {
+pub fn cortesia_da_prova(c: &Cortesia) -> Cortesia {
     c.clone()
 }
 
