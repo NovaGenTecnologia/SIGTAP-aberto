@@ -91,7 +91,7 @@ pub fn proteger(privada_hex: &str, senha: &str) -> Result<String, String> {
     getrandom::fill(&mut sal).map_err(|e| e.to_string())?;
     getrandom::fill(&mut nonce).map_err(|e| e.to_string())?;
     let cifra = ChaCha20Poly1305::new(&chave_da_senha(senha, &sal)?)
-        .encrypt(Nonce::from_slice(&nonce), seed.as_slice())
+        .encrypt(&Nonce::from(nonce), seed.as_slice())
         .map_err(|_| "não consegui cifrar a chave".to_string())?;
     Ok(format!(
         "{MARCA_PRIVADA};1;{};{};{}\n",
@@ -117,7 +117,7 @@ pub fn abrir(texto: &str, senha: &str) -> Result<String, String> {
         .collect::<Result<_, _>>()
         .map_err(|_| "Arquivo de chave estragado.")?;
     let seed = ChaCha20Poly1305::new(&chave_da_senha(senha, &sal)?)
-        .decrypt(Nonce::from_slice(&nonce), cifra.as_slice())
+        .decrypt(&Nonce::from(nonce), cifra.as_slice())
         .map_err(|_| "Senha errada ou arquivo de chave alterado.".to_string())?;
     Ok(hex(&seed))
 }
