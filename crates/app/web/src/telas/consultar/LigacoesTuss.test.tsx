@@ -10,7 +10,7 @@ const m = vi.mocked(comandos);
 
 const com = (ui: React.ReactElement) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
 
-beforeEach(() => { m.tussDoSigtap.mockReset(); m.tussConsultar.mockReset(); });
+beforeEach(() => { m.tussDoSigtap.mockReset(); m.tussConsultar.mockReset(); m.tuss20Consultar.mockReset(); m.tuss20Consultar.mockResolvedValue({ planilha_instalada: false }); });
 
 test("a origem distingue ANS, revisado e semelhança", () => {
   expect(tipoDoPar("ans-2017")).toBe("ans");
@@ -73,4 +73,17 @@ test("pares confirmados primeiro, cada grupo por proximidade; parecido sem grau 
   expect(o.map((p) => `${p.grau}/${p.origem}`)).toEqual(["1/ans-2017", "4/ans-2017", "1/similaridade-v2", "null/similaridade-parecido-v1", "null/similaridade-v1"]);
   expect(textoDoGrau(null, "similaridade-parecido-v1")).toBe("relacionado, de outro tipo");
   expect(textoDoGrau(2)).toBe("equivalente, com sinonímia");
+});
+
+test("o medicamento da TUSS 20 mostra os itens do SIGTAP ligados a ele", async () => {
+  m.tussConsultar.mockResolvedValue({ planilha_instalada: true, sigtap_carregado: true, total: 0, linhas: [] });
+  m.tuss20Consultar.mockResolvedValue({ planilha_instalada: true, sigtap_carregado: true, total: 2, linhas: [
+    { codigo: "90000001", termo: "LAMOTRIGINA 50 MG", apresentacao: "CX 30 COMP", laboratorio: "LAB", sigtap: [{ sigtap: "0604500041", nome: "LAMOTRIGINA 50 MG (POR COMPRIMIDO)" }] },
+    { codigo: "90000002", termo: "LAMOTRIGINA 5 MG", apresentacao: "CX 30 COMP", laboratorio: "LAB", sigtap: [] },
+  ] });
+  com(<ConsultarTuss busca="lamotrigina" />);
+  expect(await screen.findByText("06.04.50.004-1")).toBeInTheDocument();
+  expect(screen.getByText(/Nenhum item do SIGTAP ligado/)).toBeInTheDocument();
+  expect(screen.getByText(/não confirmadas/)).toBeInTheDocument();
+  expect(screen.queryByText(/Nada encontrado/)).toBeNull();
 });
