@@ -13,11 +13,12 @@ const novoEnv = (extra = {}) => ({
   ...extra,
 });
 const chaveNova = () => randomBytes(16).toString("hex");
-function minerar(chave, dia = "2026-12-29") {
+const zero8 = (chave, dia, n) => createHash("sha256").update(`${chave}:${dia}:${n}`).digest()[0] === 0; // 8 bits
+/** `fora`: dias em que a prova NÃO pode valer por acaso (com 8 bits, 1 nonce em 256 vale em outro dia). */
+function minerar(chave, dia = "2026-12-29", fora = []) {
   for (let i = 0; ; i++) {
     const n = i.toString(36);
-    const h = createHash("sha256").update(`${chave}:${dia}:${n}`).digest();
-    if (h[0] === 0) return n; // 8 bits
+    if (zero8(chave, dia, n) && !fora.some((d) => zero8(chave, d, n))) return n;
   }
 }
 const voto = (t = "10101012", s = "0101010010", v = 1) => ({ t, s, v });
@@ -28,7 +29,7 @@ const pedido = (corpo, cab = {}) =>
     body: typeof corpo === "string" ? corpo : JSON.stringify(corpo),
   });
 const enviar = (env, corpo, cab) => worker.fetch(pedido(corpo, cab), env);
-const bom = (chave, votos = [voto()], dia) => ({ v: 1, chave, pow: minerar(chave, dia), votos });
+const bom = (chave, votos = [voto()], dia, fora) => ({ v: 1, chave, pow: minerar(chave, dia, fora), votos });
 const contar = (env, sql) => env.DB._db.prepare(sql).get().n;
 
 test("voto válido é gravado; a chave em si não fica no banco", async () => {
@@ -219,7 +220,7 @@ test("exportar: exige token; sem token configurado a rota nem existe", async () 
 
 test("prova de outro dia (juntada antes) é recusada; a de ontem ainda vale", async () => {
   const env = novoEnv();
-  assert.equal((await enviar(env, bom(chaveNova(), [voto()], "2026-12-20"))).status, 403);
+  assert.equal((await enviar(env, bom(chaveNova(), [voto()], "2026-12-20", ["2026-12-28", "2026-12-29"]))).status, 403);
   assert.equal((await enviar(env, bom(chaveNova(), [voto()], "2026-12-28"))).status, 200);
 });
 
