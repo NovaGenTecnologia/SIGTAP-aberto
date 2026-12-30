@@ -27,6 +27,15 @@ test("lista as apresentações como não confirmadas, com o total", async () => 
   expect(screen.getByText("750 MG COM REV CT BL X 60")).toBeInTheDocument();
 });
 
+test("com a CMED, mostra o preço máximo e avisa que não é o valor do SUS", async () => {
+  abrir({
+    planilha_instalada: true, situacao: "ligado", total: 1, preco_da_cmed: true,
+    linhas: [{ codigo: "90000001", termo: "ORENCIA", apresentacao: "250 MG", laboratorio: "BMS", pf: { centavos: 209820, marcado: false }, pmvg: { centavos: 168297, marcado: true } }],
+  });
+  expect(await screen.findByText(/Fábrica .*2\.098,20 · Governo .*1\.682,97\*/)).toBeInTheDocument();
+  expect(screen.getByText(/não é o valor pago pelo SUS/)).toBeInTheDocument();
+});
+
 test("associação e sem correspondência explicam por que não ligou", async () => {
   abrir({ planilha_instalada: true, situacao: "associacao", total: 0, linhas: [] });
   expect(await screen.findByText(/Associação de substâncias/)).toBeInTheDocument();
